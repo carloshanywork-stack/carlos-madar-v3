@@ -1,0 +1,25 @@
+{
+  "database": "madar_v3_app",
+  "target": "127.0.0.1:55432",
+  "syntheticOnly": true,
+  "accountOrCredentialCreated": false,
+  "records": {
+    "client": "7e000000-0000-4000-8000-000000000001",
+    "area": "7e000000-0000-4000-8000-000000000002",
+    "site": "7e000000-0000-4000-8000-000000000003",
+    "machine": "7e000000-0000-4000-8000-000000000004",
+    "cycle": "7e000000-0000-4000-8000-000000000005",
+    "order": "7e000000-0000-4000-8000-000000000006",
+    "card": "7e000000-0000-4000-8000-000000000007"
+  },
+  "verified": {
+    "client_code": "DEMO-V3",
+    "area": "منطقة العرض التجريبية",
+    "site": "موقع العرض التجريبي",
+    "machine_code": "DEMO-ATM-001",
+    "month": "2026-12",
+    "order_status": "draft",
+    "card_status": "pending"
+  },
+  "verifiedAt": "2026-12-16T18:34:16.973Z"
+}

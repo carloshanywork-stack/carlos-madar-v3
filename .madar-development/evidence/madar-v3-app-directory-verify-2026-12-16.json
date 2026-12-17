@@ -1,0 +1,11 @@
+{
+  "database": "madar_v3_app",
+  "target": "127.0.0.1:55432",
+  "readOnly": true,
+  "authBypass": "service-level principal injection only; no API session or user created",
+  "clientCode": "DEMO-V3",
+  "areaId": "7e000000-0000-4000-8000-000000000002",
+  "siteCount": 1,
+  "machineCode": "DEMO-ATM-001",
+  "verifiedAt": "2026-12-16T18:35:13.259Z"
+}

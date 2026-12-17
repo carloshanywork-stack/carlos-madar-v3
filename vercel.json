@@ -1,0 +1,7 @@
+﻿{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "system/apps/web",
+  "rewrites": [
+    { "source": "/api/v3/(.*)", "destination": "/api/v3?path=$1" }
+  ]
+}

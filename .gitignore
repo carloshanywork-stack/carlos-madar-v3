@@ -1,0 +1,15 @@
+﻿node_modules/
+_archive/
+.cursor/
+.opencode/
+system/.local-data/
+system/.artifacts/
+system/runtime/
+system/.env
+system/.tools/
+*.sqlite
+*.db
+*.dpapi
+*.log
+.DS_Store
+Thumbs.db
