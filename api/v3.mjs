@@ -1,4 +1,4 @@
-﻿const ORIGIN_TIMEOUT_MS = 6500;
+const ORIGIN_TIMEOUT_MS = 6500;
 
 function sendJson(res, status, data) {
   res.statusCode = status;
