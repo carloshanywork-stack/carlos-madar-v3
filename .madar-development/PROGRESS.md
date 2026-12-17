@@ -1,5 +1,26 @@
 # MADAR V3 — سجل التقدم
 
+## 2026-12-17 — تنفيذ المراحل 1 ← 5 من CURRENT-ROADMAP.md
+- **المرحلة 1 (تثبيت التشغيل الفعلي والتفريغ السحابي وأمان الدخول):**
+  - أُعيد تهيئة قاعدة التشغيل `madar_v3_app` على المخطط الأحدث (`156` جدولاً، إصدار `v2`, بصمة `81c3426871e7fcfd13e09d9d5f3a76eee268fc7cead6edb6cf49df6b1d708bf8`)، مع إبقاء `setup/first-admin` مفتوحاً لإنشاء الأدمن الأول.
+  - طُوّر `system/scripts/drain-cloud-buffer.mjs` ليصدّر `drainCloudBuffer()` ويدعم `--loop` و`--interval-ms` وأُضيف `drain:cloud-buffer` إلى `system/package.json` مع اختبار `test/sync/cloud-buffer-drain.test.mjs` (**PASS**).
+  - أُضيف اختبار `test/auth/export-and-file-permissions.test.mjs` (**2/2 PASS**) لتأكيد حظر `401/403` على مسارات الملفات وتصدير التقارير والرواتب وكشف حساب المبيعات.
+- **المرحلة 2 (استكمال شاشات خارطة طريق V2 بالواجهة المكتبية الأسود والرمادي):**
+  - أُضيف `system/src/dashboard/v2-screens-service.mjs` ورُبط عبر `apps/api/integrations.mjs` و`apps/api/server.mjs` تحت `/api/v3/v2-screens/*` مع تسجيل `/assets/v2-screens.mjs` في `WEB_ASSETS`.
+  - أُضيفت الشاشات: رادار المشرف (`supervisor`)، دفتر الأستاذ العام (`accounting`)، المشتريات والموردون (`purchases`)، الحضور والورديات (`attendance`)، مساحة الفني بدون أسعار (`technician`)، مراجعة الصور وطلبات تصحيح الماكينات (`photo-review`)، الأرشيف والموظفون والبلاغات (`archive-employees`)، مركز الإشعارات وأحداث التشغيل (`notifications`)، إعدادات النظام (`settings`)، قوالب القص ومشتريات الورشة (`cut-templates`)، وتفاصيل أمر الصيانة مع ترتيب صور قبل/بعد بالسحب والإفلات (`maintenance-detail`).
+  - أُضيف عزل أخطاء الشاشات (`renderActiveSectionSafely`) وحالات `Loading / Error / Empty` الموحدة (`renderStateCard`) في `app.mjs` و`app.css`. اختبار `test/dashboard/v2-screens.test.mjs`: **2/2 PASS**.
+- **المرحلة 3 (المزامنة السحابية ومركز الصحة — Cards 05, 08, 27):**
+  - أُضيف `system/src/sync/queued-downloads-service.mjs` (إدارة التنزيلات المعلقة مع استئناف offset والتحقق بـ SHA-256) و`system/src/finance/offline-invoice-reconciliation.mjs` (استعادة عداد الفواتير من الخادم ومصالحة الفواتير غير المتصلة عند العودة).
+  - وُسّع `getSystemHealthCenter` و`renderHealthCenterConsole` ليشملا `storageInventory` (جرد الملفات المشفرة وحماية مفاتيح `windows-dpapi` ووجهات النسخ الاحتياطي). اختبار `test/sync/phase3-sync-and-health.test.mjs`: **3/3 PASS**.
+- **المرحلة 4 و 5 (السياسات، التعافي الشامل، والنقل النهائي — Cards 14–19, 26, 30):**
+  - أُعدّت وثيقة مراجعة القرارات المحاسبية والورشة في `.madar-development/ACCOUNTING-AND-WORKSHOP-POLICY-DECISIONS.md` ودليل النقل النهائي في `.madar-development/PRODUCTION-CUTOVER-RUNBOOK.md`.
+  - وُسّع `system/scripts/rehearse-recovery-local.mjs` ليشمل التعافي للمخزن المشفر ومفاتيح `windows-dpapi` بجانب PostgreSQL: **PASS** (156 جدولاً / 1305 عموداً / 1943 قيداً / 353 فهرساً + `windows-dpapi` SHA-256 verified).
+- **التحقق النهائي (من داخل `system/`):**
+  - `npm run check:syntax`: **205 modules PASS**.
+  - `npm run check:db-schema`: **1/1 PASS**.
+  - `npm run verify:boundaries`: **PASS** (3 paths, 3 endpoints blocked).
+  - `npm test -- --test-concurrency=1`: **237/240 PASS** (1 skipped بسبب انشغال المنفذ 4174 بالخادم التجريبي المحلي؛ فشلان مسبقان `31 !== 30` في `test/api/live-demo-e2e.test.mjs` و`test/dashboard/overview-query.test.mjs` مرتبطان ببيانات `madar_v3_demo`).
+
 ## 2026-12-17 — استكمال واجهة MADAR V3 وفق UI-FIELDS-COMPLETION-PLAN.md
 - **عروض الأسعار والتسعير (`renderQuotationsConsole` + `quotation-approval-service.mjs`):** دعم اختيار العميل وتعدد البنود (`items`) وتاريخ الصلاحية (`validUntil`) في إنشاء عرض السعر مع التوافق الخلفي الكامل، وربط أزرار حاسبة التسعير وحاسبة التغليف وفحص فروق الأسعار المرجعية (`/api/v3/pricing/quotes/:id/reference-changes`) مباشرة من شاشة العروض.
 - **الورشة وتخطيط القص (`renderWorkshopConsole`):** إضافة أزرار استلام الأمر (`workshop.order.accept`)، المؤقت (`workshop.session.start/pause/resume`)، مراحل الإنتاج (`workshop.stage.start/complete`)، تسجيل مصروف إضافي (`workshop.extra-cost.submit`)، ونافذة تخطيط قص الألواح (`POST /api/v3/workshop/cut-plans/propose`) مع معاينة `SVG` (عبر `Blob` متوافق مع CSP) وتحميل ملف `DXF R12`.

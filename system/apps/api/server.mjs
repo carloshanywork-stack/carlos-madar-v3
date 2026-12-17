@@ -16,7 +16,8 @@ const WEB_ASSETS = Object.freeze({
   '/index.html': ['apps/web/index.html', 'text/html; charset=utf-8'],
   '/assets/app.css': ['apps/web/assets/app.css', 'text/css; charset=utf-8'],
   '/assets/app.mjs': ['apps/web/assets/app.mjs', 'text/javascript; charset=utf-8'],
-  '/assets/gps-track-presentation.mjs': ['apps/web/assets/gps-track-presentation.mjs', 'text/javascript; charset=utf-8']
+  '/assets/gps-track-presentation.mjs': ['apps/web/assets/gps-track-presentation.mjs', 'text/javascript; charset=utf-8'],
+  '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8']
 });
 
 function sendJson(response, status, value) {
@@ -1630,6 +1631,61 @@ export function createApiHandler(env = process.env, integrations = {}) {
           const body = await readJsonBody(request);
           if (Object.keys(body).length) throw new DomainError('INVALID_FILE_REVIEW', 400, 'طلب مراجعة الملف لا يقبل بيانات إضافية.');
           sendJson(response, 200, await integrations.reviewPendingFileContent(principal, fileScanMatch[1]));
+        } else {
+          throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
+        }
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
+    if (request.url?.startsWith('/api/v3/v2-screens/')) {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function') throw new DomainError('V2_SCREENS_NOT_CONFIGURED', 503, 'شاشات V2 غير متاحة في بيئة الاختبار.');
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const url = new URL(request.url, 'http://127.0.0.1');
+        const p = url.pathname;
+        const visitReviewMatch = new RegExp('^/api/v3/v2-screens/visits/(' + UUID_PATH_RE + ')/review$', 'i').exec(p);
+        const machineReqMatch = new RegExp('^/api/v3/v2-screens/machine-requests/(' + UUID_PATH_RE + ')/decide$', 'i').exec(p);
+        const notifReadMatch = new RegExp('^/api/v3/v2-screens/notifications/(' + UUID_PATH_RE + ')/read$', 'i').exec(p);
+        const orderDetailMatch = new RegExp('^/api/v3/v2-screens/maintenance/orders/(' + UUID_PATH_RE + ')$', 'i').exec(p);
+        const orderPhotoReorderMatch = new RegExp('^/api/v3/v2-screens/maintenance/orders/(' + UUID_PATH_RE + ')/photos/reorder$', 'i').exec(p);
+
+        if (request.method === 'GET' && p === '/api/v3/v2-screens/supervisor') {
+          sendJson(response, 200, await integrations.getSupervisorRadar(principal));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/accounting') {
+          sendJson(response, 200, await integrations.getGeneralLedgerOverview(principal, { month: url.searchParams.get('month') || undefined }));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/purchases') {
+          sendJson(response, 200, await integrations.getPurchasesOverview(principal));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/attendance') {
+          sendJson(response, 200, await integrations.getAttendanceOverview(principal, { month: url.searchParams.get('month') || undefined }));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/technician') {
+          sendJson(response, 200, await integrations.getTechnicianWorkspace(principal));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/photo-review') {
+          sendJson(response, 200, await integrations.getPhotoReviewOverview(principal));
+        } else if (request.method === 'POST' && visitReviewMatch) {
+          sendJson(response, 200, await integrations.reviewVisitDecision(principal, visitReviewMatch[1], await readJsonBody(request)));
+        } else if (request.method === 'POST' && machineReqMatch) {
+          sendJson(response, 200, await integrations.decideMachineChangeRequest(principal, machineReqMatch[1], await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/archive-employees') {
+          sendJson(response, 200, await integrations.getArchiveAndEmployeesOverview(principal));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/notifications') {
+          sendJson(response, 200, await integrations.getNotificationsOverview(principal));
+        } else if (request.method === 'POST' && notifReadMatch) {
+          sendJson(response, 200, await integrations.markNotificationRead(principal, notifReadMatch[1]));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/settings') {
+          sendJson(response, 200, await integrations.getSystemSettingsOverview(principal));
+        } else if (request.method === 'POST' && p === '/api/v3/v2-screens/settings') {
+          sendJson(response, 200, await integrations.upsertSystemSetting(principal, await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/cut-templates') {
+          sendJson(response, 200, await integrations.getCutPlanTemplatesOverview(principal));
+        } else if (request.method === 'GET' && orderDetailMatch) {
+          sendJson(response, 200, await integrations.getMaintenanceOrderDetail(principal, orderDetailMatch[1]));
+        } else if (request.method === 'POST' && orderPhotoReorderMatch) {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.reorderOrderPhotos(principal, orderPhotoReorderMatch[1], body.items));
         } else {
           throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
         }

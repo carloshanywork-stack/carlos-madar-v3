@@ -1,4 +1,18 @@
 import { collapseStationaryGpsJitter, splitGpsTrackSegments } from './gps-track-presentation.mjs';
+import {
+  renderStateCard,
+  renderSupervisorRadarConsole,
+  renderGeneralLedgerConsole,
+  renderPurchasesConsole,
+  renderAttendanceConsole,
+  renderTechnicianWorkspaceConsole,
+  renderPhotoReviewConsole,
+  renderArchiveEmployeesConsole,
+  renderNotificationsConsole,
+  renderSystemSettingsConsole,
+  renderCutTemplatesConsole,
+  renderMaintenanceOrderDetailConsole
+} from './v2-screens.mjs';
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#form-dialog');
@@ -495,18 +509,7 @@ function renderWorkspace() {
       </section>
     </main>`;
   renderNavigation();
-  if (state.section === 'inventory') renderInventoryConsole();
-  else if (state.section === 'cycles') renderMaintenanceCyclesConsole();
-  else if (state.section === 'reports') renderMaintenanceReports();
-  else if (state.section === 'gps') renderGpsConsole();
-  else if (state.section === 'overview') renderOverviewConsole();
-  else if (state.section === 'quotations') renderQuotationsConsole();
-  else if (state.section === 'invoices') renderInvoicesConsole();
-  else if (state.section === 'payroll') renderPayrollConsole();
-  else if (state.section === 'treasury') renderTreasuryConsole();
-  else if (state.section === 'workshop') renderWorkshopConsole();
-  else if (state.section === 'health') renderHealthCenterConsole();
-  else buildFilters();
+  renderActiveSectionSafely();
   document.querySelector('#theme-toggle').addEventListener('click', toggleTheme);
   document.querySelector('#logout-button').addEventListener('click', logout);
   document.querySelector('#create-button')?.addEventListener('click', () => {
@@ -515,6 +518,52 @@ function renderWorkspace() {
   });
   document.querySelector('#mobile-menu').addEventListener('click', () => document.querySelector('#sidebar').classList.toggle('is-open'));
   document.addEventListener('keydown', handleGlobalKeys, { once: true });
+}
+
+
+function renderActiveSectionSafely() {
+  const content = document.querySelector('.content');
+  const openOrderDetail = (orderId) => {
+    state.selectedOrderDetailId = orderId;
+    state.section = 'maintenance-detail';
+    renderWorkspace();
+  };
+  const v2Ctx = { content, apiRequest, updateBreadcrumb, openOrderDetail };
+  const run = async () => {
+    if (state.section === 'inventory') return renderInventoryConsole();
+    if (state.section === 'cycles') return renderMaintenanceCyclesConsole();
+    if (state.section === 'reports') return renderMaintenanceReports();
+    if (state.section === 'gps') return renderGpsConsole();
+    if (state.section === 'overview') return renderOverviewConsole();
+    if (state.section === 'quotations') return renderQuotationsConsole();
+    if (state.section === 'invoices') return renderInvoicesConsole();
+    if (state.section === 'payroll') return renderPayrollConsole();
+    if (state.section === 'treasury') return renderTreasuryConsole();
+    if (state.section === 'workshop') return renderWorkshopConsole();
+    if (state.section === 'health') return renderHealthCenterConsole();
+    if (state.section === 'supervisor') return renderSupervisorRadarConsole(v2Ctx);
+    if (state.section === 'accounting') return renderGeneralLedgerConsole(v2Ctx);
+    if (state.section === 'purchases') return renderPurchasesConsole(v2Ctx);
+    if (state.section === 'attendance') return renderAttendanceConsole(v2Ctx);
+    if (state.section === 'technician') return renderTechnicianWorkspaceConsole(v2Ctx);
+    if (state.section === 'photo-review') return renderPhotoReviewConsole(v2Ctx);
+    if (state.section === 'archive-employees') return renderArchiveEmployeesConsole(v2Ctx);
+    if (state.section === 'notifications') return renderNotificationsConsole(v2Ctx);
+    if (state.section === 'settings') return renderSystemSettingsConsole(v2Ctx);
+    if (state.section === 'cut-templates') return renderCutTemplatesConsole(v2Ctx);
+    if (state.section === 'maintenance-detail') return renderMaintenanceOrderDetailConsole({ ...v2Ctx, orderId: state.selectedOrderDetailId });
+    return buildFilters();
+  };
+  Promise.resolve().then(run).catch((error) => {
+    if (content) {
+      renderStateCard(content, {
+        kind: 'error',
+        title: 'تعذر عرض الشاشة الحالية (تم عزل الخطأ)',
+        message: error?.message || 'حدث خطأ غير متوقع داخل هذه الشاشة فقط.',
+        onRetry: () => renderActiveSectionSafely()
+      });
+    }
+  });
 }
 
 function handleGlobalKeys(event) {
@@ -572,13 +621,17 @@ function renderNavigation() {
   };
 
   appendGroup('التشغيل العام', [
-    { icon: 'overview', label: 'لوحة القيادة', allowed: true, active: state.section === 'overview', onClick: () => openSection('overview') }
+    { icon: 'overview', label: 'لوحة القيادة', allowed: true, active: state.section === 'overview', onClick: () => openSection('overview') },
+    { icon: 'gps', label: 'رادار المشرف', allowed: has('maintenance.manage'), active: state.section === 'supervisor', onClick: () => openSection('supervisor') },
+    { icon: 'reports', label: 'مركز الإشعارات', allowed: true, active: state.section === 'notifications', onClick: () => openSection('notifications') }
   ]);
 
   appendGroup('المبيعات والورشة', [
     { icon: 'quotations', label: 'عروض الأسعار', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'quotations', onClick: () => openSection('quotations') },
     { icon: 'invoices', label: 'المبيعات والفواتير', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'invoices', onClick: () => openSection('invoices') },
-    { icon: 'workshop', label: 'أوامر الورشة', allowed: has('workshop.production') || has('users.manage') || has('finance.manage'), active: state.section === 'workshop', onClick: () => openSection('workshop') }
+    { icon: 'workshop', label: 'أوامر الورشة', allowed: has('workshop.production') || has('users.manage') || has('finance.manage'), active: state.section === 'workshop', onClick: () => openSection('workshop') },
+    { icon: 'workshop', label: 'مساحة الفني', allowed: has('workshop.production') || has('users.manage') || has('finance.manage'), active: state.section === 'technician', onClick: () => openSection('technician') },
+    { icon: 'quotations', label: 'قوالب القص والمشتريات', allowed: has('workshop.production') || has('users.manage') || has('finance.manage'), active: state.section === 'cut-templates', onClick: () => openSection('cut-templates') }
   ]);
 
   appendGroup('المالية والموارد', [
@@ -596,7 +649,10 @@ function renderNavigation() {
         document.querySelector('#sidebar')?.classList.remove('is-open');
       }
     },
-    { icon: 'payroll', label: 'الرواتب والسُلف', allowed: has('payroll.manage') || has('users.manage'), active: state.section === 'payroll', onClick: () => openSection('payroll') }
+    { icon: 'treasury', label: 'دفتر الأستاذ العام', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'accounting', onClick: () => openSection('accounting') },
+    { icon: 'inventory', label: 'المشتريات والموردون', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'purchases', onClick: () => openSection('purchases') },
+    { icon: 'payroll', label: 'الرواتب والسُلف', allowed: has('payroll.manage') || has('users.manage'), active: state.section === 'payroll', onClick: () => openSection('payroll') },
+    { icon: 'payroll', label: 'الحضور والورديات', allowed: has('payroll.manage') || has('users.manage'), active: state.section === 'attendance', onClick: () => openSection('attendance') }
   ]);
 
   appendGroup('الصيانة والميدان', [
@@ -620,11 +676,14 @@ function renderNavigation() {
     })),
     { icon: 'cycles', label: 'دورات الصيانة', allowed: has('maintenance.manage'), active: state.section === 'cycles', onClick: () => openSection('cycles') },
     { icon: 'reports', label: 'تقارير الصيانة', allowed: has('maintenance.manage'), active: state.section === 'reports', onClick: () => openSection('reports') },
-    { icon: 'gps', label: 'GPS والمسارات', allowed: has('maintenance.manage'), active: state.section === 'gps', onClick: () => openSection('gps') }
+    { icon: 'gps', label: 'GPS والمسارات', allowed: has('maintenance.manage'), active: state.section === 'gps', onClick: () => openSection('gps') },
+    { icon: 'reports', label: 'مراجعة الصور والتصحيحات', allowed: has('maintenance.manage') || has('directory.manage'), active: state.section === 'photo-review', onClick: () => openSection('photo-review') },
+    { icon: 'cycles', label: 'الأرشيف والموظفون', allowed: has('maintenance.manage') || has('payroll.manage'), active: state.section === 'archive-employees', onClick: () => openSection('archive-employees') }
   ]);
 
   appendGroup('الإدارة والنظام', [
     { icon: 'admin', label: 'الحسابات والأجهزة', allowed: has('users.manage') || has('diagnostics.read'), active: state.section === 'admin', onClick: () => enterAdminView('users') },
+    { icon: 'admin', label: 'إعدادات النظام', allowed: has('users.manage'), active: state.section === 'settings', onClick: () => openSection('settings') },
     { icon: 'health', label: 'صحة النظام', allowed: has('users.manage') || has('diagnostics.read'), active: state.section === 'health', onClick: () => openSection('health') }
   ]);
 }
@@ -4474,6 +4533,15 @@ async function renderHealthCenterConsole() {
             ${checks.map((c) => `<tr><td>${escapeHtmlSafe(c.label)}</td><td><span class="badge">${escapeHtmlSafe(c.status)}</span></td><td>${escapeHtmlSafe(c.detail)}</td></tr>`).join('')}
           </tbody>
         </table></div>
+        ${data.storageInventory ? (
+          '<div class="panel-head v3-section-gap"><div><p class="eyebrow">المرحلة 27 · جرد المخزن والمفاتيح</p><h3>جرد الملفات المشفرة ومفاتيح DPAPI ووجهات النسخ</h3></div></div>' +
+          '<div class="v3-kpi-grid">' +
+          '<article class="v3-kpi-card"><span class="v3-kpi-label">إجمالي الملفات المفهرسة</span><strong class="v3-kpi-value">' + escapeHtmlSafe(data.storageInventory.totalFiles ?? 0) + '</strong></article>' +
+          '<article class="v3-kpi-card"><span class="v3-kpi-label">ملفات مشفرة محققة</span><strong class="v3-kpi-value">' + escapeHtmlSafe(data.storageInventory.verifiedEncryptedFiles ?? 0) + '</strong></article>' +
+          '<article class="v3-kpi-card"><span class="v3-kpi-label">حماية المفاتيح</span><strong class="v3-kpi-value">' + escapeHtmlSafe(data.storageInventory.keyProtection?.provider ?? '—') + '</strong></article>' +
+          '<article class="v3-kpi-card"><span class="v3-kpi-label">وجهات النسخ الاحتياطي</span><strong class="v3-kpi-value">' + escapeHtmlSafe((data.storageInventory.backupDestinations ?? []).length) + '</strong></article>' +
+          '</div>'
+        ) : ''}
         ${emergency ? (
           '<div class="panel-head v3-section-gap"><div><p class="eyebrow">المرحلة 24 · الطوارئ والشبكة المحلية</p><h3>منسق الطوارئ (LAN)</h3></div>' +
           '<button type="button" class="button button-quiet" id="hc-emergency-reconcile">تخطيط المصالحة الطارئة</button></div>' +

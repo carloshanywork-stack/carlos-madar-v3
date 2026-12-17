@@ -77,6 +77,13 @@ import { renderQuotationPdf } from '../../src/workshop/quotation-document-servic
 import { createEmergencyCoordinatorRuntime } from '../../src/sync/emergency-coordinator.mjs';
 import { getDashboardOverview, getTreasuryOverview, listSalesInvoicesOverview, listWorkshopExtraCosts, listWorkshopOrdersAdmin } from '../../src/dashboard/overview-query-service.mjs';
 import {
+  getSupervisorRadar, getGeneralLedgerOverview, getPurchasesOverview, getAttendanceOverview,
+  getTechnicianWorkspace, getPhotoReviewOverview, reviewVisitDecision, decideMachineChangeRequest,
+  getArchiveAndEmployeesOverview, getNotificationsOverview, markNotificationRead,
+  getSystemSettingsOverview, upsertSystemSetting, getCutPlanTemplatesOverview,
+  getMaintenanceOrderDetail, reorderOrderPhotos
+} from '../../src/dashboard/v2-screens-service.mjs';
+import {
   changeAdminDiagnosticStatus,
   importAdminDiagnostic,
   listAdminDiagnostics
@@ -258,6 +265,22 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     exportPayrollCostCenterExcel: (principal, filters) => exportPayrollCostCenterExcel(db, principal, filters),
     getTreasuryOverview: (principal, filters) => getTreasuryOverview(db, principal, filters),
     getSystemHealthCenter: (principal) => getSystemHealthCenter(db, principal),
+    getSupervisorRadar: (principal) => getSupervisorRadar(db, principal),
+    getGeneralLedgerOverview: (principal, filters) => getGeneralLedgerOverview(db, principal, filters),
+    getPurchasesOverview: (principal) => getPurchasesOverview(db, principal),
+    getAttendanceOverview: (principal, filters) => getAttendanceOverview(db, principal, filters),
+    getTechnicianWorkspace: (principal) => getTechnicianWorkspace(db, principal),
+    getPhotoReviewOverview: (principal) => getPhotoReviewOverview(db, principal),
+    reviewVisitDecision: (principal, visitId, input) => reviewVisitDecision(db, principal, visitId, input),
+    decideMachineChangeRequest: (principal, requestId, input) => decideMachineChangeRequest(db, principal, requestId, input),
+    getArchiveAndEmployeesOverview: (principal) => getArchiveAndEmployeesOverview(db, principal),
+    getNotificationsOverview: (principal) => getNotificationsOverview(db, principal),
+    markNotificationRead: (principal, notificationId) => markNotificationRead(db, principal, notificationId),
+    getSystemSettingsOverview: (principal) => getSystemSettingsOverview(db, principal),
+    upsertSystemSetting: (principal, input) => upsertSystemSetting(db, principal, input),
+    getCutPlanTemplatesOverview: (principal) => getCutPlanTemplatesOverview(db, principal),
+    getMaintenanceOrderDetail: (principal, orderId) => getMaintenanceOrderDetail(db, principal, orderId),
+    reorderOrderPhotos: (principal, orderId, items) => reorderOrderPhotos(db, principal, orderId, items),
     getEmergencyStatus: (principal) => {
       if (!principal?.userId) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
       return emergencyRuntime.getStatus();

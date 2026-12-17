@@ -62,6 +62,37 @@ export async function getSystemHealthCenter(db, principal) {
       (SELECT COUNT(*)::int FROM restore_tests WHERE status='running') AS active_restore_tests
   `);
 
+
+  const storageInvResult = await db.query(`
+    SELECT
+      (SELECT COUNT(*)::int FROM files) AS total_files,
+      (SELECT COALESCE(SUM(byte_size), 0)::bigint FROM files) AS total_bytes,
+      (SELECT COUNT(*)::int FROM file_locations WHERE storage_target = 'v3_local_encrypted' AND status = 'verified') AS verified_encrypted_files,
+      (SELECT COUNT(*)::int FROM files WHERE scan_state = 'accepted') AS accepted_files,
+      (SELECT COUNT(*)::int FROM files WHERE scan_state = 'rejected') AS rejected_files
+  `);
+  const backupDestinationsResult = await db.query(`
+    SELECT target_kind, target_label, MAX(completed_at) AS last_completed_at, COUNT(*)::int AS run_count
+    FROM backup_runs
+    GROUP BY target_kind, target_label
+    ORDER BY last_completed_at DESC NULLS LAST
+    LIMIT 20
+  `);
+  const storageInvRow = storageInvResult.rows[0] ?? {};
+  const storageInventory = Object.freeze({
+    totalFiles: storageInvRow.total_files ?? 0,
+    totalBytes: Number(storageInvRow.total_bytes ?? 0),
+    verifiedEncryptedFiles: storageInvRow.verified_encrypted_files ?? 0,
+    acceptedFiles: storageInvRow.accepted_files ?? 0,
+    rejectedFiles: storageInvRow.rejected_files ?? 0,
+    keyProtection: Object.freeze({
+      algorithm: 'AES-256-GCM',
+      provider: process.platform === 'win32' ? 'windows-dpapi' : 'local-key-store',
+      dpapiActive: process.platform === 'win32'
+    }),
+    backupDestinations: Object.freeze(backupDestinationsResult.rows)
+  });
+
   const counts = countsResult.rows[0] ?? {};
   const integrity = integrityResult.rows[0] ?? {};
   const recovery = recoveryResult.rows[0] ?? {};
@@ -129,6 +160,7 @@ export async function getSystemHealthCenter(db, principal) {
     counts,
     integrity,
     recovery,
+    storageInventory,
     checks
   });
 }

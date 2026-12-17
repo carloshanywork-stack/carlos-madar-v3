@@ -6,6 +6,10 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Pool } from 'pg';
+import { createHash } from 'node:crypto';
+import { createEncryptedLocalFileStore } from '../src/files/encrypted-local-file-store.mjs';
+import { relative } from 'node:path';
+import { createWindowsDpapiFileKeyProvider } from '../src/files/windows-dpapi-file-key-provider.mjs';
 
 const execFileAsync = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -108,13 +112,34 @@ export async function rehearseLocalRecovery() {
     assert.deepEqual(await schemaCounts(restoredPool), sourceCounts);
     const restoredProbe = await restoredPool.query('SELECT payload FROM recovery_probe');
     assert.deepEqual(restoredProbe.rows[0]?.payload, { source: 'synthetic-only', count: 3 });
+
+    // Card 26: Encrypted File Store + DPAPI key recovery drill
+    const storeRel = relative(root, join(temporaryFull, 'encrypted-store')).replaceAll('\\', '/');
+    const keyRel = relative(root, join(temporaryFull, 'dpapi-master.key')).replaceAll('\\', '/');
+    const getMasterKey = process.platform === 'win32'
+      ? createWindowsDpapiFileKeyProvider({ keyRelativePath: keyRel })
+      : async () => Buffer.alloc(32, 7);
+    const samplePayload = Buffer.from('MADAR-V3-RECOVERY-DRILL-ENCRYPTED-PAYLOAD');
+    const expectedSha = createHash('sha256').update(samplePayload).digest('hex');
+
+    const writerKey = await getMasterKey();
+    const writerStore = createEncryptedLocalFileStore({ key: writerKey, rootRelative: storeRel });
+    const putRes = await writerStore.put(samplePayload);
+    writerStore.close();
+
+    const recoveredKey = await getMasterKey();
+    const readerStore = createEncryptedLocalFileStore({ key: recoveredKey, rootRelative: storeRel });
+    const restoredBytes = await readerStore.get(putRes.relativeKey, { sha256: expectedSha, byteSize: samplePayload.length });
+    readerStore.close();
+    assert.equal(restoredBytes.equals(samplePayload), true, 'Encrypted file store recovery bytes mismatch');
     return Object.freeze({
-      mode: 'local-loopback-synthetic-postgres-only',
+      mode: 'local-loopback-synthetic-postgres-and-encrypted-store',
       sourceDatabaseCreated: sourceCreated,
       restoredDatabaseCreated: restoredCreated,
       schema: sourceCounts,
       dumpBytes: dumpInfo.size,
       probe: restoredProbe.rows[0].payload,
+      encryptedStoreRecovery: { verified: true, provider: process.platform === 'win32' ? 'windows-dpapi' : 'fallback', sha256: expectedSha },
       cleanup: 'temporary databases and dump removed'
     });
   } finally {

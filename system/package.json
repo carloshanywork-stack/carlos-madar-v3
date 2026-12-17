@@ -37,7 +37,8 @@
     "seed:demo:local": "node scripts/seed-demo-local.mjs",
     "seed:app:demo:local": "node scripts/seed-local-demo.mjs",
     "verify:app:demo:local": "node scripts/verify-app-demo.mjs",
-    "api:demo:db": "node apps/api/server.mjs --start-local --with-local-db --demo-db"
+    "api:demo:db": "node apps/api/server.mjs --start-local --with-local-db --demo-db",
+    "drain:cloud-buffer": "node scripts/drain-cloud-buffer.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",

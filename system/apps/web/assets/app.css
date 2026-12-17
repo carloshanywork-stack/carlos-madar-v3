@@ -630,3 +630,19 @@ tbody tr:hover { background: var(--surface-2); }
   padding-top: 10px;
   border-top: 1px solid var(--line-soft);
 }
+
+/* V2 Screens, Loading/Error/Empty States & Drag-Drop */
+.v2-stack { display: grid; gap: 16px; }
+.state-card { padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); display: grid; gap: 8px; }
+.state-card.is-error { border-color: var(--danger); }
+.state-card.is-loading { color: var(--muted); }
+.state-card-head { display: flex; align-items: center; gap: 8px; }
+.state-card-msg { margin: 0; color: var(--muted); font-size: 12px; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inline-form .toolbar-control { flex: 1 1 180px; }
+.inline-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.photo-drag-list { display: grid; gap: 8px; margin-top: 10px; }
+.photo-drag-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-alt); cursor: grab; }
+.photo-drag-item.is-dragging { opacity: 0.5; border-style: dashed; }
+.photo-drag-item small { display: block; color: var(--muted); font-size: 11px; }
+.drag-handle { color: var(--muted); font-weight: 700; user-select: none; }
