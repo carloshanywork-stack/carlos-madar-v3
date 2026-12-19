@@ -2581,7 +2581,26 @@ function openInventoryDialog(action, record = null) {
     materialField.querySelector('select').addEventListener('change', fillPrices);
     fields.push(materialField);
     fields.push(labelField('الكمية', 'quantity', { required: true, value: '1' }));
-    fields.push(labelField('نسبة الاستخدام الفعلية %', 'physicalPercent', { required: true, value: '100' }));
+    const etoPartLengthField = labelField('ETO طول القطعة مم (اختياري)', 'etoPartLengthMm', { type: 'number', placeholder: 'مثال 1200' });
+    const etoPartWidthField = labelField('ETO عرض القطعة مم (اختياري)', 'etoPartWidthMm', { type: 'number', placeholder: 'مثال 600' });
+    const etoSheetLengthField = labelField('ETO طول اللوح مم', 'etoSheetLengthMm', { type: 'number', value: '2400' });
+    const etoSheetWidthField = labelField('ETO عرض اللوح مم', 'etoSheetWidthMm', { type: 'number', value: '1200' });
+    const physicalPercentField = labelField('نسبة الاستخدام الفعلية %', 'physicalPercent', { required: true, value: '100' });
+    const syncEtoPercent = () => {
+      const pL = Number(etoPartLengthField.querySelector('input').value);
+      const pW = Number(etoPartWidthField.querySelector('input').value);
+      const sL = Number(etoSheetLengthField.querySelector('input').value) || 2400;
+      const sW = Number(etoSheetWidthField.querySelector('input').value) || 1200;
+      if (pL > 0 && pW > 0 && sL > 0 && sW > 0) {
+        const pct = Math.min(100, Math.max(0.01, ((pL * pW) / (sL * sW)) * 100));
+        physicalPercentField.querySelector('input').value = Number(pct.toFixed(2)).toString();
+      }
+    };
+    [etoPartLengthField, etoPartWidthField, etoSheetLengthField, etoSheetWidthField].forEach((f) => {
+      f.querySelector('input').addEventListener('input', syncEtoPercent);
+    });
+    fields.push(etoPartLengthField, etoPartWidthField, etoSheetLengthField, etoSheetWidthField);
+    fields.push(physicalPercentField);
     const billingRuleField = labelField('طريقة احتساب النسبة', 'billingRule', { required: true, options: [
       { value: 'exact', label: 'بالنسبة الفعلية' }, { value: 'sheet-5-percent', label: 'لوح: تقريب 5% وحد 85%' }
     ] });
@@ -2591,8 +2610,10 @@ function openInventoryDialog(action, record = null) {
     fields.push(billingRuleField, remainderField);
     fields.push(actualPriceField, referencePriceField);
     fields.push(labelField('نوع الشغل', 'complexity', { required: true, options: [{ value: 'standard', label: 'عادي × 3' }, { value: 'large_or_difficult', label: 'كبير أو صعب × 4' }] }));
+    fields.push(labelField('معامل الضرب اليدوي (اختياري للأدمن)', 'multiplierOverride', { type: 'number', placeholder: 'اتركه فارغًا للمعامل الافتراضي' }));
     fields.push(labelField('مستلزمات بالجنيه', 'supplies', { placeholder: '0.00' }));
-    fields.push(labelField('تغليف بالجنيه', 'packaging', { placeholder: '0.00' }));
+    const packagingManualField = labelField('تغليف يدوي بالجنيه (بديل حاسبة الرول)', 'packaging', { placeholder: '0.00' });
+    fields.push(packagingManualField);
     fields.push(labelField('نقل بالجنيه', 'transport', { placeholder: '0.00' }));
     fields.push(labelField('مباشر متفق عليه بالجنيه', 'direct', { placeholder: '0.00' }));
     fields.push(labelField('السعر النهائي اليدوي بالجنيه', 'finalPrice', { placeholder: 'اتركه فارغًا لاستخدام المقترح', full: true }));
@@ -2605,6 +2626,18 @@ function openInventoryDialog(action, record = null) {
     ] }));
     fields.push(labelField('سبب إصدار المراجعة', 'revisionReason', { placeholder: 'مطلوب عند مراجعة عرض قديم', full: true }));
     addPackagingEstimateFields(fields);
+    const packagingInputEl = packagingManualField.querySelector('input');
+    const rollPriceEls = fields
+      .map((f) => f.querySelector('input[name="bubblePrice"], input[name="stretchPrice"]'))
+      .filter(Boolean);
+    const syncPackagingExclusion = () => {
+      const hasManual = Boolean(packagingInputEl.value.trim()) && Number(packagingInputEl.value) > 0;
+      const hasRoll = rollPriceEls.some((el) => Boolean(el.value.trim()) && Number(el.value) >= 0 && el.value.trim() !== '');
+      rollPriceEls.forEach((el) => { el.disabled = hasManual; });
+      packagingInputEl.disabled = hasRoll;
+    };
+    packagingInputEl.addEventListener('input', syncPackagingExclusion);
+    rollPriceEls.forEach((el) => el.addEventListener('input', syncPackagingExclusion));
     onSubmit = async (values) => {
       const packagingEstimate = makePackagingEstimate(values);
       if (packagingEstimate && values.packaging) throw new Error('استخدم تقدير الرول أو مبلغ التغليف اليدوي، مش الاتنين معًا.');
@@ -2620,6 +2653,9 @@ function openInventoryDialog(action, record = null) {
           directPiasters: currencyToPiasters(values.direct || '0', { allowZero: true }) },
         finalPricePiasters: values.finalPrice ? currencyToPiasters(values.finalPrice, { allowZero: true }) : undefined
       };
+      if (values.multiplierOverride && String(values.multiplierOverride).trim() !== '') {
+        pricingInput.multiplierOverride = Number(values.multiplierOverride);
+      }
       if (packagingEstimate) pricingInput.packagingEstimate = packagingEstimate;
       if (values.quotationId || values.quoteDisplayNumber) {
         if (!values.quoteDescription) throw new Error('اكتب وصف بند العرض قبل حفظ نسخة التسعير.');
@@ -2642,8 +2678,16 @@ function openInventoryDialog(action, record = null) {
           : `اتحفظت مسودة ${saved.displayNumber} · إصدار ${saved.version} · السعر ${formatPiasters(saved.calculation.finalPricePiasters)} · التكلفة الفعلية ${formatPiasters(saved.calculation.actualCostPiasters)} · معرّف العرض ${saved.quotationId}.` };
       }
       const result = await apiRequest('/api/v3/pricing/calculate', { method: 'POST', body: JSON.stringify(pricingInput) });
-      const note = result.warningBelowPricingCost ? ' · أقل من تكلفة التسعير' : '';
-      return { toastMessage: `تكلفة التسعير ${formatPiasters(result.pricingCostPiasters)} · التكلفة الفعلية ${formatPiasters(result.actualCostPiasters)} · المقترح ${formatPiasters(result.proposedPricePiasters)} · الربح الفعلي ${formatPiasters(result.profitAgainstActualCostPiasters)}${note}.` };
+      const warnings = [
+        result.warningBelowPricingCost ? '⚠️ أقل من تكلفة التسعير' : '',
+        result.warningBelowActualCost ? '⚠️ أقل من التكلفة الفعلية' : ''
+      ].filter(Boolean).join(' · ');
+      const netPiasters = BigInt(result.finalPricePiasters);
+      const vat14 = (netPiasters * 14n) / 100n;
+      const wht1 = (netPiasters * 1n) / 100n;
+      const wht3 = (netPiasters * 3n) / 100n;
+      const taxSummary = `ض.ق.م 14% تقديري: ${formatPiasters(vat14)} · خصم تحصيل (1% توريدات: ${formatPiasters(wht1)} / 3% خدمات: ${formatPiasters(wht3)}) [منفصل عن الربح]`;
+      return { toastMessage: `تكلفة التسعير ${formatPiasters(result.pricingCostPiasters)} · التكلفة الفعلية ${formatPiasters(result.actualCostPiasters)} · المقترح ${formatPiasters(result.proposedPricePiasters)} · الربح الفعلي ${formatPiasters(result.profitAgainstActualCostPiasters)}${warnings ? ' · ' + warnings : ''} | ${taxSummary}` };
     };
   } else if (action === 'estimate-packaging') {
     title = 'حاسبة التغليف الإرشادية'; submitLabel = 'احسب التغليف';
