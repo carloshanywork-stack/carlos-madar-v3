@@ -719,6 +719,43 @@ export function createApiHandler(env = process.env, integrations = {}) {
       }
       return;
     }
+    if (request.method === 'POST' && request.url === '/api/v3/auth/devices/approve-by-code') {
+      try {
+        const body = await readJsonBody(request);
+        if (typeof integrations.approveDeviceByCode !== 'function') {
+          throw new DomainError('AUTH_NOT_CONFIGURED', 503, 'خدمة اعتماد الجهاز غير متاحة.');
+        }
+        const source = normalizeLoginSource(request);
+        const now = Date.now();
+        if (source) {
+          let bucket = loginSources.get(source);
+          if (bucket && bucket.windowStartedAt + LOGIN_SOURCE_WINDOW_MS > now && bucket.failures >= LOGIN_SOURCE_LIMIT) {
+            throw new DomainError('LOGIN_RATE_LIMITED', 429, 'محاولات الدخول من هذا المصدر كثيرة؛ حاول لاحقًا.');
+          }
+          if (!bucket || bucket.windowStartedAt + LOGIN_SOURCE_WINDOW_MS <= now) {
+            bucket = { windowStartedAt: now, failures: 0 };
+            loginSources.set(source, bucket);
+          }
+          bucket.failures += 1;
+          try {
+            const result = await integrations.approveDeviceByCode(body);
+            loginSources.delete(source);
+            sendJson(response, 200, result);
+          } catch (err) {
+            if (err?.status !== 401 && err?.status !== 403 && err?.code !== 'LOGIN_REJECTED') {
+              bucket.failures = Math.max(0, bucket.failures - 1);
+            }
+            throw err;
+          }
+        } else {
+          sendJson(response, 200, await integrations.approveDeviceByCode(body));
+        }
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
     if (request.method === 'POST' && request.url === '/api/v3/auth/sessions') {
       try {
         const body = await readJsonBody(request);

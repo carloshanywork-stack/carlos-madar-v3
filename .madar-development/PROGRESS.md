@@ -1,6 +1,9 @@
 # MADAR V3 — سجل التقدم
 
 ## 2026-12-17 — تنفيذ المراحل 1 ← 5 من CURRENT-ROADMAP.md
+- **تثبيت الجلسة والتشغيل على البيانات الحقيقية:**
+  - حُدّثت واجهة الويب (`system/apps/web/assets/app.mjs`) لحفظ رمز الجلسة (`madar-v3-web-token`) والشاشة النشطة (`madar-v3-web-section`) في `localStorage` واستعادتهما تلقائياً عبر `/api/v3/auth/me` عند عمل Refresh، مع مسحهما عند تسجيل الخروج أو انتهاء الجلسة.
+  - أُوقف الخادم التجريبي الوهمي (`--demo-db`) وحُذفت قاعدتا `madar_v3_demo` و`madar_v3_ui_12136_138e707d`، وشُغّل الخادم الفعلي (`api:local`) على منفذ `4174` متصلاً بقاعدة `madar_v3_app` النظيفة (`setupRequired: true`, خالية من أي بيانات وهمية).
 - **المرحلة 1 (تثبيت التشغيل الفعلي والتفريغ السحابي وأمان الدخول):**
   - أُعيد تهيئة قاعدة التشغيل `madar_v3_app` على المخطط الأحدث (`156` جدولاً، إصدار `v2`, بصمة `81c3426871e7fcfd13e09d9d5f3a76eee268fc7cead6edb6cf49df6b1d708bf8`)، مع إبقاء `setup/first-admin` مفتوحاً لإنشاء الأدمن الأول.
   - طُوّر `system/scripts/drain-cloud-buffer.mjs` ليصدّر `drainCloudBuffer()` ويدعم `--loop` و`--interval-ms` وأُضيف `drain:cloud-buffer` إلى `system/package.json` مع اختبار `test/sync/cloud-buffer-drain.test.mjs` (**PASS**).

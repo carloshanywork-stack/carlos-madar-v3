@@ -26,6 +26,9 @@ const submitRecord = document.querySelector('#submit-record');
 
 document.querySelector('#machine-history-close')?.addEventListener('click', () => machineHistoryDialog.close());
 
+const SESSION_TOKEN_KEY = 'madar-v3-web-token';
+const ACTIVE_SECTION_KEY = 'madar-v3-web-section';
+
 const MADAR_LOGO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>`;
 
 const NAV_ICONS = {
@@ -430,7 +433,52 @@ async function login(event) {
       })
     });
     if (result.status === 'device_pending') {
-      errorNode.textContent = 'الجهاز لسه محتاج اعتماد من أدمن V3. معرّف الجهاز: ' + result.deviceId;
+      errorNode.textContent = 'الجهاز غير معتمد بعد (' + result.deviceId + '). أدخل كود الاعتماد (PIN) أو اعتمده من لوحة الأجهزة:';
+      let pinBox = document.querySelector('#device-pin-box');
+      if (!pinBox) {
+        pinBox = document.createElement('div');
+        pinBox.id = 'device-pin-box';
+        pinBox.className = 'field';
+        pinBox.innerHTML = '<label for="device-pin-input">كود اعتماد الجهاز</label><div class="inline-actions"><input id="device-pin-input" type="password" inputmode="numeric" placeholder="أدخل الكود (مثال: 8563)" autocomplete="off"><button id="device-pin-submit" type="button" class="button button-primary">اعتماد ودخول</button></div>';
+        errorNode.after(pinBox);
+      }
+      const pinBtn = pinBox.querySelector('#device-pin-submit');
+      pinBtn.onclick = async () => {
+        const codeVal = pinBox.querySelector('#device-pin-input').value.trim();
+        if (!codeVal) { errorNode.textContent = 'أدخل كود اعتماد الجهاز أولاً.'; return; }
+        pinBtn.disabled = true;
+        try {
+          const approved = await apiRequest('/api/v3/auth/devices/approve-by-code', {
+            method: 'POST',
+            body: JSON.stringify({
+              login: values.get('login'),
+              password: values.get('password'),
+              appCode: 'web',
+              platform: 'web',
+              installationId: getInstallationId(),
+              deviceId: result.deviceId,
+              approvalCode: codeVal
+            })
+          });
+          if (approved.status === 'authenticated' && approved.accessToken) {
+            state.token = approved.accessToken;
+            localStorage.setItem(SESSION_TOKEN_KEY, approved.accessToken);
+            const { profile } = await apiRequest('/api/v3/auth/me');
+            state.profile = profile;
+            const canManageDirectory = profile.permissionCodes.includes('directory.manage');
+            const canManageFinance = profile.permissionCodes.includes('finance.manage');
+            if (canManageDirectory) await loadReferenceLists();
+            state.section = canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
+            renderWorkspace();
+            if (state.section === 'directory') await loadDirectory();
+            else if (state.section === 'inventory') await loadInventoryOverview();
+          }
+        } catch (err) {
+          errorNode.textContent = err.message;
+        } finally {
+          pinBtn.disabled = false;
+        }
+      };
       return;
     }
     if (result.status !== 'authenticated' || typeof result.accessToken !== 'string') {
@@ -438,6 +486,7 @@ async function login(event) {
       return;
     }
     state.token = result.accessToken;
+    localStorage.setItem(SESSION_TOKEN_KEY, result.accessToken);
     const { profile } = await apiRequest('/api/v3/auth/me');
     state.profile = profile;
     const canManageDirectory = profile.permissionCodes.includes('directory.manage');
@@ -446,6 +495,7 @@ async function login(event) {
     if (profile.role !== 'admin' || (!canManageDirectory && !canManageFinance && !canManageMaintenance)) {
       state.token = null;
       state.profile = null;
+      localStorage.removeItem(SESSION_TOKEN_KEY);
       errorNode.textContent = 'مفيش شاشة متاحة لهذا الحساب في نسخة واجهة الويب الحالية.';
       return;
     }
@@ -584,6 +634,10 @@ function toggleTheme() {
 
 async function logout() {
   try { await apiRequest('/api/v3/auth/logout', { method: 'POST' }); } catch { /* The browser session is still cleared locally. */ }
+  state.token = null;
+  state.profile = null;
+  localStorage.removeItem(SESSION_TOKEN_KEY);
+  localStorage.removeItem(ACTIVE_SECTION_KEY);
   renderLogin('');
 }
 
@@ -613,6 +667,7 @@ function renderNavigation() {
 
   const openSection = (section) => {
     state.section = section;
+    localStorage.setItem(ACTIVE_SECTION_KEY, section);
     state.reportPreview = null;
     state.gpsRouteProposal = null;
     renderWorkspace();
@@ -3373,10 +3428,41 @@ async function initialize() {
     try {
       const setup = await apiRequest('/api/v3/setup/status');
       if (setup.setupRequired === true) {
+        localStorage.removeItem(SESSION_TOKEN_KEY);
+        localStorage.removeItem(ACTIVE_SECTION_KEY);
+        state.token = null;
         renderFirstAdmin();
         return;
       }
     } catch { /* A server without local runtime DB still serves the login shell. */ }
+
+    const savedToken = localStorage.getItem(SESSION_TOKEN_KEY);
+    if (savedToken) {
+      state.token = savedToken;
+      try {
+        const { profile } = await apiRequest('/api/v3/auth/me');
+        const canManageDirectory = profile.permissionCodes.includes('directory.manage');
+        const canManageFinance = profile.permissionCodes.includes('finance.manage');
+        const canManageMaintenance = profile.permissionCodes.includes('maintenance.manage');
+        if (profile.role === 'admin' && (canManageDirectory || canManageFinance || canManageMaintenance)) {
+          state.profile = profile;
+          if (canManageDirectory) await loadReferenceLists();
+          const savedSection = localStorage.getItem(ACTIVE_SECTION_KEY);
+          const defaultSection = canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
+          state.section = savedSection || defaultSection;
+          renderWorkspace();
+          if (state.section === 'directory') await loadDirectory();
+          else if (state.section === 'inventory') await loadInventoryOverview();
+          else if (state.section === 'cycles') await loadMaintenanceCycles();
+          return;
+        }
+      } catch {
+        // Token expired or revoked — fall through to login screen.
+      }
+      localStorage.removeItem(SESSION_TOKEN_KEY);
+      state.token = null;
+      state.profile = null;
+    }
     renderLogin();
   } catch (error) {
     renderLogin(error.message);

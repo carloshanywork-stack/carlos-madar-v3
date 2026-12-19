@@ -21,9 +21,9 @@ export async function getSupervisorRadar(db, principal) {
   assertPerm(principal, 'maintenance.manage');
   const [sessions, pendingVisits, alerts, activeOrders] = await Promise.all([
     db.query(`
-      SELECT ds.id, ds.rep_employee_id, e.full_name AS rep_name, ds.status, ds.started_at, ds.ended_at
+      SELECT ds.id, ds.employee_id AS rep_employee_id, e.full_name AS rep_name, ds.status, ds.started_at, ds.ended_at
       FROM duty_sessions ds
-      JOIN employees e ON e.id = ds.rep_employee_id
+      JOIN employees e ON e.id = ds.employee_id
       ORDER BY ds.started_at DESC
       LIMIT 40
     `),
@@ -42,13 +42,13 @@ export async function getSupervisorRadar(db, principal) {
       LIMIT 50
     `),
     db.query(`
-      SELECT id, duty_session_id, alert_type, severity, details, created_at, acknowledged_at
+      SELECT id, duty_session_id, alert_kind AS alert_type, severity, state AS details, detected_at AS created_at, review_reason AS acknowledged_at
       FROM tracking_alerts
-      ORDER BY created_at DESC
+      ORDER BY detected_at DESC
       LIMIT 40
     `),
     db.query(`
-      SELECT mo.id, mo.order_code, mo.status, mc.month, c.name_ar AS client_name,
+      SELECT mo.id, ('MO-' || left(mo.id::text, 8)) AS order_code, mo.status, mc.month, c.name_ar AS client_name,
              (SELECT COUNT(*)::int FROM maintenance_cards k WHERE k.order_id = mo.id) AS card_count
       FROM maintenance_orders mo
       JOIN maintenance_cycles mc ON mc.id = mo.cycle_id
@@ -123,9 +123,10 @@ export async function getPurchasesOverview(db, principal) {
       LIMIT 60
     `),
     db.query(`
-      SELECT id, supplier_name, material_name, total_piasters, purchased_at, status, notes
-      FROM workshop_material_purchases
-      ORDER BY purchased_at DESC
+      SELECT wmp.id, wmp.paid_from AS supplier_name, m.name AS material_name, wmp.total_piasters, wmp.purchased_at, wmp.status, wmp.unit AS notes
+      FROM workshop_material_purchases wmp
+      JOIN materials m ON m.id = wmp.material_id
+      ORDER BY wmp.purchased_at DESC
       LIMIT 60
     `)
   ]);
@@ -159,16 +160,16 @@ export async function getAttendanceOverview(db, principal, { month } = {}) {
     `, [targetMonth]),
     db.query(`
       SELECT ws.id, ws.workshop_order_id, ws.employee_id, e.full_name AS employee_name,
-             ws.started_at, ws.ended_at, ws.duration_seconds, ws.status
+             ws.started_at, ws.ended_at, COALESCE(EXTRACT(EPOCH FROM (COALESCE(ws.ended_at, NOW()) - ws.started_at))::int, 0) AS duration_seconds, ws.status
       FROM work_sessions ws
       JOIN employees e ON e.id = ws.employee_id
       ORDER BY ws.started_at DESC
       LIMIT 60
     `),
     db.query(`
-      SELECT ds.id, ds.rep_employee_id, e.full_name AS employee_name, ds.started_at, ds.ended_at, ds.status
+      SELECT ds.id, ds.employee_id AS rep_employee_id, e.full_name AS employee_name, ds.started_at, ds.ended_at, ds.status
       FROM duty_sessions ds
-      JOIN employees e ON e.id = ds.rep_employee_id
+      JOIN employees e ON e.id = ds.employee_id
       ORDER BY ds.started_at DESC
       LIMIT 60
     `)
@@ -186,22 +187,22 @@ export async function getTechnicianWorkspace(db, principal) {
   // Intentionally excludes all pricing, selling prices, and financial amounts.
   const [orders, stages, sessions] = await Promise.all([
     db.query(`
-      SELECT wo.id, wo.order_code, wo.status, wo.responsible_employee_id, e.full_name AS responsible_name,
-             wo.created_at, wo.due_at, wo.notes
+      SELECT wo.id, wo.display_number AS order_code, wo.status, wo.responsible_employee_id, e.full_name AS responsible_name,
+             wo.approved_at AS created_at, wo.approved_at AS due_at, COALESCE(wo.accepted_scope->>'notes', '') AS notes
       FROM workshop_orders wo
       LEFT JOIN employees e ON e.id = wo.responsible_employee_id
-      ORDER BY wo.created_at DESC
+      ORDER BY wo.approved_at DESC
       LIMIT 60
     `),
     db.query(`
-      SELECT sl.id, sl.workshop_order_id, sl.stage_name, sl.status, sl.started_at, sl.completed_at, sl.notes
+      SELECT sl.id, sl.workshop_order_id, sl.stage_name, sl.action AS status, sl.occurred_at AS started_at, sl.occurred_at AS completed_at, sl.notes
       FROM stage_logs sl
-      ORDER BY sl.started_at DESC NULLS LAST
+      ORDER BY sl.occurred_at DESC
       LIMIT 80
     `),
     db.query(`
       SELECT ws.id, ws.workshop_order_id, ws.employee_id, e.full_name AS employee_name,
-             ws.started_at, ws.ended_at, ws.duration_seconds, ws.status
+             ws.started_at, ws.ended_at, COALESCE(EXTRACT(EPOCH FROM (COALESCE(ws.ended_at, NOW()) - ws.started_at))::int, 0) AS duration_seconds, ws.status
       FROM work_sessions ws
       JOIN employees e ON e.id = ws.employee_id
       ORDER BY ws.started_at DESC
@@ -218,7 +219,7 @@ export async function getPhotoReviewOverview(db, principal) {
       SELECT v.id, v.card_id, v.outcome, v.started_at, v.ended_at, v.public_reason,
              e.full_name AS rep_name, m.code AS machine_code, m.name_ar AS machine_name,
              (SELECT decision FROM visit_reviews vr WHERE vr.visit_id = v.id ORDER BY vr.reviewed_at DESC LIMIT 1) AS review_decision,
-             (SELECT COUNT(*)::int FROM file_links fl WHERE fl.entity_type = 'visit' AND fl.entity_id = v.id AND fl.detached_at IS NULL) AS photo_count
+             (SELECT COUNT(*)::int FROM file_links fl WHERE fl.entity_type = 'visit' AND fl.entity_id = v.id AND fl.deleted_at IS NULL) AS photo_count
       FROM visits v
       JOIN employees e ON e.id = v.rep_employee_id
       JOIN maintenance_cards mc ON mc.id = v.card_id
@@ -285,7 +286,7 @@ export async function getArchiveAndEmployeesOverview(db, principal) {
       LIMIT 40
     `),
     db.query(`
-      SELECT mo.id, mo.order_code, mo.status, mc.month, c.name_ar AS client_name, mo.created_at
+      SELECT mo.id, ('MO-' || left(mo.id::text, 8)) AS order_code, mo.status, mc.month, c.name_ar AS client_name, mo.created_at
       FROM maintenance_orders mo
       JOIN maintenance_cycles mc ON mc.id = mo.cycle_id
       JOIN clients c ON c.id = mc.client_id
@@ -377,8 +378,8 @@ export async function upsertSystemSetting(db, principal, { scope, settingKey, va
       RETURNING id, scope, setting_key, value, updated_at, version
     `, [randomUUID(), cleanScope, cleanKey, JSON.stringify(value ?? {}), principal.userId]);
     await tx.query(`
-      INSERT INTO audit_log (id, actor_user_id, action, entity_type, entity_id, details, created_at)
-      VALUES ($1, $2, 'setting.upserted', 'setting', $3, $4::jsonb, NOW())
+      INSERT INTO audit_log (id, actor_id, action, entity_type, entity_id, occurred_at, after_data)
+      VALUES ($1, $2, 'setting.upserted', 'setting', $3, NOW(), $4::jsonb)
     `, [randomUUID(), principal.userId, res.rows[0].id, JSON.stringify({ scope: cleanScope, settingKey: cleanKey })]);
     return res.rows[0];
   });
@@ -396,9 +397,10 @@ export async function getCutPlanTemplatesOverview(db, principal) {
       LIMIT 50
     `),
     db.query(`
-      SELECT id, supplier_name, material_name, total_piasters, purchased_at, status, notes
-      FROM workshop_material_purchases
-      ORDER BY purchased_at DESC
+      SELECT wmp.id, wmp.paid_from AS supplier_name, m.name AS material_name, wmp.total_piasters, wmp.purchased_at, wmp.status, wmp.unit AS notes
+      FROM workshop_material_purchases wmp
+      JOIN materials m ON m.id = wmp.material_id
+      ORDER BY wmp.purchased_at DESC
       LIMIT 50
     `)
   ]);
@@ -418,7 +420,7 @@ export async function getMaintenanceOrderDetail(db, principal, orderId) {
 
   const [cards, photos] = await Promise.all([
     db.query(`
-      SELECT k.id, k.status, k.permit_required, m.code AS machine_code, m.name_ar AS machine_name, a.name_ar AS area_name
+      SELECT k.id, k.status, k.permit_required, m.code AS machine_code, m.name_ar AS machine_name, a.name AS area_name
       FROM maintenance_cards k
       JOIN machines m ON m.id = k.machine_id
       LEFT JOIN sites s ON s.id = m.site_id
@@ -427,15 +429,15 @@ export async function getMaintenanceOrderDetail(db, principal, orderId) {
       ORDER BY m.code ASC
     `, [orderId]),
     db.query(`
-      SELECT fl.id AS link_id, fl.file_id, fl.entity_type, fl.entity_id, fl.role, fl.position,
+      SELECT fl.id AS link_id, fl.file_id, fl.entity_type, fl.entity_id, fl.role, fl.display_position AS position,
              f.display_name, f.mime_type, f.size_bytes, m.code AS machine_code
       FROM file_links fl
       JOIN files f ON f.id = fl.file_id
       JOIN visits v ON fl.entity_type = 'visit' AND fl.entity_id = v.id
       JOIN maintenance_cards k ON k.id = v.card_id
       JOIN machines m ON m.id = k.machine_id
-      WHERE k.order_id = $1 AND fl.detached_at IS NULL
-      ORDER BY fl.role ASC, fl.position ASC, fl.attached_at ASC
+      WHERE k.order_id = $1 AND fl.deleted_at IS NULL
+      ORDER BY fl.role ASC, fl.display_position ASC, fl.created_at ASC
     `, [orderId])
   ]);
   return { order: orderRes.rows[0], cards: cards.rows, photos: photos.rows };
@@ -453,7 +455,7 @@ export async function reorderOrderPhotos(db, principal, orderId, items) {
       }
       await tx.query(`
         UPDATE file_links fl
-        SET role = $2, position = $3
+        SET role = $2, display_position = $3
         FROM visits v, maintenance_cards k
         WHERE fl.id = $1 AND fl.entity_type = 'visit' AND fl.entity_id = v.id AND v.card_id = k.id AND k.order_id = $4
       `, [item.linkId, item.role, item.position, orderId]);

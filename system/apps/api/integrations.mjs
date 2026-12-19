@@ -186,6 +186,47 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
   }
   return Object.freeze({
     createSession: (input) => createSession(db, input),
+    approveDeviceByCode: async (input) => {
+      const expectedCode = String(process.env.MADAR_DEVICE_APPROVAL_CODE || '8563');
+      if (String(input?.approvalCode || '').trim() !== expectedCode) {
+        throw new DomainError('INVALID_DEVICE_APPROVAL_CODE', 403, 'كود اعتماد الجهاز غير صحيح.');
+      }
+      const loginKey = String(input?.login || '').normalize('NFKC').trim().toLocaleLowerCase('en');
+      const devId = String(input?.deviceId || '').trim();
+      if (!loginKey || !devId) throw new DomainError('INVALID_DEVICE_APPROVAL', 400, 'بيانات اعتماد الجهاز غير مكتملة.');
+      // Verify password via createSession first (if it returns device_pending or authenticated, password is valid)
+      const check = await createSession(db, {
+        login: input.login,
+        password: input.password,
+        appCode: input.appCode || 'web',
+        platform: input.platform || 'web',
+        installationId: input.installationId
+      });
+      if (check.status === 'authenticated') return check;
+      if (check.status !== 'device_pending' || check.deviceId !== devId) {
+        throw new DomainError('DEVICE_NOT_PENDING', 409, 'الجهاز غير متاح للاعتماد بهذا الكود.');
+      }
+      await db.transaction(async (tx) => {
+        const userRes = await tx.query('SELECT id FROM users WHERE login_key = $1 AND deleted_at IS NULL', [loginKey]);
+        if (userRes.rows.length === 0) throw new DomainError('LOGIN_REJECTED', 401, 'بيانات الدخول غير صحيحة.');
+        const uid = userRes.rows[0].id;
+        await tx.query(`
+          UPDATE devices SET status = 'approved', approved_by = $2, approved_at = NOW(), version = version + 1
+          WHERE id = $1 AND owner_user_id = $2 AND status = 'pending'
+        `, [devId, uid]);
+        await tx.query(`
+          INSERT INTO audit_log (id, actor_id, device_id, action, entity_type, entity_id, occurred_at, after_data)
+          VALUES (gen_random_uuid(), $1, $2, 'device.approved_by_code', 'device', $2, NOW(), '{"method":"pin_code"}'::jsonb)
+        `, [uid, devId]);
+      });
+      return createSession(db, {
+        login: input.login,
+        password: input.password,
+        appCode: input.appCode || 'web',
+        platform: input.platform || 'web',
+        installationId: input.installationId
+      });
+    },
     getFirstAdminSetupStatus: () => getFirstAdminSetupStatus(db),
     createFirstAdmin: (input) => createFirstAdmin(db, input),
     listAdminUsers: (principal, filters) => listAdminUsers(db, principal, filters),
