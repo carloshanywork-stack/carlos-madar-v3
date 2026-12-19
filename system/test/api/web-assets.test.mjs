@@ -71,6 +71,12 @@ test('local API serves the V3 web shell and fixed assets with restrictive header
   assert.equal(font.body.subarray(0, 4).toString('latin1'), 'wOF2');
   assert.equal((await call(handler, 'GET', '/assets/fonts/..%2Fapp.css')).statusCode, 404);
   assert.equal((await call(handler, 'GET', '/..\\server.mjs')).statusCode, 404);
+  for (const iconPath of ['/favicon.ico', '/assets/favicon.svg']) {
+    const icon = await call(handler, 'GET', iconPath);
+    assert.equal(icon.statusCode, 200, `${iconPath} must be served to prevent 404`);
+    assert.match(icon.headers['content-type'], /image\/svg\+xml/);
+    assert.equal(icon.headers['x-content-type-options'], 'nosniff');
+  }
 });
 
 test('local API serves every module the V3 web shell imports', async () => {

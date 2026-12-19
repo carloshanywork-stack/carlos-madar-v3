@@ -8,9 +8,10 @@ const output = resolve(root, '.artifacts/vercel-preview');
 
 await rm(output, { recursive: true, force: true });
 await mkdir(resolve(output, 'assets'), { recursive: true });
-for (const file of ['index.html', 'assets/app.css', 'assets/app.mjs', 'assets/gps-track-presentation.mjs']) {
+for (const file of ['index.html', 'assets/app.css', 'assets/app.mjs', 'assets/gps-track-presentation.mjs', 'assets/v2-screens.mjs', 'assets/favicon.svg']) {
   await copyFile(resolve(web, file), resolve(output, file));
 }
+await copyFile(resolve(web, 'assets/favicon.svg'), resolve(output, 'favicon.ico'));
 await mkdir(resolve(output, 'assets/fonts'), { recursive: true });
 for (const font of await readdir(resolve(web, 'assets/fonts'))) {
   if (font.endsWith('.woff2')) await copyFile(resolve(web, 'assets/fonts', font), resolve(output, 'assets/fonts', font));
