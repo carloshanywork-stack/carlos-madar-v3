@@ -304,7 +304,7 @@ export async function renderArchiveEmployeesConsole({ content, apiRequest, updat
       : 'تصفح دورات وأوامر الصيانة المؤرشفة، ملفات الموظفين، وبلاغات الدعم.';
   updateBreadcrumb(mode === 'archive' ? 'الأرشيف' : mode === 'employees' ? 'الموظفون' : 'الأرشيف والموظفون');
   content.innerHTML = `
-    <section class="page-heading"><div><p class="eyebrow">${mode === 'employees' ? 'الموارد البشرية' : 'الأرشيف والموارد البشرية'}</p><h1 id="page-title">${title}</h1><p id="page-subtitle">${subtitle}</p></div>
+    <section class="page-heading"><div><p class="eyebrow">${mode === 'archive' ? 'الصيانة الميدانية' : mode === 'employees' ? 'الموارد البشرية' : 'الأرشيف والموارد البشرية'}</p><h1 id="page-title">${title}</h1><p id="page-subtitle">${subtitle}</p></div>
       <div class="page-actions"><button id="ae-refresh" class="button button-quiet" type="button">تحديث</button></div></section>
     <div id="ae-body" class="v2-stack"></div>`;
   const body = content.querySelector('#ae-body');

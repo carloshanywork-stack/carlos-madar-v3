@@ -562,10 +562,9 @@ function renderWorkspace() {
       <section class="workspace-main">
         <header class="topbar">
           <button id="mobile-menu" class="icon-button mobile-menu" aria-label="فتح القائمة">☰</button>
-          <div id="breadcrumbs" class="breadcrumbs">الصيانة <span aria-hidden="true">/</span> <strong>العملاء</strong></div>
+          <div id="breadcrumbs" class="breadcrumbs"><strong>الرئيسية</strong></div>
           <div class="topbar-actions">
             ${isOperations ? '' : `<button id="topbar-notifications" class="icon-button" aria-label="الإشعارات" title="الإشعارات">${NAV_ICONS.notifications}</button>`}
-            <button id="theme-toggle" class="icon-button" aria-label="تغيير المظهر" title="تغيير المظهر">${themeIcon()}</button>
             <button id="logout-button" class="button button-quiet">تسجيل الخروج</button>
           </div>
         </header>
@@ -585,7 +584,6 @@ function renderWorkspace() {
   renderHubTabs();
   renderActiveSectionSafely();
   document.querySelector('#topbar-notifications')?.addEventListener('click', () => openResolvedSection('notifications'));
-  document.querySelector('#theme-toggle').addEventListener('click', toggleTheme);
   document.querySelectorAll('.mode-toggle button').forEach((button) => {
     button.addEventListener('click', () => setTheme(button.dataset.mode));
   });
@@ -1474,7 +1472,23 @@ function renderGpsRouteProposal(proposal) {
 
 function updateBreadcrumb(sectionLabel) {
   const breadcrumb = document.querySelector('#breadcrumbs');
-  if (breadcrumb) { breadcrumb.replaceChildren(document.createTextNode('الصيانة ')); const divider = document.createElement('span'); divider.setAttribute('aria-hidden', 'true'); divider.textContent = '/'; const current = document.createElement('strong'); current.textContent = sectionLabel; breadcrumb.append(divider, document.createTextNode(' '), current); }
+  if (!breadcrumb) return;
+  const hubs = getAllowedHubs();
+  const activeHub = hubs.find((hub) => hub.id === state.hub)
+    || hubs.find((hub) => hub.tabs.some((tab) => tab.id === (state.section === 'directory' ? state.entity : state.section)));
+  const parentLabel = activeHub?.label;
+  if (!parentLabel || parentLabel === sectionLabel) {
+    const current = document.createElement('strong');
+    current.textContent = sectionLabel || parentLabel || 'الرئيسية';
+    breadcrumb.replaceChildren(current);
+    return;
+  }
+  const divider = document.createElement('span');
+  divider.setAttribute('aria-hidden', 'true');
+  divider.textContent = '/';
+  const current = document.createElement('strong');
+  current.textContent = sectionLabel;
+  breadcrumb.replaceChildren(document.createTextNode(`${parentLabel} `), divider, document.createTextNode(' '), current);
 }
 
 function renderConsoleMessage(selector, message) {
@@ -1522,7 +1536,7 @@ function renderAdminConsole() {
           : isDiagnostics ? 'استورد ملفًا منقحًا يدويًا، تابع حالته، وسجّل ملخص الحل في سجل النشاط.'
             : isReleases ? 'سجّل حزم الإصدارات وبصماتها وأهداف المنصات، واتحكم في إتاحتها للاختبار فقط.'
               : 'راجع تغييرات MADAR V3 المسجلة مع إخفاء بيانات الدخول وتقليل البيانات الكبيرة.';
-  document.querySelector('#breadcrumbs').innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>' + titleText + '</strong>';
+  updateBreadcrumb(titleText);
   const create = document.querySelector('#create-button');
   create.hidden = !(isUsers || isReleases);
   const createLabel = document.querySelector('#create-button-label');
@@ -2342,7 +2356,7 @@ function renderInventoryConsole() {
     <div class="inventory-note">الباقي يحتفظ بالخامة والمقاس والتكلفة الدفترية. اقتراح الباقي لا يغيّر السعر، والحجز لا يتم إلا بعد موافقة الأدمن على أمر الورشة.</div>
     <div class="admin-tabs inventory-tabs" role="tablist" aria-label="أقسام المخزون"></div>
     <section id="inventory-results" class="inventory-results" aria-live="polite"></section>`;
-  document.querySelector('#breadcrumbs').innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>المخزون والعُهد</strong>';
+  updateBreadcrumb('المخزون والبواقي والعُهد');
   const locked = Object.values(state.inventoryOverview?.references?.truncated ?? {}).some(Boolean);
   document.querySelector('#inventory-limit-note').hidden = !locked;
   const actions = document.querySelector('.inventory-actions');
@@ -3543,7 +3557,7 @@ function updateHeader() {
   document.querySelector('#page-title').textContent = meta.label;
   document.querySelector('#page-subtitle').textContent = meta.subtitle;
   document.querySelector('#create-label').textContent = meta.singular;
-  document.querySelector('#breadcrumbs').innerHTML = `الصيانة <span aria-hidden="true">/</span> <strong>${meta.label}</strong>`;
+  updateBreadcrumb(meta.label);
 }
 
 async function resetAndLoad() {
@@ -3797,7 +3811,7 @@ async function openSalesPaymentAllocationDialog(clientId, clientName) {
 async function renderOverviewConsole() {
   const content = document.querySelector('.content');
   if (!content) return;
-  const bc = document.querySelector('#breadcrumbs'); if (bc) bc.innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>لوحة القيادة</strong>';
+  updateBreadcrumb('لوحة القيادة');
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
   content.innerHTML = '<section class="panel"><div class="panel-head"><div><p class="eyebrow">MADAR V3</p><h2>لوحة القيادة</h2></div></div><p class="muted">جاري تحميل المؤشرات...</p></section>';
@@ -3847,7 +3861,7 @@ async function renderOverviewConsole() {
 async function renderInvoicesConsole(statusFilter = '') {
   const content = document.querySelector('.content');
   if (!content) return;
-  const bc = document.querySelector('#breadcrumbs'); if (bc) bc.innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>المبيعات والفواتير</strong>';
+  updateBreadcrumb('الفواتير والتحصيل');
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
   content.innerHTML = '<section class="panel"><h2>المبيعات والفواتير</h2><p class="muted">جاري التحميل...</p></section>';
@@ -3890,20 +3904,27 @@ async function renderInvoicesConsole(statusFilter = '') {
               <td>${fmtEgp(r.remaining_piasters)}</td>
               <td>${escapeHtmlSafe(String(r.due_date ?? '—').slice(0, 10))}</td>
               <td>
-                <button type="button" class="button button-quiet" data-inv-pdf="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">PDF</button>
-                <button type="button" class="button button-quiet" data-inv-versions="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">إصدارات المستند</button>
-                <button type="button" class="button button-quiet" data-inv-files="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">المرفقات</button>
-                ${r.client_id ? `<button type="button" class="button button-quiet" data-inv-statement="${escapeHtmlSafe(r.client_id)}" data-inv-client-name="${escapeHtmlSafe(r.client_name ?? 'عميل')}">كشف العميل PDF</button>` : ''}
-                <button type="button" class="button button-quiet" data-inv-resend="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">إعادة إرسال</button>
-                ${['issued', 'partially_paid'].includes(r.status)
-                  ? `<button type="button" class="button button-primary" data-inv-pay="${escapeHtmlSafe(r.id)}" data-inv-client="${escapeHtmlSafe(r.client_id ?? '')}">تحصيل وتوزيع</button>`
-                  : ''}
-                ${['issued', 'partially_paid', 'paid', 'overpaid'].includes(r.status)
-                  ? `<button type="button" class="button button-quiet" data-inv-cancel="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}" data-inv-paid="${escapeHtmlSafe(r.paid_piasters ?? 0)}">إلغاء / مردود</button>`
-                  : ''}
-                ${['paid', 'overpaid'].includes(r.status)
-                  ? `<button type="button" class="button button-quiet" data-inv-additional="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">فاتورة إضافية مرتبطة</button><button type="button" class="button button-quiet" data-inv-revise="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">إصدار مراجعة موثق</button>`
-                  : ''}
+                <div class="row-actions">
+                  ${['issued', 'partially_paid'].includes(r.status)
+                    ? `<button type="button" class="button button-primary" data-inv-pay="${escapeHtmlSafe(r.id)}" data-inv-client="${escapeHtmlSafe(r.client_id ?? '')}">تحصيل وتوزيع</button>`
+                    : ''}
+                  <button type="button" class="button button-quiet" data-inv-pdf="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">PDF</button>
+                  <details class="action-menu">
+                    <summary class="button button-quiet">المزيد ▾</summary>
+                    <div class="action-menu-list">
+                      <button type="button" class="button button-quiet" data-inv-versions="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">إصدارات المستند</button>
+                      <button type="button" class="button button-quiet" data-inv-files="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">المرفقات</button>
+                      ${r.client_id ? `<button type="button" class="button button-quiet" data-inv-statement="${escapeHtmlSafe(r.client_id)}" data-inv-client-name="${escapeHtmlSafe(r.client_name ?? 'عميل')}">كشف العميل PDF</button>` : ''}
+                      <button type="button" class="button button-quiet" data-inv-resend="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">إعادة إرسال</button>
+                      ${['issued', 'partially_paid', 'paid', 'overpaid'].includes(r.status)
+                        ? `<button type="button" class="button button-quiet" data-inv-cancel="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}" data-inv-paid="${escapeHtmlSafe(r.paid_piasters ?? 0)}">إلغاء / مردود</button>`
+                        : ''}
+                      ${['paid', 'overpaid'].includes(r.status)
+                        ? `<button type="button" class="button button-quiet" data-inv-additional="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">فاتورة إضافية مرتبطة</button><button type="button" class="button button-quiet" data-inv-revise="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">إصدار مراجعة موثق</button>`
+                        : ''}
+                    </div>
+                  </details>
+                </div>
               </td>
             </tr>`).join('') : '<tr><td colspan="9">لا توجد فواتير مطابقة.</td></tr>'}
           </tbody>
@@ -3911,6 +3932,13 @@ async function renderInvoicesConsole(statusFilter = '') {
         <div id="inv-overdue-report" class="v3-section-gap"></div>
       </section>`;
     document.querySelector('#inv-status-filter')?.addEventListener('change', (e) => renderInvoicesConsole(e.target.value));
+    content.querySelectorAll('.action-menu').forEach((menu) => {
+      menu.addEventListener('toggle', () => {
+        if (menu.open) {
+          content.querySelectorAll('.action-menu[open]').forEach((other) => { if (other !== menu) other.open = false; });
+        }
+      });
+    });
     document.querySelector('#inv-print')?.addEventListener('click', () => window.print());
     content.querySelectorAll('[data-inv-files]').forEach((button) => button.addEventListener('click', async () => {
       try { await openInvoiceFilesDialog(button.getAttribute('data-inv-files'), button.getAttribute('data-inv-number')); }
@@ -4307,7 +4335,7 @@ async function renderInvoicesConsole(statusFilter = '') {
 async function renderTreasuryConsole() {
   const content = document.querySelector('.content');
   if (!content) return;
-  const bc = document.querySelector('#breadcrumbs'); if (bc) bc.innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>الخزنة والمالية</strong>';
+  updateBreadcrumb('الخزنة');
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
   content.innerHTML = '<section class="panel"><h2>الخزنة والمالية</h2><p class="muted">جاري التحميل...</p></section>';
@@ -4497,7 +4525,7 @@ async function renderTreasuryConsole() {
 async function renderWorkshopConsole(statusFilter = '') {
   const content = document.querySelector('.content');
   if (!content) return;
-  const bc = document.querySelector('#breadcrumbs'); if (bc) bc.innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>أوامر الورشة</strong>';
+  updateBreadcrumb('أوامر الشغل');
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
   content.innerHTML = '<section class="panel"><h2>أوامر الورشة</h2><p class="muted">جاري التحميل...</p></section>';
@@ -4815,7 +4843,7 @@ async function renderWorkshopConsole(statusFilter = '') {
 async function renderHealthCenterConsole() {
   const content = document.querySelector('.content');
   if (!content) return;
-  const bc = document.querySelector('#breadcrumbs'); if (bc) bc.innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>مركز صحة النظام</strong>';
+  updateBreadcrumb('صحة النظام');
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
   content.innerHTML = '<section class="panel"><h2>مركز صحة النظام</h2><p class="muted">جاري الفحص...</p></section>';
@@ -5177,8 +5205,7 @@ function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
 async function renderQuotationsConsole(statusFilter = '') {
   const content = document.querySelector('.content');
   if (!content) return;
-  const bc = document.querySelector('#breadcrumbs');
-  if (bc) bc.innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>عروض الأسعار</strong>';
+  updateBreadcrumb('عروض الأسعار');
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
   content.innerHTML = '<section class="panel"><h2>عروض الأسعار</h2><p class="muted">جاري التحميل...</p></section>';
@@ -5447,8 +5474,7 @@ async function renderQuotationsConsole(statusFilter = '') {
 async function renderPayrollConsole() {
   const content = document.querySelector('.content');
   if (!content) return;
-  const bc = document.querySelector('#breadcrumbs');
-  if (bc) bc.innerHTML = 'إدارة النظام <span aria-hidden="true">/</span> <strong>الرواتب والسُلف</strong>';
+  updateBreadcrumb('الرواتب والسُلف');
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
   content.innerHTML = '<section class="panel"><h2>الرواتب والسُلف</h2><p class="muted">جاري التحميل...</p></section>';

@@ -709,6 +709,26 @@ tbody tr:hover { background: var(--surface-2); }
 .panel-head h2, .panel-head h3 { margin: 2px 0 0; font-size: 14px; font-weight: 700; }
 .panel-head .eyebrow { margin: 0; font-size: 10px; color: var(--muted); }
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.table-wrap { width: 100%; overflow-x: auto; }
+.row-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.action-menu { position: relative; display: inline-block; }
+.action-menu > summary { list-style: none; cursor: pointer; user-select: none; }
+.action-menu > summary::-webkit-details-marker { display: none; }
+.action-menu-list {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  min-width: 175px;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.action-menu-list .button { width: 100%; justify-content: flex-start; font-size: 12px; min-height: 30px; }
 .data-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
 .data-table th, .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); }
 .data-table th { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-alt); border-bottom: 1px solid var(--line); white-space: nowrap; }
