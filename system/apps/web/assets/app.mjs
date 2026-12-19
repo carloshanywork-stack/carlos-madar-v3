@@ -941,7 +941,7 @@ async function renderMaintenanceReports() {
     <section class="page-heading"><div><p class="eyebrow">صيانة CIB</p><h1 id="page-title">تقارير الصيانة الشهرية</h1><p id="page-subtitle">راجع كروت الشهر وأنشئ نسخة تقرير ثابتة قابلة للمراجعة.</p></div></section>
     <section class="filter-panel report-filters" aria-label="اختيار الشهر والعميل">
       <label class="filter-field"><span>عميل التقرير</span><select id="report-client" class="toolbar-control"></select></label>
-      <label class="filter-field"><span>الشهر</span><input id="report-month" class="toolbar-control" type="text" inputmode="numeric" dir="ltr" lang="ar-EG" pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="مثال 2026-12" autocomplete="off" required></label>
+      <label class="filter-field"><span>الشهر</span><input id="report-month" class="toolbar-control" type="text" inputmode="numeric" dir="ltr" lang="en" pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="مثال 2026-12" autocomplete="off" required></label>
       <label class="filter-field"><span>نوع التقرير</span><select id="report-kind" class="toolbar-control"><option value="pdf">نسخة PDF</option><option value="powerpoint">نسخة PowerPoint</option></select></label>
       <button id="report-load" class="button button-quiet" type="button">عرض الإصدارات</button>
       <button id="report-create" class="button button-primary" type="button" disabled>إنشاء مسودة</button>
@@ -1335,7 +1335,7 @@ function renderGpsConsole() {
   content.innerHTML = `
     <section class="page-heading"><div><p class="eyebrow">دوام المندوب</p><h1 id="page-title">GPS والمسارات</h1><p id="page-subtitle">استعرض الجلسات والنقاط والفجوات، ثم اطلب ترتيبًا تقريبيًا للكروت المفتوحة.</p></div></section>
     <form id="gps-filter" class="filter-panel gps-filters">
-      <label class="filter-field"><span>تاريخ الخدمة</span><input id="gps-date" class="toolbar-control" type="text" inputmode="numeric" dir="ltr" lang="ar-EG" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" placeholder="مثال 2026-12-14" autocomplete="off" required></label>
+      <label class="filter-field"><span>تاريخ الخدمة</span><input id="gps-date" class="toolbar-control" type="text" inputmode="numeric" dir="ltr" lang="en" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" placeholder="مثال 2026-12-14" autocomplete="off" required></label>
       <label class="filter-field gps-employee-filter"><span>رقم الموظف (اختياري)</span><input id="gps-employee" class="toolbar-control" type="text" inputmode="text" maxlength="36" placeholder="معرّف الموظف"></label>
       <button class="button button-primary" type="submit">عرض الجلسات</button>
     </form>
@@ -1506,7 +1506,7 @@ function renderConsoleError(selector, error) {
 function showConsoleError(error) { showToast(error.message, true); }
 function gpsStateLabel(value) { return ({ no_points: 'بدون نقاط', signal_gap: 'فجوة إشارة', points_available: 'نقاط متاحة', closed: 'منتهية' })[value] ?? 'حالة غير معروفة'; }
 function formatDistance(meters) { return Number.isFinite(meters) ? meters >= 1000 ? `${(meters / 1000).toFixed(1)} كم` : `${meters} م` : 'غير متاح'; }
-function formatDateTime(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'تاريخ غير متاح' : date.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }); }
+function formatDateTime(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? 'تاريخ غير متاح' : date.toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' }); }
 function formatBytes(value) { return Number.isFinite(value) ? value >= 1024 * 1024 ? `${(value / (1024 * 1024)).toFixed(1)} م.ب` : `${Math.max(1, Math.round(value / 1024))} ك.ب` : 'حجم غير متاح'; }
 function formatDuration(start, end) {
   if (!start || !end) return start ? 'الجلسة مفتوحة' : 'الوقت غير متاح';
@@ -1876,7 +1876,7 @@ function cellText(text, secondary = '') {
 function renderAdminUserRow(user) {
   const row = document.createElement('tr');
   const assignment = user.assignments.map((item) => (item.role === 'operations' ? 'الورشة' : item.role === 'rep' ? 'مندوب' : 'أدمن') + ' · ' + item.appCode).join('، ');
-  row.append(cellText(user.login), cellText(user.employeeName, user.employeeCode || (user.employeeId ? user.employeeId : 'غير مرتبط')), cellText(user.roleLabel.join('، '), assignment), cellText(user.apps.join('، ')), cellText(user.status === 'active' ? 'نشط' : user.status === 'disabled' ? 'موقوف' : 'مقفل'), cellText(user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('ar-EG') : 'لم يسجل دخول'));
+  row.append(cellText(user.login), cellText(user.employeeName, user.employeeCode || (user.employeeId ? user.employeeId : 'غير مرتبط')), cellText(user.roleLabel.join('، '), assignment), cellText(user.apps.join('، ')), cellText(user.status === 'active' ? 'نشط' : user.status === 'disabled' ? 'موقوف' : 'مقفل'), cellText(user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('ar-EG-u-nu-latn') : 'لم يسجل دخول'));
   const actions = document.createElement('td'); const button = document.createElement('button');
   button.type = 'button'; button.className = 'row-action'; button.textContent = user.status === 'active' ? 'إيقاف' : 'تفعيل';
   button.disabled = user.id === state.profile?.userId && user.status !== 'disabled';
@@ -1888,7 +1888,7 @@ function renderAdminDeviceRow(device) {
   const row = document.createElement('tr');
   const labels = { 'rep-android': 'MADAR مندوب', 'admin-android': 'MADAR إدارة', web: 'الويب', windows: 'Windows' };
   const states = { pending: 'معلق', approved: 'معتمد', revoked: 'مسحوب', blocked: 'مرفوض' };
-  row.append(cellText(device.login, device.ownerUserId), cellText(labels[device.appCode] ?? device.appCode), cellText(device.platform), cellText(states[device.status] ?? device.status), cellText(new Date(device.createdAt).toLocaleString('ar-EG')));
+  row.append(cellText(device.login, device.ownerUserId), cellText(labels[device.appCode] ?? device.appCode), cellText(device.platform), cellText(states[device.status] ?? device.status), cellText(new Date(device.createdAt).toLocaleString('ar-EG-u-nu-latn')));
   const actions = document.createElement('td'); const group = document.createElement('div'); group.className = 'row-actions';
   const decisions = device.status === 'pending' ? [['approved', 'اعتماد'], ['rejected', 'رفض']] : device.status === 'approved' ? [['revoked', 'سحب الاعتماد']] : [];
   for (const [decision, label] of decisions) {
@@ -1923,7 +1923,7 @@ function renderAdminConflictRow(conflict) {
   heading.append(title, status); card.append(heading);
 
   const meta = document.createElement('p'); meta.className = 'conflict-meta';
-  meta.textContent = `${conflict.actorLogin || 'حساب غير معروف'} · ${conflict.appCode || 'تطبيق غير معروف'} · ${new Date(conflict.occurredAt).toLocaleString('ar-EG')} · ${conflict.entityId}`;
+  meta.textContent = `${conflict.actorLogin || 'حساب غير معروف'} · ${conflict.appCode || 'تطبيق غير معروف'} · ${new Date(conflict.occurredAt).toLocaleString('ar-EG-u-nu-latn')} · ${conflict.entityId}`;
   card.append(meta);
 
   const values = document.createElement('div'); values.className = 'conflict-values';
@@ -1964,7 +1964,7 @@ function renderAdminDiagnosticRow(item) {
   head.append(title, statusBadge); card.append(head);
   const meta = document.createElement('p'); meta.className = 'conflict-meta';
   meta.textContent = 'التصنيف: ' + categoryName + ' · الجهاز: ' + item.report.device.platform + ' / ' + item.report.device.architecture
-    + ' · الإصدار: ' + item.report.application.version + ' · وقت التقرير: ' + new Date(item.report.generatedAt).toLocaleString('ar-EG');
+    + ' · الإصدار: ' + item.report.application.version + ' · وقت التقرير: ' + new Date(item.report.generatedAt).toLocaleString('ar-EG-u-nu-latn');
   card.append(meta);
   if (item.report.incident.description) {
     const description = document.createElement('p'); description.className = 'conflict-reason';
@@ -2031,7 +2031,7 @@ function renderAdminReleaseRow(release) {
   statusBadge.textContent = statusLabels[release.status] ?? release.status;
   head.append(title, statusBadge); card.append(head);
   const meta = document.createElement('p'); meta.className = 'conflict-meta';
-  meta.textContent = `مراجعة المصدر: ${release.sourceRevision} · ${release.sourceTreeDirty ? 'شجرة المصدر متسخة' : 'شجرة المصدر نظيفة'} · تاريخ التسجيل: ${new Date(release.createdAt).toLocaleString('ar-EG')}`;
+  meta.textContent = `مراجعة المصدر: ${release.sourceRevision} · ${release.sourceTreeDirty ? 'شجرة المصدر متسخة' : 'شجرة المصدر نظيفة'} · تاريخ التسجيل: ${new Date(release.createdAt).toLocaleString('ar-EG-u-nu-latn')}`;
   card.append(meta);
   const artifact = document.createElement('p'); artifact.className = 'conflict-meta';
   artifact.textContent = `بصمة الملف: ${release.artifactSha256}`;
@@ -2175,7 +2175,7 @@ function renderAdminAuditEvent(event) {
   const heading = document.createElement('div'); heading.className = 'conflict-card-head';
   const action = document.createElement('h3'); action.textContent = event.action;
   const time = document.createElement('time'); time.className = 'conflict-state';
-  time.dateTime = event.occurredAt; time.textContent = new Date(event.occurredAt).toLocaleString('ar-EG');
+  time.dateTime = event.occurredAt; time.textContent = new Date(event.occurredAt).toLocaleString('ar-EG-u-nu-latn');
   heading.append(action, time); card.append(heading);
   const typeLabels = { machine: 'ماكينة', maintenance_visit: 'زيارة صيانة', maintenance_card: 'كارت صيانة', user: 'حساب', device: 'جهاز', file: 'ملف', treasury_entry: 'حركة خزنة', payroll_run: 'كشف راتب', diagnostic: 'تقرير تشخيص', release: 'إصدار' };
   const meta = document.createElement('p'); meta.className = 'conflict-meta';
@@ -2430,7 +2430,7 @@ function inventoryQuantityScaled4(value) {
 function formatInventoryDate(value) {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat('ar-EG', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(date);
+  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Africa/Cairo' }).format(date);
 }
 
 function appendInventoryNote(host, message) {
@@ -3289,7 +3289,7 @@ async function openMachineHistory(row) {
       const card = document.createElement('article'); card.className = 'machine-history-event';
       const heading = document.createElement('div'); heading.className = 'conflict-card-head';
       const field = document.createElement('strong'); field.textContent = event.fieldLabel;
-      const time = document.createElement('time'); time.dateTime = event.effectiveAt; time.textContent = new Date(event.effectiveAt).toLocaleString('ar-EG');
+      const time = document.createElement('time'); time.dateTime = event.effectiveAt; time.textContent = new Date(event.effectiveAt).toLocaleString('ar-EG-u-nu-latn');
       heading.append(field, time); card.append(heading);
       const valueLabel = (value) => {
         if (value === null) return '—';
@@ -3717,7 +3717,7 @@ initialize();
 
 function fmtEgp(piasters) {
   const num = Number(piasters || 0) / 100;
-  return num.toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
+  return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ج.م';
 }
 
 function escapeHtmlSafe(v) {
@@ -4295,7 +4295,7 @@ async function renderInvoicesConsole(statusFilter = '') {
             name: 'version', label: 'الإصدار (كل إصدار يحتفظ بنسخته)', type: 'select',
             options: versions.map((entry) => ({
               value: String(entry.version),
-              label: `إصدار ${entry.version} · ${entry.reason} · ${new Date(entry.changedAt).toLocaleString('ar-EG')}`
+              label: `إصدار ${entry.version} · ${entry.reason} · ${new Date(entry.changedAt).toLocaleString('ar-EG-u-nu-latn')}`
             }))
           }],
           onSubmit: async (values) => {

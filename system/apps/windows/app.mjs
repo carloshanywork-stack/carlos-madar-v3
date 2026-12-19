@@ -19,25 +19,25 @@ function render(status) {
       ? 'واجهة V3 المحلية ردّت دون قاعدة أعمال؛ يلزم تشغيلها بوضع قاعدة البيانات.'
     : 'التطبيق لا يتصل بأي خادم تلقائيًا. استخدم الفحص اليدوي للعنوان المحلي المحجوز لـV3.';
   document.querySelector('#last-connection').textContent = status.lastCheckedAt
-    ? 'آخر فحص: ' + new Date(status.lastCheckedAt).toLocaleString('ar-EG')
+    ? 'آخر فحص: ' + new Date(status.lastCheckedAt).toLocaleString('ar-EG-u-nu-latn')
     : 'لم يتم فحص الاتصال بعد.';
   const pending = ['queued', 'sending', 'received', 'pending_admin', 'conflict', 'rejected']
     .reduce((total, code) => total + status.queue.statuses[code], 0);
-  document.querySelector('#pending-count').textContent = new Intl.NumberFormat('ar-EG').format(pending);
+  document.querySelector('#pending-count').textContent = new Intl.NumberFormat('en-US').format(pending);
   const breakdown = document.querySelector('#queue-breakdown');
   breakdown.replaceChildren();
   for (const code of ['queued', 'sending', 'received', 'pending_admin', 'conflict', 'rejected', 'applied']) {
     const item = document.createElement('li');
-    item.textContent = labels[code] + ': ' + new Intl.NumberFormat('ar-EG').format(status.queue.statuses[code]);
+    item.textContent = labels[code] + ': ' + new Intl.NumberFormat('en-US').format(status.queue.statuses[code]);
     breakdown.append(item);
   }
-  document.querySelector('#draft-count').textContent = 'المسودات المحلية: ' + new Intl.NumberFormat('ar-EG').format(status.queue.drafts);
+  document.querySelector('#draft-count').textContent = 'المسودات المحلية: ' + new Intl.NumberFormat('en-US').format(status.queue.drafts);
   document.querySelector('#storage-protection').textContent = status.protectedStorage
     ? 'مفتاح التشفير محمي بواسطة Windows safeStorage.'
     : 'حماية المفتاح غير متاحة؛ التخزين مقفول.';
   document.querySelector('#disk-space').textContent = status.diskSpace.availableBytes === null
     ? 'المساحة المتاحة غير معروفة.'
-    : 'المساحة المتاحة: ' + new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 1 }).format(status.diskSpace.availableBytes / (1024 ** 3)) + ' جيجابايت (' + new Intl.NumberFormat('ar-EG').format(status.diskSpace.availablePercent) + '٪)';
+    : 'المساحة المتاحة: ' + new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(status.diskSpace.availableBytes / (1024 ** 3)) + ' جيجابايت (' + new Intl.NumberFormat('en-US').format(status.diskSpace.availablePercent) + '%)';
   const diskWarning = document.querySelector('#disk-warning');
   diskWarning.hidden = !status.diskSpace.lowSpace;
   diskWarning.textContent = status.diskSpace.lowSpace
