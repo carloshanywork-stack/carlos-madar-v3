@@ -8,7 +8,7 @@ const output = resolve(root, '.artifacts/vercel-preview');
 
 await rm(output, { recursive: true, force: true });
 await mkdir(resolve(output, 'assets'), { recursive: true });
-for (const file of ['index.html', 'assets/app.css', 'assets/app.mjs', 'assets/gps-track-presentation.mjs', 'assets/v2-screens.mjs', 'assets/favicon.svg']) {
+for (const file of ['index.html', 'assets/app.css', 'assets/app.mjs', 'assets/gps-track-presentation.mjs', 'assets/supervisor-map.mjs', 'assets/v2-screens.mjs', 'assets/favicon.svg']) {
   await copyFile(resolve(web, file), resolve(output, file));
 }
 await copyFile(resolve(web, 'assets/favicon.svg'), resolve(output, 'favicon.ico'));
@@ -183,6 +183,20 @@ function route(url,method='GET') {
     photos:[{link_id:'demo-link-1',file_id:'demo-file-1',role:'before',position:0,rotation_angle:90,display_name:'before-1.jpg',machine_code:machine.code}],
     cardReasons:[{card_id:'demo-card',reason_version_id:'94000000-0000-4000-8000-000000000001',reason_label:'تغيير ترانس كشاف',action_type_label:'تغيير كامل',part_label:'ترانس 24 فولت',quantity:2,unit_snapshot:'piece',detail_note:'ملاحظة داخلية للفني'}]
   });
+  if(path==='/api/v3/supervisor/radar') return json({
+    businessDate:'2026-12-19',
+    reps:[{repId:'demo-rep-1',employeeCode:'REP-01',repName:'أحمد محمد (مندوب)',dutySessionId:'demo-duty',onDuty:true,signalStatus:'fresh',motionStatus:'moving',lastSignal:now,speedKmh:28.5,lastLocation:{lat:30.0444,lng:31.2357,accuracy:10}}],
+    overdueAttendance:[],
+    maintenanceLocations:[{machineId:machine.id,machineCode:machine.code,machineName:machine.nameAr,areaName:area.name,clientCode:'CIB',reviewStatus:'approved',lat:30.0500,lng:31.2410}]
+  });
+  if(path.startsWith('/api/v3/supervisor/reps/')&&path.endsWith('/route')) return json({
+    repId:'demo-rep-1',from:'2026-12-19',to:'2026-12-19',pointCount:3,
+    summary:{distanceKm:4.85,movingAverageKmh:24.2,movingTimeMinutes:12,stoppedTimeMinutes:35,stopCount:1,coveragePercent:100,unknownAccuracyCount:0,gapCount:0,gapMinutes:0},
+    days:[{date:'2026-12-19',dataStatus:'available',segments:[gpsSession.points],stops:[{lat:30.0452,lng:31.2371,startedAt:now,endedAt:now,durationMinutes:35,longStop:true}],gaps:[]}]
+  });
+  if(path==='/api/v3/supervisor/location-confirmations') return json({items:[{id:'demo-loc-1',machineId:machine.id,machineCode:machine.code,machineName:machine.nameAr,areaName:area.name,clientName:client.name,currentLocation:{lat:30.0444,lng:31.2357},proposedLocation:{lat:30.0451,lng:31.2364,accuracy:8},status:'pending'}]});
+  if(path==='/api/v3/supervisor/qa/queue') return json({items:[{visitId:'demo-visit-1',cardId:'demo-card',repName:'أحمد محمد (مندوب)',machineCode:machine.code,machineName:machine.nameAr,startedAt:now,durationMinutesBetweenPhotos:14,photos:[{linkId:'demo-link-1',fileId:'demo-photo',role:'before',rotationAngle:90,createdAt:now}],reasonNames:['تغيير محول كشاف LED'],inspectionItems:[{reasonLabel:'تغيير محول كشاف LED',actionLabel:'تغيير كامل',partLabel:'محول 24 فولت',detailNote:'ملاحظة داخلية'}],maintenanceLines:[{reasonLabel:'تغيير محول كشاف LED',quantity:2,unit:'piece'}]}]});
+  if(path.startsWith('/api/v3/supervisor/')) return json({status:'ok'});
   if(path.startsWith('/api/v3/v2-screens/maintenance/')) return json({status:'ok'});
   if(path.startsWith('/api/v3/')) return json({});
   return null;

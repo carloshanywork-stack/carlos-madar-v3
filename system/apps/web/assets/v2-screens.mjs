@@ -1,4 +1,6 @@
-﻿export function escapeHtml(value) {
+﻿import { createSupervisorMap } from './supervisor-map.mjs';
+
+export function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -43,49 +45,455 @@ function renderSimpleTable(columns, rows, emptyText = 'لا توجد سجلات 
   return `<div class="table-wrap"><table class="data-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
+const SIGNAL_LABELS = Object.freeze({ fresh: 'إشارة حية', delayed: 'متأخرة', stale: 'متوقفة', none: 'بدون إشارة' });
+const MOTION_LABELS = Object.freeze({ moving: 'يتحرك', stationary: 'متوقف', unknown: 'غير معروف' });
+
 export async function renderSupervisorRadarConsole({ content, apiRequest, updateBreadcrumb }) {
   updateBreadcrumb('رادار المشرف');
   content.innerHTML = `
-    <section class="page-heading"><div><p class="eyebrow">المتابعة الميدانية</p><h1 id="page-title">رادار المشرف الحي</h1><p id="page-subtitle">متابعة ورديات المندوبين، الزيارات المعلقة، تنبيهات التتبع، وأوامر الصيانة النشطة.</p></div>
-      <div class="page-actions"><button id="sup-refresh" class="button button-quiet" type="button">تحديث الرادار</button></div></section>
-    <div id="sup-body" class="v2-stack"></div>`;
-  const body = content.querySelector('#sup-body');
-  const load = async () => {
-    renderStateCard(body, { kind: 'loading', title: 'جاري تحميل رادار المشرف...' });
-    try {
-      const data = await apiRequest('/api/v3/v2-screens/supervisor');
-      body.innerHTML = `
-        <section class="kpi-grid">
-          <article class="kpi-card"><span>ورديات المندوبين</span><strong>${data.dutySessions.length}</strong></article>
-          <article class="kpi-card"><span>الزيارات المرصودة</span><strong>${data.visits.length}</strong></article>
-          <article class="kpi-card"><span>تنبيهات التتبع</span><strong>${data.alerts.length}</strong></article>
-          <article class="kpi-card"><span>أوامر الصيانة</span><strong>${data.activeOrders.length}</strong></article>
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">الصيانة الميدانية</p>
+        <h1 id="page-title">رادار المشرف ومسارات المندوبين</h1>
+        <p id="page-subtitle">متابعة حية للمندوبين، تحليل المسارات، مراجعة مواقع الماكينات، واعتماد زيارات الصيانة.</p>
+      </div>
+      <div class="page-actions">
+        <button id="sup-export-xlsx" class="button button-quiet" type="button">تنزيل Excel المعتمد ↓</button>
+        <button id="sup-refresh" class="button button-primary" type="button">تحديث الرادار ↻</button>
+      </div>
+    </section>
+    <div id="sup-overdue-banner" class="sup-warning-banner" hidden></div>
+    <div id="sup-subtabs" class="sub-tabs" role="tablist">
+      <button type="button" class="sub-tab is-active" data-suptab="map">الخريطة ومسارات المندوبين</button>
+      <button type="button" class="sub-tab" data-suptab="reviews">المراجعات والتصحيحات (<span id="sup-reviews-count">0</span>)</button>
+    </div>
+    <p id="sup-msg" class="inline-error" role="status"></p>
+    <div id="sup-map-panel" class="v2-stack">
+      <section class="filter-panel sup-controls">
+        <label class="filter-field"><span>المندوب</span>
+          <select id="sup-rep-select" class="toolbar-control"><option value="">كل المندوبين · نظرة عامة</option></select>
+        </label>
+        <div class="sup-date-presets">
+          <button type="button" class="button button-quiet sup-preset" data-preset="today">النهارده</button>
+          <button type="button" class="button button-quiet sup-preset" data-preset="7d">آخر 7 أيام</button>
+        </div>
+        <label class="filter-field"><span>من</span><input id="sup-from" class="toolbar-control ltr" dir="ltr" lang="en" type="date"></label>
+        <label class="filter-field"><span>إلى</span><input id="sup-to" class="toolbar-control ltr" dir="ltr" lang="en" type="date"></label>
+        <label class="review-check"><input id="sup-show-sites" type="checkbox" checked> مواقع الصيانة</label>
+        <span class="badge ltr" dir="ltr" id="sup-points-badge">0 نقطة GPS</span>
+      </section>
+      <div id="sup-no-gps-banner" class="sup-info-banner" hidden></div>
+      <div class="sup-radar-grid">
+        <aside class="table-card sup-reps-panel">
+          <div class="panel-head"><h3>المندوبون</h3></div>
+          <input id="sup-rep-search" class="toolbar-control" type="search" placeholder="بحث باسم المندوب...">
+          <div id="sup-reps-list" class="sup-reps-list"></div>
+        </aside>
+        <section class="table-card sup-map-panel">
+          <div id="sup-map-host"></div>
         </section>
-        <section class="table-card"><h3>ورديات المندوبين</h3>${renderSimpleTable([
-          { label: 'المندوب', key: 'rep_name' },
-          { label: 'الحالة', key: 'status' },
-          { label: 'بداية الوردية', render: (r) => escapeHtml(formatDateTime(r.started_at)) },
-          { label: 'نهاية الوردية', render: (r) => escapeHtml(formatDateTime(r.ended_at)) }
-        ], data.dutySessions, 'لا توجد ورديات مسجلة.')}</section>
-        <section class="table-card"><h3>الزيارات الميدانية الأخيرة</h3>${renderSimpleTable([
-          { label: 'الماكينة', render: (r) => `${escapeHtml(r.machine_code)} — ${escapeHtml(r.machine_name)}` },
-          { label: 'المندوب', key: 'rep_name' },
-          { label: 'النتيجة', key: 'outcome' },
-          { label: 'قرار المراجعة', render: (r) => escapeHtml(r.review_decision || 'معلقة') },
-          { label: 'التوقيت', render: (r) => escapeHtml(formatDateTime(r.started_at)) }
-        ], data.visits, 'لا توجد زيارات مسجلة.')}</section>
-        <section class="table-card"><h3>تنبيهات التتبع الميداني</h3>${renderSimpleTable([
-          { label: 'النوع', key: 'alert_type' },
-          { label: 'الخطورة', key: 'severity' },
-          { label: 'الوقت', render: (r) => escapeHtml(formatDateTime(r.created_at)) },
-          { label: 'الاعتماد', render: (r) => escapeHtml(r.acknowledged_at ? formatDateTime(r.acknowledged_at) : 'غير مؤكد') }
-        ], data.alerts, 'لا توجد تنبيهات تتبع حالياً.')}</section>`;
+      </div>
+      <section id="sup-route-analysis" class="v2-stack" hidden></section>
+    </div>
+    <div id="sup-reviews-panel" class="v2-stack" hidden></div>
+    <dialog id="sup-lightbox" class="form-dialog sup-lightbox">
+      <section class="record-form">
+        <header class="dialog-head">
+          <div><p class="eyebrow" id="sup-lb-meta"></p><h2 id="sup-lb-title">معاينة الصورة</h2></div>
+          <div class="inline-actions">
+            <button id="sup-lb-prev" class="button button-quiet" type="button">السابق</button>
+            <button id="sup-lb-next" class="button button-quiet" type="button">التالي</button>
+            <button id="sup-lb-close" class="button button-quiet" type="button">إغلاق</button>
+          </div>
+        </header>
+        <div class="sup-lb-stage"><img id="sup-lb-img" alt="معاينة صورة الزيارة"></div>
+      </section>
+    </dialog>`;
+
+  const msg = content.querySelector('#sup-msg');
+  const overdueBanner = content.querySelector('#sup-overdue-banner');
+  const noGpsBanner = content.querySelector('#sup-no-gps-banner');
+  const repSelect = content.querySelector('#sup-rep-select');
+  const fromInput = content.querySelector('#sup-from');
+  const toInput = content.querySelector('#sup-to');
+  const showSitesChk = content.querySelector('#sup-show-sites');
+  const pointsBadge = content.querySelector('#sup-points-badge');
+  const repSearch = content.querySelector('#sup-rep-search');
+  const repsList = content.querySelector('#sup-reps-list');
+  const mapHost = content.querySelector('#sup-map-host');
+  const routeAnalysis = content.querySelector('#sup-route-analysis');
+  const mapPanel = content.querySelector('#sup-map-panel');
+  const reviewsPanel = content.querySelector('#sup-reviews-panel');
+  const reviewsCountEl = content.querySelector('#sup-reviews-count');
+  const lbDialog = content.querySelector('#sup-lightbox');
+  const lbImg = content.querySelector('#sup-lb-img');
+  const lbMeta = content.querySelector('#sup-lb-meta');
+  const lbTitle = content.querySelector('#sup-lb-title');
+
+  let activeTab = 'map';
+  let radarData = null;
+  let routeData = null;
+  let locationsQueue = [];
+  let qaQueue = [];
+  let lbPhotos = [];
+  let lbIndex = 0;
+  let pollTimer = null;
+
+  const map = createSupervisorMap(mapHost, {
+    onCopyCoords: (text) => { msg.textContent = `تم نسخ الإحداثيات: ${text}`; }
+  });
+
+  const photoObjectUrls = new Map();
+  const loadAuthPhoto = async (fileId) => {
+    if (photoObjectUrls.has(fileId)) return photoObjectUrls.get(fileId);
+    const token = localStorage.getItem('madar-v3-web-token');
+    const headers = token ? { authorization: `Bearer ${token}` } : {};
+    const res = await fetch(`/api/v3/maintenance/reports/photo-preview?fileId=${encodeURIComponent(fileId)}`, { headers, cache: 'no-store' });
+    if (!res.ok) return '';
+    const url = URL.createObjectURL(await res.blob());
+    photoObjectUrls.set(fileId, url);
+    return url;
+  };
+
+  const openLightbox = (photos, startIdx) => {
+    lbPhotos = photos;
+    lbIndex = startIdx;
+    const renderSlide = async () => {
+      const p = lbPhotos[lbIndex];
+      if (!p) return;
+      lbTitle.textContent = p.role === 'before' ? 'قبل الصيانة (Before)' : 'بعد الصيانة (After)';
+      lbMeta.textContent = `${p.machineCode || ''} · ${formatDateTime(p.createdAt)} · تدوير ${Number(p.rotationAngle ?? 0)}°`;
+      lbImg.src = await loadAuthPhoto(p.fileId);
+      lbImg.dataset.rotation = String(Number(p.rotationAngle ?? 0));
+    };
+    void renderSlide();
+    lbDialog.showModal();
+    content.querySelector('#sup-lb-prev').onclick = () => { lbIndex = (lbIndex - 1 + lbPhotos.length) % lbPhotos.length; void renderSlide(); };
+    content.querySelector('#sup-lb-next').onclick = () => { lbIndex = (lbIndex + 1) % lbPhotos.length; void renderSlide(); };
+  };
+  content.querySelector('#sup-lb-close')?.addEventListener('click', () => lbDialog.close());
+
+  const renderRepsSidebar = () => {
+    const q = (repSearch.value || '').trim().toLowerCase();
+    const reps = (radarData?.reps || []).filter((r) => !q || String(r.repName).toLowerCase().includes(q));
+    if (!reps.length) {
+      repsList.innerHTML = '<p class="muted">لا يوجد مندوبون مطابقون.</p>';
+      return;
+    }
+    repsList.innerHTML = reps.map((r) => `
+      <button type="button" class="sup-rep-card${repSelect.value === r.repId ? ' is-active' : ''}" data-rep-id="${escapeHtml(r.repId)}">
+        <div class="sup-rep-head">
+          <strong>${escapeHtml(r.repName)}</strong>
+          <span class="badge">${r.onDuty ? 'في الوردية' : 'خارج الوردية'}</span>
+        </div>
+        <div class="sup-rep-meta">
+          <span>${escapeHtml(SIGNAL_LABELS[r.signalStatus] || r.signalStatus)}</span>
+          <span>${escapeHtml(MOTION_LABELS[r.motionStatus] || r.motionStatus)}</span>
+          <span class="ltr" dir="ltr">${Number(r.speedKmh ?? 0)} km/h</span>
+        </div>
+        <small class="muted ltr" dir="ltr">${r.lastSignal ? escapeHtml(formatDateTime(r.lastSignal)) : 'لا توجد إشارة'}</small>
+      </button>
+    `).join('');
+    repsList.querySelectorAll('.sup-rep-card').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        repSelect.value = btn.dataset.repId;
+        void loadRoute();
+      });
+    });
+  };
+
+  const renderRouteAnalysis = () => {
+    if (!routeData) {
+      routeAnalysis.hidden = true;
+      noGpsBanner.hidden = true;
+      pointsBadge.textContent = '0 نقطة GPS';
+      return;
+    }
+    pointsBadge.textContent = `${routeData.pointCount} نقطة GPS`;
+    const noDataDays = (routeData.days || []).filter((d) => d.dataStatus === 'no_data').map((d) => d.date);
+    if (noDataDays.length) {
+      noGpsBanner.hidden = false;
+      noGpsBanner.innerHTML = `أيام بدون نقاط GPS: <span class="ltr" dir="ltr">${escapeHtml(noDataDays.join(', '))}</span>`;
+    } else {
+      noGpsBanner.hidden = true;
+    }
+    const s = routeData.summary;
+    const timelineEvents = [];
+    for (const day of routeData.days || []) {
+      for (const stop of day.stops || []) {
+        timelineEvents.push({
+          type: 'stop',
+          date: day.date,
+          time: stop.startedAt,
+          lat: stop.lat,
+          lng: stop.lng,
+          label: `${stop.longStop ? 'توقف طويل' : 'توقف'} (${stop.durationMinutes} دقيقة)`
+        });
+      }
+      for (const gap of day.gaps || []) {
+        timelineEvents.push({
+          type: 'gap',
+          date: day.date,
+          time: gap.fromAt,
+          label: `فجوة إشارة (${gap.durationMinutes} دقيقة)`
+        });
+      }
+    }
+    routeAnalysis.hidden = false;
+    routeAnalysis.innerHTML = `
+      <section class="table-card">
+        <h3>تحليل المسار والفترة</h3>
+        <div class="kpi-grid">
+          <article class="kpi-card"><span>المسافة المقطوعة</span><strong class="ltr" dir="ltr">${s.distanceKm} km</strong></article>
+          <article class="kpi-card"><span>متوسط سرعة الحركة</span><strong class="ltr" dir="ltr">${s.movingAverageKmh} km/h</strong></article>
+          <article class="kpi-card"><span>زمن الحركة</span><strong>${s.movingTimeMinutes} دقيقة</strong></article>
+          <article class="kpi-card"><span>زمن التوقف</span><strong>${s.stoppedTimeMinutes} دقيقة</strong></article>
+          <article class="kpi-card"><span>عدد التوقفات</span><strong>${s.stopCount}</strong></article>
+          <article class="kpi-card"><span>نسبة التغطية</span><strong class="ltr" dir="ltr">${s.coveragePercent}%</strong></article>
+          <article class="kpi-card"><span>نقاط بلا دقة</span><strong>${s.unknownAccuracyCount}</strong></article>
+          <article class="kpi-card"><span>الفجوات</span><strong>${s.gapCount} (${s.gapMinutes} دقيقة)</strong></article>
+        </div>
+        ${s.gapCount > 0 ? `<p class="sup-warning-banner">تم رصد ${s.gapCount} فجوة اتصال/قفزة غير منطقية بإجمالي ${s.gapMinutes} دقيقة.</p>` : ''}
+      </section>
+      <section class="table-card">
+        <h3>الخط الزمني اليومي</h3>
+        <div class="sup-timeline">
+          ${timelineEvents.length ? timelineEvents.map((ev) => `
+            <button type="button" class="sup-timeline-item" ${ev.lat !== undefined ? `data-lat="${ev.lat}" data-lng="${ev.lng}"` : 'disabled'}>
+              <span class="ltr" dir="ltr">${escapeHtml(ev.date)} · ${escapeHtml(formatDateTime(ev.time))}</span>
+              <strong>${escapeHtml(ev.label)}</strong>
+            </button>
+          `).join('') : '<p class="muted">لا توجد توقفات أو فجوات مسجلة في هذه الفترة.</p>'}
+        </div>
+      </section>`;
+    routeAnalysis.querySelectorAll('.sup-timeline-item[data-lat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        map.focusPoint(Number(btn.dataset.lat), Number(btn.dataset.lng));
+      });
+    });
+  };
+
+  const loadRoute = async () => {
+    const repId = repSelect.value;
+    renderRepsSidebar();
+    if (!repId) {
+      routeData = null;
+      renderRouteAnalysis();
+      map.setData({ reps: radarData?.reps || [], locations: radarData?.maintenanceLocations || [], showLocations: showSitesChk.checked, routeDays: [] });
+      return;
+    }
+    try {
+      const from = fromInput.value || radarData?.businessDate;
+      const to = toInput.value || from;
+      routeData = await apiRequest(`/api/v3/supervisor/reps/${encodeURIComponent(repId)}/route?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+      renderRouteAnalysis();
+      map.setData({
+        reps: (radarData?.reps || []).filter((r) => r.repId === repId),
+        locations: radarData?.maintenanceLocations || [],
+        showLocations: showSitesChk.checked,
+        routeDays: routeData.days || []
+      });
     } catch (err) {
-      renderStateCard(body, { kind: 'error', title: 'تعذر تحميل رادار المشرف', message: err.message, onRetry: load });
+      msg.textContent = err.message;
     }
   };
-  content.querySelector('#sup-refresh')?.addEventListener('click', load);
-  await load();
+
+  const renderReviews = () => {
+    const totalPending = locationsQueue.length + qaQueue.length;
+    reviewsCountEl.textContent = String(totalPending);
+    const locHtml = locationsQueue.length ? locationsQueue.map((item) => `
+      <article class="card-reason-block" data-loc-id="${escapeHtml(item.id)}">
+        <div class="card-reason-head">
+          <strong><span class="ltr" dir="ltr">${escapeHtml(item.machineCode)}</span> · ${escapeHtml(item.machineName)}</strong>
+          <span class="muted">${escapeHtml(item.clientName)} · ${escapeHtml(item.areaName)}</span>
+        </div>
+        <div class="sup-loc-compare">
+          <div><span>الموقع الحالي:</span> <span class="ltr" dir="ltr">${item.currentLocation ? `${item.currentLocation.lat.toFixed(5)}, ${item.currentLocation.lng.toFixed(5)}` : 'غير محدد'}</span></div>
+          <div><span>المقترح:</span> <span class="ltr" dir="ltr">${item.proposedLocation ? `${item.proposedLocation.lat.toFixed(5)}, ${item.proposedLocation.lng.toFixed(5)} (±${item.proposedLocation.accuracy ?? '—'}m)` : '—'}</span></div>
+        </div>
+        <div class="card-reason-form">
+          <input type="text" class="toolbar-control sup-loc-reason is-full" placeholder="ملاحظة قرار الموقع (اختياري)">
+          <button type="button" class="button button-primary sup-loc-approve" data-id="${escapeHtml(item.id)}">اعتماد الموقع</button>
+          <button type="button" class="button button-quiet sup-loc-reject" data-id="${escapeHtml(item.id)}">رفض المقترح</button>
+        </div>
+      </article>
+    `).join('') : '<p class="muted">لا توجد طلبات تصحيح مواقع معلقة.</p>';
+
+    const qaHtml = qaQueue.length ? qaQueue.map((v) => `
+      <article class="card-reason-block" data-visit-id="${escapeHtml(v.visitId)}">
+        <div class="card-reason-head">
+          <label class="review-check">
+            <input type="checkbox" class="sup-qa-select" value="${escapeHtml(v.visitId)}">
+            <strong><span class="ltr" dir="ltr">${escapeHtml(v.machineCode)}</span> · ${escapeHtml(v.machineName)}</strong>
+          </label>
+          <span class="muted">${escapeHtml(v.repName)} · <span class="ltr" dir="ltr">${escapeHtml(formatDateTime(v.startedAt))}</span>${v.durationMinutesBetweenPhotos !== null ? ` · المدة بين الصور: ${v.durationMinutesBetweenPhotos} دقيقة` : ''}</span>
+        </div>
+        <div class="sup-qa-photos">
+          ${(v.photos || []).map((p, idx) => `
+            <button type="button" class="sup-qa-thumb" data-visit="${escapeHtml(v.visitId)}" data-idx="${idx}">
+              <img class="sup-qa-img" data-file-id="${escapeHtml(p.fileId)}" alt="${escapeHtml(p.role)}">
+              <span>${p.role === 'before' ? 'قبل' : 'بعد'} (${Number(p.rotationAngle ?? 0)}°)</span>
+            </button>
+          `).join('') || '<span class="muted">لا توجد صور مرتبطة بالزيارة.</span>'}
+        </div>
+        ${v.reasonNames?.length ? `<div class="card-reason-list">${v.inspectionItems.map((it) => `<div class="card-reason-item"><strong>${escapeHtml(it.reasonLabel)}</strong>${it.actionLabel ? `<span class="badge">${escapeHtml(it.actionLabel)}</span>` : ''}${it.partLabel ? `<span>${escapeHtml(it.partLabel)}</span>` : ''}${it.detailNote ? `<small class="muted">داخلي: ${escapeHtml(it.detailNote)}</small>` : ''}</div>`).join('')}</div>` : ''}
+        ${v.maintenanceLines?.length ? `<div class="muted">الكميات: ${v.maintenanceLines.map((l) => `${escapeHtml(l.reasonLabel)} (${l.quantity} ${l.unit === 'set' ? 'طقم' : 'قطعة'})`).join(' · ')}</div>` : ''}
+        <div class="card-reason-form">
+          <input type="text" class="toolbar-control sup-qa-reason is-full" placeholder="ملاحظة المراجعة (إجبارية عند طلب إعادة التصوير)">
+          <button type="button" class="button button-primary sup-qa-approve" data-id="${escapeHtml(v.visitId)}">اعتماد الزيارة</button>
+          <button type="button" class="button button-quiet sup-qa-reshoot" data-id="${escapeHtml(v.visitId)}">طلب إعادة تصوير</button>
+        </div>
+      </article>
+    `).join('') : '<p class="muted">لا توجد زيارات معلقة للمراجعة.</p>';
+
+    reviewsPanel.innerHTML = `
+      <section class="table-card">
+        <h3>مراجعة مواقع الماكينات (${locationsQueue.length})</h3>
+        <div class="v2-stack">${locHtml}</div>
+      </section>
+      <section class="table-card">
+        <div class="panel-head">
+          <h3>طابور اعتماد الزيارات (${qaQueue.length})</h3>
+          <div class="inline-actions">
+            <label class="review-check"><input type="checkbox" id="sup-qa-select-all"> تحديد الكل</label>
+            <button type="button" id="sup-qa-approve-all" class="button button-primary">اعتماد جماعي ذرّي</button>
+          </div>
+        </div>
+        <div class="v2-stack">${qaHtml}</div>
+      </section>`;
+
+    reviewsPanel.querySelectorAll('.sup-loc-approve, .sup-loc-reject').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        msg.textContent = '';
+        const card = btn.closest('[data-loc-id]');
+        const reason = card?.querySelector('.sup-loc-reason')?.value || '';
+        const action = btn.classList.contains('sup-loc-approve') ? 'approve' : 'reject';
+        try {
+          await apiRequest(`/api/v3/supervisor/corrections/${btn.dataset.id}/${action}`, {
+            method: 'POST', body: JSON.stringify({ reason })
+          });
+          await loadAll();
+        } catch (err) { msg.textContent = err.message; }
+      });
+    });
+
+    reviewsPanel.querySelectorAll('.sup-qa-img[data-file-id]').forEach((img) => {
+      void loadAuthPhoto(img.dataset.fileId).then((url) => { if (url) img.src = url; });
+    });
+
+    reviewsPanel.querySelectorAll('.sup-qa-thumb').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const visit = qaQueue.find((q) => q.visitId === btn.dataset.visit);
+        if (visit?.photos?.length) openLightbox(visit.photos, Number(btn.dataset.idx));
+      });
+    });
+
+    reviewsPanel.querySelectorAll('.sup-qa-approve, .sup-qa-reshoot').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        msg.textContent = '';
+        const card = btn.closest('[data-visit-id]');
+        const reason = card?.querySelector('.sup-qa-reason')?.value || '';
+        const decision = btn.classList.contains('sup-qa-approve') ? 'approve' : 'reshoot';
+        try {
+          await apiRequest(`/api/v3/supervisor/visits/${btn.dataset.id}/review`, {
+            method: 'POST', body: JSON.stringify({ decision, reason })
+          });
+          await loadAll();
+        } catch (err) { msg.textContent = err.message; }
+      });
+    });
+
+    const selectAll = reviewsPanel.querySelector('#sup-qa-select-all');
+    selectAll?.addEventListener('change', () => {
+      reviewsPanel.querySelectorAll('.sup-qa-select').forEach((c) => { c.checked = selectAll.checked; });
+    });
+
+    reviewsPanel.querySelector('#sup-qa-approve-all')?.addEventListener('click', async () => {
+      msg.textContent = '';
+      const visitIds = [...reviewsPanel.querySelectorAll('.sup-qa-select:checked')].map((c) => c.value);
+      if (!visitIds.length) { msg.textContent = 'اختر زيارة واحدة على الأقل للاعتماد الجماعي.'; return; }
+      try {
+        await apiRequest('/api/v3/supervisor/visits/approve-all', {
+          method: 'POST', body: JSON.stringify({ visitIds })
+        });
+        await loadAll();
+      } catch (err) { msg.textContent = err.message; }
+    });
+  };
+
+  const loadAll = async () => {
+    msg.textContent = '';
+    try {
+      const [radar, locRes, qaRes] = await Promise.all([
+        apiRequest('/api/v3/supervisor/radar'),
+        apiRequest('/api/v3/supervisor/location-confirmations?status=pending'),
+        apiRequest('/api/v3/supervisor/qa/queue')
+      ]);
+      radarData = radar;
+      locationsQueue = locRes.items || [];
+      qaQueue = qaRes.items || [];
+      if (!fromInput.value) fromInput.value = radar.businessDate;
+      if (!toInput.value) toInput.value = radar.businessDate;
+
+      const prevRep = repSelect.value;
+      repSelect.innerHTML = '<option value="">كل المندوبين · نظرة عامة</option>' +
+        (radar.reps || []).map((r) => `<option value="${escapeHtml(r.repId)}">${escapeHtml(r.repName)}</option>`).join('');
+      if ((radar.reps || []).some((r) => r.repId === prevRep)) repSelect.value = prevRep;
+
+      if (radar.overdueAttendance?.length) {
+        overdueBanner.hidden = false;
+        overdueBanner.textContent = `تنبيه انصراف متأخر: ${radar.overdueAttendance.map((o) => `${o.repName} (${o.overdueHours} ساعة)`).join(' · ')}`;
+      } else {
+        overdueBanner.hidden = true;
+      }
+
+      renderReviews();
+      await loadRoute();
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  };
+
+  content.querySelectorAll('#sup-subtabs .sub-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.suptab;
+      content.querySelectorAll('#sup-subtabs .sub-tab').forEach((b) => b.classList.toggle('is-active', b === btn));
+      mapPanel.hidden = activeTab !== 'map';
+      reviewsPanel.hidden = activeTab !== 'reviews';
+    });
+  });
+
+  content.querySelectorAll('.sup-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const today = radarData?.businessDate || new Date().toISOString().slice(0, 10);
+      if (btn.dataset.preset === 'today') {
+        fromInput.value = today;
+        toInput.value = today;
+      } else {
+        const start = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
+        fromInput.value = start;
+        toInput.value = today;
+      }
+      void loadRoute();
+    });
+  });
+
+  repSelect.addEventListener('change', () => void loadRoute());
+  fromInput.addEventListener('change', () => void loadRoute());
+  toInput.addEventListener('change', () => void loadRoute());
+  showSitesChk.addEventListener('change', () => void loadRoute());
+  repSearch.addEventListener('input', renderRepsSidebar);
+  content.querySelector('#sup-refresh')?.addEventListener('click', () => void loadAll());
+  content.querySelector('#sup-export-xlsx')?.addEventListener('click', () => {
+    const day = toInput.value || radarData?.businessDate || '';
+    window.open(`/api/v3/supervisor/reports/approved-visits.xlsx?day=${encodeURIComponent(day)}`, '_blank', 'noopener');
+  });
+
+  await loadAll();
+  pollTimer = window.setInterval(() => {
+    if (!document.body.contains(content)) { window.clearInterval(pollTimer); return; }
+    void loadAll();
+  }, 60_000);
 }
 
 export async function renderGeneralLedgerConsole({ content, apiRequest, updateBreadcrumb }) {

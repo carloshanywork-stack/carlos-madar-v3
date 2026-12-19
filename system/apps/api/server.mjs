@@ -21,6 +21,7 @@ const WEB_ASSETS = Object.freeze({
   '/assets/app.css': ['apps/web/assets/app.css', 'text/css; charset=utf-8'],
   '/assets/app.mjs': ['apps/web/assets/app.mjs', 'text/javascript; charset=utf-8'],
   '/assets/gps-track-presentation.mjs': ['apps/web/assets/gps-track-presentation.mjs', 'text/javascript; charset=utf-8'],
+  '/assets/supervisor-map.mjs': ['apps/web/assets/supervisor-map.mjs', 'text/javascript; charset=utf-8'],
   '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8']
 });
 
@@ -1758,6 +1759,85 @@ export function createApiHandler(env = process.env, integrations = {}) {
           const body = await readJsonBody(request);
           if (Object.keys(body).length) throw new DomainError('INVALID_FILE_REVIEW', 400, 'طلب مراجعة الملف لا يقبل بيانات إضافية.');
           sendJson(response, 200, await integrations.reviewPendingFileContent(principal, fileScanMatch[1]));
+        } else {
+          throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
+        }
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
+    if (request.url?.startsWith('/api/v3/supervisor/')) {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function') throw new DomainError('SUPERVISOR_NOT_CONFIGURED', 503, 'رادار المشرف غير متاح في هذه البيئة.');
+        const url = new URL(request.url, 'http://127.0.0.1');
+        const p = url.pathname;
+        const tileMatch = /^\/api\/v3\/supervisor\/map\/tiles\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})(?:\.png)?$/i.exec(p);
+        if (request.method === 'GET' && tileMatch) {
+          const tile = typeof integrations.getSupervisorMapTile === 'function'
+            ? await integrations.getSupervisorMapTile(tileMatch[1], tileMatch[2], tileMatch[3])
+            : null;
+          if (!tile) {
+            response.writeHead(204, { 'cache-control': 'no-store' });
+            response.end();
+            return;
+          }
+          response.writeHead(200, { 'content-type': 'image/png', 'content-length': tile.length, 'cache-control': 'public, max-age=3600' });
+          response.end(tile);
+          return;
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const repRouteMatch = new RegExp('^/api/v3/supervisor/reps/(' + UUID_PATH_RE + ')/route$', 'i').exec(p);
+        const corrDecideMatch = new RegExp('^/api/v3/supervisor/corrections/(' + UUID_PATH_RE + ')/(approve|reject)$', 'i').exec(p);
+        const visitReviewMatch = new RegExp('^/api/v3/supervisor/visits/(' + UUID_PATH_RE + ')/review$', 'i').exec(p);
+        const cardPhotoReviewMatch = new RegExp('^/api/v3/supervisor/card-photos/(' + UUID_PATH_RE + ')/review$', 'i').exec(p);
+
+        if (request.method === 'GET' && p === '/api/v3/supervisor/radar') {
+          sendJson(response, 200, await integrations.getSupervisorRadarOverview(principal));
+        } else if (request.method === 'GET' && repRouteMatch) {
+          sendJson(response, 200, await integrations.getSupervisorRepRoute(principal, repRouteMatch[1], {
+            date: url.searchParams.get('date') || undefined,
+            from: url.searchParams.get('from') || undefined,
+            to: url.searchParams.get('to') || undefined
+          }));
+        } else if (request.method === 'GET' && p === '/api/v3/supervisor/location-confirmations') {
+          sendJson(response, 200, { items: await integrations.listLocationConfirmations(principal, { status: url.searchParams.get('status') || 'pending' }) });
+        } else if (request.method === 'POST' && corrDecideMatch) {
+          const body = await readJsonBody(request);
+          const decision = corrDecideMatch[2] === 'approve' ? 'approved' : 'rejected';
+          sendJson(response, 200, await integrations.decideLocationCorrection(principal, corrDecideMatch[1], { decision, reason: body?.reason }));
+        } else if (request.method === 'GET' && p === '/api/v3/supervisor/qa/queue') {
+          sendJson(response, 200, { items: await integrations.getSupervisorQaQueue(principal) });
+        } else if (request.method === 'POST' && visitReviewMatch) {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.reviewSupervisorVisit(principal, visitReviewMatch[1], body));
+        } else if (request.method === 'POST' && cardPhotoReviewMatch) {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.reviewCardPhoto(principal, cardPhotoReviewMatch[1], body));
+        } else if (request.method === 'POST' && p === '/api/v3/supervisor/visits/approve-all') {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.approveAllSupervisorVisits(principal, body));
+        } else if (request.method === 'GET' && p === '/api/v3/supervisor/reports/approved-visits.xlsx') {
+          const bytes = await integrations.exportApprovedVisitsExcel(principal, { day: url.searchParams.get('day') || undefined });
+          response.writeHead(200, {
+            'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'content-disposition': 'attachment; filename="approved-visits.xlsx"',
+            'content-length': bytes.length,
+            'cache-control': 'no-store'
+          });
+          response.end(bytes);
+        } else if (request.method === 'GET' && p === '/api/v3/supervisor/map/status') {
+          sendJson(response, 200, await integrations.getSupervisorMapStatus());
+        } else if (request.method === 'GET' && p === '/api/v3/supervisor/events') {
+          if (principal.role !== 'admin' || !principal.permissionCodes?.includes('maintenance.manage')) {
+            throw new DomainError('SUPERVISOR_FORBIDDEN', 403, 'رادار المشرف متاح لأدمن الصيانة فقط.');
+          }
+          const lastId = request.headers['last-event-id'] || '0';
+          response.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache', connection: 'keep-alive' });
+          response.write(`id: ${Number(lastId) + 1}\nevent: radar_sync\ndata: ${JSON.stringify({ ok: true, at: new Date().toISOString() })}\n\n`);
+          response.end();
         } else {
           throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
         }

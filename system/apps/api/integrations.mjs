@@ -84,6 +84,19 @@ import {
   upsertReasonCategory
 } from '../../src/maintenance/maintenance-catalog-service.mjs';
 import {
+  approveAllSupervisorVisits,
+  decideLocationCorrection,
+  exportApprovedVisitsExcel,
+  getSupervisorMapStatus,
+  getSupervisorMapTile,
+  getSupervisorQaQueue,
+  getSupervisorRadarOverview,
+  getSupervisorRepRoute,
+  listLocationConfirmations,
+  reviewCardPhoto,
+  reviewSupervisorVisit
+} from '../../src/maintenance/supervisor-radar-service.mjs';
+import {
   getSupervisorRadar, getGeneralLedgerOverview, getPurchasesOverview, getAttendanceOverview,
   getTechnicianWorkspace, getPhotoReviewOverview, reviewVisitDecision, decideMachineChangeRequest,
   getArchiveAndEmployeesOverview, getNotificationsOverview, markNotificationRead,
@@ -360,6 +373,17 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     upsertActionType: (principal, input) => upsertActionType(db, principal, input),
     saveReason: (principal, input) => saveReason(db, principal, input),
     saveCardReasons: (principal, cardId, items) => saveCardReasons(db, principal, cardId, items),
+    getSupervisorRadarOverview: (principal) => getSupervisorRadarOverview(db, principal),
+    getSupervisorRepRoute: (principal, repId, filters) => getSupervisorRepRoute(db, principal, repId, filters),
+    listLocationConfirmations: (principal, filters) => listLocationConfirmations(db, principal, filters),
+    decideLocationCorrection: (principal, requestId, input) => decideLocationCorrection(db, principal, requestId, input),
+    getSupervisorQaQueue: (principal) => getSupervisorQaQueue(db, principal),
+    reviewSupervisorVisit: (principal, visitId, input) => reviewSupervisorVisit(db, principal, visitId, input),
+    reviewCardPhoto: (principal, linkId, input) => reviewCardPhoto(db, principal, linkId, input),
+    approveAllSupervisorVisits: (principal, input) => approveAllSupervisorVisits(db, principal, input),
+    exportApprovedVisitsExcel: (principal, filters) => exportApprovedVisitsExcel(db, principal, filters),
+    getSupervisorMapStatus: () => getSupervisorMapStatus(),
+    getSupervisorMapTile: (z, x, y) => getSupervisorMapTile(z, x, y, env?.MADAR_V3_DATA_ROOT || '.local-data'),
     getEmergencyStatus: (principal) => {
       if (!principal?.userId) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
       return emergencyRuntime.getStatus();
