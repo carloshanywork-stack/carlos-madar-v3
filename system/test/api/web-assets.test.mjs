@@ -63,6 +63,13 @@ test('local API serves the V3 web shell and fixed assets with restrictive header
   assert.match(styles.body.toString('utf8'), /\.report-preview \.table-head/);
   assert.match(styles.body.toString('utf8'), /\.report-photo-thumb/);
   assert.match(styles.body.toString('utf8'), /\.gps-track/);
+  assert.match(styles.body.toString('utf8'), /IBM Plex Sans Arabic/);
+  const font = await call(handler, 'GET', '/assets/fonts/ibm-plex-sans-arabic-400-arabic.woff2');
+  assert.equal(font.statusCode, 200);
+  assert.equal(font.headers['content-type'], 'font/woff2');
+  assert.equal(font.headers['x-content-type-options'], 'nosniff');
+  assert.equal(font.body.subarray(0, 4).toString('latin1'), 'wOF2');
+  assert.equal((await call(handler, 'GET', '/assets/fonts/..%2Fapp.css')).statusCode, 404);
   assert.equal((await call(handler, 'GET', '/..\\server.mjs')).statusCode, 404);
 });
 

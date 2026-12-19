@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +10,10 @@ await rm(output, { recursive: true, force: true });
 await mkdir(resolve(output, 'assets'), { recursive: true });
 for (const file of ['index.html', 'assets/app.css', 'assets/app.mjs', 'assets/gps-track-presentation.mjs']) {
   await copyFile(resolve(web, file), resolve(output, file));
+}
+await mkdir(resolve(output, 'assets/fonts'), { recursive: true });
+for (const font of await readdir(resolve(web, 'assets/fonts'))) {
+  if (font.endsWith('.woff2')) await copyFile(resolve(web, 'assets/fonts', font), resolve(output, 'assets/fonts', font));
 }
 
 const htmlPath = resolve(output, 'index.html');

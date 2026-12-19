@@ -20,6 +20,8 @@ const WEB_ASSETS = Object.freeze({
   '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8']
 });
 
+const WEB_FONT_ROUTE_RE = /^\/assets\/fonts\/([a-z0-9-]+\.woff2)$/;
+
 function sendJson(response, status, value) {
   const body = JSON.stringify(value);
   response.writeHead(status, {
@@ -716,6 +718,24 @@ export function createApiHandler(env = process.env, integrations = {}) {
         response.end(content);
       } catch {
         sendJson(response, 500, { error: 'web_asset_unavailable' });
+      }
+      return;
+    }
+    const fontMatch = request.method === 'GET' ? WEB_FONT_ROUTE_RE.exec(request.url) : null;
+    if (fontMatch) {
+      try {
+        const content = await readFile(resolveV3Path(`apps/web/assets/fonts/${fontMatch[1]}`));
+        response.writeHead(200, {
+          'content-type': 'font/woff2',
+          'content-length': content.length,
+          'cache-control': 'public, max-age=31536000, immutable',
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'no-referrer',
+          'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        });
+        response.end(content);
+      } catch {
+        sendJson(response, 404, { error: 'web_font_unavailable' });
       }
       return;
     }

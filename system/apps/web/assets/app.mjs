@@ -28,6 +28,9 @@ document.querySelector('#machine-history-close')?.addEventListener('click', () =
 
 const SESSION_TOKEN_KEY = 'madar-v3-web-token';
 const ACTIVE_SECTION_KEY = 'madar-v3-web-section';
+const NAV_OPEN_SECTIONS_KEY = 'madar-v3-web-nav-open';
+
+const ROLE_LABELS = Object.freeze({ admin: 'مالك', operations: 'مشرف', rep: 'فني' });
 
 const MADAR_LOGO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>`;
 
@@ -47,7 +50,16 @@ const NAV_ICONS = {
   reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg>',
   gps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
   admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg>',
-  health: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>'
+  health: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  notifications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  purchases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/></svg>',
+  accounting: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4a2 2 0 0 1 2-2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M15 2v5h5M8 12h8M8 16h5"/></svg>',
+  attendance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  photos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-4 4-2-2-4 4"/></svg>',
+  technician: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6"/><circle cx="12" cy="7" r="4"/></svg>',
+  archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg>',
+  templates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></svg>'
 };
 
 const DIRECTORY = {
@@ -532,9 +544,16 @@ function renderWorkspace() {
     <main class="workspace">
       <aside id="sidebar" class="sidebar">
         <div class="brand"><span class="brand-mark">${MADAR_LOGO_SVG}</span><div><div class="brand-name">MADAR V3</div><div class="brand-subtitle">مساحة تشغيل مستقلة</div></div></div>
-        <nav id="directory-nav" class="nav-list" aria-label="قائمة النظام"></nav>
+        <div class="sidebar-nav"><nav id="directory-nav" class="nav-list" aria-label="قائمة النظام"></nav></div>
         <div class="sidebar-bottom">
           <div class="connection-chip"><span class="connection-dot"></span><span>خدمة V3 محلية · خارج الشبكة</span></div>
+          <div class="sidebar-footer-row">
+            <div class="mode-toggle" role="group" aria-label="المظهر">
+              <button type="button" data-mode="light" class="${state.theme === 'light' ? 'is-active' : ''}">فاتح</button>
+              <button type="button" data-mode="dark" class="${state.theme === 'dark' ? 'is-active' : ''}">داكن</button>
+            </div>
+            <span class="role-chip">الدور <b>${escapeHtmlSafe(ROLE_LABELS[profile?.role] || 'مستخدم')}</b></span>
+          </div>
           <div class="account-row"><span class="avatar">${escapeHtmlSafe((profile?.login || "A").slice(0, 1).toUpperCase())}</span><div><div class="account-name">${escapeHtmlSafe(profile?.login || "حساب الأدمن")}</div><div class="account-role">إدارة MADAR V3</div></div></div>
         </div>
       </aside>
@@ -561,6 +580,9 @@ function renderWorkspace() {
   renderNavigation();
   renderActiveSectionSafely();
   document.querySelector('#theme-toggle').addEventListener('click', toggleTheme);
+  document.querySelectorAll('.mode-toggle button').forEach((button) => {
+    button.addEventListener('click', () => setTheme(button.dataset.mode));
+  });
   document.querySelector('#logout-button').addEventListener('click', logout);
   document.querySelector('#create-button')?.addEventListener('click', () => {
     if (state.section === 'directory') openCreateDialog();
@@ -624,12 +646,19 @@ function handleGlobalKeys(event) {
   document.addEventListener('keydown', handleGlobalKeys, { once: true });
 }
 
-function toggleTheme() {
-  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+function setTheme(mode) {
+  state.theme = mode === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = state.theme;
   localStorage.setItem('madar-v3-theme', state.theme);
   const button = document.querySelector('#theme-toggle');
   if (button) button.textContent = themeIcon();
+  document.querySelectorAll('.mode-toggle button').forEach((item) => {
+    item.classList.toggle('is-active', item.dataset.mode === state.theme);
+  });
+}
+
+function toggleTheme() {
+  setTheme(state.theme === 'dark' ? 'light' : 'dark');
 }
 
 async function logout() {
@@ -641,28 +670,39 @@ async function logout() {
   renderLogin('');
 }
 
+function readOpenNavSections() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NAV_OPEN_SECTIONS_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw.filter((value) => typeof value === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function writeOpenNavSections(openSections) {
+  try {
+    localStorage.setItem(NAV_OPEN_SECTIONS_KEY, JSON.stringify([...openSections]));
+  } catch {
+    /* Navigation state is a convenience only. */
+  }
+}
+
 function renderNavigation() {
   const nav = document.querySelector('#directory-nav');
+  if (!nav) return;
   nav.replaceChildren();
   const perms = state.profile?.permissionCodes ?? [];
   const has = (code) => perms.includes(code);
 
-  const appendGroup = (title, items) => {
-    const visible = items.filter((item) => item.allowed);
-    if (!visible.length) return;
-    const label = document.createElement('p');
-    label.className = 'nav-group-label';
-    label.textContent = title;
-    nav.append(label);
-    for (const item of visible) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'nav-button' + (item.active ? ' is-active' : '');
-      button.innerHTML = `<span class="nav-glyph">${NAV_ICONS[item.icon] || ''}</span><span></span>`;
-      button.querySelector('span:last-child').textContent = item.label;
-      button.addEventListener('click', item.onClick);
-      nav.append(button);
-    }
+  const makeButton = (item) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'nav-button' + (item.active ? ' is-active' : '');
+    button.innerHTML = `<span class="nav-glyph">${NAV_ICONS[item.icon] || ''}</span><span></span>`;
+    button.querySelector('span:last-child').textContent = item.label;
+    if (item.active) button.setAttribute('aria-current', 'page');
+    button.addEventListener('click', item.onClick);
+    return button;
   };
 
   const openSection = (section) => {
@@ -675,72 +715,148 @@ function renderNavigation() {
     document.querySelector('#sidebar')?.classList.remove('is-open');
   };
 
-  appendGroup('التشغيل العام', [
-    { icon: 'overview', label: 'لوحة القيادة', allowed: true, active: state.section === 'overview', onClick: () => openSection('overview') },
-    { icon: 'gps', label: 'رادار المشرف', allowed: has('maintenance.manage'), active: state.section === 'supervisor', onClick: () => openSection('supervisor') },
-    { icon: 'reports', label: 'مركز الإشعارات', allowed: true, active: state.section === 'notifications', onClick: () => openSection('notifications') }
-  ]);
+  const openEntity = (entity) => async () => {
+    state.section = 'directory';
+    state.entity = entity;
+    state.search = '';
+    state.cursor = null;
+    state.cursorStack = [];
+    state.clientId = '';
+    state.areaId = '';
+    renderWorkspace();
+    await loadDirectory();
+    document.querySelector('#sidebar')?.classList.remove('is-open');
+  };
 
-  appendGroup('المبيعات والورشة', [
-    { icon: 'quotations', label: 'عروض الأسعار', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'quotations', onClick: () => openSection('quotations') },
-    { icon: 'invoices', label: 'المبيعات والفواتير', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'invoices', onClick: () => openSection('invoices') },
-    { icon: 'workshop', label: 'أوامر الورشة', allowed: has('workshop.production') || has('users.manage') || has('finance.manage'), active: state.section === 'workshop', onClick: () => openSection('workshop') },
-    { icon: 'workshop', label: 'مساحة الفني', allowed: has('workshop.production') || has('users.manage') || has('finance.manage'), active: state.section === 'technician', onClick: () => openSection('technician') },
-    { icon: 'quotations', label: 'قوالب القص والمشتريات', allowed: has('workshop.production') || has('users.manage') || has('finance.manage'), active: state.section === 'cut-templates', onClick: () => openSection('cut-templates') }
-  ]);
+  const navItem = (icon, label, section, allowed, onClick) => ({
+    icon, label, allowed, active: state.section === section, onClick
+  });
 
-  appendGroup('المالية والموارد', [
-    { icon: 'treasury', label: 'الخزنة والمالية', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'treasury', onClick: () => openSection('treasury') },
+  const primaryItems = [
+    navItem('overview', 'لوحة القيادة', 'overview', true, () => openSection('overview')),
+    navItem('quotations', 'عروض الأسعار', 'quotations', has('finance.manage') || has('users.manage'), () => openSection('quotations')),
+    navItem('invoices', 'المبيعات والفواتير', 'invoices', has('finance.manage') || has('users.manage'), () => openSection('invoices')),
+    navItem('workshop', 'أوامر الورشة', 'workshop', has('workshop.production') || has('users.manage') || has('finance.manage'), () => openSection('workshop')),
     {
-      icon: 'inventory',
-      label: 'المخزون والعُهد',
-      allowed: has('finance.manage'),
-      active: state.section === 'inventory',
-      onClick: async () => {
-        state.section = 'inventory';
-        renderNavigation();
-        renderInventoryConsole();
-        await loadInventoryOverview();
-        document.querySelector('#sidebar')?.classList.remove('is-open');
-      }
-    },
-    { icon: 'treasury', label: 'دفتر الأستاذ العام', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'accounting', onClick: () => openSection('accounting') },
-    { icon: 'inventory', label: 'المشتريات والموردون', allowed: has('finance.manage') || has('users.manage'), active: state.section === 'purchases', onClick: () => openSection('purchases') },
-    { icon: 'payroll', label: 'الرواتب والسُلف', allowed: has('payroll.manage') || has('users.manage'), active: state.section === 'payroll', onClick: () => openSection('payroll') },
-    { icon: 'payroll', label: 'الحضور والورديات', allowed: has('payroll.manage') || has('users.manage'), active: state.section === 'attendance', onClick: () => openSection('attendance') }
-  ]);
-
-  appendGroup('الصيانة والميدان', [
-    ...Object.entries(DIRECTORY).map(([entity, meta]) => ({
-      icon: entity,
-      label: meta.label,
+      icon: 'clients',
+      label: 'العملاء',
       allowed: has('directory.manage'),
-      active: state.section === 'directory' && state.entity === entity,
-      onClick: async () => {
-        state.section = 'directory';
-        state.entity = entity;
-        state.search = '';
-        state.cursor = null;
-        state.cursorStack = [];
-        state.clientId = '';
-        state.areaId = '';
-        renderWorkspace();
-        await loadDirectory();
-        document.querySelector('#sidebar')?.classList.remove('is-open');
-      }
-    })),
-    { icon: 'cycles', label: 'دورات الصيانة', allowed: has('maintenance.manage'), active: state.section === 'cycles', onClick: () => openSection('cycles') },
-    { icon: 'reports', label: 'تقارير الصيانة', allowed: has('maintenance.manage'), active: state.section === 'reports', onClick: () => openSection('reports') },
-    { icon: 'gps', label: 'GPS والمسارات', allowed: has('maintenance.manage'), active: state.section === 'gps', onClick: () => openSection('gps') },
-    { icon: 'reports', label: 'مراجعة الصور والتصحيحات', allowed: has('maintenance.manage') || has('directory.manage'), active: state.section === 'photo-review', onClick: () => openSection('photo-review') },
-    { icon: 'cycles', label: 'الأرشيف والموظفون', allowed: has('maintenance.manage') || has('payroll.manage'), active: state.section === 'archive-employees', onClick: () => openSection('archive-employees') }
-  ]);
+      active: state.section === 'directory' && state.entity === 'clients',
+      onClick: openEntity('clients')
+    },
+    navItem('settings', 'الإعدادات', 'settings', has('users.manage'), () => openSection('settings'))
+  ];
 
-  appendGroup('الإدارة والنظام', [
-    { icon: 'admin', label: 'الحسابات والأجهزة', allowed: has('users.manage') || has('diagnostics.read'), active: state.section === 'admin', onClick: () => enterAdminView('users') },
-    { icon: 'admin', label: 'إعدادات النظام', allowed: has('users.manage'), active: state.section === 'settings', onClick: () => openSection('settings') },
-    { icon: 'health', label: 'صحة النظام', allowed: has('users.manage') || has('diagnostics.read'), active: state.section === 'health', onClick: () => openSection('health') }
-  ]);
+  const operationsGroups = [
+    {
+      title: 'الميدان والصيانة',
+      items: [
+        navItem('technician', 'مساحة الفني', 'technician', has('workshop.production') || has('users.manage') || has('finance.manage'), () => openSection('technician')),
+        navItem('gps', 'رادار المشرف', 'supervisor', has('maintenance.manage'), () => openSection('supervisor')),
+        navItem('cycles', 'دورات الصيانة', 'cycles', has('maintenance.manage'), () => openSection('cycles')),
+        navItem('reports', 'تقارير الصيانة', 'reports', has('maintenance.manage'), () => openSection('reports')),
+        navItem('gps', 'GPS والمسارات', 'gps', has('maintenance.manage'), () => openSection('gps')),
+        navItem('photos', 'مراجعة الصور والتصحيحات', 'photo-review', has('maintenance.manage') || has('directory.manage'), () => openSection('photo-review')),
+        navItem('archive', 'الأرشيف والموظفون', 'archive-employees', has('maintenance.manage') || has('payroll.manage'), () => openSection('archive-employees')),
+        {
+          icon: 'areas', label: 'المناطق', allowed: has('directory.manage'),
+          active: state.section === 'directory' && state.entity === 'areas', onClick: openEntity('areas')
+        },
+        {
+          icon: 'sites', label: 'المواقع', allowed: has('directory.manage'),
+          active: state.section === 'directory' && state.entity === 'sites', onClick: openEntity('sites')
+        },
+        {
+          icon: 'machines', label: 'الماكينات', allowed: has('directory.manage'),
+          active: state.section === 'directory' && state.entity === 'machines', onClick: openEntity('machines')
+        }
+      ]
+    },
+    {
+      title: 'المالية والموارد',
+      items: [
+        navItem('treasury', 'الخزنة والمالية', 'treasury', has('finance.manage') || has('users.manage'), () => openSection('treasury')),
+        navItem('accounting', 'دفتر الأستاذ العام', 'accounting', has('finance.manage') || has('users.manage'), () => openSection('accounting')),
+        navItem('purchases', 'المشتريات والموردون', 'purchases', has('finance.manage') || has('users.manage'), () => openSection('purchases')),
+        {
+          icon: 'inventory',
+          label: 'المخزون والعُهد',
+          allowed: has('finance.manage'),
+          active: state.section === 'inventory',
+          onClick: async () => {
+            state.section = 'inventory';
+            renderNavigation();
+            renderInventoryConsole();
+            await loadInventoryOverview();
+            document.querySelector('#sidebar')?.classList.remove('is-open');
+          }
+        },
+        navItem('payroll', 'الرواتب والسُلف', 'payroll', has('payroll.manage') || has('users.manage'), () => openSection('payroll')),
+        navItem('attendance', 'الحضور والورديات', 'attendance', has('payroll.manage') || has('users.manage'), () => openSection('attendance'))
+      ]
+    },
+    {
+      title: 'الورشة والإنتاج',
+      items: [
+        navItem('templates', 'قوالب القص والمشتريات', 'cut-templates', has('workshop.production') || has('users.manage') || has('finance.manage'), () => openSection('cut-templates'))
+      ]
+    },
+    {
+      title: 'النظام',
+      items: [
+        navItem('notifications', 'مركز الإشعارات', 'notifications', true, () => openSection('notifications')),
+        {
+          icon: 'admin', label: 'الحسابات والأجهزة', allowed: has('users.manage') || has('diagnostics.read'),
+          active: state.section === 'admin', onClick: () => enterAdminView('users')
+        },
+        navItem('health', 'صحة النظام', 'health', has('users.manage') || has('diagnostics.read'), () => openSection('health'))
+      ]
+    }
+  ];
+
+  for (const item of primaryItems) {
+    if (item.allowed) nav.append(makeButton(item));
+  }
+
+  const visibleGroups = operationsGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => item.allowed) }))
+    .filter((group) => group.items.length > 0);
+  if (!visibleGroups.length) return;
+
+  const hasActiveChild = visibleGroups.some((group) => group.items.some((item) => item.active));
+  const openSections = readOpenNavSections();
+  const isOpen = hasActiveChild || openSections.has('operations');
+
+  const section = document.createElement('section');
+  section.className = 'nav-section' + (isOpen ? ' is-open' : '');
+  section.dataset.navSection = 'operations';
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'nav-section-toggle';
+  toggle.setAttribute('aria-expanded', String(isOpen));
+  toggle.innerHTML = `<span>التشغيل والإدارة</span><svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+  toggle.addEventListener('click', () => {
+    const next = !section.classList.contains('is-open');
+    section.classList.toggle('is-open', next);
+    toggle.setAttribute('aria-expanded', String(next));
+    const state2 = readOpenNavSections();
+    if (next) state2.add('operations'); else state2.delete('operations');
+    writeOpenNavSections(state2);
+  });
+
+  const body = document.createElement('div');
+  body.className = 'nav-section-body';
+  for (const group of visibleGroups) {
+    const label = document.createElement('p');
+    label.className = 'nav-sub-label';
+    label.textContent = group.title;
+    body.append(label);
+    for (const item of group.items) body.append(makeButton(item));
+  }
+
+  section.append(toggle, body);
+  nav.append(section);
 }
 
 async function enterAdminView(tab = 'users') {
