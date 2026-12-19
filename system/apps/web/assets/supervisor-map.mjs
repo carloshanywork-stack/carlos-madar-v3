@@ -137,9 +137,12 @@ export function createSupervisorMap(container, { onCopyCoords } = {}) {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = isDark ? '#cbd5e1' : '#334155';
-        ctx.font = '11px "IBM Plex Mono", monospace';
-        ctx.fillText(loc.machineCode, pt.x + 7, pt.y + 4);
+        ctx.font = '600 10.5px "IBM Plex Mono", monospace';
+        const labelW = ctx.measureText(loc.machineCode).width + 8;
+        ctx.fillStyle = isDark ? 'rgba(17, 17, 20, 0.85)' : 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(pt.x - labelW / 2, pt.y - 22, labelW, 14);
+        ctx.fillStyle = isDark ? '#cbd5e1' : '#0b3b68';
+        ctx.fillText(loc.machineCode, pt.x - labelW / 2 + 4, pt.y - 11);
       }
     }
 

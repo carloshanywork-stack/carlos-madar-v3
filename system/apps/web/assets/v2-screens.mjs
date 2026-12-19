@@ -80,7 +80,7 @@ export async function renderSupervisorRadarConsole({ content, apiRequest, update
         <label class="filter-field"><span>من</span><input id="sup-from" class="toolbar-control ltr" dir="ltr" lang="en" type="date"></label>
         <label class="filter-field"><span>إلى</span><input id="sup-to" class="toolbar-control ltr" dir="ltr" lang="en" type="date"></label>
         <label class="review-check"><input id="sup-show-sites" type="checkbox" checked> مواقع الصيانة</label>
-        <span class="badge ltr" dir="ltr" id="sup-points-badge">0 نقطة GPS</span>
+        <span class="badge" id="sup-points-badge">0 نقاط GPS</span>
       </section>
       <div id="sup-no-gps-banner" class="sup-info-banner" hidden></div>
       <div class="sup-radar-grid">
@@ -191,7 +191,7 @@ export async function renderSupervisorRadarConsole({ content, apiRequest, update
           <span>${escapeHtml(MOTION_LABELS[r.motionStatus] || r.motionStatus)}</span>
           <span class="ltr" dir="ltr">${Number(r.speedKmh ?? 0)} km/h</span>
         </div>
-        <small class="muted ltr" dir="ltr">${r.lastSignal ? escapeHtml(formatDateTime(r.lastSignal)) : 'لا توجد إشارة'}</small>
+        <small class="muted ltr" dir="ltr">${r.lastSignal ? escapeHtml(new Date(r.lastSignal).toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).slice(0, 16)) : '—'}</small>
       </button>
     `).join('');
     repsList.querySelectorAll('.sup-rep-card').forEach((btn) => {
@@ -206,10 +206,10 @@ export async function renderSupervisorRadarConsole({ content, apiRequest, update
     if (!routeData) {
       routeAnalysis.hidden = true;
       noGpsBanner.hidden = true;
-      pointsBadge.textContent = '0 نقطة GPS';
+      pointsBadge.textContent = '0 نقاط GPS';
       return;
     }
-    pointsBadge.textContent = `${routeData.pointCount} نقطة GPS`;
+    pointsBadge.textContent = `${routeData.pointCount} نقاط GPS`;
     const noDataDays = (routeData.days || []).filter((d) => d.dataStatus === 'no_data').map((d) => d.date);
     if (noDataDays.length) {
       noGpsBanner.hidden = false;

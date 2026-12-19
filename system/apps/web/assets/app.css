@@ -154,6 +154,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); font-size: 13px; line-height: 1.5; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
@@ -773,9 +774,11 @@ tbody tr:hover { background: var(--surface-2); }
 .sup-rep-card.is-active { border-color: var(--brand); background: var(--surface); box-shadow: inset -2px 0 0 var(--brand); }
 .sup-rep-head, .sup-rep-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
 .sup-map-shell { display: grid; gap: 8px; }
-.sup-map-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.sup-map-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
 .sup-map-controls, .sup-playback-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.sup-scrubber { width: 150px; }
+.sup-speed { width: auto; min-width: 64px; }
+.sup-scrubber { width: 130px; }
+.sup-rep-card small { white-space: nowrap; }
 .sup-canvas-wrap { position: relative; height: 400px; border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; }
 .sup-map-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .sup-map-legend { position: absolute; bottom: 8px; inset-inline-start: 8px; display: flex; flex-wrap: wrap; gap: 10px; padding: 5px 10px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); font-size: 11px; }
