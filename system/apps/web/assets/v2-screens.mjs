@@ -293,44 +293,59 @@ export async function renderPhotoReviewConsole({ content, apiRequest, updateBrea
   await load();
 }
 
-export async function renderArchiveEmployeesConsole({ content, apiRequest, updateBreadcrumb, openOrderDetail }) {
-  updateBreadcrumb('الأرشيف والموظفون');
+export async function renderArchiveEmployeesConsole({ content, apiRequest, updateBreadcrumb, openOrderDetail, mode = 'all' }) {
+  const showArchive = mode === 'all' || mode === 'archive';
+  const showEmployees = mode === 'all' || mode === 'employees';
+  const title = mode === 'archive' ? 'الأرشيف والمستندات' : mode === 'employees' ? 'دليل الموظفين' : 'الأرشيف والمستندات ومتابعة الموظفين';
+  const subtitle = mode === 'archive'
+    ? 'تصفح دورات وأوامر الصيانة المؤرشفة وبلاغات الدعم.'
+    : mode === 'employees'
+      ? 'سجل الموظفين والأقسام وتواريخ التعيين.'
+      : 'تصفح دورات وأوامر الصيانة المؤرشفة، ملفات الموظفين، وبلاغات الدعم.';
+  updateBreadcrumb(mode === 'archive' ? 'الأرشيف' : mode === 'employees' ? 'الموظفون' : 'الأرشيف والموظفون');
   content.innerHTML = `
-    <section class="page-heading"><div><p class="eyebrow">الأرشيف والموارد البشرية</p><h1 id="page-title">الأرشيف والمستندات ومتابعة الموظفين</h1><p id="page-subtitle">تصفح دورات وأوامر الصيانة المؤرشفة، ملفات الموظفين، وبلاغات الدعم.</p></div>
+    <section class="page-heading"><div><p class="eyebrow">${mode === 'employees' ? 'الموارد البشرية' : 'الأرشيف والموارد البشرية'}</p><h1 id="page-title">${title}</h1><p id="page-subtitle">${subtitle}</p></div>
       <div class="page-actions"><button id="ae-refresh" class="button button-quiet" type="button">تحديث</button></div></section>
     <div id="ae-body" class="v2-stack"></div>`;
   const body = content.querySelector('#ae-body');
   const load = async () => {
-    renderStateCard(body, { kind: 'loading', title: 'جاري تحميل الأرشيف وملفات الموظفين...' });
+    renderStateCard(body, { kind: 'loading', title: mode === 'archive' ? 'جاري تحميل الأرشيف...' : mode === 'employees' ? 'جاري تحميل دليل الموظفين...' : 'جاري تحميل الأرشيف وملفات الموظفين...' });
     try {
       const data = await apiRequest('/api/v3/v2-screens/archive-employees');
-      body.innerHTML = `
-        <section class="table-card"><h3>أوامر الصيانة (للفتح والترتيب)</h3>${renderSimpleTable([
+      const parts = [];
+      if (showArchive) {
+        parts.push(`<section class="table-card"><h3>أوامر الصيانة (للفتح والترتيب)</h3>${renderSimpleTable([
           { label: 'كود الأمر', key: 'order_code' },
           { label: 'العميل', key: 'client_name' },
           { label: 'الشهر', key: 'month' },
           { label: 'الحالة', key: 'status' },
           { label: 'التفاصيل', render: (r) => `<button type="button" class="button button-quiet open-order-detail" data-id="${escapeHtml(r.id)}">فتح الصور والترتيب</button>` }
-        ], data.orders, 'لا توجد أوامر صيانة.')}</section>
-        <section class="table-card"><h3>دليل الموظفين</h3>${renderSimpleTable([
+        ], data.orders, 'لا توجد أوامر صيانة.')}</section>`);
+      }
+      if (showEmployees) {
+        parts.push(`<section class="table-card"><h3>دليل الموظفين</h3>${renderSimpleTable([
           { label: 'الكود', key: 'employee_code' },
           { label: 'الاسم', key: 'full_name' },
           { label: 'القسم', key: 'department_name' },
           { label: 'تاريخ التعيين', key: 'start_date' },
           { label: 'الحالة', key: 'status' }
-        ], data.employees, 'لا يوجد موظفون مسجلون.')}</section>
-        <section class="table-card"><h3>بلاغات الدعم والأعطال</h3>${renderSimpleTable([
+        ], data.employees, 'لا يوجد موظفون مسجلون.')}</section>`);
+      }
+      if (showArchive) {
+        parts.push(`<section class="table-card"><h3>بلاغات الدعم والأعطال</h3>${renderSimpleTable([
           { label: 'الفئة', key: 'category' },
           { label: 'الخطورة', key: 'severity' },
           { label: 'الشاشة', key: 'screen_name' },
           { label: 'الحالة', key: 'status' },
           { label: 'الوصف', key: 'description' }
-        ], data.incidents, 'لا توجد بلاغات دعم.')}</section>`;
+        ], data.incidents, 'لا توجد بلاغات دعم.')}</section>`);
+      }
+      body.innerHTML = parts.join('');
       body.querySelectorAll('.open-order-detail').forEach((btn) => btn.addEventListener('click', () => {
         if (typeof openOrderDetail === 'function') openOrderDetail(btn.dataset.id);
       }));
     } catch (err) {
-      renderStateCard(body, { kind: 'error', title: 'تعذر تحميل الأرشيف والموظفين', message: err.message, onRetry: load });
+      renderStateCard(body, { kind: 'error', title: 'تعذر تحميل البيانات', message: err.message, onRetry: load });
     }
   };
   content.querySelector('#ae-refresh')?.addEventListener('click', load);
@@ -424,9 +439,9 @@ export async function renderSystemSettingsConsole({ content, apiRequest, updateB
 }
 
 export async function renderCutTemplatesConsole({ content, apiRequest, updateBreadcrumb }) {
-  updateBreadcrumb('قوالب القص ومشتريات الورشة');
+  updateBreadcrumb('قوالب القص (DXF)');
   content.innerHTML = `
-    <section class="page-heading"><div><p class="eyebrow">الورشة</p><h1 id="page-title">قوالب القص ومشتريات الورشة</h1><p id="page-subtitle">استعراض خطط القص المحفوظة ومشتريات الخامات المخصصة للورشة.</p></div>
+    <section class="page-heading"><div><p class="eyebrow">الورشة</p><h1 id="page-title">قوالب القص (DXF)</h1><p id="page-subtitle">استعراض خطط القص المحفوظة وملفات DXF ومشتريات الخامات للورشة.</p></div>
       <div class="page-actions"><button id="ct-refresh" class="button button-quiet" type="button">تحديث</button></div></section>
     <div id="ct-body" class="v2-stack"></div>`;
   const body = content.querySelector('#ct-body');

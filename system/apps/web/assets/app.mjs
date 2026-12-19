@@ -72,6 +72,7 @@ const DIRECTORY = {
 const state = {
   token: null,
   profile: null,
+  hub: 'directory',
   section: 'directory',
   entity: 'clients',
   inventoryTab: 'stock',
@@ -504,18 +505,18 @@ async function login(event) {
     const canManageDirectory = profile.permissionCodes.includes('directory.manage');
     const canManageFinance = profile.permissionCodes.includes('finance.manage');
     const canManageMaintenance = profile.permissionCodes.includes('maintenance.manage');
-    if (profile.role !== 'admin' || (!canManageDirectory && !canManageFinance && !canManageMaintenance)) {
+    const canWorkshop = profile.permissionCodes.includes('workshop.production');
+    const isOperations = profile.role === 'operations';
+    if (!((profile.role === 'admin' && (canManageDirectory || canManageFinance || canManageMaintenance)) || (isOperations && canWorkshop))) {
       state.token = null;
       state.profile = null;
       localStorage.removeItem(SESSION_TOKEN_KEY);
       errorNode.textContent = 'مفيش شاشة متاحة لهذا الحساب في نسخة واجهة الويب الحالية.';
       return;
     }
-    if (canManageDirectory) await loadReferenceLists();
-    state.section = canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
-    renderWorkspace();
-    if (state.section === 'directory') await loadDirectory();
-    else if (state.section === 'inventory') await loadInventoryOverview();
+    if (canManageDirectory && !isOperations) await loadReferenceLists();
+    const defaultSection = isOperations ? 'workshop' : canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
+    await openResolvedSection(defaultSection);
   } catch (error) {
     state.token = null;
     state.profile = null;
@@ -540,6 +541,7 @@ function getInstallationId() {
 
 function renderWorkspace() {
   const profile = state.profile;
+  const isOperations = profile?.role === 'operations';
   root.innerHTML = `
     <main class="workspace">
       <aside id="sidebar" class="sidebar">
@@ -562,10 +564,12 @@ function renderWorkspace() {
           <button id="mobile-menu" class="icon-button mobile-menu" aria-label="فتح القائمة">☰</button>
           <div id="breadcrumbs" class="breadcrumbs">الصيانة <span aria-hidden="true">/</span> <strong>العملاء</strong></div>
           <div class="topbar-actions">
+            ${isOperations ? '' : `<button id="topbar-notifications" class="icon-button" aria-label="الإشعارات" title="الإشعارات">${NAV_ICONS.notifications}</button>`}
             <button id="theme-toggle" class="icon-button" aria-label="تغيير المظهر" title="تغيير المظهر">${themeIcon()}</button>
             <button id="logout-button" class="button button-quiet">تسجيل الخروج</button>
           </div>
         </header>
+        <div id="hub-tabs" class="hub-tabs" role="tablist" aria-label="تبويبات القسم" hidden></div>
         <div class="content">
           <div id="service-banner" class="service-banner" hidden><span aria-hidden="true">◷</span><div><strong>البيانات للقراءة فقط في هذه الشاشة</strong><span>إضافة السجلات وتغيير هوية الماكينة متاحان عبر أوامر V3 المعتمدة.</span></div></div>
           <section class="page-heading">
@@ -578,7 +582,9 @@ function renderWorkspace() {
       </section>
     </main>`;
   renderNavigation();
+  renderHubTabs();
   renderActiveSectionSafely();
+  document.querySelector('#topbar-notifications')?.addEventListener('click', () => openResolvedSection('notifications'));
   document.querySelector('#theme-toggle').addEventListener('click', toggleTheme);
   document.querySelectorAll('.mode-toggle button').forEach((button) => {
     button.addEventListener('click', () => setTheme(button.dataset.mode));
@@ -619,6 +625,8 @@ function renderActiveSectionSafely() {
     if (state.section === 'attendance') return renderAttendanceConsole(v2Ctx);
     if (state.section === 'technician') return renderTechnicianWorkspaceConsole(v2Ctx);
     if (state.section === 'photo-review') return renderPhotoReviewConsole(v2Ctx);
+    if (state.section === 'archive') return renderArchiveEmployeesConsole({ ...v2Ctx, mode: 'archive' });
+    if (state.section === 'employees') return renderArchiveEmployeesConsole({ ...v2Ctx, mode: 'employees' });
     if (state.section === 'archive-employees') return renderArchiveEmployeesConsole(v2Ctx);
     if (state.section === 'notifications') return renderNotificationsConsole(v2Ctx);
     if (state.section === 'settings') return renderSystemSettingsConsole(v2Ctx);
@@ -687,176 +695,233 @@ function writeOpenNavSections(openSections) {
   }
 }
 
-function renderNavigation() {
-  const nav = document.querySelector('#directory-nav');
-  if (!nav) return;
-  nav.replaceChildren();
-  const perms = state.profile?.permissionCodes ?? [];
+function getAllowedHubs(profile = state.profile) {
+  const perms = profile?.permissionCodes ?? [];
   const has = (code) => perms.includes(code);
+  const isOperations = profile?.role === 'operations';
+  const hubs = [
+    {
+      id: 'overview',
+      icon: 'overview',
+      label: 'الرئيسية',
+      allowed: !isOperations,
+      tabs: []
+    },
+    {
+      id: 'directory',
+      icon: 'clients',
+      label: 'العملاء والمواقع',
+      allowed: !isOperations && has('directory.manage'),
+      tabs: [
+        { id: 'clients', label: 'العملاء', allowed: true },
+        { id: 'areas', label: 'المناطق', allowed: true },
+        { id: 'sites', label: 'المواقع', allowed: true },
+        { id: 'machines', label: 'الماكينات', allowed: true }
+      ]
+    },
+    {
+      id: 'sales',
+      icon: 'invoices',
+      label: 'المبيعات',
+      allowed: !isOperations && (has('finance.manage') || has('users.manage')),
+      tabs: [
+        { id: 'quotations', label: 'عروض الأسعار', allowed: true },
+        { id: 'invoices', label: 'الفواتير والتحصيل', allowed: true }
+      ]
+    },
+    {
+      id: 'workshop-hub',
+      icon: 'workshop',
+      label: 'الورشة والإنتاج',
+      allowed: has('workshop.production') || has('users.manage') || has('finance.manage'),
+      tabs: [
+        { id: 'workshop', label: 'أوامر الشغل', allowed: true },
+        { id: 'cut-templates', label: 'قوالب القص (DXF)', allowed: true },
+        { id: 'technician', label: 'مساحة الفني', allowed: true }
+      ]
+    },
+    {
+      id: 'inventory-hub',
+      icon: 'inventory',
+      label: 'المخزون والمشتريات',
+      allowed: !isOperations && (has('finance.manage') || has('users.manage')),
+      tabs: [
+        { id: 'inventory', label: 'المخزون والبواقي والعُهد', allowed: has('finance.manage') },
+        { id: 'purchases', label: 'المشتريات والموردون', allowed: has('finance.manage') || has('users.manage') }
+      ]
+    },
+    {
+      id: 'finance-hub',
+      icon: 'treasury',
+      label: 'المالية والمحاسبة',
+      allowed: !isOperations && (has('finance.manage') || has('users.manage')),
+      tabs: [
+        { id: 'treasury', label: 'الخزنة', allowed: true },
+        { id: 'accounting', label: 'دفتر الأستاذ العام', allowed: true }
+      ]
+    },
+    {
+      id: 'maintenance-hub',
+      icon: 'cycles',
+      label: 'الصيانة الميدانية',
+      allowed: !isOperations && (has('maintenance.manage') || has('directory.manage')),
+      tabs: [
+        { id: 'cycles', label: 'دورات الصيانة', allowed: has('maintenance.manage') },
+        { id: 'reports', label: 'التقارير (PDF/PPTX)', allowed: has('maintenance.manage') },
+        { id: 'photo-review', label: 'مراجعة الصور', allowed: has('maintenance.manage') || has('directory.manage') },
+        { id: 'supervisor', label: 'رادار المشرف', allowed: has('maintenance.manage') },
+        { id: 'gps', label: 'GPS والمسارات', allowed: has('maintenance.manage') },
+        { id: 'archive', label: 'الأرشيف', allowed: has('maintenance.manage') }
+      ]
+    },
+    {
+      id: 'hr-hub',
+      icon: 'payroll',
+      label: 'الموظفون والرواتب',
+      allowed: !isOperations && (has('payroll.manage') || has('users.manage') || has('maintenance.manage')),
+      tabs: [
+        { id: 'employees', label: 'الموظفون', allowed: has('payroll.manage') || has('maintenance.manage') },
+        { id: 'attendance', label: 'الحضور والورديات', allowed: has('payroll.manage') || has('users.manage') },
+        { id: 'payroll', label: 'الرواتب والسُلف', allowed: has('payroll.manage') || has('users.manage') }
+      ]
+    },
+    {
+      id: 'system-hub',
+      icon: 'settings',
+      label: 'الإدارة والنظام',
+      dividerBefore: true,
+      allowed: !isOperations,
+      tabs: [
+        { id: 'notifications', label: 'الإشعارات', allowed: true },
+        { id: 'admin', label: 'الحسابات والأجهزة', allowed: has('users.manage') || has('diagnostics.read') },
+        { id: 'health', label: 'صحة النظام', allowed: has('users.manage') || has('diagnostics.read') },
+        { id: 'settings', label: 'إعدادات الشركة', allowed: has('users.manage') }
+      ]
+    }
+  ];
+  return hubs
+    .filter((hub) => hub.allowed)
+    .map((hub) => ({ ...hub, tabs: hub.tabs.filter((tab) => tab.allowed) }))
+    .filter((hub) => hub.id === 'overview' || hub.tabs.length > 0);
+}
 
-  const makeButton = (item) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'nav-button' + (item.active ? ' is-active' : '');
-    button.innerHTML = `<span class="nav-glyph">${NAV_ICONS[item.icon] || ''}</span><span></span>`;
-    button.querySelector('span:last-child').textContent = item.label;
-    if (item.active) button.setAttribute('aria-current', 'page');
-    button.addEventListener('click', item.onClick);
-    return button;
+function resolveSectionAndTab(rawSection, profile = state.profile) {
+  const hubs = getAllowedHubs(profile);
+  const legacyMap = {
+    'archive-employees': 'archive',
+    'directory': state.entity || 'clients'
   };
+  const target = legacyMap[rawSection] || rawSection;
+  for (const hub of hubs) {
+    if (hub.id === target) {
+      return { hubId: hub.id, tabId: hub.tabs[0]?.id ?? null };
+    }
+    if (hub.tabs.some((tab) => tab.id === target)) {
+      return { hubId: hub.id, tabId: target };
+    }
+  }
+  const fallbackHub = hubs[0];
+  return { hubId: fallbackHub?.id ?? 'overview', tabId: fallbackHub?.tabs[0]?.id ?? null };
+}
 
-  const openSection = (section) => {
-    state.section = section;
-    localStorage.setItem(ACTIVE_SECTION_KEY, section);
-    state.reportPreview = null;
-    state.gpsRouteProposal = null;
-    renderWorkspace();
-    if (section === 'cycles') void loadMaintenanceCycles();
-    document.querySelector('#sidebar')?.classList.remove('is-open');
-  };
-
-  const openEntity = (entity) => async () => {
+async function openResolvedSection(rawSection) {
+  const { hubId, tabId } = resolveSectionAndTab(rawSection);
+  state.hub = hubId;
+  state.reportPreview = null;
+  state.gpsRouteProposal = null;
+  if (hubId === 'directory') {
     state.section = 'directory';
-    state.entity = entity;
+    state.entity = tabId || 'clients';
     state.search = '';
     state.cursor = null;
     state.cursorStack = [];
     state.clientId = '';
     state.areaId = '';
+    localStorage.setItem(ACTIVE_SECTION_KEY, state.entity);
     renderWorkspace();
     await loadDirectory();
-    document.querySelector('#sidebar')?.classList.remove('is-open');
+  } else if (tabId === 'admin') {
+    localStorage.setItem(ACTIVE_SECTION_KEY, 'admin');
+    renderWorkspace();
+    await enterAdminView(state.adminTab || 'users');
+  } else if (tabId === 'inventory') {
+    state.section = 'inventory';
+    localStorage.setItem(ACTIVE_SECTION_KEY, 'inventory');
+    renderWorkspace();
+    await loadInventoryOverview();
+  } else if (tabId === 'cycles') {
+    state.section = 'cycles';
+    localStorage.setItem(ACTIVE_SECTION_KEY, 'cycles');
+    renderWorkspace();
+    await loadMaintenanceCycles();
+  } else {
+    state.section = tabId || hubId;
+    localStorage.setItem(ACTIVE_SECTION_KEY, state.section);
+    renderWorkspace();
+  }
+  document.querySelector('#sidebar')?.classList.remove('is-open');
+}
+
+function renderHubTabs() {
+  const container = document.querySelector('#hub-tabs');
+  if (!container) return;
+  container.replaceChildren();
+  const hubs = getAllowedHubs();
+  const activeHub = hubs.find((hub) => hub.id === state.hub)
+    || hubs.find((hub) => hub.tabs.some((tab) => tab.id === (state.section === 'directory' ? state.entity : state.section)));
+  if (!activeHub || !activeHub.tabs.length) {
+    container.hidden = true;
+    return;
+  }
+  const activeTabId = state.section === 'directory' ? state.entity : state.section;
+  container.hidden = false;
+  for (const tab of activeHub.tabs) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isActive = tab.id === activeTabId;
+    btn.className = 'hub-tab' + (isActive ? ' is-active' : '');
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(isActive));
+    btn.textContent = tab.label;
+    btn.addEventListener('click', () => {
+      if (tab.id !== activeTabId) void openResolvedSection(tab.id);
+    });
+    container.append(btn);
+  }
+}
+
+function renderNavigation() {
+  const nav = document.querySelector('#directory-nav');
+  if (!nav) return;
+  nav.replaceChildren();
+  const hubs = getAllowedHubs();
+  const currentHubId = state.section === 'maintenance-detail'
+    ? 'maintenance-hub'
+    : (hubs.find((hub) => hub.id === state.hub)?.id
+      ?? hubs.find((hub) => hub.tabs.some((tab) => tab.id === (state.section === 'directory' ? state.entity : state.section)))?.id
+      ?? hubs[0]?.id);
+  state.hub = currentHubId;
+
+  const makeButton = (hub) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    const isActive = hub.id === currentHubId;
+    button.className = 'nav-button' + (isActive ? ' is-active' : '');
+    button.innerHTML = `<span class="nav-glyph">${NAV_ICONS[hub.icon] || ''}</span><span></span>`;
+    button.querySelector('span:last-child').textContent = hub.label;
+    if (isActive) button.setAttribute('aria-current', 'page');
+    button.addEventListener('click', () => void openResolvedSection(hub.id));
+    return button;
   };
 
-  const navItem = (icon, label, section, allowed, onClick) => ({
-    icon, label, allowed, active: state.section === section, onClick
-  });
-
-  const primaryItems = [
-    navItem('overview', 'لوحة القيادة', 'overview', true, () => openSection('overview')),
-    navItem('quotations', 'عروض الأسعار', 'quotations', has('finance.manage') || has('users.manage'), () => openSection('quotations')),
-    navItem('invoices', 'المبيعات والفواتير', 'invoices', has('finance.manage') || has('users.manage'), () => openSection('invoices')),
-    navItem('workshop', 'أوامر الورشة', 'workshop', has('workshop.production') || has('users.manage') || has('finance.manage'), () => openSection('workshop')),
-    {
-      icon: 'clients',
-      label: 'العملاء',
-      allowed: has('directory.manage'),
-      active: state.section === 'directory' && state.entity === 'clients',
-      onClick: openEntity('clients')
-    },
-    navItem('settings', 'الإعدادات', 'settings', has('users.manage'), () => openSection('settings'))
-  ];
-
-  const operationsGroups = [
-    {
-      title: 'الميدان والصيانة',
-      items: [
-        navItem('technician', 'مساحة الفني', 'technician', has('workshop.production') || has('users.manage') || has('finance.manage'), () => openSection('technician')),
-        navItem('gps', 'رادار المشرف', 'supervisor', has('maintenance.manage'), () => openSection('supervisor')),
-        navItem('cycles', 'دورات الصيانة', 'cycles', has('maintenance.manage'), () => openSection('cycles')),
-        navItem('reports', 'تقارير الصيانة', 'reports', has('maintenance.manage'), () => openSection('reports')),
-        navItem('gps', 'GPS والمسارات', 'gps', has('maintenance.manage'), () => openSection('gps')),
-        navItem('photos', 'مراجعة الصور والتصحيحات', 'photo-review', has('maintenance.manage') || has('directory.manage'), () => openSection('photo-review')),
-        navItem('archive', 'الأرشيف والموظفون', 'archive-employees', has('maintenance.manage') || has('payroll.manage'), () => openSection('archive-employees')),
-        {
-          icon: 'areas', label: 'المناطق', allowed: has('directory.manage'),
-          active: state.section === 'directory' && state.entity === 'areas', onClick: openEntity('areas')
-        },
-        {
-          icon: 'sites', label: 'المواقع', allowed: has('directory.manage'),
-          active: state.section === 'directory' && state.entity === 'sites', onClick: openEntity('sites')
-        },
-        {
-          icon: 'machines', label: 'الماكينات', allowed: has('directory.manage'),
-          active: state.section === 'directory' && state.entity === 'machines', onClick: openEntity('machines')
-        }
-      ]
-    },
-    {
-      title: 'المالية والموارد',
-      items: [
-        navItem('treasury', 'الخزنة والمالية', 'treasury', has('finance.manage') || has('users.manage'), () => openSection('treasury')),
-        navItem('accounting', 'دفتر الأستاذ العام', 'accounting', has('finance.manage') || has('users.manage'), () => openSection('accounting')),
-        navItem('purchases', 'المشتريات والموردون', 'purchases', has('finance.manage') || has('users.manage'), () => openSection('purchases')),
-        {
-          icon: 'inventory',
-          label: 'المخزون والعُهد',
-          allowed: has('finance.manage'),
-          active: state.section === 'inventory',
-          onClick: async () => {
-            state.section = 'inventory';
-            renderNavigation();
-            renderInventoryConsole();
-            await loadInventoryOverview();
-            document.querySelector('#sidebar')?.classList.remove('is-open');
-          }
-        },
-        navItem('payroll', 'الرواتب والسُلف', 'payroll', has('payroll.manage') || has('users.manage'), () => openSection('payroll')),
-        navItem('attendance', 'الحضور والورديات', 'attendance', has('payroll.manage') || has('users.manage'), () => openSection('attendance'))
-      ]
-    },
-    {
-      title: 'الورشة والإنتاج',
-      items: [
-        navItem('templates', 'قوالب القص والمشتريات', 'cut-templates', has('workshop.production') || has('users.manage') || has('finance.manage'), () => openSection('cut-templates'))
-      ]
-    },
-    {
-      title: 'النظام',
-      items: [
-        navItem('notifications', 'مركز الإشعارات', 'notifications', true, () => openSection('notifications')),
-        {
-          icon: 'admin', label: 'الحسابات والأجهزة', allowed: has('users.manage') || has('diagnostics.read'),
-          active: state.section === 'admin', onClick: () => enterAdminView('users')
-        },
-        navItem('health', 'صحة النظام', 'health', has('users.manage') || has('diagnostics.read'), () => openSection('health'))
-      ]
+  for (const hub of hubs) {
+    if (hub.dividerBefore && nav.children.length > 0) {
+      const divider = document.createElement('hr');
+      divider.className = 'nav-divider';
+      nav.append(divider);
     }
-  ];
-
-  for (const item of primaryItems) {
-    if (item.allowed) nav.append(makeButton(item));
+    nav.append(makeButton(hub));
   }
-
-  const visibleGroups = operationsGroups
-    .map((group) => ({ ...group, items: group.items.filter((item) => item.allowed) }))
-    .filter((group) => group.items.length > 0);
-  if (!visibleGroups.length) return;
-
-  const hasActiveChild = visibleGroups.some((group) => group.items.some((item) => item.active));
-  const openSections = readOpenNavSections();
-  const isOpen = hasActiveChild || openSections.has('operations');
-
-  const section = document.createElement('section');
-  section.className = 'nav-section' + (isOpen ? ' is-open' : '');
-  section.dataset.navSection = 'operations';
-
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'nav-section-toggle';
-  toggle.setAttribute('aria-expanded', String(isOpen));
-  toggle.innerHTML = `<span>التشغيل والإدارة</span><svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
-  toggle.addEventListener('click', () => {
-    const next = !section.classList.contains('is-open');
-    section.classList.toggle('is-open', next);
-    toggle.setAttribute('aria-expanded', String(next));
-    const state2 = readOpenNavSections();
-    if (next) state2.add('operations'); else state2.delete('operations');
-    writeOpenNavSections(state2);
-  });
-
-  const body = document.createElement('div');
-  body.className = 'nav-section-body';
-  for (const group of visibleGroups) {
-    const label = document.createElement('p');
-    label.className = 'nav-sub-label';
-    label.textContent = group.title;
-    body.append(label);
-    for (const item of group.items) body.append(makeButton(item));
-  }
-
-  section.append(toggle, body);
-  nav.append(section);
 }
 
 async function enterAdminView(tab = 'users') {
@@ -3604,16 +3669,14 @@ async function initialize() {
         const canManageDirectory = profile.permissionCodes.includes('directory.manage');
         const canManageFinance = profile.permissionCodes.includes('finance.manage');
         const canManageMaintenance = profile.permissionCodes.includes('maintenance.manage');
-        if (profile.role === 'admin' && (canManageDirectory || canManageFinance || canManageMaintenance)) {
+        const canWorkshop = profile.permissionCodes.includes('workshop.production');
+        const isOperations = profile.role === 'operations';
+        if ((profile.role === 'admin' && (canManageDirectory || canManageFinance || canManageMaintenance)) || (isOperations && canWorkshop)) {
           state.profile = profile;
-          if (canManageDirectory) await loadReferenceLists();
+          if (canManageDirectory && !isOperations) await loadReferenceLists();
           const savedSection = localStorage.getItem(ACTIVE_SECTION_KEY);
-          const defaultSection = canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
-          state.section = savedSection || defaultSection;
-          renderWorkspace();
-          if (state.section === 'directory') await loadDirectory();
-          else if (state.section === 'inventory') await loadInventoryOverview();
-          else if (state.section === 'cycles') await loadMaintenanceCycles();
+          const defaultSection = isOperations ? 'workshop' : canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
+          await openResolvedSection(savedSection || defaultSection);
           return;
         }
       } catch {
