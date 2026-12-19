@@ -500,7 +500,7 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
         <span class="drag-handle" aria-hidden="true">⋮⋮</span>
         <div>
           <strong>${escapeHtml(p.display_name || p.file_id)}</strong>
-          <small>الماكينة: ${escapeHtml(p.machine_code)} — الترتيب: ${idx + 1} — التدوير: ${Number(p.rotation_angle ?? 0)}°</small>
+          <small>الماكينة: <span class="ltr" dir="ltr">${escapeHtml(p.machine_code)}</span> — الترتيب: ${idx + 1} — التدوير: <span class="ltr" dir="ltr">${Number(p.rotation_angle ?? 0)}°</span></small>
         </div>
         <div class="inline-actions">
           <select class="toolbar-control photo-role-select" data-index="${idx}">
@@ -582,7 +582,7 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
         return `
           <article class="card-reason-block" data-card-id="${escapeHtml(card.id)}">
             <div class="card-reason-head">
-              <strong>${escapeHtml(card.machine_code)} · ${escapeHtml(card.machine_name)}</strong>
+              <strong><span class="ltr" dir="ltr">${escapeHtml(card.machine_code)}</span> · ${escapeHtml(card.machine_name)}</strong>
               <span class="muted">${escapeHtml(card.area_name || '—')}</span>
             </div>
             <div class="card-reason-list">${existingRows}</div>
@@ -598,7 +598,7 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
               <input name="partLabel" class="toolbar-control" type="text" maxlength="200" placeholder="الجزء أو المكوّن (اختياري)">
               <input name="quantity" class="toolbar-control" type="number" step="0.01" min="0.01" placeholder="الكمية">
               <input name="quantityJustification" class="toolbar-control" type="text" placeholder="تبرير تعديل الكمية (عند التعديل)">
-              <input name="detailNote" class="toolbar-control" type="text" placeholder="ملاحظة تفصيلية داخلية (مستبعدة من PPTX)">
+              <input name="detailNote" class="toolbar-control is-full" type="text" placeholder="ملاحظة تفصيلية داخلية (مستبعدة من PPTX)">
               <button type="submit" class="button button-primary">حفظ وصف الكارت</button>
             </form>
           </article>`;
@@ -606,9 +606,9 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
 
       body.innerHTML = `
         <section class="kpi-grid">
-          <article class="kpi-card"><span>رقم الأمر</span><strong>${escapeHtml(data.order.order_code)}</strong></article>
+          <article class="kpi-card"><span>رقم الأمر</span><strong class="ltr" dir="ltr">${escapeHtml(data.order.order_code)}</strong></article>
           <article class="kpi-card"><span>العميل</span><strong>${escapeHtml(data.order.client_name)}</strong></article>
-          <article class="kpi-card"><span>الشهر</span><strong>${escapeHtml(data.order.month)}</strong></article>
+          <article class="kpi-card"><span>الشهر</span><strong class="ltr" dir="ltr">${escapeHtml(data.order.month)}</strong></article>
           <article class="kpi-card"><span>الكروت</span><strong>${data.cards.length}</strong></article>
         </section>
         <section class="table-card"><h3>وصف الصيانة المنظّم للكروت</h3><div id="mod-card-reasons" class="v2-stack">${cardDescriptionsHtml || '<p class="muted">لا توجد كروت.</p>'}</div></section>
@@ -712,36 +712,50 @@ export async function renderMaintenanceCatalogConsole({ content, apiRequest, upd
         const filtered = (data.reasons || []).filter((r) => statusFilter === 'all' || r.status === statusFilter);
         body.innerHTML = `
           <section class="table-card">
+            <h3>إضافة / تحديث سبب عطل</h3>
+            <form id="mc-reason-form" class="mc-reason-grid">
+              <label class="mc-field"><span>التصنيف الرئيسي</span>
+                <select name="categoryId" class="toolbar-control" required>
+                  ${(data.categories || []).filter((c) => c.status === 'active').map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`).join('')}
+                </select>
+              </label>
+              <label class="mc-field"><span>الكود الإنجليزي</span>
+                <input name="code" class="toolbar-control ltr" dir="ltr" type="text" placeholder="led_driver_fault" required>
+              </label>
+              <label class="mc-field"><span>وصف السبب بالعربية</span>
+                <input name="label" class="toolbar-control" type="text" placeholder="وصف السبب بالعربية" required>
+              </label>
+              <label class="mc-field"><span>دلالة السبب</span>
+                <select name="actionMeaning" class="toolbar-control">
+                  <option value="required_work">يتطلب تنفيذ عمل</option>
+                  <option value="executed_work">عمل تم تنفيذه</option>
+                  <option value="assessment">فحص وتقييم</option>
+                  <option value="observation">ملاحظة</option>
+                  <option value="blocker">عائق</option>
+                </select>
+              </label>
+              <label class="mc-field"><span>الوحدة الافتراضية</span>
+                <select name="defaultUnit" class="toolbar-control">
+                  <option value="piece">قطعة (piece)</option>
+                  <option value="set">طقم (set)</option>
+                </select>
+              </label>
+              <div class="mc-field mc-field-actions">
+                <label class="review-check"><input type="checkbox" name="isCountable"> يحتاج كمية إجبارية</label>
+                <button type="submit" class="button button-primary">حفظ السبب</button>
+              </div>
+            </form>
+          </section>
+          <section class="table-card">
             <div class="panel-head">
-              <h3>إضافة / تحديث سبب عطل</h3>
-              <select id="mc-status-filter" class="toolbar-control">
+              <h3>قائمة الأسباب (${filtered.length})</h3>
+              <select id="mc-status-filter" class="toolbar-control mc-status-filter" aria-label="تصفية حالة الأسباب">
                 <option value="active" ${statusFilter === 'active' ? 'selected' : ''}>النشطة فقط</option>
                 <option value="inactive" ${statusFilter === 'inactive' ? 'selected' : ''}>المعطّلة فقط</option>
                 <option value="all" ${statusFilter === 'all' ? 'selected' : ''}>الكل</option>
               </select>
             </div>
-            <form id="mc-reason-form" class="card-reason-form">
-              <select name="categoryId" class="toolbar-control" required>
-                ${(data.categories || []).filter((c) => c.status === 'active').map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`).join('')}
-              </select>
-              <input name="code" class="toolbar-control" type="text" placeholder="كود إنجليزي (مثال: led_driver_fault)" required>
-              <input name="label" class="toolbar-control" type="text" placeholder="وصف السبب بالعربية" required>
-              <select name="actionMeaning" class="toolbar-control">
-                <option value="required_work">يتطلب تنفيذ عمل</option>
-                <option value="executed_work">عمل تم تنفيذه</option>
-                <option value="assessment">فحص وتقييم</option>
-                <option value="observation">ملاحظة</option>
-                <option value="blocker">عائق</option>
-              </select>
-              <label class="review-check"><input type="checkbox" name="isCountable"> يحتاج كمية إجبارية</label>
-              <select name="defaultUnit" class="toolbar-control">
-                <option value="piece">قطعة (piece)</option>
-                <option value="set">طقم (set)</option>
-              </select>
-              <button type="submit" class="button button-primary">حفظ السبب</button>
-            </form>
-          </section>
-          <section class="table-card"><h3>قائمة الأسباب (${filtered.length})</h3>${renderSimpleTable([
+            ${renderSimpleTable([
             { label: 'الكود', key: 'code' },
             { label: 'السبب', key: 'label' },
             { label: 'التصنيف', key: 'category_label' },

@@ -352,7 +352,7 @@ export async function renderMaintenanceReportPowerpoint(snapshot, preparedPhotos
       slide.addShape(pptx.ShapeType.rect, { x: 10.55, y: 0, w: 2.783, h: 7.5, fill: { color: '0B3B68' } });
       slide.addText('CIB', textOptions({ x: 10.75, y: 0.3, w: 2.35, h: 0.4, fontSize: 20, bold: true, color: 'FFFFFF' }));
       slide.addText(card.machineName || 'ماكينة', textOptions({ x: 10.75, y: 0.85, w: 2.35, h: 0.65, fontSize: 14, bold: true, color: 'FFFFFF', valign: 'top' }));
-      slide.addText(`#${card.machineCode || 'بدون كود'}`, textOptions({ x: 10.75, y: 1.5, w: 2.35, h: 0.35, fontSize: 12, color: '93C5FD' }));
+      slide.addText(`#${card.machineCode || 'بدون كود'}`, textOptions({ x: 10.75, y: 1.5, w: 2.35, h: 0.35, fontSize: 12, color: '93C5FD', rtlMode: false, lang: 'en-US', align: 'right' }));
       slide.addText(`الموقع: ${card.siteName || '—'}\nالحالة: ${localizedEnum(card.status, CARD_STATUS_LABELS)}`, textOptions({ x: 10.75, y: 1.95, w: 2.35, h: 0.75, fontSize: 10, color: 'E2E8F0', valign: 'top' }));
       slide.addText(cardSidebarText(card), textOptions({ x: 10.75, y: 2.8, w: 2.35, h: 4.2, fontSize: 10, color: 'F8FAFC', valign: 'top', fit: 'shrink' }));
 
