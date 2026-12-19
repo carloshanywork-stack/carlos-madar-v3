@@ -1779,6 +1779,7 @@ export function createApiHandler(env = process.env, integrations = {}) {
         const notifReadMatch = new RegExp('^/api/v3/v2-screens/notifications/(' + UUID_PATH_RE + ')/read$', 'i').exec(p);
         const orderDetailMatch = new RegExp('^/api/v3/v2-screens/maintenance/orders/(' + UUID_PATH_RE + ')$', 'i').exec(p);
         const orderPhotoReorderMatch = new RegExp('^/api/v3/v2-screens/maintenance/orders/(' + UUID_PATH_RE + ')/photos/reorder$', 'i').exec(p);
+        const cardReasonsMatch = new RegExp('^/api/v3/v2-screens/maintenance/cards/(' + UUID_PATH_RE + ')/reasons$', 'i').exec(p);
 
         if (request.method === 'GET' && p === '/api/v3/v2-screens/supervisor') {
           sendJson(response, 200, await integrations.getSupervisorRadar(principal));
@@ -1813,6 +1814,20 @@ export function createApiHandler(env = process.env, integrations = {}) {
         } else if (request.method === 'POST' && orderPhotoReorderMatch) {
           const body = await readJsonBody(request);
           sendJson(response, 200, await integrations.reorderOrderPhotos(principal, orderPhotoReorderMatch[1], body.items));
+        } else if (request.method === 'GET' && p === '/api/v3/v2-screens/maintenance/catalog') {
+          sendJson(response, 200, await integrations.listMaintenanceCatalog(principal));
+        } else if (request.method === 'POST' && p === '/api/v3/v2-screens/maintenance/catalog/categories') {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.upsertReasonCategory(principal, body));
+        } else if (request.method === 'POST' && p === '/api/v3/v2-screens/maintenance/catalog/action-types') {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.upsertActionType(principal, body));
+        } else if (request.method === 'POST' && p === '/api/v3/v2-screens/maintenance/catalog/reasons') {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.saveReason(principal, body));
+        } else if (request.method === 'POST' && cardReasonsMatch) {
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.saveCardReasons(principal, cardReasonsMatch[1], body.items));
         } else {
           throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
         }

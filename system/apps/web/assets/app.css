@@ -730,6 +730,24 @@ tbody tr:hover { background: var(--surface-2); }
 }
 .action-menu-list .button { width: 100%; justify-content: flex-start; font-size: 12px; min-height: 30px; }
 .data-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sub-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.sub-tab {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sub-tab.is-active { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); font-weight: 600; }
+.photo-role-select, .photo-rotate-select { width: 100px; }
+.card-reason-block { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-alt); display: grid; gap: 10px; }
+.card-reason-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card-reason-list { display: grid; gap: 6px; }
+.card-reason-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line-soft); font-size: 12px; }
+.card-reason-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; align-items: center; }
 .data-table th, .data-table td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); }
 .data-table th { font-size: 11px; font-weight: 700; color: var(--muted); background: var(--surface-alt); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .data-table tbody tr:hover { background: var(--surface-2); }

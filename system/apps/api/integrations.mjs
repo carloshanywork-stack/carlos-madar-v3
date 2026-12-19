@@ -77,6 +77,13 @@ import { renderQuotationPdf } from '../../src/workshop/quotation-document-servic
 import { createEmergencyCoordinatorRuntime } from '../../src/sync/emergency-coordinator.mjs';
 import { getDashboardOverview, getTreasuryOverview, listSalesInvoicesOverview, listWorkshopExtraCosts, listWorkshopOrdersAdmin } from '../../src/dashboard/overview-query-service.mjs';
 import {
+  listMaintenanceCatalog,
+  saveCardReasons,
+  saveReason,
+  upsertActionType,
+  upsertReasonCategory
+} from '../../src/maintenance/maintenance-catalog-service.mjs';
+import {
   getSupervisorRadar, getGeneralLedgerOverview, getPurchasesOverview, getAttendanceOverview,
   getTechnicianWorkspace, getPhotoReviewOverview, reviewVisitDecision, decideMachineChangeRequest,
   getArchiveAndEmployeesOverview, getNotificationsOverview, markNotificationRead,
@@ -348,6 +355,11 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     getCutPlanTemplatesOverview: (principal) => getCutPlanTemplatesOverview(db, principal),
     getMaintenanceOrderDetail: (principal, orderId) => getMaintenanceOrderDetail(db, principal, orderId),
     reorderOrderPhotos: (principal, orderId, items) => reorderOrderPhotos(db, principal, orderId, items),
+    listMaintenanceCatalog: (principal) => listMaintenanceCatalog(db, principal),
+    upsertReasonCategory: (principal, input) => upsertReasonCategory(db, principal, input),
+    upsertActionType: (principal, input) => upsertActionType(db, principal, input),
+    saveReason: (principal, input) => saveReason(db, principal, input),
+    saveCardReasons: (principal, cardId, items) => saveCardReasons(db, principal, cardId, items),
     getEmergencyStatus: (principal) => {
       if (!principal?.userId) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
       return emergencyRuntime.getStatus();

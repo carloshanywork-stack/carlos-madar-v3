@@ -11,7 +11,8 @@ import {
   renderNotificationsConsole,
   renderSystemSettingsConsole,
   renderCutTemplatesConsole,
-  renderMaintenanceOrderDetailConsole
+  renderMaintenanceOrderDetailConsole,
+  renderMaintenanceCatalogConsole
 } from './v2-screens.mjs';
 
 const root = document.querySelector('#app');
@@ -630,6 +631,7 @@ function renderActiveSectionSafely() {
     if (state.section === 'settings') return renderSystemSettingsConsole(v2Ctx);
     if (state.section === 'cut-templates') return renderCutTemplatesConsole(v2Ctx);
     if (state.section === 'maintenance-detail') return renderMaintenanceOrderDetailConsole({ ...v2Ctx, orderId: state.selectedOrderDetailId });
+    if (state.section === 'maintenance-catalog') return renderMaintenanceCatalogConsole(v2Ctx);
     return buildFilters();
   };
   Promise.resolve().then(run).catch((error) => {
@@ -769,7 +771,8 @@ function getAllowedHubs(profile = state.profile) {
         { id: 'photo-review', label: 'مراجعة الصور', allowed: has('maintenance.manage') || has('directory.manage') },
         { id: 'supervisor', label: 'رادار المشرف', allowed: has('maintenance.manage') },
         { id: 'gps', label: 'GPS والمسارات', allowed: has('maintenance.manage') },
-        { id: 'archive', label: 'الأرشيف', allowed: has('maintenance.manage') }
+        { id: 'archive', label: 'الأرشيف', allowed: has('maintenance.manage') },
+        { id: 'maintenance-catalog', label: 'أسباب الأعطال والإجراءات', allowed: has('maintenance.manage') }
       ]
     },
     {

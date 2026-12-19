@@ -159,6 +159,31 @@ function route(url,method='GET') {
   if(path==='/api/v3/files/transfers') return json({transferId:'demo-transfer',completedBytes:0});
   if(path.includes('/files/transfers/')&&path.endsWith('/complete')) return json({fileId:'demo-file'});
   if(path.endsWith('/links')&&method==='POST') return json({id:'demo-link'});
+  if(path==='/api/v3/v2-screens/maintenance/catalog') return json({
+    categories:[
+      {id:'91000000-0000-4000-8000-000000000001',code:'electrical_lighting',label:'الإضاءة والكهرباء',status:'active'},
+      {id:'91000000-0000-4000-8000-000000000002',code:'spotlights_transformers',label:'الكشافات والمحولات',status:'active'}
+    ],
+    reasons:[
+      {id:'93000000-0000-4000-8000-000000000001',category_id:'91000000-0000-4000-8000-000000000002',category_label:'الكشافات والمحولات',code:'transformer_replace',label:'تغيير ترانس كشاف',action_meaning:'executed_work',is_countable:true,default_unit:'piece',current_version_id:'94000000-0000-4000-8000-000000000001',current_version:1,status:'active'}
+    ],
+    actionTypes:[
+      {id:'92000000-0000-4000-8000-000000000003',code:'replacement_full',label:'تغيير كامل',status:'active'},
+      {id:'92000000-0000-4000-8000-000000000002',code:'repair',label:'إصلاح',status:'active'}
+    ]
+  });
+  if(path==='/api/v3/v2-screens/archive-employees') return json({
+    orders:[{id:'demo-order-1',order_code:'MO-2026-01',client_name:client.name,month:'2026-12',status:'in_progress'}],
+    employees:[employee],
+    incidents:[]
+  });
+  if(path==='/api/v3/v2-screens/maintenance/orders/demo-order-1') return json({
+    order:{id:'demo-order-1',order_code:'MO-2026-01',client_name:client.name,month:'2026-12',status:'in_progress'},
+    cards:[{id:'demo-card',machine_code:machine.code,machine_name:machine.nameAr,area_name:area.name,status:'in_progress'}],
+    photos:[{link_id:'demo-link-1',file_id:'demo-file-1',role:'before',position:0,rotation_angle:90,display_name:'before-1.jpg',machine_code:machine.code}],
+    cardReasons:[{card_id:'demo-card',reason_version_id:'94000000-0000-4000-8000-000000000001',reason_label:'تغيير ترانس كشاف',action_type_label:'تغيير كامل',part_label:'ترانس 24 فولت',quantity:2,unit_snapshot:'piece',detail_note:'ملاحظة داخلية للفني'}]
+  });
+  if(path.startsWith('/api/v3/v2-screens/maintenance/')) return json({status:'ok'});
   if(path.startsWith('/api/v3/')) return json({});
   return null;
 }

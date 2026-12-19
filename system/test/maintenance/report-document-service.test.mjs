@@ -82,8 +82,10 @@ test('PDF and PowerPoint render Arabic and selected photos, and PowerPoint omits
   const powerpoint = await renderMaintenanceReportPowerpoint(values.powerpointSnapshot, preparedPowerpointPhotos);
   assert.equal(powerpoint.subarray(0, 4).toString('binary'), 'PK\x03\x04');
   const archive = await JSZip.loadAsync(powerpoint);
-  const slide = await archive.file('ppt/slides/slide2.xml').async('string');
-  const gallerySlide = await archive.file('ppt/slides/slide3.xml').async('string');
+  const indexSlide = await archive.file('ppt/slides/slide2.xml').async('string');
+  assert.match(indexSlide, /Machine Index/);
+  const slide = await archive.file('ppt/slides/slide3.xml').async('string');
+  const gallerySlide = await archive.file('ppt/slides/slide4.xml').async('string');
   assert.match(slide, /وسط البلد/);
   assert.match(slide, /الموقع:/);
   assert.match(slide, /مراجعة الفلتر/);
@@ -92,7 +94,7 @@ test('PDF and PowerPoint render Arabic and selected photos, and PowerPoint omits
   assert.doesNotMatch(slide, new RegExp(secret));
   assert.match(slide, /rtl="1"/);
   assert.match(gallerySlide, /صور مختارة إضافية/);
-  const relationships = await Promise.all(['slide2', 'slide3'].map((name) => archive.file(`ppt/slides/_rels/${name}.xml.rels`).async('string')));
+  const relationships = await Promise.all(['slide3', 'slide4'].map((name) => archive.file(`ppt/slides/_rels/${name}.xml.rels`).async('string')));
   const imageRelations = relationships.reduce((count, xml) => count + (xml.match(/\/image"/g) ?? []).length, 0);
   assert.equal(imageRelations, 7);
   const allXml = await Promise.all(Object.values(archive.files).filter((item) => item.name.endsWith('.xml')).map((item) => item.async('string')));

@@ -357,7 +357,10 @@ CREATE TABLE reasons (
   id UUID PRIMARY KEY,
   category_id UUID NOT NULL REFERENCES reason_categories(id),
   code TEXT NOT NULL UNIQUE,
-  status TEXT NOT NULL CHECK (status IN ('active', 'inactive'))
+  status TEXT NOT NULL CHECK (status IN ('active', 'inactive')),
+  action_meaning TEXT CHECK (action_meaning IN ('observation', 'assessment', 'required_work', 'executed_work', 'blocker')),
+  is_countable BOOLEAN NOT NULL DEFAULT FALSE,
+  default_unit TEXT CHECK (default_unit IN ('piece', 'set'))
 );
 
 CREATE TABLE reason_versions (
@@ -390,6 +393,11 @@ CREATE TABLE visit_reasons (
   reason_version_id UUID NOT NULL REFERENCES reason_versions(id),
   action_type_id UUID REFERENCES action_types(id),
   display_position INTEGER NOT NULL DEFAULT 0 CHECK (display_position >= 0),
+  part_label TEXT CHECK (char_length(part_label) <= 200),
+  detail_note TEXT,
+  quantity NUMERIC(12,2) CHECK (quantity > 0),
+  unit_snapshot TEXT,
+  quantity_justification TEXT,
   PRIMARY KEY (visit_id, reason_version_id, display_position)
 );
 
@@ -398,6 +406,11 @@ CREATE TABLE card_reasons (
   reason_version_id UUID NOT NULL REFERENCES reason_versions(id),
   action_type_id UUID REFERENCES action_types(id),
   display_position INTEGER NOT NULL DEFAULT 0 CHECK (display_position >= 0),
+  part_label TEXT CHECK (char_length(part_label) <= 200),
+  detail_note TEXT,
+  quantity NUMERIC(12,2) CHECK (quantity > 0),
+  unit_snapshot TEXT,
+  quantity_justification TEXT,
   PRIMARY KEY (card_id, reason_version_id, display_position)
 );
 
@@ -499,6 +512,7 @@ CREATE TABLE file_links (
   entity_id UUID NOT NULL,
   role TEXT NOT NULL,
   display_position INTEGER NOT NULL DEFAULT 0 CHECK (display_position >= 0),
+  rotation_angle INTEGER NOT NULL DEFAULT 0 CHECK (rotation_angle IN (0, 90, 180, 270)),
   created_by UUID REFERENCES users(id),
   created_at TIMESTAMPTZ NOT NULL,
   deleted_at TIMESTAMPTZ

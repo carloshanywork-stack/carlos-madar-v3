@@ -23,8 +23,8 @@ test('all V3 PostgreSQL design modules run only in memory and enforce declared c
     const columnCount = await db.query("SELECT COUNT(*)::int AS count FROM information_schema.columns WHERE table_schema='public'");
     const constraintCount = await db.query("SELECT COUNT(*)::int AS count FROM pg_constraint c JOIN pg_class r ON r.oid=c.conrelid JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public'");
     const indexCount = await db.query("SELECT COUNT(*)::int AS count FROM pg_indexes WHERE schemaname='public'");
-    assert.equal(columnCount.rows[0].count, 1303);
-    assert.equal(constraintCount.rows[0].count, 1940);
+    assert.equal(columnCount.rows[0].count, 1317);
+    assert.equal(constraintCount.rows[0].count, 1949);
     assert.equal(indexCount.rows[0].count, 352);
     for (const table of ['users', 'auth_login_attempts', 'devices', 'clients', 'machines', 'maintenance_cycles', 'maintenance_cards', 'visits', 'files', 'sync_operations', 'sync_pull_events', 'conflicts', 'journal_entries', 'payments', 'materials', 'offcuts', 'offcut_allocations', 'offcut_cut_confirmations', 'custody_settlements', 'custody_settlement_lines', 'workshop_material_purchases', 'workshop_material_cost_allocations', 'workshop_orders', 'gps_points', 'source_id_map', 'releases']) {
       assert.ok(tables.has(table), `missing V3 table ${table}`);

@@ -219,7 +219,7 @@ async function resolvePhoto(tx, selection, cardIds, visitIds) {
   if (!sourceSet.has(selection.sourceId)) throw new DomainError('REPORT_PHOTO_OUT_OF_SCOPE', 409, 'الصورة مش تابعة لشهر التقرير المختار.');
   const file = await tx.query(`
     SELECT f.id, f.sha256, f.byte_size, f.mime_type, f.display_name,
-           l.role, l.entity_type, l.entity_id
+           l.role, l.entity_type, l.entity_id, COALESCE(l.rotation_angle, 0) AS rotation_angle
     FROM file_links l
     JOIN files f ON f.id=l.file_id
     JOIN file_locations fl ON fl.file_id=f.id AND fl.status='verified' AND fl.verified_sha256=f.sha256
@@ -246,7 +246,8 @@ async function resolvePhoto(tx, selection, cardIds, visitIds) {
     mimeType: row.mime_type,
     displayName: row.display_name,
     sha256: row.sha256,
-    byteSize: Number(row.byte_size)
+    byteSize: Number(row.byte_size),
+    rotationAngle: Number(row.rotation_angle ?? 0)
   };
 }
 
@@ -267,12 +268,39 @@ async function resolveReason(tx, selection, visitCardIds, cardIds) {
     WHERE rv.id=$1 AND r.status='active' AND rv.effective_at<=NOW()
   `, [selection.reasonVersionId]);
   if (!result.rows[0]) throw new DomainError('REPORT_REASON_INVALID', 409, 'السبب المختار غير نشط أو غير ساري.');
+  let extra = null;
   if (selection.sourceVisitId !== undefined) {
-    const selected = await tx.query('SELECT 1 FROM visit_reasons WHERE visit_id=$1 AND reason_version_id=$2', [selection.sourceVisitId, selection.reasonVersionId]);
+    const selected = await tx.query(`
+      SELECT vr.part_label, vr.quantity, vr.unit_snapshot, at.label AS action_type_label
+      FROM visit_reasons vr
+      LEFT JOIN action_types at ON at.id = vr.action_type_id
+      WHERE vr.visit_id=$1 AND vr.reason_version_id=$2
+      ORDER BY vr.display_position LIMIT 1
+    `, [selection.sourceVisitId, selection.reasonVersionId]);
     if (!selected.rows[0]) throw new DomainError('REPORT_REASON_NOT_SELECTED', 409, 'السبب مش مسجل في الزيارة المحددة.');
+    extra = selected.rows[0];
+  } else {
+    const selected = await tx.query(`
+      SELECT cr.part_label, cr.quantity, cr.unit_snapshot, at.label AS action_type_label
+      FROM card_reasons cr
+      LEFT JOIN action_types at ON at.id = cr.action_type_id
+      WHERE cr.card_id=$1 AND cr.reason_version_id=$2
+      ORDER BY cr.display_position LIMIT 1
+    `, [cardId, selection.reasonVersionId]);
+    extra = selected.rows[0] ?? null;
   }
-  return { cardId, reasonVersionId: result.rows[0].id, code: result.rows[0].reason_code, label: result.rows[0].label,
-    sourceVisitId: selection.sourceVisitId ?? null, displayPosition: selection.displayPosition };
+  return {
+    cardId,
+    reasonVersionId: result.rows[0].id,
+    code: result.rows[0].reason_code,
+    label: result.rows[0].label,
+    actionTypeLabel: extra?.action_type_label ?? null,
+    partLabel: extra?.part_label ?? null,
+    quantity: extra?.quantity !== null && extra?.quantity !== undefined ? Number(extra.quantity) : null,
+    unitSnapshot: extra?.unit_snapshot ?? null,
+    sourceVisitId: selection.sourceVisitId ?? null,
+    displayPosition: selection.displayPosition
+  };
 }
 
 async function resolveAction(tx, selection, visitCardIds, cardIds) {

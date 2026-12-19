@@ -500,13 +500,19 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
         <span class="drag-handle" aria-hidden="true">⋮⋮</span>
         <div>
           <strong>${escapeHtml(p.display_name || p.file_id)}</strong>
-          <small>الماكينة: ${escapeHtml(p.machine_code)} — الترتيب: ${idx + 1}</small>
+          <small>الماكينة: ${escapeHtml(p.machine_code)} — الترتيب: ${idx + 1} — التدوير: ${Number(p.rotation_angle ?? 0)}°</small>
         </div>
         <div class="inline-actions">
-          <select class="toolbar-control photo-role-select" data-index="${idx}" style="width:110px">
+          <select class="toolbar-control photo-role-select" data-index="${idx}">
             <option value="before" ${p.role === 'before' ? 'selected' : ''}>قبل</option>
             <option value="after" ${p.role === 'after' ? 'selected' : ''}>بعد</option>
             <option value="attachment" ${p.role === 'attachment' ? 'selected' : ''}>مرفق</option>
+          </select>
+          <select class="toolbar-control photo-rotate-select" data-index="${idx}" aria-label="زاوية التدوير">
+            <option value="0" ${Number(p.rotation_angle ?? 0) === 0 ? 'selected' : ''}>0°</option>
+            <option value="90" ${Number(p.rotation_angle ?? 0) === 90 ? 'selected' : ''}>90°</option>
+            <option value="180" ${Number(p.rotation_angle ?? 0) === 180 ? 'selected' : ''}>180°</option>
+            <option value="270" ${Number(p.rotation_angle ?? 0) === 270 ? 'selected' : ''}>270°</option>
           </select>
           <button type="button" class="button button-quiet move-up" data-index="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button>
           <button type="button" class="button button-quiet move-down" data-index="${idx}" ${idx === photosState.length - 1 ? 'disabled' : ''}>▼</button>
@@ -530,6 +536,12 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
     host.querySelectorAll('.photo-role-select').forEach((sel) => {
       sel.addEventListener('change', () => { photosState[Number(sel.dataset.index)].role = sel.value; });
     });
+    host.querySelectorAll('.photo-rotate-select').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        photosState[Number(sel.dataset.index)].rotation_angle = Number(sel.value);
+        renderPhotos();
+      });
+    });
     host.querySelectorAll('.move-up').forEach((btn) => btn.addEventListener('click', () => {
       const i = Number(btn.dataset.index);
       if (i > 0) { [photosState[i - 1], photosState[i]] = [photosState[i], photosState[i - 1]]; renderPhotos(); }
@@ -543,8 +555,55 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
   const load = async () => {
     renderStateCard(body, { kind: 'loading', title: 'جاري تحميل تفاصيل أمر الصيانة...' });
     try {
-      const data = await apiRequest(`/api/v3/v2-screens/maintenance/orders/${orderId}`);
+      const [data, catalog] = await Promise.all([
+        apiRequest(`/api/v3/v2-screens/maintenance/orders/${orderId}`),
+        apiRequest('/api/v3/v2-screens/maintenance/catalog').catch(() => ({ reasons: [], actionTypes: [] }))
+      ]);
       photosState = data.photos || [];
+      const activeReasons = (catalog.reasons || []).filter((r) => r.status === 'active' && r.current_version_id);
+      const activeActions = (catalog.actionTypes || []).filter((a) => a.status === 'active');
+      const cardReasonsMap = new Map();
+      for (const row of data.cardReasons || []) {
+        const list = cardReasonsMap.get(row.card_id) || [];
+        list.push(row);
+        cardReasonsMap.set(row.card_id, list);
+      }
+
+      const cardDescriptionsHtml = (data.cards || []).map((card) => {
+        const existing = cardReasonsMap.get(card.id) || [];
+        const existingRows = existing.map((cr) => `
+          <div class="card-reason-item">
+            <strong>${escapeHtml(cr.reason_label)}</strong>
+            ${cr.action_type_label ? `<span class="badge">${escapeHtml(cr.action_type_label)}</span>` : ''}
+            ${cr.part_label ? `<span>المكوّن: ${escapeHtml(cr.part_label)}</span>` : ''}
+            ${cr.quantity !== null && cr.quantity !== undefined ? `<span>الكمية: ${escapeHtml(cr.quantity)} ${cr.unit_snapshot === 'set' ? 'طقم' : 'قطعة'}</span>` : ''}
+            ${cr.detail_note ? `<small class="muted">ملاحظة داخلية: ${escapeHtml(cr.detail_note)}</small>` : ''}
+          </div>`).join('') || '<p class="muted">لا توجد بنود وصف مسجلة لهذا الكارت بعد.</p>';
+        return `
+          <article class="card-reason-block" data-card-id="${escapeHtml(card.id)}">
+            <div class="card-reason-head">
+              <strong>${escapeHtml(card.machine_code)} · ${escapeHtml(card.machine_name)}</strong>
+              <span class="muted">${escapeHtml(card.area_name || '—')}</span>
+            </div>
+            <div class="card-reason-list">${existingRows}</div>
+            <form class="card-reason-form" data-card-id="${escapeHtml(card.id)}">
+              <select name="reasonVersionId" class="toolbar-control" required>
+                <option value="">اختر السبب...</option>
+                ${activeReasons.map((r) => `<option value="${escapeHtml(r.current_version_id)}" data-countable="${r.is_countable ? '1' : '0'}" data-unit="${escapeHtml(r.default_unit || 'piece')}">${escapeHtml(r.label)}${r.is_countable ? ' (يتطلب كمية)' : ''}</option>`).join('')}
+              </select>
+              <select name="actionTypeId" class="toolbar-control">
+                <option value="">نوع الإجراء...</option>
+                ${activeActions.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.label)}</option>`).join('')}
+              </select>
+              <input name="partLabel" class="toolbar-control" type="text" maxlength="200" placeholder="الجزء أو المكوّن (اختياري)">
+              <input name="quantity" class="toolbar-control" type="number" step="0.01" min="0.01" placeholder="الكمية">
+              <input name="quantityJustification" class="toolbar-control" type="text" placeholder="تبرير تعديل الكمية (عند التعديل)">
+              <input name="detailNote" class="toolbar-control" type="text" placeholder="ملاحظة تفصيلية داخلية (مستبعدة من PPTX)">
+              <button type="submit" class="button button-primary">حفظ وصف الكارت</button>
+            </form>
+          </article>`;
+      }).join('');
+
       body.innerHTML = `
         <section class="kpi-grid">
           <article class="kpi-card"><span>رقم الأمر</span><strong>${escapeHtml(data.order.order_code)}</strong></article>
@@ -552,14 +611,49 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
           <article class="kpi-card"><span>الشهر</span><strong>${escapeHtml(data.order.month)}</strong></article>
           <article class="kpi-card"><span>الكروت</span><strong>${data.cards.length}</strong></article>
         </section>
-        <section class="table-card"><h3>ترتيب صور قبل / بعد (سحب وإفلات)</h3><div id="mod-photo-list" class="photo-drag-list"></div></section>
-        <section class="table-card"><h3>كروت الماكينات</h3>${renderSimpleTable([
-          { label: 'الكود', key: 'machine_code' },
-          { label: 'الماكينة', key: 'machine_name' },
-          { label: 'المنطقة', key: 'area_name' },
-          { label: 'الحالة', key: 'status' }
-        ], data.cards, 'لا توجد كروت.')}</section>`;
+        <section class="table-card"><h3>وصف الصيانة المنظّم للكروت</h3><div id="mod-card-reasons" class="v2-stack">${cardDescriptionsHtml || '<p class="muted">لا توجد كروت.</p>'}</div></section>
+        <section class="table-card"><h3>ترتيب وتدوير صور قبل / بعد</h3><div id="mod-photo-list" class="photo-drag-list"></div></section>`;
       renderPhotos();
+
+      body.querySelectorAll('.card-reason-form').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          msg.textContent = '';
+          const cId = form.dataset.cardId;
+          const fd = new FormData(form);
+          const selOpt = form.querySelector('select[name="reasonVersionId"]')?.selectedOptions?.[0];
+          const unitSnapshot = selOpt?.dataset?.countable === '1' ? (selOpt.dataset.unit || 'piece') : null;
+          const existingItems = (cardReasonsMap.get(cId) || []).map((cr) => ({
+            reasonVersionId: cr.reason_version_id,
+            actionTypeId: cr.action_type_id || undefined,
+            partLabel: cr.part_label || undefined,
+            quantity: cr.quantity ?? undefined,
+            unitSnapshot: cr.unit_snapshot || undefined,
+            detailNote: cr.detail_note || undefined,
+            quantityJustification: cr.quantity_justification || undefined
+          }));
+          const newItem = {
+            reasonVersionId: fd.get('reasonVersionId'),
+            actionTypeId: fd.get('actionTypeId') || undefined,
+            partLabel: fd.get('partLabel') || undefined,
+            quantity: fd.get('quantity') ? Number(fd.get('quantity')) : undefined,
+            unitSnapshot: unitSnapshot || undefined,
+            quantityJustification: fd.get('quantityJustification') || undefined,
+            detailNote: fd.get('detailNote') || undefined
+          };
+          const merged = [...existingItems.filter((item) => item.reasonVersionId !== newItem.reasonVersionId), newItem];
+          try {
+            await apiRequest(`/api/v3/v2-screens/maintenance/cards/${cId}/reasons`, {
+              method: 'POST',
+              body: JSON.stringify({ items: merged })
+            });
+            await load();
+            msg.textContent = 'تم حفظ وصف الصيانة للكارت بنجاح.';
+          } catch (err) {
+            msg.textContent = err.message;
+          }
+        });
+      });
     } catch (err) {
       renderStateCard(body, { kind: 'error', title: 'تعذر تحميل تفاصيل الأمر', message: err.message, onRetry: load });
     }
@@ -568,12 +662,208 @@ export async function renderMaintenanceOrderDetailConsole({ content, apiRequest,
   content.querySelector('#mod-save-order')?.addEventListener('click', async () => {
     msg.textContent = '';
     try {
-      const items = photosState.map((p, idx) => ({ linkId: p.link_id, role: p.role, position: idx }));
+      const items = photosState.map((p, idx) => ({
+        linkId: p.link_id,
+        role: p.role,
+        position: idx,
+        rotationAngle: Number(p.rotation_angle ?? 0)
+      }));
       await apiRequest(`/api/v3/v2-screens/maintenance/orders/${orderId}/photos/reorder`, { method: 'POST', body: JSON.stringify({ items }) });
-      msg.textContent = 'تم حفظ ترتيب الصور بنجاح.';
+      msg.textContent = 'تم حفظ ترتيب وتدوير الصور بنجاح.';
     } catch (err) {
       msg.textContent = err.message;
     }
   });
+  await load();
+}
+
+const ACTION_MEANING_LABELS = Object.freeze({
+  observation: 'ملاحظة',
+  assessment: 'فحص وتقييم',
+  required_work: 'يتطلب تنفيذ عمل',
+  executed_work: 'عمل تم تنفيذه',
+  blocker: 'عائق'
+});
+
+export async function renderMaintenanceCatalogConsole({ content, apiRequest, updateBreadcrumb }) {
+  updateBreadcrumb('أسباب الأعطال والإجراءات');
+  let activeSubTab = 'reasons';
+  let statusFilter = 'active';
+  content.innerHTML = `
+    <section class="page-heading">
+      <div><p class="eyebrow">الصيانة الميدانية</p><h1 id="page-title">دليل أسباب الأعطال والإجراءات</h1><p id="page-subtitle">إدارة التصنيفات الـ 7 وأنواع الإجراءات الـ 5 وأسباب الأعطال (تعطيل فقط دون حذف نهائي).</p></div>
+      <div class="page-actions"><button id="mc-refresh" class="button button-quiet" type="button">تحديث</button></div>
+    </section>
+    <div id="mc-subtabs" class="sub-tabs" role="tablist">
+      <button type="button" class="sub-tab is-active" data-subtab="reasons">الأسباب (نشط / معطّل)</button>
+      <button type="button" class="sub-tab" data-subtab="categories">التصنيفات الرئيسية</button>
+      <button type="button" class="sub-tab" data-subtab="actions">أنواع الإجراءات</button>
+    </div>
+    <p id="mc-msg" class="inline-error" role="status"></p>
+    <div id="mc-body" class="v2-stack"></div>`;
+  const body = content.querySelector('#mc-body');
+  const msg = content.querySelector('#mc-msg');
+
+  const load = async () => {
+    renderStateCard(body, { kind: 'loading', title: 'جاري تحميل دليل الأعطال والإجراءات...' });
+    try {
+      const data = await apiRequest('/api/v3/v2-screens/maintenance/catalog');
+      if (activeSubTab === 'reasons') {
+        const filtered = (data.reasons || []).filter((r) => statusFilter === 'all' || r.status === statusFilter);
+        body.innerHTML = `
+          <section class="table-card">
+            <div class="panel-head">
+              <h3>إضافة / تحديث سبب عطل</h3>
+              <select id="mc-status-filter" class="toolbar-control">
+                <option value="active" ${statusFilter === 'active' ? 'selected' : ''}>النشطة فقط</option>
+                <option value="inactive" ${statusFilter === 'inactive' ? 'selected' : ''}>المعطّلة فقط</option>
+                <option value="all" ${statusFilter === 'all' ? 'selected' : ''}>الكل</option>
+              </select>
+            </div>
+            <form id="mc-reason-form" class="card-reason-form">
+              <select name="categoryId" class="toolbar-control" required>
+                ${(data.categories || []).filter((c) => c.status === 'active').map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`).join('')}
+              </select>
+              <input name="code" class="toolbar-control" type="text" placeholder="كود إنجليزي (مثال: led_driver_fault)" required>
+              <input name="label" class="toolbar-control" type="text" placeholder="وصف السبب بالعربية" required>
+              <select name="actionMeaning" class="toolbar-control">
+                <option value="required_work">يتطلب تنفيذ عمل</option>
+                <option value="executed_work">عمل تم تنفيذه</option>
+                <option value="assessment">فحص وتقييم</option>
+                <option value="observation">ملاحظة</option>
+                <option value="blocker">عائق</option>
+              </select>
+              <label class="review-check"><input type="checkbox" name="isCountable"> يحتاج كمية إجبارية</label>
+              <select name="defaultUnit" class="toolbar-control">
+                <option value="piece">قطعة (piece)</option>
+                <option value="set">طقم (set)</option>
+              </select>
+              <button type="submit" class="button button-primary">حفظ السبب</button>
+            </form>
+          </section>
+          <section class="table-card"><h3>قائمة الأسباب (${filtered.length})</h3>${renderSimpleTable([
+            { label: 'الكود', key: 'code' },
+            { label: 'السبب', key: 'label' },
+            { label: 'التصنيف', key: 'category_label' },
+            { label: 'الدلالة', render: (r) => escapeHtml(ACTION_MEANING_LABELS[r.action_meaning] || '—') },
+            { label: 'كمية', render: (r) => r.is_countable ? (r.default_unit === 'set' ? 'نعم (طقم)' : 'نعم (قطعة)') : 'لا' },
+            { label: 'الإصدار', key: 'current_version' },
+            { label: 'الحالة', render: (r) => r.status === 'active' ? 'نشط' : 'معطّل' },
+            { label: 'إجراء', render: (r) => `<button type="button" class="button button-quiet mc-toggle-reason" data-id="${escapeHtml(r.id)}" data-cat="${escapeHtml(r.category_id)}" data-code="${escapeHtml(r.code)}" data-label="${escapeHtml(r.label)}" data-meaning="${escapeHtml(r.action_meaning || '')}" data-countable="${r.is_countable ? '1' : '0'}" data-unit="${escapeHtml(r.default_unit || 'piece')}" data-next="${r.status === 'active' ? 'inactive' : 'active'}">${r.status === 'active' ? 'تعطيل' : 'تفعيل'}</button>` }
+          ], filtered, 'لا توجد أسباب مطابقة.')}</section>`;
+        body.querySelector('#mc-status-filter')?.addEventListener('change', (e) => { statusFilter = e.target.value; void load(); });
+        body.querySelector('#mc-reason-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          msg.textContent = '';
+          const fd = new FormData(e.currentTarget);
+          const isCountable = fd.get('isCountable') === 'on';
+          try {
+            await apiRequest('/api/v3/v2-screens/maintenance/catalog/reasons', {
+              method: 'POST',
+              body: JSON.stringify({
+                categoryId: fd.get('categoryId'),
+                code: fd.get('code'),
+                label: fd.get('label'),
+                actionMeaning: fd.get('actionMeaning'),
+                isCountable,
+                defaultUnit: isCountable ? fd.get('defaultUnit') : null,
+                status: 'active'
+              })
+            });
+            await load();
+            msg.textContent = 'تم حفظ السبب وتحديث الإصدار.';
+          } catch (err) { msg.textContent = err.message; }
+        });
+        body.querySelectorAll('.mc-toggle-reason').forEach((btn) => btn.addEventListener('click', async () => {
+          msg.textContent = '';
+          try {
+            await apiRequest('/api/v3/v2-screens/maintenance/catalog/reasons', {
+              method: 'POST',
+              body: JSON.stringify({
+                id: btn.dataset.id,
+                categoryId: btn.dataset.cat,
+                code: btn.dataset.code,
+                label: btn.dataset.label,
+                actionMeaning: btn.dataset.meaning || null,
+                isCountable: btn.dataset.countable === '1',
+                defaultUnit: btn.dataset.countable === '1' ? btn.dataset.unit : null,
+                status: btn.dataset.next
+              })
+            });
+            await load();
+          } catch (err) { msg.textContent = err.message; }
+        }));
+      } else if (activeSubTab === 'categories') {
+        body.innerHTML = `
+          <section class="table-card"><h3>إضافة / تعديل تصنيف رئيسي</h3>
+            <form id="mc-cat-form" class="card-reason-form">
+              <input name="code" class="toolbar-control" type="text" placeholder="كود إنجليزي (مثال: signage_frame)" required>
+              <input name="label" class="toolbar-control" type="text" placeholder="اسم التصنيف بالعربية" required>
+              <button type="submit" class="button button-primary">حفظ التصنيف</button>
+            </form>
+          </section>
+          <section class="table-card"><h3>التصنيفات الرئيسية (${(data.categories || []).length})</h3>${renderSimpleTable([
+            { label: 'الكود', key: 'code' },
+            { label: 'الاسم', key: 'label' },
+            { label: 'الحالة', render: (r) => r.status === 'active' ? 'نشط' : 'معطّل' },
+            { label: 'إجراء', render: (r) => `<button type="button" class="button button-quiet mc-toggle-cat" data-id="${escapeHtml(r.id)}" data-code="${escapeHtml(r.code)}" data-label="${escapeHtml(r.label)}" data-next="${r.status === 'active' ? 'inactive' : 'active'}">${r.status === 'active' ? 'تعطيل' : 'تفعيل'}</button>` }
+          ], data.categories, 'لا توجد تصنيفات.')}</section>`;
+        body.querySelector('#mc-cat-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          try {
+            await apiRequest('/api/v3/v2-screens/maintenance/catalog/categories', { method: 'POST', body: JSON.stringify({ code: fd.get('code'), label: fd.get('label'), status: 'active' }) });
+            await load();
+          } catch (err) { msg.textContent = err.message; }
+        });
+        body.querySelectorAll('.mc-toggle-cat').forEach((btn) => btn.addEventListener('click', async () => {
+          try {
+            await apiRequest('/api/v3/v2-screens/maintenance/catalog/categories', { method: 'POST', body: JSON.stringify({ id: btn.dataset.id, code: btn.dataset.code, label: btn.dataset.label, status: btn.dataset.next }) });
+            await load();
+          } catch (err) { msg.textContent = err.message; }
+        }));
+      } else {
+        body.innerHTML = `
+          <section class="table-card"><h3>إضافة / تعديل نوع إجراء</h3>
+            <form id="mc-act-form" class="card-reason-form">
+              <input name="code" class="toolbar-control" type="text" placeholder="كود إنجليزي (مثال: calibration)" required>
+              <input name="label" class="toolbar-control" type="text" placeholder="اسم نوع الإجراء بالعربية" required>
+              <button type="submit" class="button button-primary">حفظ الإجراء</button>
+            </form>
+          </section>
+          <section class="table-card"><h3>أنواع الإجراءات (${(data.actionTypes || []).length})</h3>${renderSimpleTable([
+            { label: 'الكود', key: 'code' },
+            { label: 'الاسم', key: 'label' },
+            { label: 'الحالة', render: (r) => r.status === 'active' ? 'نشط' : 'معطّل' },
+            { label: 'إجراء', render: (r) => `<button type="button" class="button button-quiet mc-toggle-act" data-id="${escapeHtml(r.id)}" data-code="${escapeHtml(r.code)}" data-label="${escapeHtml(r.label)}" data-next="${r.status === 'active' ? 'inactive' : 'active'}">${r.status === 'active' ? 'تعطيل' : 'تفعيل'}</button>` }
+          ], data.actionTypes, 'لا توجد أنواع إجراءات.')}</section>`;
+        body.querySelector('#mc-act-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          try {
+            await apiRequest('/api/v3/v2-screens/maintenance/catalog/action-types', { method: 'POST', body: JSON.stringify({ code: fd.get('code'), label: fd.get('label'), status: 'active' }) });
+            await load();
+          } catch (err) { msg.textContent = err.message; }
+        });
+        body.querySelectorAll('.mc-toggle-act').forEach((btn) => btn.addEventListener('click', async () => {
+          try {
+            await apiRequest('/api/v3/v2-screens/maintenance/catalog/action-types', { method: 'POST', body: JSON.stringify({ id: btn.dataset.id, code: btn.dataset.code, label: btn.dataset.label, status: btn.dataset.next }) });
+            await load();
+          } catch (err) { msg.textContent = err.message; }
+        }));
+      }
+    } catch (err) {
+      renderStateCard(body, { kind: 'error', title: 'تعذر تحميل دليل الأعطال', message: err.message, onRetry: load });
+    }
+  };
+
+  content.querySelectorAll('#mc-subtabs .sub-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeSubTab = btn.dataset.subtab;
+      content.querySelectorAll('#mc-subtabs .sub-tab').forEach((b) => b.classList.toggle('is-active', b === btn));
+      void load();
+    });
+  });
+  content.querySelector('#mc-refresh')?.addEventListener('click', load);
   await load();
 }

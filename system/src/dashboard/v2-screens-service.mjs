@@ -418,7 +418,7 @@ export async function getMaintenanceOrderDetail(db, principal, orderId) {
   `, [orderId]);
   if (orderRes.rows.length === 0) throw new DomainError('ORDER_NOT_FOUND', 404, 'أمر الصيانة غير موجود.');
 
-  const [cards, photos] = await Promise.all([
+  const [cards, photos, cardReasons] = await Promise.all([
     db.query(`
       SELECT k.id, k.status, k.permit_required, m.code AS machine_code, m.name_ar AS machine_name, a.name AS area_name
       FROM maintenance_cards k
@@ -430,6 +430,7 @@ export async function getMaintenanceOrderDetail(db, principal, orderId) {
     `, [orderId]),
     db.query(`
       SELECT fl.id AS link_id, fl.file_id, fl.entity_type, fl.entity_id, fl.role, fl.display_position AS position,
+             COALESCE(fl.rotation_angle, 0) AS rotation_angle,
              f.display_name, f.mime_type, f.size_bytes, m.code AS machine_code
       FROM file_links fl
       JOIN files f ON f.id = fl.file_id
@@ -438,9 +439,21 @@ export async function getMaintenanceOrderDetail(db, principal, orderId) {
       JOIN machines m ON m.id = k.machine_id
       WHERE k.order_id = $1 AND fl.deleted_at IS NULL
       ORDER BY fl.role ASC, fl.display_position ASC, fl.created_at ASC
+    `, [orderId]),
+    db.query(`
+      SELECT cr.card_id, cr.reason_version_id, cr.action_type_id, cr.display_position,
+             cr.part_label, cr.detail_note, cr.quantity, cr.unit_snapshot, cr.quantity_justification,
+             rv.label AS reason_label, r.is_countable, r.default_unit, at.label AS action_type_label
+      FROM card_reasons cr
+      JOIN maintenance_cards k ON k.id = cr.card_id
+      JOIN reason_versions rv ON rv.id = cr.reason_version_id
+      JOIN reasons r ON r.id = rv.reason_id
+      LEFT JOIN action_types at ON at.id = cr.action_type_id
+      WHERE k.order_id = $1
+      ORDER BY cr.card_id ASC, cr.display_position ASC
     `, [orderId])
   ]);
-  return { order: orderRes.rows[0], cards: cards.rows, photos: photos.rows };
+  return { order: orderRes.rows[0], cards: cards.rows, photos: photos.rows, cardReasons: cardReasons.rows };
 }
 
 export async function reorderOrderPhotos(db, principal, orderId, items) {
@@ -453,12 +466,16 @@ export async function reorderOrderPhotos(db, principal, orderId, items) {
       if (!item?.linkId || !['before', 'after', 'attachment'].includes(item.role) || !Number.isInteger(item.position) || item.position < 0) {
         throw new DomainError('INVALID_PHOTO_ORDER', 400, 'عنصر ترتيب الصورة غير صالح.');
       }
+      const angle = item.rotationAngle === undefined ? null : Number(item.rotationAngle);
+      if (angle !== null && ![0, 90, 180, 270].includes(angle)) {
+        throw new DomainError('INVALID_PHOTO_ORDER', 400, 'زاوية التدوير يجب أن تكون 0 أو 90 أو 180 أو 270.');
+      }
       await tx.query(`
         UPDATE file_links fl
-        SET role = $2, display_position = $3
+        SET role = $2, display_position = $3, rotation_angle = COALESCE($5, fl.rotation_angle)
         FROM visits v, maintenance_cards k
         WHERE fl.id = $1 AND fl.entity_type = 'visit' AND fl.entity_id = v.id AND v.card_id = k.id AND k.order_id = $4
-      `, [item.linkId, item.role, item.position, orderId]);
+      `, [item.linkId, item.role, item.position, orderId, angle]);
     }
     return { updated: items.length };
   });

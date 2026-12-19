@@ -62,7 +62,7 @@ const FOLLOW_UP_STATUS_LABELS = Object.freeze({
 });
 
 function photoKey(photo) {
-  return `${photo.fileId}:${photo.sourceType}:${photo.sourceId}`;
+  return `${photo.fileId}:${photo.sourceType}:${photo.sourceId}:${Number(photo.rotationAngle ?? 0)}`;
 }
 
 function collectPhotos(snapshot) {
@@ -87,13 +87,19 @@ export async function prepareMaintenanceReportPhotos(snapshot, loadPhoto) {
     }
     let normalized;
     try {
-      const pipeline = sharp(source, { limitInputPixels: MAX_PIXELS, failOn: 'error' }).rotate();
+      const angle = [0, 90, 180, 270].includes(Number(photo.rotationAngle)) ? Number(photo.rotationAngle) : 0;
+      const orientedSource = angle === 0
+        ? source
+        : await sharp(source, { limitInputPixels: MAX_PIXELS, failOn: 'error' }).rotate().toBuffer();
+      const pipeline = angle === 0
+        ? sharp(orientedSource, { limitInputPixels: MAX_PIXELS, failOn: 'error' }).rotate()
+        : sharp(orientedSource, { limitInputPixels: MAX_PIXELS, failOn: 'error' }).rotate(angle);
       const meta = await pipeline.metadata();
       if (!meta.width || !meta.height || meta.width * meta.height > MAX_PIXELS) {
         fail('REPORT_PHOTO_INVALID', 422, 'أبعاد إحدى الصور المختارة أكبر من حد المعالجة الآمن.');
       }
-      const result = await pipeline.resize(1800, 1800, { fit: 'inside', withoutEnlargement: true })
-        .flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer({ resolveWithObject: true });
+      const result = await pipeline.resize(800, 800, { fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: '#ffffff' }).jpeg({ quality: 75, mozjpeg: true }).toBuffer({ resolveWithObject: true });
       normalized = result;
     } catch (error) {
       if (error instanceof DomainError) throw error;
@@ -249,79 +255,132 @@ function textOptions(extra = {}) {
     lang: 'ar-EG', breakLine: false, margin: 0.05, ...extra };
 }
 
-function cardText(card) {
+function formatReasonPublicLine(item) {
+  const parts = [item.label];
+  if (item.actionTypeLabel) parts.push(item.actionTypeLabel);
+  if (item.partLabel) parts.push(item.partLabel);
+  if (item.quantity !== null && item.quantity !== undefined) {
+    const unit = item.unitSnapshot === 'set' ? 'طقم' : item.unitSnapshot === 'piece' ? 'قطعة' : (item.unitSnapshot || '');
+    parts.push(`${item.quantity}${unit ? ' ' + unit : ''}`);
+  }
+  return parts.join(' · ');
+}
+
+function cardSidebarText(card) {
   const lines = [
-    `${card.machineCode || 'بدون كود'} · ${card.machineName || 'ماكينة'}`,
-    `الموقع: ${card.siteName || 'موقع بدون اسم'}`,
-    `الحالة: ${localizedEnum(card.status, CARD_STATUS_LABELS)}${card.permitRequired ? ' · تصريح مطلوب' : ''}`,
-    'الزيارات:',
-    ...(card.visits ?? []).map((visit) => `• ${formatReportDateTime(visit.startedAt)} · ${localizedEnum(visit.outcome, VISIT_OUTCOME_LABELS)} · ${visit.publicReason || 'بدون سبب عام'}`),
-    ...((card.publicReasons ?? []).length ? ['الأسباب: ' + card.publicReasons.map((item) => item.label).join('، ')] : []),
-    ...((card.publicActions ?? []).length ? ['الإجراءات: ' + card.publicActions.map((item) => item.label).join('، ')] : [])
+    ...((card.publicReasons ?? []).length ? ['الأسباب والأعمال:', ...card.publicReasons.map((item) => `• ${formatReasonPublicLine(item)}`)] : []),
+    ...((card.publicActions ?? []).length ? ['الإجراءات:', ...card.publicActions.map((item) => `• ${item.label}`)] : []),
+    ...((card.visits ?? []).length ? ['الزيارات:', ...card.visits.map((visit) => `• ${localizedEnum(visit.outcome, VISIT_OUTCOME_LABELS)} · ${visit.publicReason || 'صيانة دورية'}`)] : [])
   ];
-  return lines.join('\n');
+  return lines.join('\n') || 'لا توجد تفاصيل إضافية مسجلة.';
 }
 
 export async function renderMaintenanceReportPowerpoint(snapshot, preparedPhotos = new Map()) {
   if (!snapshot || typeof snapshot !== 'object') throw new TypeError('public report snapshot is required');
   const cards = (snapshot.areas ?? []).flatMap((area) => (area.cards ?? []).map((card) => ({ area, card })));
   if (cards.length > MAX_POWERPOINT_CARDS) fail('REPORT_TOO_LARGE', 413, 'عدد الكروت أكبر من الحد الآمن لملف PowerPoint.');
-  const plannedSlideCount = cards.reduce((count, { card }) => count + Math.max(1, Math.ceil((card.photos ?? []).length / 6)), 1);
-  if (plannedSlideCount > MAX_POWERPOINT_SLIDES) fail('REPORT_TOO_LARGE', 413, 'عدد شرائح PowerPoint أكبر من الحد الآمن.');
+  const INDEX_ROWS_PER_SLIDE = 14;
+  const indexSlideCount = cards.length ? Math.ceil(cards.length / INDEX_ROWS_PER_SLIDE) : 1;
+  const cardSlideCounts = cards.map(({ card }) => Math.max(1, Math.ceil((card.photos ?? []).length / 4)));
+  const totalCardSlides = cardSlideCounts.reduce((sum, n) => sum + n, 0);
+  const totalSlides = 1 + indexSlideCount + totalCardSlides;
+  if (totalSlides > MAX_POWERPOINT_SLIDES) fail('REPORT_TOO_LARGE', 413, 'عدد شرائح PowerPoint أكبر من الحد الآمن.');
+
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE';
   pptx.author = 'مدار V3';
   pptx.subject = `تقرير صيانة ${formatReportMonth(snapshot.month)}`;
-  pptx.title = 'تقرير الصيانة الشهري';
+  pptx.title = 'تقرير الصيانة الشهري - CIB';
   pptx.lang = 'ar-EG';
   pptx.rtlMode = true;
   pptx.theme = { headFontFace: 'Arial', bodyFontFace: 'Arial', lang: 'ar-EG' };
+
   const cover = pptx.addSlide();
   cover.background = { color: 'F4F8FA' };
-  cover.addText('تقرير الصيانة الشهري', textOptions({ x: 0.7, y: 1.4, w: 11.9, h: 0.7, fontSize: 28, bold: true, color: '102642' }));
-  cover.addText(`${snapshot.client?.name || 'عميل'} · ${formatReportMonth(snapshot.month)}`, textOptions({ x: 0.7, y: 2.25, w: 11.9, h: 0.5, fontSize: 20, color: '135B58' }));
-  cover.addText(formatCounts(snapshot), textOptions({ x: 0.7, y: 2.9, w: 11.9, h: 0.55, fontSize: 16, color: '496077' }));
-  cover.addText('نسخة إدارية عامة', textOptions({ x: 0.7, y: 6.55, w: 11.9, h: 0.35, fontSize: 10, color: '6B7785' }));
-  let pageNumber = 0;
+  cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.22, fill: { color: '0B3B68' } });
+  cover.addText('تقرير الصيانة الشهري', textOptions({ x: 0.8, y: 1.5, w: 11.7, h: 0.75, fontSize: 30, bold: true, color: '0B3B68' }));
+  cover.addText(`${snapshot.client?.name || 'CIB'} · ${formatReportMonth(snapshot.month)}`, textOptions({ x: 0.8, y: 2.35, w: 11.7, h: 0.5, fontSize: 20, color: '135B58' }));
+  cover.addText(formatCounts(snapshot), textOptions({ x: 0.8, y: 3.0, w: 11.7, h: 0.5, fontSize: 15, color: '496077' }));
+  cover.addText(`1 / ${totalSlides}`, textOptions({ x: 0.5, y: 7.12, w: 12.3, h: 0.22, fontSize: 9, color: '6B7785' }));
+
+  let nextCardStartSlide = 1 + indexSlideCount + 1;
+  const indexEntries = cards.map(({ area, card }, idx) => {
+    const startSlide = nextCardStartSlide;
+    nextCardStartSlide += cardSlideCounts[idx];
+    return { num: idx + 1, name: card.machineName || 'ماكينة', code: card.machineCode || '—', area: area.areaName || '—', slide: startSlide };
+  });
+
+  let pageNumber = 1;
+  for (let i = 0; i < indexSlideCount; i += 1) {
+    pageNumber += 1;
+    const idxSlide = pptx.addSlide();
+    idxSlide.background = { color: 'FFFFFF' };
+    idxSlide.addText('فهرس الماكينات (Machine Index)', textOptions({ x: 0.6, y: 0.35, w: 12.1, h: 0.45, fontSize: 18, bold: true, color: '0B3B68' }));
+    const slice = indexEntries.slice(i * INDEX_ROWS_PER_SLIDE, (i + 1) * INDEX_ROWS_PER_SLIDE);
+    const tableRows = [
+      [
+        { text: 'رقم الشريحة', options: { bold: true, fill: '0B3B68', color: 'FFFFFF', align: 'center' } },
+        { text: 'المنطقة', options: { bold: true, fill: '0B3B68', color: 'FFFFFF', align: 'right' } },
+        { text: 'الكود', options: { bold: true, fill: '0B3B68', color: 'FFFFFF', align: 'center' } },
+        { text: 'اسم الماكينة', options: { bold: true, fill: '0B3B68', color: 'FFFFFF', align: 'right' } },
+        { text: '#', options: { bold: true, fill: '0B3B68', color: 'FFFFFF', align: 'center' } }
+      ],
+      ...slice.map((row) => [
+        { text: String(row.slide), options: { align: 'center' } },
+        { text: row.area, options: { align: 'right' } },
+        { text: row.code, options: { align: 'center' } },
+        { text: row.name, options: { align: 'right' } },
+        { text: String(row.num), options: { align: 'center' } }
+      ])
+    ];
+    idxSlide.addTable(tableRows, { x: 0.6, y: 0.95, w: 12.1, colW: [1.5, 3.0, 2.2, 4.5, 0.9], fontFace: 'Arial', fontSize: 11, border: { pt: 0.5, color: 'CBD5E1' }, rowH: 0.38 });
+    idxSlide.addText(`${pageNumber} / ${totalSlides}`, textOptions({ x: 0.5, y: 7.12, w: 12.3, h: 0.22, fontSize: 9, color: '6B7785' }));
+  }
+
   for (const { area, card } of cards) {
-    const photos = card.photos ?? [];
+    const beforePhotos = (card.photos ?? []).filter((p) => p.role === 'before');
+    const afterPhotos = (card.photos ?? []).filter((p) => p.role === 'after');
+    const orderedPhotos = [...beforePhotos, ...afterPhotos];
     const groups = [];
-    for (let offset = 0; offset < photos.length; offset += 6) groups.push(photos.slice(offset, offset + 6));
+    for (let offset = 0; offset < orderedPhotos.length; offset += 4) groups.push(orderedPhotos.slice(offset, offset + 4));
     if (!groups.length) groups.push([]);
+
     for (let groupIndex = 0; groupIndex < groups.length; groupIndex += 1) {
       pageNumber += 1;
       const slide = pptx.addSlide();
       slide.background = { color: 'FFFFFF' };
-      slide.addText(area.areaName || 'منطقة بدون اسم', textOptions({ x: 0.5, y: 0.3, w: 12.3, h: 0.35, fontSize: 12, color: '135B58' }));
-      if (groupIndex === 0) {
-        slide.addText(cardText(card), textOptions({ x: 0.55, y: 0.85, w: 6.1, h: 5.95, fontSize: 14, valign: 'top', fit: 'shrink', breakLine: false, paraSpaceAfterPt: 5 }));
-      } else {
-        slide.addText(`${card.machineCode || 'بدون كود'} · ${card.machineName || 'ماكينة'} · صور مختارة إضافية`,
-          textOptions({ x: 0.65, y: 0.75, w: 12.0, h: 0.45, fontSize: 18, bold: true, color: '102642' }));
-      }
-      const detailSlide = groupIndex === 0;
-      const columns = detailSlide ? 2 : 3;
-      const columnWidth = detailSlide ? 2.75 : 3.85;
-      const imageHeight = detailSlide ? 1.35 : 2.25;
-      const rowHeight = detailSlide ? 1.9 : 2.8;
-      const startX = detailSlide ? 6.95 : 0.65;
-      const startY = detailSlide ? 0.9 : 1.35;
-      for (let photoIndex = 0; photoIndex < groups[groupIndex].length; photoIndex += 1) {
-        const photo = groups[groupIndex][photoIndex];
-        const source = inlineImage(photo, preparedPhotos);
-        const column = photoIndex % columns;
-        const row = Math.floor(photoIndex / columns);
-        const x = startX + column * (columnWidth + 0.12);
-        const y = startY + row * rowHeight;
-        const scale = Math.min(columnWidth / source.width, imageHeight / source.height);
-        const width = source.width * scale;
-        const height = source.height * scale;
-        slide.addImage({ data: source.dataUri, x: x + (columnWidth - width) / 2, y, w: width, h: height });
-        slide.addText(photo.role === 'before' ? 'قبل الصيانة' : 'بعد الصيانة', textOptions({
-          x, y: y + imageHeight + 0.05, w: columnWidth, h: 0.25, fontSize: 9, color: '53667A'
-        }));
-      }
-      slide.addText(`${pageNumber} / ${plannedSlideCount}`, textOptions({ x: 0.5, y: 7.17, w: 12.3, h: 0.16, fontSize: 8, color: '8995A3' }));
+      slide.addShape(pptx.ShapeType.rect, { x: 10.55, y: 0, w: 2.783, h: 7.5, fill: { color: '0B3B68' } });
+      slide.addText('CIB', textOptions({ x: 10.75, y: 0.3, w: 2.35, h: 0.4, fontSize: 20, bold: true, color: 'FFFFFF' }));
+      slide.addText(card.machineName || 'ماكينة', textOptions({ x: 10.75, y: 0.85, w: 2.35, h: 0.65, fontSize: 14, bold: true, color: 'FFFFFF', valign: 'top' }));
+      slide.addText(`#${card.machineCode || 'بدون كود'}`, textOptions({ x: 10.75, y: 1.5, w: 2.35, h: 0.35, fontSize: 12, color: '93C5FD' }));
+      slide.addText(`الموقع: ${card.siteName || '—'}\nالحالة: ${localizedEnum(card.status, CARD_STATUS_LABELS)}`, textOptions({ x: 10.75, y: 1.95, w: 2.35, h: 0.75, fontSize: 10, color: 'E2E8F0', valign: 'top' }));
+      slide.addText(cardSidebarText(card), textOptions({ x: 10.75, y: 2.8, w: 2.35, h: 4.2, fontSize: 10, color: 'F8FAFC', valign: 'top', fit: 'shrink' }));
+
+      slide.addText((area.areaName || 'منطقة بدون اسم') + (groupIndex > 0 ? ' · صور مختارة إضافية' : ''), textOptions({ x: 0.45, y: 0.25, w: 9.8, h: 0.4, fontSize: 15, bold: true, color: '0B3B68' }));
+
+      const slidePhotos = groups[groupIndex];
+      const slideBefore = slidePhotos.filter((p) => p.role === 'before');
+      const slideAfter = slidePhotos.filter((p) => p.role === 'after');
+      const drawPhotoRow = (list, yTop, labelText) => {
+        if (!list.length) return;
+        slide.addText(labelText, textOptions({ x: 0.45, y: yTop, w: 9.8, h: 0.28, fontSize: 11, bold: true, color: '135B58' }));
+        const cols = Math.max(2, list.length);
+        const colW = Math.min(4.6, (9.8 - (cols - 1) * 0.2) / cols);
+        const imgH = 2.35;
+        list.forEach((photo, idx) => {
+          const source = inlineImage(photo, preparedPhotos);
+          const x = 0.45 + idx * (colW + 0.2);
+          const y = yTop + 0.32;
+          const scale = Math.min(colW / source.width, imgH / source.height);
+          const w = source.width * scale;
+          const h = source.height * scale;
+          slide.addImage({ data: source.dataUri, x: x + (colW - w) / 2, y, w, h });
+        });
+      };
+      drawPhotoRow(slideBefore, 0.78, 'قبل الصيانة (Before)');
+      drawPhotoRow(slideAfter, slideBefore.length ? 3.85 : 0.78, 'بعد الصيانة (After)');
+
+      slide.addText(`${pageNumber} / ${totalSlides}`, textOptions({ x: 0.45, y: 7.12, w: 9.8, h: 0.22, fontSize: 9, color: '6B7785' }));
     }
   }
   let output;
