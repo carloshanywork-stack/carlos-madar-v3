@@ -451,7 +451,7 @@ async function login(event) {
         pinBox = document.createElement('div');
         pinBox.id = 'device-pin-box';
         pinBox.className = 'field';
-        pinBox.innerHTML = '<label for="device-pin-input">كود اعتماد الجهاز</label><div class="inline-actions"><input id="device-pin-input" type="password" inputmode="numeric" placeholder="أدخل الكود (مثال: 8563)" autocomplete="off"><button id="device-pin-submit" type="button" class="button button-primary">اعتماد ودخول</button></div>';
+        pinBox.innerHTML = '<label for="device-pin-input">كود اعتماد الجهاز</label><div class="inline-actions"><input id="device-pin-input" type="password" inputmode="numeric" placeholder="أدخل كود اعتماد الجهاز" autocomplete="off"><button id="device-pin-submit" type="button" class="button button-primary">اعتماد ودخول</button></div>';
         errorNode.after(pinBox);
       }
       const pinBtn = pinBox.querySelector('#device-pin-submit');

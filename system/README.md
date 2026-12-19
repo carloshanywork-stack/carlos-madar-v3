@@ -7,10 +7,11 @@
 المشروع يستخدم Node.js 22 أو أحدث. اختبارات المخطط السريعة تستخدم PGlite داخل الذاكرة. يوجد فحص تكامل منفصل لـPostgreSQL حقيقي على نسخة محلية معزولة؛ لا يقرأ إعدادات اتصال من البيئة ويقبل فقط `127.0.0.1:55432`. شغّل PostgreSQL المحلي الموجود تحت `.tools/` بعد تهيئة cluster داخل `.local-data/postgres-integration`، ثم نفّذ `npm run test:postgres:local`؛ الفحص ينشئ قاعدة مؤقتة باسم عشوائي ويزيلها بعد الاختبار. كل البيانات مصطنعة. ثبّت اعتماديات V3 من هذا المجلد عبر `npm ci` قبل الاختبار:
 
 - من هذا المجلد: `npm test`
+- تشغيل موحد لـPostgreSQL المحلي وAPI: `npm run start:local`
 - تكامل PostgreSQL المحلي: `npm run test:postgres:local`
 - بروفة واجهة الويب في Chromium على قاعدة PostgreSQL صناعية مؤقتة، مع لقطات Desktop/Mobile: `npm run rehearse:web-ui:local`
 - بروفة إعادة بناء هدف الترحيل المصطنع مرتين: `npm run rehearse:migration`
-- بروفة dump/restore لمخطط وبيانات PostgreSQL مصطنعة محليًا: `npm run rehearse:recovery:local`؛ التفاصيل والحدود في [RECOVERY-KIT.md](docs/RECOVERY-KIT.md)
+- بروفة dump/restore لمخطط وبيانات PostgreSQL اصطناعية محليًا مع استعادة مخزن الملفات المشفرة: `npm run rehearse:recovery:local`؛ التفاصيل والحدود في [RECOVERY-KIT.md](docs/RECOVERY-KIT.md)
 - فحص حدود الكتابة والاتصال: `npm run verify:boundaries`
 - فحص صياغة JavaScript: `npm run check:syntax`
 - توليد إسقاط أنواع PostgreSQL/SQLite/Room: `npm run generate:schema-projections`

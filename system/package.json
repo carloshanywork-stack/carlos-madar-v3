@@ -34,6 +34,7 @@
                     "api:local":  "node apps/api/server.mjs --start-local",
                     "api:shell:local":  "node apps/api/server.mjs --start-local --shell-only",
                     "api:local:db":  "node apps/api/server.mjs --start-local --with-local-db",
+                    "start:local":  "node scripts/start-local.mjs",
                     "seed:demo:local":  "node scripts/seed-demo-local.mjs",
                     "seed:app:demo:local":  "node scripts/seed-local-demo.mjs",
                     "verify:app:demo:local":  "node scripts/verify-app-demo.mjs",

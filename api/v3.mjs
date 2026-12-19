@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { put, list, del, get } from '@vercel/blob';
+import { matchesSyncSecret, originOfflinePayload, shouldReportOriginOffline } from './proxy-guard.mjs';
 
 const ORIGIN_TIMEOUT_MS = 6500;
 
@@ -18,8 +19,9 @@ async function readRawBody(req) {
 
 function isAuthorizedSync(req) {
   const expected = process.env.MADAR_SYNC_SECRET || '';
-  const provided = req.headers['x-madar-sync-secret'] || '';
-  return Boolean(expected) && provided === expected;
+  const providedHeader = req.headers['x-madar-sync-secret'];
+  const provided = Array.isArray(providedHeader) ? providedHeader[0] : providedHeader;
+  return matchesSyncSecret(expected, provided || '');
 }
 
 export default async function handler(req, res) {
@@ -116,23 +118,23 @@ export default async function handler(req, res) {
       body: rawBody,
       signal: controller.signal
     });
-    if (upstream.status >= 502 && (await tryBufferWrite())) return;
-    res.statusCode = upstream.status;
+    const status = upstream.status;
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (status >= 502 && (await tryBufferWrite())) return;
+    const contentType = upstream.headers.get('content-type') || '';
+    if (shouldReportOriginOffline(status, contentType, buf.toString('utf8'))) {
+      return sendJson(res, 502, originOfflinePayload());
+    }
+    res.statusCode = status;
     upstream.headers.forEach((value, key) => {
       if (!['content-encoding', 'transfer-encoding', 'connection'].includes(key.toLowerCase())) {
         res.setHeader(key, value);
       }
     });
-    const buf = Buffer.from(await upstream.arrayBuffer());
     return res.end(buf);
   } catch {
     if (await tryBufferWrite()) return;
-    return sendJson(res, 503, {
-      error: {
-        code: 'ORIGIN_OFFLINE',
-        message: 'تعذر الوصول إلى السيرفر المحلي حالياً. تأكد من تشغيل السيرفر وTailscale Funnel.'
-      }
-    });
+    return sendJson(res, 503, originOfflinePayload());
   } finally {
     clearTimeout(timer);
   }

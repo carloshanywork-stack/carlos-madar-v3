@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { isIP } from 'node:net';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { DomainError, toApiError } from '../../src/core/api-errors.mjs';
@@ -11,6 +12,7 @@ const UUID_PATH_RE = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 const LOGIN_SOURCE_LIMIT = 20;
 const LOGIN_SOURCE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_SOURCE_BUCKETS = 2048;
+const LOGIN_RATE_LIMITED_MESSAGE = 'محاولات الدخول من هذا المصدر كثيرة؛ حاول لاحقًا.';
 const WEB_ASSETS = Object.freeze({
   '/': ['apps/web/index.html', 'text/html; charset=utf-8'],
   '/index.html': ['apps/web/index.html', 'text/html; charset=utf-8'],
@@ -32,10 +34,48 @@ function sendJson(response, status, value) {
   response.end(body);
 }
 
-function normalizeLoginSource(request) {
-  const address = request?.socket?.remoteAddress;
-  if (typeof address !== 'string' || address.length < 1 || address.length > 128) return null;
-  return address.startsWith('::ffff:') ? address.slice(7) : address;
+function normalizeIpAddress(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const candidate = trimmed.startsWith('::ffff:') ? trimmed.slice(7) : trimmed;
+  const normalized = candidate.toLowerCase();
+  return isIP(normalized) === 0 ? null : normalized;
+}
+
+export function parseTrustedProxyIps(raw) {
+  const entries = Array.isArray(raw) ? raw : String(raw || '').split(',');
+  const trusted = new Set();
+  for (const entry of entries) {
+    const ip = normalizeIpAddress(entry);
+    if (ip) trusted.add(ip);
+  }
+  return trusted;
+}
+
+function readHeaderValue(request, lowerCaseName) {
+  const headers = request?.headers;
+  if (!headers || typeof headers !== 'object') return '';
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() !== lowerCaseName) continue;
+    return Array.isArray(value) ? value.join(',') : String(value ?? '');
+  }
+  return '';
+}
+
+export function resolveLoginSource(request, trustedProxyIps = new Set()) {
+  const peer = normalizeIpAddress(request?.socket?.remoteAddress);
+  if (!peer) return null;
+  if (!trustedProxyIps.has(peer)) return peer;
+  const forwarded = readHeaderValue(request, 'x-forwarded-for');
+  if (!forwarded) return peer;
+  const hops = forwarded.split(',');
+  for (let index = hops.length - 1; index >= 0; index -= 1) {
+    const hop = normalizeIpAddress(hops[index]);
+    if (!hop) return peer;
+    if (!trustedProxyIps.has(hop)) return hop;
+  }
+  return peer;
 }
 
 function sendFileChunk(response, result) {
@@ -172,7 +212,45 @@ async function readFileChunk(request) {
 
 export function createApiHandler(env = process.env, integrations = {}) {
   readLocalConfig(env);
+  const trustedProxyIps = parseTrustedProxyIps(env?.MADAR_TRUSTED_PROXY_IPS);
   const loginSources = new Map();
+  const loginAccounts = new Map();
+
+  const isWindowActive = (bucket, now) => Boolean(bucket) && bucket.windowStartedAt + LOGIN_SOURCE_WINDOW_MS > now;
+  const pruneBuckets = (map, now) => {
+    for (const [key, bucket] of map) {
+      if (!isWindowActive(bucket, now)) map.delete(key);
+    }
+  };
+  const assertNotRateLimited = (map, key, now) => {
+    const existing = map.get(key);
+    if (existing && isWindowActive(existing, now) && existing.failures >= LOGIN_SOURCE_LIMIT) {
+      throw new DomainError('LOGIN_RATE_LIMITED', 429, LOGIN_RATE_LIMITED_MESSAGE);
+    }
+    if (!existing && map.size >= MAX_LOGIN_SOURCE_BUCKETS) {
+      throw new DomainError('LOGIN_RATE_LIMITED', 429, LOGIN_RATE_LIMITED_MESSAGE);
+    }
+  };
+  const incrementBucket = (map, key, now) => {
+    let bucket = map.get(key);
+    if (!isWindowActive(bucket, now)) {
+      bucket = { windowStartedAt: now, failures: 0 };
+      map.set(key, bucket);
+    }
+    bucket.failures += 1;
+    return bucket;
+  };
+  const loginBucketKey = (body) => {
+    if (typeof body?.login !== 'string') return null;
+    const normalized = body.login.normalize('NFKC').trim().toLocaleLowerCase('en');
+    return normalized.length >= 1 && normalized.length <= 160 ? normalized : null;
+  };
+  const decrementBucket = (map, key, bucket) => {
+    if (!bucket) return;
+    bucket.failures = Math.max(0, bucket.failures - 1);
+    if (bucket.failures === 0) map.delete(key);
+  };
+
   return async (request, response) => {
     if (request.method === 'GET' && request.url === '/api/v3/health') {
       const body = JSON.stringify({
@@ -745,30 +823,26 @@ export function createApiHandler(env = process.env, integrations = {}) {
         if (typeof integrations.approveDeviceByCode !== 'function') {
           throw new DomainError('AUTH_NOT_CONFIGURED', 503, 'خدمة اعتماد الجهاز غير متاحة.');
         }
-        const source = normalizeLoginSource(request);
         const now = Date.now();
-        if (source) {
-          let bucket = loginSources.get(source);
-          if (bucket && bucket.windowStartedAt + LOGIN_SOURCE_WINDOW_MS > now && bucket.failures >= LOGIN_SOURCE_LIMIT) {
-            throw new DomainError('LOGIN_RATE_LIMITED', 429, 'محاولات الدخول من هذا المصدر كثيرة؛ حاول لاحقًا.');
+        pruneBuckets(loginSources, now);
+        pruneBuckets(loginAccounts, now);
+        const source = resolveLoginSource(request, trustedProxyIps);
+        const loginKey = loginBucketKey(body);
+        if (source) assertNotRateLimited(loginSources, source, now);
+        if (loginKey) assertNotRateLimited(loginAccounts, loginKey, now);
+        const sourceBucket = source ? incrementBucket(loginSources, source, now) : null;
+        const accountBucket = loginKey ? incrementBucket(loginAccounts, loginKey, now) : null;
+        try {
+          const result = await integrations.approveDeviceByCode(body);
+          if (sourceBucket) loginSources.delete(source);
+          if (accountBucket) loginAccounts.delete(loginKey);
+          sendJson(response, 200, result);
+        } catch (error) {
+          if (!(error instanceof DomainError) || error.status >= 500) {
+            decrementBucket(loginSources, source, sourceBucket);
+            decrementBucket(loginAccounts, loginKey, accountBucket);
           }
-          if (!bucket || bucket.windowStartedAt + LOGIN_SOURCE_WINDOW_MS <= now) {
-            bucket = { windowStartedAt: now, failures: 0 };
-            loginSources.set(source, bucket);
-          }
-          bucket.failures += 1;
-          try {
-            const result = await integrations.approveDeviceByCode(body);
-            loginSources.delete(source);
-            sendJson(response, 200, result);
-          } catch (err) {
-            if (err?.status !== 401 && err?.status !== 403 && err?.code !== 'LOGIN_REJECTED') {
-              bucket.failures = Math.max(0, bucket.failures - 1);
-            }
-            throw err;
-          }
-        } else {
-          sendJson(response, 200, await integrations.approveDeviceByCode(body));
+          throw error;
         }
       } catch (error) {
         const safe = toApiError(error, randomUUID());
@@ -783,33 +857,27 @@ export function createApiHandler(env = process.env, integrations = {}) {
           throw new DomainError('AUTH_NOT_CONFIGURED', 503, 'خدمة الدخول مش متاحة في بيئة الاختبار المحلية.');
         }
         const now = Date.now();
-        for (const [source, bucket] of loginSources) {
-          if (bucket.windowStartedAt + LOGIN_SOURCE_WINDOW_MS <= now) loginSources.delete(source);
-        }
-        const source = normalizeLoginSource(request);
-        if (!source) {
+        pruneBuckets(loginSources, now);
+        pruneBuckets(loginAccounts, now);
+        const source = resolveLoginSource(request, trustedProxyIps);
+        const loginKey = loginBucketKey(body);
+        if (!source && !loginKey) {
           sendJson(response, 200, await integrations.createSession(body));
           return;
         }
-        let bucket = loginSources.get(source);
-        if (!bucket && loginSources.size >= MAX_LOGIN_SOURCE_BUCKETS) {
-          throw new DomainError('LOGIN_RATE_LIMITED', 429, 'محاولات الدخول من هذا المصدر كثيرة؛ حاول لاحقًا.');
-        }
-        if (!bucket || bucket.windowStartedAt + LOGIN_SOURCE_WINDOW_MS <= now) {
-          bucket = { windowStartedAt: now, failures: 0 };
-          loginSources.set(source, bucket);
-        }
-        if (bucket.failures >= LOGIN_SOURCE_LIMIT) {
-          throw new DomainError('LOGIN_RATE_LIMITED', 429, 'محاولات الدخول من هذا المصدر كثيرة؛ حاول لاحقًا.');
-        }
-        bucket.failures += 1;
+        if (source) assertNotRateLimited(loginSources, source, now);
+        if (loginKey) assertNotRateLimited(loginAccounts, loginKey, now);
+        const sourceBucket = source ? incrementBucket(loginSources, source, now) : null;
+        const accountBucket = loginKey ? incrementBucket(loginAccounts, loginKey, now) : null;
         try {
           const result = await integrations.createSession(body);
-          loginSources.delete(source);
+          if (sourceBucket) loginSources.delete(source);
+          if (accountBucket) loginAccounts.delete(loginKey);
           sendJson(response, 200, result);
         } catch (error) {
           if (error?.status !== 401 && error?.code !== 'LOGIN_REJECTED') {
-            bucket.failures = Math.max(0, bucket.failures - 1);
+            decrementBucket(loginSources, source, sourceBucket);
+            decrementBucket(loginAccounts, loginKey, accountBucket);
           }
           throw error;
         }

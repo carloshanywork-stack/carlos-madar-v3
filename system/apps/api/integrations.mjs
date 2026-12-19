@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createSession, resolveBearerPrincipal, revokeCurrentSession } from '../../src/auth/sessions.mjs';
 import { DomainError } from '../../src/core/api-errors.mjs';
 import { listAuditEvents } from '../../src/auth/audit-service.mjs';
@@ -136,7 +136,27 @@ function maintenanceCycleActor(principal, entityType, operationId, entityId) {
   };
 }
 
-export function createV3ApiIntegrations(db, { fileStore = null, transferStagingStore = null, contentScanner = null } = {}) {
+export function resolveDeviceApprovalCode(env = process.env) {
+  const mode = String(env?.MADAR_V3_MODE || 'local-test').trim();
+  const configured = String(env?.MADAR_DEVICE_APPROVAL_CODE || '').trim();
+  if (mode === 'local-test') {
+    return configured || '8563';
+  }
+  if (!configured || !/^\d{6,}$/.test(configured)) {
+    throw new DomainError('AUTH_NOT_CONFIGURED', 503, 'كود اعتماد الأجهزة غير مهيأ على الخادم.');
+  }
+  return configured;
+}
+
+export function matchesDeviceApprovalCode(provided, expected) {
+  const expectedText = String(expected ?? '');
+  if (!expectedText) return false;
+  const left = createHash('sha256').update(String(provided ?? '').trim(), 'utf8').digest();
+  const right = createHash('sha256').update(expectedText.trim(), 'utf8').digest();
+  return timingSafeEqual(left, right);
+}
+
+export function createV3ApiIntegrations(db, { fileStore = null, transferStagingStore = null, contentScanner = null, env = process.env } = {}) {
   if (!db || typeof db.query !== 'function' || typeof db.transaction !== 'function') {
     throw new TypeError('V3 API integrations require an explicitly injected database adapter');
   }
@@ -187,19 +207,21 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
   return Object.freeze({
     createSession: (input) => createSession(db, input),
     approveDeviceByCode: async (input) => {
-      const expectedCode = String(process.env.MADAR_DEVICE_APPROVAL_CODE || '8563');
-      if (String(input?.approvalCode || '').trim() !== expectedCode) {
+      const expectedCode = resolveDeviceApprovalCode(env);
+      if (!matchesDeviceApprovalCode(input?.approvalCode, expectedCode)) {
         throw new DomainError('INVALID_DEVICE_APPROVAL_CODE', 403, 'كود اعتماد الجهاز غير صحيح.');
       }
       const loginKey = String(input?.login || '').normalize('NFKC').trim().toLocaleLowerCase('en');
       const devId = String(input?.deviceId || '').trim();
+      const appCode = input?.appCode || 'web';
+      const platform = input?.platform || 'web';
       if (!loginKey || !devId) throw new DomainError('INVALID_DEVICE_APPROVAL', 400, 'بيانات اعتماد الجهاز غير مكتملة.');
-      // Verify password via createSession first (if it returns device_pending or authenticated, password is valid)
+      // Verify password and role/app authorization via createSession first (returns device_pending or authenticated).
       const check = await createSession(db, {
         login: input.login,
         password: input.password,
-        appCode: input.appCode || 'web',
-        platform: input.platform || 'web',
+        appCode,
+        platform,
         installationId: input.installationId
       });
       if (check.status === 'authenticated') return check;
@@ -210,10 +232,14 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
         const userRes = await tx.query('SELECT id FROM users WHERE login_key = $1 AND deleted_at IS NULL', [loginKey]);
         if (userRes.rows.length === 0) throw new DomainError('LOGIN_REJECTED', 401, 'بيانات الدخول غير صحيحة.');
         const uid = userRes.rows[0].id;
-        await tx.query(`
+        const approved = await tx.query(`
           UPDATE devices SET status = 'approved', approved_by = $2, approved_at = NOW(), version = version + 1
-          WHERE id = $1 AND owner_user_id = $2 AND status = 'pending'
-        `, [devId, uid]);
+          WHERE id = $1 AND owner_user_id = $2 AND app_code = $3 AND status = 'pending'
+          RETURNING id
+        `, [devId, uid, appCode]);
+        if (approved.rows.length !== 1) {
+          throw new DomainError('DEVICE_NOT_PENDING', 409, 'الجهاز غير متاح للاعتماد بهذا الكود.');
+        }
         await tx.query(`
           INSERT INTO audit_log (id, actor_id, device_id, action, entity_type, entity_id, occurred_at, after_data)
           VALUES (gen_random_uuid(), $1, $2, 'device.approved_by_code', 'device', $2, NOW(), '{"method":"pin_code"}'::jsonb)
@@ -222,8 +248,8 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
       return createSession(db, {
         login: input.login,
         password: input.password,
-        appCode: input.appCode || 'web',
-        platform: input.platform || 'web',
+        appCode,
+        platform,
         installationId: input.installationId
       });
     },
