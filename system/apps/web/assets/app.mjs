@@ -30,7 +30,7 @@ const SESSION_TOKEN_KEY = 'madar-v3-web-token';
 const ACTIVE_SECTION_KEY = 'madar-v3-web-section';
 const NAV_OPEN_SECTIONS_KEY = 'madar-v3-web-nav-open';
 
-const ROLE_LABELS = Object.freeze({ admin: 'مالك', operations: 'مشرف', rep: 'فني' });
+const ROLE_LABELS = Object.freeze({ admin: 'مالك', operations: 'موظف ورشة', rep: 'مندوب' });
 
 const MADAR_LOGO_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>`;
 
@@ -2654,7 +2654,7 @@ function openInventoryDialog(action, record = null) {
         finalPricePiasters: values.finalPrice ? currencyToPiasters(values.finalPrice, { allowZero: true }) : undefined
       };
       if (values.multiplierOverride && String(values.multiplierOverride).trim() !== '') {
-        pricingInput.multiplierOverride = Number(values.multiplierOverride);
+        pricingInput.multiplierOverride = String(values.multiplierOverride).trim();
       }
       if (packagingEstimate) pricingInput.packagingEstimate = packagingEstimate;
       if (values.quotationId || values.quoteDisplayNumber) {
@@ -2683,9 +2683,9 @@ function openInventoryDialog(action, record = null) {
         result.warningBelowActualCost ? '⚠️ أقل من التكلفة الفعلية' : ''
       ].filter(Boolean).join(' · ');
       const netPiasters = BigInt(result.finalPricePiasters);
-      const vat14 = (netPiasters * 14n) / 100n;
-      const wht1 = (netPiasters * 1n) / 100n;
-      const wht3 = (netPiasters * 3n) / 100n;
+      const vat14 = (netPiasters * 14n + 50n) / 100n;
+      const wht1 = (netPiasters * 1n + 50n) / 100n;
+      const wht3 = (netPiasters * 3n + 50n) / 100n;
       const taxSummary = `ض.ق.م 14% تقديري: ${formatPiasters(vat14)} · خصم تحصيل (1% توريدات: ${formatPiasters(wht1)} / 3% خدمات: ${formatPiasters(wht3)}) [منفصل عن الربح]`;
       return { toastMessage: `تكلفة التسعير ${formatPiasters(result.pricingCostPiasters)} · التكلفة الفعلية ${formatPiasters(result.actualCostPiasters)} · المقترح ${formatPiasters(result.proposedPricePiasters)} · الربح الفعلي ${formatPiasters(result.profitAgainstActualCostPiasters)}${warnings ? ' · ' + warnings : ''} | ${taxSummary}` };
     };

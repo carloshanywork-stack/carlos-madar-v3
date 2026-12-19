@@ -56,3 +56,15 @@ test('pricing examples apply one multiplier to total cost and permit an explicit
   assert.equal(large.warningBelowActualCost, true);
   assert.throws(() => calculateWorkshopPrice({ complexity: 'standard', materials: [], machineCostPiasters: '1000' }), { code: 'PRICING_INPUT_INVALID' });
 });
+
+test('pricing accepts multiplierOverride as string and rejects numeric multiplierOverride', () => {
+  const input = {
+    complexity: 'standard',
+    materials: [{ quantity: '1', actualUnitCostPiasters: '1000', referenceUnitPricePiasters: '1000', physicalPercent: '100', billingRule: 'exact' }],
+    pricingCosts: { suppliesPiasters: '0', packagingPiasters: '0', transportPiasters: '0', directPiasters: '0' }
+  };
+  const ok = calculateWorkshopPrice({ ...input, multiplierOverride: '3.5' });
+  assert.equal(ok.multiplier, '3.5');
+  assert.equal(ok.proposedPricePiasters, '3500');
+  assert.throws(() => calculateWorkshopPrice({ ...input, multiplierOverride: 3.5 }), { code: 'PRICING_INPUT_INVALID' });
+});

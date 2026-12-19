@@ -57,6 +57,9 @@ test('local API serves the V3 web shell and fixed assets with restrictive header
   assert.match(script.body.toString('utf8'), /\/api\/v3\/admin\/gps\/duty-sessions/);
   assert.match(script.body.toString('utf8'), /\/api\/v3\/admin\/gps\/routes\/propose/);
   assert.match(script.body.toString('utf8'), /لا تظهر خريطة جغرافية أو طرق/);
+  assert.match(script.body.toString('utf8'), /operations:\s*'موظف ورشة'/);
+  assert.match(script.body.toString('utf8'), /rep:\s*'مندوب'/);
+  assert.match(script.body.toString('utf8'), /pricingInput\.multiplierOverride\s*=\s*String\(values\.multiplierOverride\)\.trim\(\)/);
   const styles = await call(handler, 'GET', '/assets/app.css');
   assert.equal(styles.statusCode, 200);
   assert.match(styles.body.toString('utf8'), /\.report-candidate-option/);
