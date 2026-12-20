@@ -19,13 +19,13 @@ test('all V3 PostgreSQL design modules run only in memory and enforce declared c
     for (const path of schemaPaths) await db.exec(await readFile(path, 'utf8'));
     const catalog = await db.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public'");
     const tables = new Set(catalog.rows.map((row) => row.table_name));
-    assert.equal(tables.size, 156);
+    assert.equal(tables.size, 159);
     const columnCount = await db.query("SELECT COUNT(*)::int AS count FROM information_schema.columns WHERE table_schema='public'");
     const constraintCount = await db.query("SELECT COUNT(*)::int AS count FROM pg_constraint c JOIN pg_class r ON r.oid=c.conrelid JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public'");
     const indexCount = await db.query("SELECT COUNT(*)::int AS count FROM pg_indexes WHERE schemaname='public'");
-    assert.equal(columnCount.rows[0].count, 1334);
-    assert.equal(constraintCount.rows[0].count, 1974);
-    assert.equal(indexCount.rows[0].count, 355);
+    assert.equal(columnCount.rows[0].count, 1365);
+    assert.equal(constraintCount.rows[0].count, 2010);
+    assert.equal(indexCount.rows[0].count, 363);
     for (const table of ['users', 'auth_login_attempts', 'devices', 'clients', 'machines', 'maintenance_cycles', 'maintenance_cards', 'visits', 'files', 'sync_operations', 'sync_pull_events', 'conflicts', 'journal_entries', 'payments', 'materials', 'offcuts', 'offcut_allocations', 'offcut_cut_confirmations', 'custody_settlements', 'custody_settlement_lines', 'workshop_material_purchases', 'workshop_material_cost_allocations', 'workshop_orders', 'gps_points', 'source_id_map', 'releases']) {
       assert.ok(tables.has(table), `missing V3 table ${table}`);
     }

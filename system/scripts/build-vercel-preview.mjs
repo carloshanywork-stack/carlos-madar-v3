@@ -8,7 +8,7 @@ const output = resolve(root, '.artifacts/vercel-preview');
 
 await rm(output, { recursive: true, force: true });
 await mkdir(resolve(output, 'assets'), { recursive: true });
-for (const file of ['index.html', 'assets/app.css', 'assets/app.mjs', 'assets/gps-track-presentation.mjs', 'assets/supervisor-map.mjs', 'assets/v2-screens.mjs', 'assets/favicon.svg']) {
+for (const file of ['index.html', 'assets/app.css', 'assets/app.mjs', 'assets/gps-track-presentation.mjs', 'assets/supervisor-map.mjs', 'assets/v2-screens.mjs', 'assets/erp-panels.mjs', 'assets/favicon.svg']) {
   await copyFile(resolve(web, file), resolve(output, file));
 }
 await copyFile(resolve(web, 'assets/favicon.svg'), resolve(output, 'favicon.ico'));
@@ -196,6 +196,20 @@ function route(url,method='GET') {
   });
   if(path==='/api/v3/supervisor/location-confirmations') return json({items:[{id:'demo-loc-1',machineId:machine.id,machineCode:machine.code,machineName:machine.nameAr,areaName:area.name,clientName:client.name,currentLocation:{lat:30.0444,lng:31.2357},proposedLocation:{lat:30.0451,lng:31.2364,accuracy:8},status:'pending'}]});
   if(path==='/api/v3/supervisor/qa/queue') return json({items:[{visitId:'demo-visit-1',cardId:'demo-card',repName:'أحمد محمد (مندوب)',machineCode:machine.code,machineName:machine.nameAr,startedAt:now,durationMinutesBetweenPhotos:14,photos:[{linkId:'demo-link-1',fileId:'demo-photo',role:'before',rotationAngle:90,createdAt:now}],reasonNames:['تغيير محول كشاف LED'],inspectionItems:[{reasonLabel:'تغيير محول كشاف LED',actionLabel:'تغيير كامل',partLabel:'محول 24 فولت',detailNote:'ملاحظة داخلية'}],maintenanceLines:[{reasonLabel:'تغيير محول كشاف LED',quantity:2,unit:'piece'}]}]});
+  if(path==='/api/v3/erp/finance/targets') return json({
+    targets:[{id:'demo-target',effectiveMonth:'2026-12',salesTargetPiasters:'25000000',fixedExpenseBudgetPiasters:'8000000',notes:'هدف تجريبي للعرض',version:1}],
+    achievement:{month:'2026-12',configured:true,salesTargetPiasters:'25000000',billedSalesPiasters:'12500000',collectedCashPiasters:'5000000',salesAchievementPercent:50,collectionAchievementPercent:20,fixedExpenseBudgetPiasters:'8000000',actualExpensesPiasters:'2000000',expenseUsagePercent:25,notes:'هدف تجريبي للعرض'}
+  });
+  if(path==='/api/v3/erp/workshop/job-templates') return json({templates:[{id:'demo-tpl',code:'ATM-CAB-STD',name:'كابينة ATM قياسية',category:'atm_cabin',defaultComplexity:'standard',spec:{},active:true}]});
+  if(path==='/api/v3/erp/workshop/profile-cut-plan') return json({algorithm:'madar-1d-bfd-v1',summary:{barsUsed:2,remnantsUsed:1,newBarsUsed:1,totalPartsPlaced:8,unplacedCount:0,totalKerfMm:18,wastePercent:12.5},bars:[],unplaced:[]});
+  if(path==='/api/v3/erp/workshop/cost-comparison') return json({orders:[{workshopOrderId:'demo-order',displayNumber:'WO-DEMO-001',status:'in_progress',expectedCostPiasters:'500000',actualMaterialPiasters:'350000',approvedExtraPiasters:'50000',serviceExpensePiasters:'75000',actualTotalCostPiasters:'475000',variancePiasters:'-25000',variancePercent:-5,quotedRevenuePiasters:'800000',actualProfitPiasters:'325000',overBudget:false}]});
+  if(path==='/api/v3/erp/inventory/stock-counts') return json({counts:[{id:'demo-sc',warehouse_name:'المخزن الرئيسي',counted_at:now,status:'counted',line_count:1}]});
+  if(path==='/api/v3/erp/inventory/custody') return json({accounts:[{id:'demo-ca',employeeName:employee.name,employeeCode:employee.code,kind:'cash',status:'active',cashBalancePiasters:'150000',materialBalanceQty:0,movementCount:2}]});
+  if(path.startsWith('/api/v3/erp/inventory/offcuts/')&&path.endsWith('/barcode')) return json({barcode:'MADAR-OFC-MAT01-100X200-DEMO',checksum:'A1B2C3',displayLabel:'باقي MAT01 (100×200 mm)',bookValueEgp:'25.00 ج.م',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48"><rect width="180" height="48" fill="#ffffff"/><text x="90" y="28" text-anchor="middle" font-size="10">MADAR-OFC-DEMO</text></svg>'});
+  if(path==='/api/v3/erp/finance/workshop-service-expenses') return json({expenses:[{id:'demo-wse',vendorName:'ورشة الدهان التجريبية',serviceType:'دهان إلكتروستاتيك',workOrderNumber:'WO-DEMO-001',amountPiasters:'75000',status:'posted',occurredAt:now}],totalPostedPiasters:'75000'});
+  if(path==='/api/v3/erp/operations/n8n/status') return json({enabled:false,targetHost:null,secretConfigured:false,configError:null,recentDeliveries:[]});
+  if(path==='/api/v3/erp/operations/support-reports') return json({reports:[{id:'demo-ir',category:'sync',severity:'medium',description:'بلاغ تجريبي للمعاينة',status:'new',createdAt:now}]});
+  if(path.startsWith('/api/v3/erp/')) return json({status:'ok'});
   if(path.startsWith('/api/v3/supervisor/')) return json({status:'ok'});
   if(path.startsWith('/api/v3/v2-screens/maintenance/')) return json({status:'ok'});
   if(path.startsWith('/api/v3/')) return json({});

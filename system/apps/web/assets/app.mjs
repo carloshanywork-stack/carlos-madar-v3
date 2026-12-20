@@ -14,6 +14,25 @@ import {
   renderMaintenanceOrderDetailConsole,
   renderMaintenanceCatalogConsole
 } from './v2-screens.mjs';
+import {
+  appendTargetsPanel,
+  appendWorkshopErpPanels,
+  appendInventoryErpPanels,
+  appendServiceExpensesPanel,
+  appendOpsErpPanels
+} from './erp-panels.mjs';
+
+function erpPanelContext() {
+  return {
+    apiRequest,
+    fmtEgp,
+    showToast,
+    openSimpleActionDialog,
+    isAdmin: state.profile?.role === 'admin',
+    permissionCodes: state.profile?.permissionCodes ?? [],
+    inventoryOverview: state.inventoryOverview
+  };
+}
 
 const root = document.querySelector('#app');
 const dialog = document.querySelector('#form-dialog');
@@ -2447,6 +2466,8 @@ function renderInventoryConsole() {
   }
   document.querySelector('#inventory-refresh').addEventListener('click', () => loadInventoryOverview());
   renderInventoryTab();
+  const invContent = document.querySelector('.content');
+  if (invContent) void appendInventoryErpPanels(invContent, erpPanelContext());
 }
 
 async function loadInventoryOverview() {
@@ -4425,6 +4446,7 @@ async function renderOverviewConsole() {
         </div>
       </section>`;
     document.querySelector('#overview-refresh')?.addEventListener('click', renderOverviewConsole);
+    void appendTargetsPanel(content, erpPanelContext());
   } catch (err) {
     content.innerHTML = `<section class="panel"><h2>لوحة القيادة</h2><p class="inline-error">${escapeHtmlSafe(err.message)}</p></section>`;
   }
@@ -4943,6 +4965,7 @@ async function renderTreasuryConsole() {
         <div id="finance-profitability-report" class="v3-section-gap"></div>
       </section>`;
     document.querySelector('#tr-refresh')?.addEventListener('click', renderTreasuryConsole);
+    void appendServiceExpensesPanel(content, erpPanelContext());
     document.querySelector('#tr-profitability')?.addEventListener('click', () => {
       openSimpleActionDialog({
         title: 'تقرير الربحية والفترات',
@@ -5166,6 +5189,7 @@ async function renderWorkshopConsole(statusFilter = '') {
         </table></div>
       </section>`;
     document.querySelector('#wk-status-filter')?.addEventListener('change', (e) => renderWorkshopConsole(e.target.value));
+    void appendWorkshopErpPanels(content, erpPanelContext());
     document.querySelector('#wk-new-extra-cost')?.addEventListener('click', () => {
       if (!rows.length) { showToast('لا توجد أوامر ورشة لتسجيل مصروف عليها.', true); return; }
       openSimpleActionDialog({
@@ -5497,6 +5521,7 @@ async function renderHealthCenterConsole() {
         <div id="file-review-results" aria-live="polite"><p class="muted">جاري تحميل الملفات المعلقة...</p></div>
       </section>`;
     document.querySelector('#hc-refresh')?.addEventListener('click', renderHealthCenterConsole);
+    void appendOpsErpPanels(content, erpPanelContext());
     document.querySelector('#hc-emergency-reconcile')?.addEventListener('click', async () => {
       const box = document.querySelector('#hc-emergency-reconcile-result');
       if (!box) return;

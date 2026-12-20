@@ -539,3 +539,20 @@ ALTER TABLE custody_movements
   ADD CONSTRAINT custody_movements_workshop_order_fk FOREIGN KEY (workshop_order_id) REFERENCES workshop_orders(id);
 ALTER TABLE purchases
   ADD CONSTRAINT purchases_workshop_order_fk FOREIGN KEY (workshop_order_id) REFERENCES workshop_orders(id);
+ALTER TABLE workshop_service_expenses
+  ADD CONSTRAINT workshop_service_expenses_order_fk FOREIGN KEY (workshop_order_id) REFERENCES workshop_orders(id);
+
+CREATE TABLE IF NOT EXISTS job_templates (
+  id UUID PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'general',
+  default_complexity TEXT NOT NULL DEFAULT 'standard' CHECK (default_complexity IN ('standard', 'large_or_difficult')),
+  spec_json JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(spec_json) = 'object'),
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by UUID REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS job_templates_active_name_idx ON job_templates(active, name);

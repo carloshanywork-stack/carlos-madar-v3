@@ -484,3 +484,19 @@ CREATE TABLE schedule_runs (
   operation_id UUID NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS n8n_event_deliveries (
+  id UUID PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  payload_json JSONB NOT NULL CHECK (jsonb_typeof(payload_json) = 'object'),
+  signature_sha256 TEXT,
+  target_host TEXT,
+  http_status INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'delivered', 'failed', 'disabled')),
+  error_message TEXT,
+  created_at TIMESTAMPTZ NOT NULL,
+  delivered_at TIMESTAMPTZ,
+  created_by UUID REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS n8n_event_deliveries_time_idx ON n8n_event_deliveries(created_at DESC);
+

@@ -391,3 +391,18 @@ CREATE TABLE reminders (
   status TEXT NOT NULL CHECK (status IN ('scheduled_local', 'generated', 'dismissed', 'cancelled')),
   operation_id UUID NOT NULL UNIQUE
 );
+
+CREATE TABLE IF NOT EXISTS workshop_service_expenses (
+  id UUID PRIMARY KEY,
+  workshop_order_id UUID,
+  vendor_name TEXT NOT NULL,
+  service_type TEXT NOT NULL,
+  amount_piasters BIGINT NOT NULL CHECK (amount_piasters > 0),
+  notes TEXT,
+  status TEXT NOT NULL DEFAULT 'posted' CHECK (status IN ('posted', 'reversed')),
+  operation_id UUID NOT NULL UNIQUE,
+  occurred_at TIMESTAMPTZ NOT NULL,
+  created_by UUID REFERENCES users(id)
+);
+
+CREATE INDEX IF NOT EXISTS workshop_service_expenses_order_time_idx ON workshop_service_expenses(workshop_order_id, occurred_at DESC);

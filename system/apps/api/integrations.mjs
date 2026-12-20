@@ -22,8 +22,17 @@ import { applyMachineImport, previewMachineImport } from '../../src/maintenance/
 import { listDutyGpsPlayback } from '../../src/maintenance/gps-session-service.mjs';
 import { proposeRemainingMaintenanceRoute } from '../../src/maintenance/route-proposal-service.mjs';
 import { getInventoryOverview, getOffcutCandidates } from '../../src/finance/inventory-query-service.mjs';
+import { generateOffcutBarcode } from '../../src/finance/offcut-barcode.mjs';
+import { approveStockCountAdjustment, createStockCountSession, listStockCounts } from '../../src/finance/stock-count-service.mjs';
+import { getMonthlyTargetAchievement, listBusinessTargets, upsertBusinessTarget } from '../../src/finance/business-targets-service.mjs';
+import { listWorkshopServiceExpenses, recordWorkshopServiceExpense } from '../../src/finance/workshop-service-expenses-service.mjs';
 import { calculateWorkshopPriceForAdmin, estimatePackagingForAdmin, previewQuoteReferenceChangesForAdmin, saveWorkshopQuotePricingForAdmin } from '../../src/workshop/pricing-service.mjs';
 import { proposeWorkshopCutPlan } from '../../src/workshop/cut-plan-service.mjs';
+import { calculateProfileCutPlan } from '../../src/workshop/profile-cut-planner.mjs';
+import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-service.mjs';
+import { listJobTemplates, saveJobTemplate } from '../../src/workshop/job-templates-service.mjs';
+import { dispatchN8nWebhookEvent, getN8nWebhookStatus } from '../../src/operations/n8n-webhook-service.mjs';
+import { listRepCustodyBalances, listSupportIncidentReports } from '../../src/operations/custody-and-support-service.mjs';
 import { listWorkerOrders } from '../../src/workshop/work-order-service.mjs';
 import { listQuotationsOverview } from '../../src/workshop/quotation-approval-service.mjs';
 import { listPayrollOverview } from '../../src/payroll/payroll-query-service.mjs';
@@ -403,8 +412,53 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     reviewCardPhoto: (principal, linkId, input) => reviewCardPhoto(db, principal, linkId, input),
     approveAllSupervisorVisits: (principal, input) => approveAllSupervisorVisits(db, principal, input),
     exportApprovedVisitsExcel: (principal, filters) => exportApprovedVisitsExcel(db, principal, filters),
-    getSupervisorMapStatus: () => getSupervisorMapStatus(),
-    getSupervisorMapTile: (z, x, y) => getSupervisorMapTile(z, x, y, env?.MADAR_V3_DATA_ROOT || '.local-data'),
+    getSupervisorMapStatus: () => getSupervisorMapStatus({ dataRoot: env?.MADAR_V3_DATA_ROOT || '.local-data', env }),
+    getSupervisorMapTile: (z, x, y) => getSupervisorMapTile(z, x, y, env?.MADAR_V3_DATA_ROOT || '.local-data', env),
+    getOffcutBarcode: async (principal, offcutId) => {
+      if (!principal || principal.role !== 'admin') throw new DomainError('FORBIDDEN', 403, 'باركود البواقي متاح للإدارة فقط.');
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(offcutId ?? ''))) {
+        throw new DomainError('INVALID_OFFCUT_ID', 400, 'معرّف الباقي غير صالح.');
+      }
+      const res = await db.query(`
+        SELECT o.id, o.width::float AS width_mm, o.length::float AS length_mm, o.book_value_piasters::text AS book_value_piasters,
+               m.code AS material_code, m.name AS material_name, o.shape
+        FROM offcuts o
+        JOIN materials m ON m.id = o.material_id
+        WHERE o.id = $1
+      `, [offcutId]);
+      const row = res.rows[0];
+      if (!row) throw new DomainError('OFFCUT_NOT_FOUND', 404, 'الباقي غير موجود.');
+      return generateOffcutBarcode({
+        id: row.id,
+        materialCode: row.material_code,
+        thicknessMm: Number(row.shape?.thicknessMm ?? 0),
+        widthMm: row.width_mm,
+        lengthMm: row.length_mm,
+        bookValuePiasters: row.book_value_piasters
+      });
+    },
+    listStockCounts: (principal, filters) => listStockCounts(db, principal, filters),
+    createStockCountSession: (principal, input) => createStockCountSession(db, principal, input),
+    approveStockCountAdjustment: (principal, countId, input) => approveStockCountAdjustment(db, principal, countId, input),
+    listRepCustodyBalances: (principal) => listRepCustodyBalances(db, principal),
+    calculateProfileCutPlan: (principal, input) => {
+      if (!principal || !Array.isArray(principal.permissionCodes)
+          || !(principal.role === 'admin' || principal.permissionCodes.includes('workshop.production'))) {
+        throw new DomainError('FORBIDDEN', 403, 'تخطيط القص الطولي متاح للورشة والإدارة فقط.');
+      }
+      return calculateProfileCutPlan(input);
+    },
+    getWorkshopCostComparison: (principal, filters) => getWorkshopCostComparison(db, principal, filters),
+    listJobTemplates: (principal, filters) => listJobTemplates(db, principal, filters),
+    saveJobTemplate: (principal, input) => saveJobTemplate(db, principal, input),
+    listBusinessTargets: (principal, filters) => listBusinessTargets(db, principal, filters),
+    upsertBusinessTarget: (principal, input) => upsertBusinessTarget(db, principal, input),
+    getMonthlyTargetAchievement: (principal, filters) => getMonthlyTargetAchievement(db, principal, filters),
+    listWorkshopServiceExpenses: (principal, filters) => listWorkshopServiceExpenses(db, principal, filters),
+    recordWorkshopServiceExpense: (principal, input) => recordWorkshopServiceExpense(db, principal, input),
+    getN8nWebhookStatus: (principal) => getN8nWebhookStatus(db, principal, { env }),
+    dispatchN8nWebhookEvent: (principal, input) => dispatchN8nWebhookEvent(db, principal, input, { env }),
+    listSupportIncidentReports: (principal, filters) => listSupportIncidentReports(db, principal, filters),
     getEmergencyStatus: (principal) => {
       if (!principal?.userId) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
       return emergencyRuntime.getStatus();

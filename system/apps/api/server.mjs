@@ -22,7 +22,8 @@ const WEB_ASSETS = Object.freeze({
   '/assets/app.mjs': ['apps/web/assets/app.mjs', 'text/javascript; charset=utf-8'],
   '/assets/gps-track-presentation.mjs': ['apps/web/assets/gps-track-presentation.mjs', 'text/javascript; charset=utf-8'],
   '/assets/supervisor-map.mjs': ['apps/web/assets/supervisor-map.mjs', 'text/javascript; charset=utf-8'],
-  '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8']
+  '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8'],
+  '/assets/erp-panels.mjs': ['apps/web/assets/erp-panels.mjs', 'text/javascript; charset=utf-8']
 });
 
 const WEB_FONT_ROUTE_RE = /^\/assets\/fonts\/([a-z0-9-]+\.woff2)$/;
@@ -2009,6 +2010,64 @@ export function createApiHandler(env = process.env, integrations = {}) {
         } else if (request.method === 'POST' && cardReasonsMatch) {
           const body = await readJsonBody(request);
           sendJson(response, 200, await integrations.saveCardReasons(principal, cardReasonsMatch[1], body.items));
+        } else {
+          throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
+        }
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
+    if (request.url?.startsWith('/api/v3/erp/')) {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function') throw new DomainError('ERP_NOT_CONFIGURED', 503, 'خدمات ERP غير متاحة في بيئة الاختبار.');
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const url = new URL(request.url, 'http://127.0.0.1');
+        const p = url.pathname;
+        const offcutBarcodeMatch = new RegExp('^/api/v3/erp/inventory/offcuts/(' + UUID_PATH_RE + ')/barcode$', 'i').exec(p);
+        const stockApproveMatch = new RegExp('^/api/v3/erp/inventory/stock-counts/(' + UUID_PATH_RE + ')/approve$', 'i').exec(p);
+
+        if (request.method === 'GET' && offcutBarcodeMatch) {
+          sendJson(response, 200, await integrations.getOffcutBarcode(principal, offcutBarcodeMatch[1]));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/inventory/stock-counts') {
+          sendJson(response, 200, await integrations.listStockCounts(principal, { limit: Number(url.searchParams.get('limit')) || 40 }));
+        } else if (request.method === 'POST' && p === '/api/v3/erp/inventory/stock-counts') {
+          sendJson(response, 201, await integrations.createStockCountSession(principal, await readJsonBody(request)));
+        } else if (request.method === 'POST' && stockApproveMatch) {
+          sendJson(response, 200, await integrations.approveStockCountAdjustment(principal, stockApproveMatch[1], await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/inventory/custody') {
+          sendJson(response, 200, await integrations.listRepCustodyBalances(principal));
+        } else if (request.method === 'POST' && p === '/api/v3/erp/workshop/profile-cut-plan') {
+          sendJson(response, 200, await integrations.calculateProfileCutPlan(principal, await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/workshop/cost-comparison') {
+          sendJson(response, 200, await integrations.getWorkshopCostComparison(principal, { workshopOrderId: url.searchParams.get('workshopOrderId') || undefined }));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/workshop/job-templates') {
+          sendJson(response, 200, await integrations.listJobTemplates(principal, { includeInactive: url.searchParams.get('includeInactive') === 'true' }));
+        } else if (request.method === 'POST' && p === '/api/v3/erp/workshop/job-templates') {
+          sendJson(response, 200, await integrations.saveJobTemplate(principal, await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/finance/targets') {
+          const [list, achievement] = await Promise.all([
+            integrations.listBusinessTargets(principal, { limit: 24 }),
+            integrations.getMonthlyTargetAchievement(principal, { month: url.searchParams.get('month') || undefined })
+          ]);
+          sendJson(response, 200, { ...list, achievement });
+        } else if (request.method === 'POST' && p === '/api/v3/erp/finance/targets') {
+          sendJson(response, 200, await integrations.upsertBusinessTarget(principal, await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/finance/workshop-service-expenses') {
+          sendJson(response, 200, await integrations.listWorkshopServiceExpenses(principal, { workshopOrderId: url.searchParams.get('workshopOrderId') || undefined }));
+        } else if (request.method === 'POST' && p === '/api/v3/erp/finance/workshop-service-expenses') {
+          sendJson(response, 201, await integrations.recordWorkshopServiceExpense(principal, await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/operations/n8n/status') {
+          sendJson(response, 200, await integrations.getN8nWebhookStatus(principal));
+        } else if (request.method === 'POST' && p === '/api/v3/erp/operations/n8n/test') {
+          sendJson(response, 200, await integrations.dispatchN8nWebhookEvent(principal, await readJsonBody(request)));
+        } else if (request.method === 'GET' && p === '/api/v3/erp/operations/support-reports') {
+          sendJson(response, 200, await integrations.listSupportIncidentReports(principal, {
+            status: url.searchParams.get('status') || 'all',
+            severity: url.searchParams.get('severity') || 'all'
+          }));
         } else {
           throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
         }

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
 import { DomainError } from '../core/api-errors.mjs';
 import { buildXlsxWorkbook } from '../core/excel-export-service.mjs';
 import {
@@ -702,17 +702,47 @@ export async function exportApprovedVisitsExcel(db, principal, { day } = {}) {
   ]);
 }
 
-export async function getSupervisorMapStatus() {
-  return Object.freeze({ mode: 'offline_grid', localTilesConfigured: false, status: 'ready' });
+export function resolveMapTilesRoot(dataRoot = '.local-data', env = process.env) {
+  const configured = String(env?.MADAR_MAP_TILES_ROOT || '').trim();
+  return configured ? resolve(configured) : resolve(dataRoot, 'map-tiles');
 }
 
-export async function getSupervisorMapTile(z, x, y, dataRoot = '.local-data') {
-  if (!/^\d{1,2}$/.test(String(z)) || !/^\d{1,6}$/.test(String(x)) || !/^\d{1,6}$/.test(String(y))) {
+export async function getSupervisorMapStatus({ dataRoot = '.local-data', env = process.env } = {}) {
+  const tilesRoot = resolveMapTilesRoot(dataRoot, env);
+  let zoomFolders = [];
+  try {
+    const info = await stat(tilesRoot);
+    if (info.isDirectory()) {
+      const entries = await readdir(tilesRoot, { withFileTypes: true });
+      zoomFolders = entries.filter((e) => e.isDirectory() && /^\d{1,2}$/.test(e.name)).map((e) => Number(e.name)).sort((a, b) => a - b);
+    }
+  } catch {
+    zoomFolders = [];
+  }
+  const hasTiles = zoomFolders.length > 0;
+  return Object.freeze({
+    mode: hasTiles ? 'local_tiles' : 'offline_grid',
+    localTilesConfigured: hasTiles,
+    availableZoomLevels: zoomFolders,
+    status: 'ready'
+  });
+}
+
+export async function getSupervisorMapTile(z, x, y, dataRoot = '.local-data', env = process.env) {
+  const zs = String(z ?? '');
+  const xs = String(x ?? '');
+  const ys = String(y ?? '');
+  if (!/^\d{1,2}$/.test(zs) || !/^\d{1,6}$/.test(xs) || !/^\d{1,6}$/.test(ys)) {
+    return null;
+  }
+  const tilesRoot = resolveMapTilesRoot(dataRoot, env);
+  const candidate = resolve(tilesRoot, zs, xs, `${ys}.png`);
+  const normalizedRoot = tilesRoot.endsWith(sep) ? tilesRoot : `${tilesRoot}${sep}`;
+  if (!candidate.startsWith(normalizedRoot)) {
     return null;
   }
   try {
-    const filePath = resolve(dataRoot, 'map-tiles', String(z), String(x), `${y}.png`);
-    return await readFile(filePath);
+    return await readFile(candidate);
   } catch {
     return null;
   }

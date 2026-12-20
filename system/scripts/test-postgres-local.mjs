@@ -94,7 +94,7 @@ try {
       (SELECT COUNT(*)::int FROM pg_constraint c JOIN pg_class r ON r.oid=c.conrelid JOIN pg_namespace n ON n.oid=r.relnamespace WHERE n.nspname='public') AS constraints,
       (SELECT COUNT(*)::int FROM pg_indexes WHERE schemaname='public') AS indexes
   `);
-  assert.deepEqual(counts.rows[0], { tables: 156, columns: 1334, constraints: 1974, indexes: 355 });
+  assert.deepEqual(counts.rows[0], { tables: 159, columns: 1365, constraints: 2010, indexes: 363 });
 
   await db.query('CREATE TABLE transaction_probe (id INTEGER PRIMARY KEY, value TEXT NOT NULL)');
   await assert.rejects(db.transaction(async (tx) => {
@@ -1115,7 +1115,7 @@ try {
   assert.equal(logout.body.status, 'revoked');
   assert.equal(await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${rep.accessToken}` } }), null);
 
-  console.log('PASS: PostgreSQL 18.7 schema (156/1334/1974/355), transaction rollback/savepoints, repeatable/atomic synthetic import, 10-representative concurrent operations on 10 distinct PostgreSQL backend sessions with actor-scoped pull, same-machine applied/conflict race, missing-start-date payroll rejection, login rate limiting, API auth/device/sync replay, rep assigned-work pagination and safe projection, owner/device-scoped receipt, admin-only audit and inventory overview, directory CRUD/read/code/site changes with history, inventory catalog and warehouse creation, cash and material custody purchases/issue/use/return through the API handler, workshop material purchase without stock movement and cost-pool allocation, payroll preparation/approval/advance application/replay, partial payments, treasury receipts/expenses/transfers, CIB allocation with duplicate/pending/empty machine cases, balanced journals, concurrent cash guard, and one-approved-rep-device constraint.');
+  console.log('PASS: PostgreSQL 18.7 schema (159/1365/2010/363), transaction rollback/savepoints, repeatable/atomic synthetic import, 10-representative concurrent operations on 10 distinct PostgreSQL backend sessions with actor-scoped pull, same-machine applied/conflict race, missing-start-date payroll rejection, login rate limiting, API auth/device/sync replay, rep assigned-work pagination and safe projection, owner/device-scoped receipt, admin-only audit and inventory overview, directory CRUD/read/code/site changes with history, inventory catalog and warehouse creation, cash and material custody purchases/issue/use/return through the API handler, workshop material purchase without stock movement and cost-pool allocation, payroll preparation/approval/advance application/replay, partial payments, treasury receipts/expenses/transfers, CIB allocation with duplicate/pending/empty machine cases, balanced journals, concurrent cash guard, and one-approved-rep-device constraint.');
 } finally {
   await testPool?.end();
   if (databaseCreated) {
