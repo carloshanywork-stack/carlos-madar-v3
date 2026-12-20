@@ -49,12 +49,12 @@ export async function appendTargetsPanel(content, ctx) {
         </div>
       </div>
       <div class="v3-kpi-grid">
-        <article class="v3-kpi-card"><span class="v3-kpi-label">هدف المبيعات</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtMoney(a.salesTargetPiasters, ctx))}</strong></article>
-        <article class="v3-kpi-card"><span class="v3-kpi-label">الفواتير المصدرة</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtMoney(a.billedSalesPiasters, ctx))} (${esc(fmtNum(a.salesAchievementPercent, 1))}%)</strong></article>
-        <article class="v3-kpi-card"><span class="v3-kpi-label">التحصيل الفعلي</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtMoney(a.collectedCashPiasters, ctx))} (${esc(fmtNum(a.collectionAchievementPercent, 1))}%)</strong></article>
-        <article class="v3-kpi-card"><span class="v3-kpi-label">ميزانية المصروفات الثابتة</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtMoney(a.fixedExpenseBudgetPiasters, ctx))} (${esc(fmtNum(a.expenseUsagePercent, 1))}%)</strong></article>
+        <article class="v3-kpi-card"><span class="v3-kpi-label">هدف المبيعات</span><strong class="v3-kpi-value">${esc(fmtMoney(a.salesTargetPiasters, ctx))}</strong></article>
+        <article class="v3-kpi-card"><span class="v3-kpi-label">الفواتير المصدرة</span><strong class="v3-kpi-value">${esc(fmtMoney(a.billedSalesPiasters, ctx))} <span dir="ltr">(${esc(fmtNum(a.salesAchievementPercent, 1))}%)</span></strong></article>
+        <article class="v3-kpi-card"><span class="v3-kpi-label">التحصيل الفعلي</span><strong class="v3-kpi-value">${esc(fmtMoney(a.collectedCashPiasters, ctx))} <span dir="ltr">(${esc(fmtNum(a.collectionAchievementPercent, 1))}%)</span></strong></article>
+        <article class="v3-kpi-card"><span class="v3-kpi-label">ميزانية المصروفات الثابتة</span><strong class="v3-kpi-value">${esc(fmtMoney(a.fixedExpenseBudgetPiasters, ctx))} <span dir="ltr">(${esc(fmtNum(a.expenseUsagePercent, 1))}%)</span></strong></article>
       </div>
-      ${targets.length ? `<div class="table-wrap v3-section-gap"><table class="data-table"><thead><tr><th>الشهر</th><th>هدف المبيعات</th><th>ميزانية المصروفات</th><th>ملاحظات</th></tr></thead><tbody>${targets.slice(0, 6).map((t) => `<tr><td dir="ltr">${esc(t.effectiveMonth)}</td><td dir="ltr">${esc(fmtMoney(t.salesTargetPiasters, ctx))}</td><td dir="ltr">${esc(fmtMoney(t.fixedExpenseBudgetPiasters, ctx))}</td><td>${esc(t.notes || '—')}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+      ${targets.length ? `<div class="table-wrap v3-section-gap"><table class="data-table"><thead><tr><th>الشهر</th><th>هدف المبيعات</th><th>ميزانية المصروفات</th><th>ملاحظات</th></tr></thead><tbody>${targets.slice(0, 6).map((t) => `<tr><td dir="ltr">${esc(t.effectiveMonth)}</td><td>${esc(fmtMoney(t.salesTargetPiasters, ctx))}</td><td>${esc(fmtMoney(t.fixedExpenseBudgetPiasters, ctx))}</td><td>${esc(t.notes || '—')}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
     host.querySelector('#erp-target-refresh')?.addEventListener('click', () => appendTargetsPanel(content, ctx));
     host.querySelector('#erp-target-edit')?.addEventListener('click', () => {
       ctx.openSimpleActionDialog({
@@ -125,7 +125,7 @@ export async function appendWorkshopErpPanels(content, ctx) {
         if (box) {
           const s = plan.summary ?? {};
           box.innerHTML = `<div class="v3-kpi-grid">
-            <article class="v3-kpi-card"><span class="v3-kpi-label">الأعواد المستخدمة</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtNum(s.barsUsed))} (${esc(fmtNum(s.remnantsUsed))} فضلة + ${esc(fmtNum(s.newBarsUsed))} جديد)</strong></article>
+            <article class="v3-kpi-card"><span class="v3-kpi-label">الأعواد المستخدمة</span><strong class="v3-kpi-value">${esc(fmtNum(s.barsUsed))} (${esc(fmtNum(s.remnantsUsed))} فضلة + ${esc(fmtNum(s.newBarsUsed))} جديد)</strong></article>
             <article class="v3-kpi-card"><span class="v3-kpi-label">القطع الموزعة</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtNum(s.totalPartsPlaced))}</strong></article>
             <article class="v3-kpi-card"><span class="v3-kpi-label">فاقد القص الكلي</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtNum(s.totalKerfMm))} mm</strong></article>
             <article class="v3-kpi-card"><span class="v3-kpi-label">نسبة الهالك</span><strong class="v3-kpi-value" dir="ltr">${esc(fmtNum(s.wastePercent, 1))}%</strong></article>
@@ -179,7 +179,7 @@ export async function appendWorkshopErpPanels(content, ctx) {
       if (box) {
         box.innerHTML = `<h4>مقارنة التكلفة المتوقعة بالفعلية</h4>
           <div class="table-wrap"><table class="data-table"><thead><tr><th>أمر الشغل</th><th>المتوقع</th><th>الفعلي (خامات + خدمات + إضافي)</th><th>الفرق</th><th>صافي الربح الفعلي</th></tr></thead><tbody>
-          ${orders.length ? orders.map((o) => `<tr><td dir="ltr">${esc(o.displayNumber)}</td><td dir="ltr">${esc(fmtMoney(o.expectedCostPiasters, ctx))}</td><td dir="ltr">${esc(fmtMoney(o.actualTotalCostPiasters, ctx))}</td><td dir="ltr">${esc(fmtMoney(o.variancePiasters, ctx))} (${esc(fmtNum(o.variancePercent, 1))}%)</td><td dir="ltr">${esc(fmtMoney(o.actualProfitPiasters, ctx))}</td></tr>`).join('') : '<tr><td colspan="5">لا توجد أوامر شغل للمقارنة حالياً.</td></tr>'}
+          ${orders.length ? orders.map((o) => `<tr><td dir="ltr">${esc(o.displayNumber)}</td><td>${esc(fmtMoney(o.expectedCostPiasters, ctx))}</td><td>${esc(fmtMoney(o.actualTotalCostPiasters, ctx))}</td><td>${esc(fmtMoney(o.variancePiasters, ctx))} <span dir="ltr">(${esc(fmtNum(o.variancePercent, 1))}%)</span></td><td>${esc(fmtMoney(o.actualProfitPiasters, ctx))}</td></tr>`).join('') : '<tr><td colspan="5">لا توجد أوامر شغل للمقارنة حالياً.</td></tr>'}
           </tbody></table></div>`;
       }
     } catch (err) {
@@ -287,7 +287,7 @@ export async function appendInventoryErpPanels(content, ctx) {
     if (cuBox) {
       cuBox.innerHTML = `<h4>أرصدة عهد المندوبين (${esc(fmtNum(accounts.length))})</h4>
         <div class="table-wrap"><table class="data-table"><thead><tr><th>المندوب</th><th>النوع</th><th>الرصيد النقدي</th><th>رصيد الخامات</th><th>الحركات</th><th>الحالة</th></tr></thead><tbody>
-        ${accounts.length ? accounts.map((a) => `<tr><td>${esc(a.employeeName)} (<span dir="ltr">${esc(a.employeeCode)}</span>)</td><td>${esc(a.kind)}</td><td dir="ltr">${esc(fmtMoney(a.cashBalancePiasters, ctx))}</td><td dir="ltr">${esc(fmtNum(a.materialBalanceQty, 2))}</td><td dir="ltr">${esc(fmtNum(a.movementCount))}</td><td><span class="badge">${esc(a.status)}</span></td></tr>`).join('') : '<tr><td colspan="6">لا توجد عهد مفتوحة حالياً.</td></tr>'}
+        ${accounts.length ? accounts.map((a) => `<tr><td>${esc(a.employeeName)} (<span dir="ltr">${esc(a.employeeCode)}</span>)</td><td>${esc(a.kind)}</td><td>${esc(fmtMoney(a.cashBalancePiasters, ctx))}</td><td dir="ltr">${esc(fmtNum(a.materialBalanceQty, 2))}</td><td dir="ltr">${esc(fmtNum(a.movementCount))}</td><td><span class="badge">${esc(a.status)}</span></td></tr>`).join('') : '<tr><td colspan="6">لا توجد عهد مفتوحة حالياً.</td></tr>'}
         </tbody></table></div>`;
     }
   } catch (err) {
@@ -311,9 +311,9 @@ export async function appendServiceExpensesPanel(content, ctx) {
           <button type="button" class="button button-quiet" id="erp-wse-refresh">تحديث</button>
         </div>
       </div>
-      <p class="muted">الإجمالي المرحّل: <strong dir="ltr">${esc(fmtMoney(data?.totalPostedPiasters ?? 0, ctx))}</strong></p>
+      <p class="muted">الإجمالي المرحّل: <strong>${esc(fmtMoney(data?.totalPostedPiasters ?? 0, ctx))}</strong></p>
       <div class="table-wrap"><table class="data-table"><thead><tr><th>المورد / المقاول</th><th>نوع الخدمة</th><th>أمر الشغل</th><th>المبلغ</th><th>التاريخ</th></tr></thead><tbody>
-      ${items.length ? items.map((e) => `<tr><td>${esc(e.vendorName)}</td><td>${esc(e.serviceType)}</td><td dir="ltr">${esc(e.workOrderNumber || '—')}</td><td dir="ltr">${esc(fmtMoney(e.amountPiasters, ctx))}</td><td dir="ltr">${esc(String(e.occurredAt || '').slice(0, 10))}</td></tr>`).join('') : '<tr><td colspan="5">لا توجد مصروفات خدمات مسجلة.</td></tr>'}
+      ${items.length ? items.map((e) => `<tr><td>${esc(e.vendorName)}</td><td>${esc(e.serviceType)}</td><td dir="ltr">${esc(e.workOrderNumber || '—')}</td><td>${esc(fmtMoney(e.amountPiasters, ctx))}</td><td dir="ltr">${esc(String(e.occurredAt || '').slice(0, 10))}</td></tr>`).join('') : '<tr><td colspan="5">لا توجد مصروفات خدمات مسجلة.</td></tr>'}
       </tbody></table></div>`;
     host.querySelector('#erp-wse-refresh')?.addEventListener('click', () => appendServiceExpensesPanel(content, ctx));
     host.querySelector('#erp-wse-new')?.addEventListener('click', () => {
