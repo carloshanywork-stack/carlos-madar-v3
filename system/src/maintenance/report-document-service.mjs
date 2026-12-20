@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import JSZip from 'jszip';
 import PptxGenJS from 'pptxgenjs';
 import sharp from 'sharp';
 import { DomainError } from '../core/api-errors.mjs';
@@ -151,6 +152,15 @@ function formatCounts(snapshot) {
   return `${Number(counts.areas ?? snapshot.areaCount ?? 0)} منطقة · ${Number(counts.cards ?? snapshot.cardCount ?? 0)} كارت · ${Number(counts.visits ?? snapshot.visitCount ?? 0)} زيارة · ${Number(counts.photos ?? photos)} صورة`;
 }
 
+function publicNoteLines(note) {
+  if (typeof note !== 'string') return [];
+  return note.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+}
+
+function numberedPublicNote(note) {
+  return publicNoteLines(note).map((line, index) => `${index + 1}. ${line}`);
+}
+
 function renderVisit(visit) {
   const when = [formatReportDateTime(visit.startedAt), formatReportDateTime(visit.endedAt)].filter(Boolean).join(' إلى ');
   return `<li><time>${escapeHtml(when || 'غير محدد')}</time><strong>${escapeHtml(localizedEnum(visit.outcome, VISIT_OUTCOME_LABELS))}</strong><p>${escapeHtml(visit.publicReason || 'بدون سبب عام')}</p></li>`;
@@ -164,12 +174,14 @@ function renderCard(card, prepared) {
   const reasons = (card.publicReasons ?? []).map((item) => `<li>${escapeHtml(item.label)}</li>`).join('');
   const actions = (card.publicActions ?? []).map((item) => `<li>${escapeHtml(item.label)}</li>`).join('');
   const visits = (card.visits ?? []).map(renderVisit).join('');
+  const publicNotes = numberedPublicNote(card.publicNote).map((line) => `<li>${escapeHtml(line.replace(/^\d+\.\s*/, ''))}</li>`).join('');
   return `<article class="card">
     <h3><span class="ltr">${escapeHtml(card.machineCode || 'بدون كود')}</span> · ${escapeHtml(card.machineName || 'ماكينة')}</h3>
     <p class="meta">الحالة: ${escapeHtml(localizedEnum(card.status, CARD_STATUS_LABELS))}${card.permitRequired ? ' · تصريح مطلوب' : ''}</p>
     <h4>الزيارات</h4><ul class="visits">${visits || '<li>لا توجد زيارة مسجلة في النسخة.</li>'}</ul>
     ${reasons ? `<h4>الأسباب المختارة</h4><ul>${reasons}</ul>` : ''}
     ${actions ? `<h4>الإجراءات المختارة</h4><ul>${actions}</ul>` : ''}
+    ${publicNotes ? `<h4>الملاحظات العامة</h4><ol>${publicNotes}</ol>` : ''}
     ${photos ? `<div class="photos">${photos}</div>` : ''}
   </article>`;
 }
@@ -267,12 +279,22 @@ function formatReasonPublicLine(item) {
 }
 
 function cardSidebarText(card) {
+  const publicNotes = numberedPublicNote(card.publicNote);
   const lines = [
+    ...(publicNotes.length ? ['الملاحظات العامة:', ...publicNotes] : []),
     ...((card.publicReasons ?? []).length ? ['الأسباب والأعمال:', ...card.publicReasons.map((item) => `• ${formatReasonPublicLine(item)}`)] : []),
     ...((card.publicActions ?? []).length ? ['الإجراءات:', ...card.publicActions.map((item) => `• ${item.label}`)] : []),
     ...((card.visits ?? []).length ? ['الزيارات:', ...card.visits.map((visit) => `• ${localizedEnum(visit.outcome, VISIT_OUTCOME_LABELS)} · ${visit.publicReason || 'صيانة دورية'}`)] : [])
   ];
   return lines.join('\n') || 'لا توجد تفاصيل إضافية مسجلة.';
+}
+
+function reportCardMonth(card, fallbackMonth) {
+  const months = (card.visits ?? [])
+    .map((visit) => (typeof visit?.startedAt === 'string' ? visit.startedAt.slice(0, 7) : ''))
+    .filter((month) => /^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+    .sort();
+  return months[0] ?? (/^\d{4}-(0[1-9]|1[0-2])$/.test(fallbackMonth ?? '') ? fallbackMonth : 'unassigned');
 }
 
 export async function renderMaintenanceReportPowerpoint(snapshot, preparedPhotos = new Map()) {
@@ -282,8 +304,18 @@ export async function renderMaintenanceReportPowerpoint(snapshot, preparedPhotos
   const INDEX_ROWS_PER_SLIDE = 14;
   const indexSlideCount = cards.length ? Math.ceil(cards.length / INDEX_ROWS_PER_SLIDE) : 1;
   const cardSlideCounts = cards.map(({ card }) => Math.max(1, Math.ceil((card.photos ?? []).length / 4)));
+  const cardMonths = cards.map(({ card }) => reportCardMonth(card, snapshot.month));
+  const distinctMonths = [...new Set(cardMonths)];
+  const multiMonth = distinctMonths.length > 1;
+  const dividerCount = multiMonth ? distinctMonths.length : 0;
+  const dividersBefore = [];
+  const seenMonths = new Set();
+  for (const month of cardMonths) {
+    if (multiMonth && !seenMonths.has(month)) seenMonths.add(month);
+    dividersBefore.push(seenMonths.size);
+  }
   const totalCardSlides = cardSlideCounts.reduce((sum, n) => sum + n, 0);
-  const totalSlides = 1 + indexSlideCount + totalCardSlides;
+  const totalSlides = 1 + indexSlideCount + dividerCount + totalCardSlides;
   if (totalSlides > MAX_POWERPOINT_SLIDES) fail('REPORT_TOO_LARGE', 413, 'عدد شرائح PowerPoint أكبر من الحد الآمن.');
 
   const pptx = new PptxGenJS();
@@ -303,10 +335,10 @@ export async function renderMaintenanceReportPowerpoint(snapshot, preparedPhotos
   cover.addText(formatCounts(snapshot), textOptions({ x: 0.8, y: 3.0, w: 11.7, h: 0.5, fontSize: 15, color: '496077' }));
   cover.addText(`1 / ${totalSlides}`, textOptions({ x: 0.5, y: 7.12, w: 12.3, h: 0.22, fontSize: 9, color: '6B7785' }));
 
-  let nextCardStartSlide = 1 + indexSlideCount + 1;
+  let nextCardStartSlide = 1 + indexSlideCount + 1 + (multiMonth ? 1 : 0);
   const indexEntries = cards.map(({ area, card }, idx) => {
+    if (idx > 0) nextCardStartSlide += (dividersBefore[idx] - dividersBefore[idx - 1]) + cardSlideCounts[idx - 1];
     const startSlide = nextCardStartSlide;
-    nextCardStartSlide += cardSlideCounts[idx];
     return { num: idx + 1, name: card.machineName || 'ماكينة', code: card.machineCode || '—', area: area.areaName || '—', slide: startSlide };
   });
 
@@ -337,7 +369,18 @@ export async function renderMaintenanceReportPowerpoint(snapshot, preparedPhotos
     idxSlide.addText(`${pageNumber} / ${totalSlides}`, textOptions({ x: 0.5, y: 7.12, w: 12.3, h: 0.22, fontSize: 9, color: '6B7785' }));
   }
 
-  for (const { area, card } of cards) {
+  let emittedMonth = null;
+  for (let cardIndex = 0; cardIndex < cards.length; cardIndex += 1) {
+    const { area, card } = cards[cardIndex];
+    if (multiMonth && cardMonths[cardIndex] !== emittedMonth) {
+      emittedMonth = cardMonths[cardIndex];
+      pageNumber += 1;
+      const divider = pptx.addSlide();
+      divider.background = { color: '0B3B68' };
+      divider.addText('فاصل الشهر', textOptions({ x: 0.8, y: 2.3, w: 11.7, h: 0.6, fontSize: 20, color: '93C5FD', align: 'center' }));
+      divider.addText(formatReportMonth(emittedMonth), textOptions({ x: 0.8, y: 3.0, w: 11.7, h: 0.9, fontSize: 34, bold: true, color: 'FFFFFF', align: 'center' }));
+      divider.addText(`${pageNumber} / ${totalSlides}`, textOptions({ x: 0.5, y: 7.12, w: 12.3, h: 0.22, fontSize: 9, color: 'CBD5E1' }));
+    }
     const beforePhotos = (card.photos ?? []).filter((p) => p.role === 'before');
     const afterPhotos = (card.photos ?? []).filter((p) => p.role === 'after');
     const orderedPhotos = [...beforePhotos, ...afterPhotos];
@@ -392,6 +435,125 @@ export async function renderMaintenanceReportPowerpoint(snapshot, preparedPhotos
   const bytes = Buffer.isBuffer(output) ? output : Buffer.from(output);
   if (bytes.length < 100 || bytes.length > MAX_PDF_BYTES || bytes.subarray(0, 4).toString('binary') !== 'PK\x03\x04') {
     fail('REPORT_EXPORT_FAILED', 500, 'ملف PowerPoint الناتج لم يجتز فحص سلامة الملف.');
+  }
+  return bytes;
+}
+
+function docxEscape(value) {
+  return String(value ?? '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function docxParagraph(text, { bold = false, size = 22, align = 'right', headingColor = null, spacingAfter = 120 } = {}) {
+  const color = headingColor ? `<w:color w:val="${headingColor}"/>` : '';
+  const run = `<w:r><w:rPr><w:rtl/>${bold ? '<w:b/>' : ''}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>${color}</w:rPr><w:t xml:space="preserve">${docxEscape(text)}</w:t></w:r>`;
+  const content = typeof text === 'string' ? run : '';
+  return `<w:p><w:pPr><w:bidi/><w:jc w:val="${align}"/><w:spacing w:after="${spacingAfter}" w:line="300" w:lineRule="auto"/></w:pPr>${content}</w:p>`;
+}
+
+function docxImageParagraph(relId, docPrId, widthEmu, heightEmu) {
+  return `<w:p><w:pPr><w:bidi/><w:jc w:val="center"/><w:spacing w:after="120"/></w:pPr><w:r><w:drawing>
+<wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${widthEmu}" cy="${heightEmu}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${docPrId}" name="Photo ${docPrId}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>
+<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${docPrId}" name="photo-${docPrId}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>
+<pic:blipFill><a:blip r:embed="${relId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
+<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${widthEmu}" cy="${heightEmu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline>
+</w:drawing></w:r></w:p>`;
+}
+
+export async function buildMaintenanceDocx(snapshot, preparedPhotos = new Map()) {
+  if (!snapshot || typeof snapshot !== 'object') throw new TypeError('report snapshot is required');
+  const cards = (snapshot.areas ?? []).flatMap((area) => (area.cards ?? []).map((card) => ({ area, card })));
+  const zip = new JSZip();
+  const paragraphs = [];
+  const media = [];
+  let nextDocPr = 1;
+  const push = (text, options) => paragraphs.push(docxParagraph(text, options));
+
+  push('MADAR V3', { bold: true, size: 40, align: 'center', headingColor: '0B3B68' });
+  push('تقرير الصيانة الشهري', { bold: true, size: 34, align: 'center', headingColor: '135B58' });
+  push(`العميل: ${snapshot.client?.name || 'غير محدد'} · الشهر: ${formatReportMonth(snapshot.month)}`, { size: 24 });
+  push(formatCounts(snapshot), { size: 20, headingColor: '496077' });
+
+  for (const area of snapshot.areas ?? []) {
+    push(`المنطقة: ${area.areaName || 'منطقة بدون اسم'}`, { bold: true, size: 30, headingColor: '0B3B68' });
+    const sites = new Map();
+    for (const card of area.cards ?? []) {
+      const key = card.siteId || card.siteName || 'unknown-site';
+      if (!sites.has(key)) sites.set(key, { name: card.siteName || 'موقع بدون اسم', cards: [] });
+      sites.get(key).cards.push(card);
+    }
+    for (const site of sites.values()) {
+      push(`الموقع: ${site.name}`, { bold: true, size: 24, headingColor: '135B58' });
+      for (const card of site.cards) {
+        push(`${card.machineCode || 'بدون كود'} · ${card.machineName || 'ماكينة'} — الحالة: ${localizedEnum(card.status, CARD_STATUS_LABELS)}`, { bold: true, size: 24 });
+        push(`تصريح مطلوب: ${card.permitRequired ? 'نعم' : 'لا'}`, { size: 20, headingColor: '5B6D82' });
+        const visits = card.visits ?? [];
+        if (visits.length) {
+          push('الزيارات', { bold: true, size: 22, headingColor: '135B58' });
+          for (const visit of visits) {
+            const when = [formatReportDateTime(visit.startedAt), formatReportDateTime(visit.endedAt)].filter(Boolean).join(' إلى ');
+            push(`• ${localizedEnum(visit.outcome, VISIT_OUTCOME_LABELS)} · ${when || 'غير محدد'} · ${visit.publicReason || 'بدون سبب عام'}`, { size: 20 });
+          }
+        }
+        const reasons = card.publicReasons ?? [];
+        if (reasons.length) {
+          push('الأسباب والأعمال المختارة', { bold: true, size: 22, headingColor: '135B58' });
+          for (const item of reasons) push(`• ${formatReasonPublicLine(item)}`, { size: 20 });
+        }
+        const actions = card.publicActions ?? [];
+        if (actions.length) {
+          push('الإجراءات المختارة', { bold: true, size: 22, headingColor: '135B58' });
+          for (const item of actions) push(`• ${item.label}`, { size: 20 });
+        }
+        const publicNotes = numberedPublicNote(card.publicNote);
+        if (publicNotes.length) {
+          push('الملاحظات العامة', { bold: true, size: 22, headingColor: '135B58' });
+          for (const line of publicNotes) push(line, { size: 20 });
+        }
+        const photos = (card.photos ?? []).filter(() => true);
+        if (photos.length) {
+          push('الصور', { bold: true, size: 22, headingColor: '135B58' });
+          for (const photo of photos) {
+            const source = inlineImage(photo, preparedPhotos);
+            const index = media.length + 1;
+            const relId = `rIdImg${index}`;
+            media.push({ index, relId, bytes: source.bytes, width: source.width, height: source.height });
+            const widthEmu = 3.2 * 914400;
+            const heightEmu = Math.round(widthEmu * (source.height / source.width));
+            paragraphs.push(docxImageParagraph(relId, nextDocPr, widthEmu, heightEmu));
+            nextDocPr += 1;
+            push(`صورة ${index}: ${photo.role === 'before' ? 'قبل الصيانة' : 'بعد الصيانة'}`, { size: 18, align: 'center', headingColor: '5B6D82' });
+          }
+        }
+        push('', { size: 12, spacingAfter: 60 });
+      }
+    }
+  }
+
+  const rels = [
+    '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>',
+    ...media.map((item) => `<Relationship Id="${item.relId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${item.index}.jpeg"/>`)
+  ].join('');
+  const contentTypeImages = media.length ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : '';
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${contentTypeImages}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels}</Relationships>`);
+  zip.file('word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:rtl/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style></w:styles>`);
+  zip.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${paragraphs.join('')}<w:sectPr><w:bidi/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  for (const item of media) zip.file(`word/media/image${item.index}.jpeg`, item.bytes);
+  const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  if (bytes.length < 100 || bytes.length > MAX_PDF_BYTES || bytes.subarray(0, 4).toString('binary') !== 'PK\x03\x04') {
+    fail('REPORT_EXPORT_FAILED', 500, 'ملف Word الناتج لم يجتز فحص سلامة الملف.');
   }
   return bytes;
 }

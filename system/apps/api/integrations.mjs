@@ -15,7 +15,10 @@ import {
   publishMaintenanceArea
 } from '../../src/maintenance/cycle-service.mjs';
 import { createMaintenanceReportVersion, getMaintenanceReportVersion, getMaintenanceReportCandidates, listMaintenanceReportClients, listMaintenanceReportVersions } from '../../src/maintenance/report-version-service.mjs';
-import { prepareMaintenanceReportPhotos, renderMaintenanceReportPhotoThumbnail, renderMaintenanceReportPdf, renderMaintenanceReportPowerpoint } from '../../src/maintenance/report-document-service.mjs';
+import { buildMaintenanceDocx, prepareMaintenanceReportPhotos, renderMaintenanceReportPhotoThumbnail, renderMaintenanceReportPdf, renderMaintenanceReportPowerpoint } from '../../src/maintenance/report-document-service.mjs';
+import { importTripZip, linkUnmatchedFolder, listUnmatchedFolders } from '../../src/maintenance/trip-folder-service.mjs';
+import { buildMaintenanceAnalysisWorkbook, getAreaAnalysis, getAreaNotes, getMachineNoteHistory, getMaintenanceAnalysisRecords } from '../../src/maintenance/area-analysis-service.mjs';
+import { applyMachineImport, previewMachineImport } from '../../src/maintenance/machine-import-service.mjs';
 import { listDutyGpsPlayback } from '../../src/maintenance/gps-session-service.mjs';
 import { proposeRemainingMaintenanceRoute } from '../../src/maintenance/route-proposal-service.mjs';
 import { getInventoryOverview, getOffcutCandidates } from '../../src/finance/inventory-query-service.mjs';
@@ -78,6 +81,7 @@ import { createEmergencyCoordinatorRuntime } from '../../src/sync/emergency-coor
 import { getDashboardOverview, getTreasuryOverview, listSalesInvoicesOverview, listWorkshopExtraCosts, listWorkshopOrdersAdmin } from '../../src/dashboard/overview-query-service.mjs';
 import {
   listMaintenanceCatalog,
+  saveCardPublicNote,
   saveCardReasons,
   saveReason,
   upsertActionType,
@@ -199,9 +203,13 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
   } : {};
   async function exportMaintenanceReport(principal, reportVersionId, format) {
     const report = await getMaintenanceReportVersion(db, principal, reportVersionId);
-    if (!['pdf', 'powerpoint'].includes(format)) throw new DomainError('REPORT_FORMAT_INVALID', 400, 'صيغة تصدير التقرير غير صالحة.');
+    if (!['pdf', 'powerpoint', 'docx'].includes(format)) throw new DomainError('REPORT_FORMAT_INVALID', 400, 'صيغة تصدير التقرير غير صالحة.');
     if (report.reportKind !== format) throw new DomainError('REPORT_FORMAT_MISMATCH', 409, 'صيغة التصدير لازم تطابق نوع النسخة المحفوظة.');
-    const snapshot = format === 'pdf' ? report.snapshot?.pdfSnapshot : report.snapshot?.powerpointSnapshot;
+    const snapshot = format === 'pdf'
+      ? report.snapshot?.pdfSnapshot
+      : format === 'docx'
+        ? report.snapshot?.docxSnapshot
+        : report.snapshot?.powerpointSnapshot;
     if (!snapshot || snapshot.reportKind !== format) throw new DomainError('REPORT_SNAPSHOT_INVALID', 422, 'محتوى نسخة التقرير غير مكتمل أو نوعه غير مطابق.');
     const photos = (snapshot.areas ?? []).flatMap((area) => (area.cards ?? []).flatMap((card) => card.photos ?? []));
     if (photos.length && (!fileStore || typeof fileStore.get !== 'function')) {
@@ -213,7 +221,9 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     })) : new Map();
     const bytes = format === 'pdf'
       ? await renderMaintenanceReportPdf(snapshot, preparedPhotos)
-      : await renderMaintenanceReportPowerpoint(snapshot, preparedPhotos);
+      : format === 'docx'
+        ? await buildMaintenanceDocx(snapshot, preparedPhotos)
+        : await renderMaintenanceReportPowerpoint(snapshot, preparedPhotos);
     return Object.freeze({ bytes, reportKind: format, month: report.month, version: report.version });
   }
   async function getMaintenanceReportPhotoPreview(principal, clientId, month, fileId, sourceType, sourceId) {
@@ -314,6 +324,16 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     getMaintenanceReportPhotoPreview,
     listMaintenanceReportVersions: (principal, clientId, month, reportKind) => listMaintenanceReportVersions(db, principal, clientId, month, reportKind),
     exportMaintenanceReport,
+    importTripZip: (principal, input) => importTripZip(db, fileStore, principal, input),
+    listUnmatchedFolders: (principal, orderId) => listUnmatchedFolders(db, principal, orderId),
+    linkUnmatchedFolder: (principal, folderId, input) => linkUnmatchedFolder(db, principal, folderId, input),
+    getAreaAnalysis: (principal, filters) => getAreaAnalysis(db, principal, filters),
+    getAreaNotes: (principal, filters) => getAreaNotes(db, principal, filters),
+    getMachineNoteHistory: (principal, machineId) => getMachineNoteHistory(db, principal, machineId),
+    getMaintenanceAnalysisRecords: (principal, filters) => getMaintenanceAnalysisRecords(db, principal, filters),
+    buildMaintenanceAnalysisWorkbook: (principal, filters) => buildMaintenanceAnalysisWorkbook(db, principal, filters),
+    previewMachineImport: (principal, input) => previewMachineImport(db, principal, input),
+    applyMachineImport: (principal, input) => applyMachineImport(db, principal, input),
     listDutyGpsPlayback: (principal, filters) => listDutyGpsPlayback(db, principal, filters),
     proposeRemainingMaintenanceRoute: (principal, dutySessionId) => proposeRemainingMaintenanceRoute(db, principal, dutySessionId),
     getInventoryOverview: (principal) => getInventoryOverview(db, principal),
@@ -373,6 +393,7 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     upsertActionType: (principal, input) => upsertActionType(db, principal, input),
     saveReason: (principal, input) => saveReason(db, principal, input),
     saveCardReasons: (principal, cardId, items) => saveCardReasons(db, principal, cardId, items),
+    saveCardPublicNote: (principal, cardId, input) => saveCardPublicNote(db, principal, cardId, input),
     getSupervisorRadarOverview: (principal) => getSupervisorRadarOverview(db, principal),
     getSupervisorRepRoute: (principal, repId, filters) => getSupervisorRepRoute(db, principal, repId, filters),
     listLocationConfirmations: (principal, filters) => listLocationConfirmations(db, principal, filters),

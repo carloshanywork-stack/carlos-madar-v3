@@ -309,6 +309,7 @@ CREATE TABLE maintenance_cards (
   machine_id UUID NOT NULL REFERENCES machines(id),
   status TEXT NOT NULL CHECK (status IN ('pending', 'assigned', 'in_progress', 'visited', 'completed', 'deferred', 'cancelled')),
   permit_required BOOLEAN NOT NULL DEFAULT FALSE,
+  public_note TEXT,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
   version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
@@ -446,7 +447,7 @@ CREATE TABLE report_versions (
   id UUID PRIMARY KEY,
   client_id UUID NOT NULL REFERENCES clients(id),
   month TEXT NOT NULL CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
-  report_kind TEXT NOT NULL CHECK (report_kind IN ('pdf', 'powerpoint')),
+  report_kind TEXT NOT NULL CHECK (report_kind IN ('pdf', 'powerpoint', 'docx')),
   version INTEGER NOT NULL CHECK (version > 0),
   status TEXT NOT NULL CHECK (status IN ('draft', 'generated', 'failed', 'superseded')),
   generated_by UUID REFERENCES users(id),
@@ -459,6 +460,28 @@ CREATE TABLE report_versions (
 );
 
 CREATE INDEX report_versions_month_idx ON report_versions(client_id, month, report_kind, version DESC);
+
+CREATE TABLE maintenance_unmatched_folders (
+  id UUID PRIMARY KEY,
+  client_id UUID NOT NULL REFERENCES clients(id),
+  order_id UUID NOT NULL REFERENCES maintenance_orders(id),
+  month TEXT NOT NULL CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+  folder_name TEXT NOT NULL,
+  normalized_name TEXT NOT NULL,
+  phase TEXT NOT NULL CHECK (phase IN ('before', 'after')),
+  photo_count INTEGER NOT NULL DEFAULT 0 CHECK (photo_count >= 0),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'linked', 'ignored')),
+  linked_card_id UUID REFERENCES maintenance_cards(id),
+  linked_by UUID REFERENCES users(id),
+  linked_at TIMESTAMPTZ,
+  storage_manifest JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(storage_manifest) = 'array'),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
+  UNIQUE (order_id, folder_name)
+);
+
+CREATE INDEX maintenance_unmatched_folders_order_status_idx ON maintenance_unmatched_folders(order_id, status);
 
 CREATE TABLE report_selections (
   id UUID PRIMARY KEY,

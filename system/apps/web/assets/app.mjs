@@ -198,6 +198,26 @@ async function downloadAuthorizedFile(path, filename, successMessage) {
   if (successMessage) showToast(successMessage);
 }
 
+function readFileAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('تعذر قراءة الملف المختار.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function formatBase64Bytes(size) {
+  const value = Number(size) || 0;
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} م.ب`;
+  if (value >= 1024) return `${Math.round(value / 1024)} ك.ب`;
+  return `${value} بايت`;
+}
+
 async function downloadLinkedInvoiceFile(file, invoiceId) {
   if (!file?.downloadable || !file.fileId) throw new Error('الملف غير متاح للتنزيل قبل قبول فحصه والتحقق من موقعه.');
   const transfer = await apiRequest('/api/v3/files/downloads', {
@@ -767,7 +787,7 @@ function getAllowedHubs(profile = state.profile) {
       allowed: !isOperations && (has('maintenance.manage') || has('directory.manage')),
       tabs: [
         { id: 'cycles', label: 'دورات الصيانة', allowed: has('maintenance.manage') },
-        { id: 'reports', label: 'التقارير (PDF/PPTX)', allowed: has('maintenance.manage') },
+        { id: 'reports', label: 'التقارير (PDF/PPTX/DOCX)', allowed: has('maintenance.manage') },
         { id: 'photo-review', label: 'مراجعة الصور', allowed: has('maintenance.manage') || has('directory.manage') },
         { id: 'supervisor', label: 'رادار المشرف', allowed: has('maintenance.manage') },
         { id: 'gps', label: 'GPS والمسارات', allowed: has('maintenance.manage') },
@@ -935,6 +955,10 @@ async function enterAdminView(tab = 'users') {
   await loadAdminRecords();
 }
 
+function reportKindLabel(kind) {
+  return kind === 'docx' ? 'Word (DOCX)' : kind === 'powerpoint' ? 'PowerPoint' : 'PDF';
+}
+
 async function renderMaintenanceReports() {
   const content = document.querySelector('.content');
   if (!content) return;
@@ -945,7 +969,7 @@ async function renderMaintenanceReports() {
     <section class="filter-panel report-filters" aria-label="اختيار الشهر والعميل">
       <label class="filter-field"><span>عميل التقرير</span><select id="report-client" class="toolbar-control"></select></label>
       <label class="filter-field"><span>الشهر</span><input id="report-month" class="toolbar-control" type="text" inputmode="numeric" dir="ltr" lang="en" pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="مثال 2026-12" autocomplete="off" required></label>
-      <label class="filter-field"><span>نوع التقرير</span><select id="report-kind" class="toolbar-control"><option value="pdf">نسخة PDF</option><option value="powerpoint">نسخة PowerPoint</option></select></label>
+      <label class="filter-field"><span>نوع التقرير</span><select id="report-kind" class="toolbar-control"><option value="pdf">نسخة PDF</option><option value="powerpoint">نسخة PowerPoint</option><option value="docx">نسخة Word (DOCX)</option></select></label>
       <button id="report-load" class="button button-quiet" type="button">عرض الإصدارات</button>
       <button id="report-create" class="button button-primary" type="button" disabled>إنشاء مسودة</button>
     </section>
@@ -1051,6 +1075,7 @@ function renderReportCandidates() {
     const name = document.createElement('strong'); name.textContent = `${card.machineCode} · ${card.machineName || 'ماكينة'}`;
     const meta = document.createElement('span'); meta.textContent = `${card.areaName} · ${card.visits.length} زيارة`;
     heading.append(name, meta); group.append(heading);
+    appendReportPublicNoteEditor(group, card);
     const available = [
       ...card.photos.map((photo) => ({ kind: 'photo', item: photo, label: `${photo.role === 'before' ? 'قبل' : 'بعد'} · ${photo.displayName} · ${formatBytes(photo.byteSize)}` })),
       ...card.reasons.map((reason) => ({ kind: 'reason', item: reason, label: `${reason.label} · ${formatDateTime(card.visits.find((visit) => visit.visitId === reason.sourceVisitId)?.startedAt)}` })),
@@ -1067,6 +1092,38 @@ function renderReportCandidates() {
     list.append(group);
   }
   editor.append(list);
+}
+
+function appendReportPublicNoteEditor(group, card) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'form-grid';
+  const field = document.createElement('label');
+  field.className = 'filter-field';
+  const caption = document.createElement('span'); caption.textContent = 'الملاحظة العامة (تظهر مرقمة في PDF/Word/PowerPoint)';
+  const input = document.createElement('textarea');
+  input.className = 'toolbar-control'; input.rows = 2; input.maxLength = 2000;
+  input.value = typeof card.publicNote === 'string' ? card.publicNote : '';
+  input.setAttribute('aria-label', `الملاحظة العامة لماكينة ${card.machineCode}`);
+  field.append(caption, input);
+  const action = document.createElement('div');
+  action.className = 'inline-actions';
+  const save = document.createElement('button'); save.type = 'button'; save.className = 'button button-quiet'; save.textContent = 'حفظ الملاحظة العامة';
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    try {
+      await apiRequest(`/api/v3/maintenance/cards/${encodeURIComponent(card.cardId)}/public-note`, {
+        method: 'POST', body: JSON.stringify({ publicNote: input.value })
+      });
+      showToast('اتحفظت الملاحظة العامة للكارت.');
+      await loadReportCandidates();
+    } catch (error) {
+      showToast(error.message, true);
+      if (save.isConnected) save.disabled = false;
+    }
+  });
+  action.append(save);
+  wrapper.append(field, action);
+  group.append(wrapper);
 }
 
 function makeReportCandidateControl(card, kind, item, labelText) {
@@ -1185,12 +1242,12 @@ function renderMaintenanceReportVersions() {
   for (const report of state.reportVersions) {
     const row = document.createElement('article'); row.className = 'console-row';
     const details = document.createElement('div');
-    const heading = document.createElement('strong'); heading.textContent = `إصدار ${report.version} · ${report.reportKind === 'pdf' ? 'PDF' : 'PowerPoint'}`;
+    const heading = document.createElement('strong'); heading.textContent = `إصدار ${report.version} · ${reportKindLabel(report.reportKind)}`;
     const meta = document.createElement('p'); meta.textContent = `الحالة: ${report.status === 'draft' ? 'مسودة' : report.status} · ${formatDateTime(report.createdAt)} · التصدير عند الطلب`;
     details.append(heading, meta);
     const open = document.createElement('button'); open.type = 'button'; open.className = 'button button-quiet'; open.textContent = 'معاينة البيانات';
     open.addEventListener('click', () => openMaintenanceReport(report.reportVersionId).catch(showConsoleError));
-    const download = document.createElement('button'); download.type = 'button'; download.className = 'button button-primary'; download.textContent = `تنزيل ${report.reportKind === 'pdf' ? 'PDF' : 'PowerPoint'}`;
+    const download = document.createElement('button'); download.type = 'button'; download.className = 'button button-primary'; download.textContent = `تنزيل ${report.reportKind ? reportKindLabel(report.reportKind) : 'التقرير'}`;
     download.addEventListener('click', () => downloadMaintenanceReport(report).catch(showConsoleError));
     row.append(details, open, download); list.append(row);
   }
@@ -1251,8 +1308,11 @@ async function openMaintenanceReport(reportVersionId) {
 
 async function downloadMaintenanceReport(report) {
   const format = report.reportKind;
-  const extension = format === 'pdf' ? 'pdf' : 'pptx';
-  const contentType = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  const artifact = format === 'pdf'
+    ? { extension: 'pdf', contentType: 'application/pdf', label: 'PDF' }
+    : format === 'docx'
+      ? { extension: 'docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', label: 'Word' }
+      : { extension: 'pptx', contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', label: 'PowerPoint' };
   const headers = new Headers();
   if (state.token) headers.set('authorization', `Bearer ${state.token}`);
   const response = await fetch(`/api/v3/maintenance/reports/${encodeURIComponent(report.reportVersionId)}/export?format=${encodeURIComponent(format)}`, {
@@ -1263,19 +1323,19 @@ async function downloadMaintenanceReport(report) {
     try { message = (await response.json())?.error?.message || message; } catch {}
     throw new Error(message);
   }
-  if (response.headers.get('content-type')?.split(';', 1)[0] !== contentType) throw new Error('صيغة الملف الراجع مش مطابقة لنوع التقرير.');
+  if (response.headers.get('content-type')?.split(';', 1)[0] !== artifact.contentType) throw new Error('صيغة الملف الراجع مش مطابقة لنوع التقرير.');
   const blob = await response.blob();
   if (!blob.size) throw new Error('ملف التقرير الناتج فاضي.');
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
-  anchor.download = `MADAR-V3-${report.month}-v${report.version}.${extension}`;
+  anchor.download = `MADAR-V3-${report.month}-v${report.version}.${artifact.extension}`;
   anchor.hidden = true;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000);
-  showToast(`بدأ تنزيل ${extension === 'pdf' ? 'PDF' : 'PowerPoint'}.`);
+  showToast(`بدأ تنزيل ${artifact.label}.`);
 }
 
 function renderMaintenanceReportPreview(report) {
@@ -1283,14 +1343,18 @@ function renderMaintenanceReportPreview(report) {
   if (!panel) return;
   panel.hidden = false; panel.replaceChildren();
   const snapshot = report.snapshot;
-  const data = report.reportKind === 'powerpoint' ? snapshot?.powerpointSnapshot : snapshot?.pdfSnapshot;
+  const data = report.reportKind === 'powerpoint'
+    ? snapshot?.powerpointSnapshot
+    : report.reportKind === 'docx'
+      ? snapshot?.docxSnapshot
+      : snapshot?.pdfSnapshot;
   const header = document.createElement('div'); header.className = 'table-head';
   const heading = document.createElement('div'); heading.className = 'table-title';
-  heading.textContent = `${report.reportKind === 'pdf' ? 'PDF' : 'PowerPoint'} · ${report.month} · إصدار ${report.version}`;
+  heading.textContent = `${reportKindLabel(report.reportKind)} · ${report.month} · إصدار ${report.version}`;
   const status = document.createElement('div'); status.className = 'table-caption';
   status.textContent = `الحالة ${report.status} · الملف بيتولد عند الطلب من النسخة المحفوظة`;
   const download = document.createElement('button'); download.type = 'button'; download.className = 'button button-primary';
-  download.textContent = `تنزيل ${report.reportKind === 'pdf' ? 'PDF' : 'PowerPoint'}`;
+  download.textContent = `تنزيل ${reportKindLabel(report.reportKind)}`;
   download.addEventListener('click', () => downloadMaintenanceReport(report).catch(showConsoleError));
   header.append(heading, status, download); panel.append(header);
   if (!data) { const note = document.createElement('p'); note.textContent = 'محتوى النسخة غير متاح.'; panel.append(note); return; }
@@ -1310,6 +1374,11 @@ function renderMaintenanceReportPreview(report) {
       const visitText = document.createElement('p');
       visitText.textContent = visits.length ? visits.map((visit) => `${visit.outcome} · ${visit.publicReason || 'بدون سبب عام'}`).join(' — ') : 'لا توجد زيارة مسجلة في النسخة.';
       item.append(visitText);
+      if (typeof card.publicNote === 'string' && card.publicNote.trim()) {
+        const publicNote = document.createElement('p');
+        publicNote.textContent = `الملاحظة العامة: ${card.publicNote.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line, index) => `${index + 1}. ${line}`).join(' / ')}`;
+        item.append(publicNote);
+      }
       const photos = Array.isArray(card.photos) ? card.photos : [];
       if (photos.length) { const photoNote = document.createElement('p'); photoNote.textContent = `${photos.length} صورة مقبولة مختارة؛ عرض الصورة غير متاح في المسودة.`; item.append(photoNote); }
       for (const publicItem of [...(card.publicReasons ?? []), ...(card.publicActions ?? [])]) {
@@ -3393,6 +3462,7 @@ function buildFilters() {
   const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'button button-quiet'; reset.textContent = 'مسح الفلاتر';
   reset.addEventListener('click', () => { state.search = ''; state.clientId = ''; state.areaId = ''; buildFilters(); resetAndLoad(); });
   filters.append(reset);
+  renderMachineImportPanel();
   updateHeader();
 }
 
@@ -3457,8 +3527,8 @@ function renderMaintenanceCyclesConsole() {
       <div class="panel-head"><div><h3>${escapeHtmlSafe(cycle.clientName)} · ${escapeHtmlSafe(cycle.month)}</h3>
         <p class="muted">الحالة ${escapeHtmlSafe(cycle.status)} · ${escapeHtmlSafe(cycle.orderCount)} تكليف · ${escapeHtmlSafe(cycle.cardCount)} ماكينة · نسخة ${escapeHtmlSafe(cycle.version)}</p></div></div>
       ${publishedAreas.length ? `<div class="table-wrap"><table class="data-table">
-        <thead><tr><th>المنطقة المنشورة</th><th>المندوب</th><th>رقم التكليف</th></tr></thead>
-        <tbody>${publishedAreas.map((area) => `<tr><td>${escapeHtmlSafe(area.areaName)}</td><td>${escapeHtmlSafe(area.repName || 'غير متاح')}</td><td>${escapeHtmlSafe(area.orderId)}</td></tr>`).join('')}</tbody>
+        <thead><tr><th>المنطقة المنشورة</th><th>المندوب</th><th>رقم التكليف</th><th>أرشيف الصور</th></tr></thead>
+        <tbody>${publishedAreas.map((area) => `<tr><td>${escapeHtmlSafe(area.areaName)}</td><td>${escapeHtmlSafe(area.repName || 'غير متاح')}</td><td>${escapeHtmlSafe(area.orderId)}</td><td><button type="button" class="button button-quiet" data-trip-order="${escapeHtmlSafe(area.orderId)}">استخدام أمر الصور</button></td></tr>`).join('')}</tbody>
       </table></div>` : ''}
       ${areaOptions && repOptions ? `<div class="form-grid">
         <label class="filter-field"><span>المنطقة</span><select class="toolbar-control" data-cycle-area="${escapeHtmlSafe(cycle.cycleId)}">${areaOptions}</select></label>
@@ -3484,6 +3554,33 @@ function renderMaintenanceCyclesConsole() {
     </section>
     <section class="v3-section-gap"><h2>الدورات الحالية</h2>
       ${cycleRows || '<div class="empty-state"><div><h3>لا توجد دورات صيانة بعد</h3><p>أنشئ دورة شهرية لعميل CIB لبدء نشر المناطق.</p></div></div>'}
+    </section>
+    <section class="panel v3-section-gap" id="trip-folder-panel">
+      <div class="panel-head"><div><h2>صور الرحلة (ZIP)</h2>
+        <p class="muted">ارفع أرشيف مجلدات الماكينات؛ الصور المطابقة تُربط تلقائيًا بالماكينات، والمجلدات غير المطابقة تظهر بالأسفل للربط في خطوة واحدة.</p></div></div>
+      <div class="form-grid">
+        <label class="filter-field"><span>رقم أمر الصيانة (Order ID)</span><input id="trip-order-id" class="toolbar-control" type="text" dir="ltr" lang="en" placeholder="00000000-0000-0000-0000-000000000000"></label>
+        <label class="filter-field"><span>أرشيف ZIP</span><input id="trip-zip-file" class="toolbar-control" type="file" accept=".zip,application/zip"></label>
+        <div><button type="button" class="button button-primary" id="trip-zip-upload">رفع أرشيف الرحلة</button></div>
+        <div><button type="button" class="button button-quiet" id="trip-folders-load">عرض المجلدات غير المطابقة</button></div>
+      </div>
+      <div id="trip-folder-status" aria-live="polite"></div>
+      <div id="trip-unmatched-list" class="v3-section-gap"></div>
+    </section>
+    <section class="panel v3-section-gap" id="maintenance-analysis-panel">
+      <div class="panel-head"><div><h2>تحليل المناطق والملاحظات</h2>
+        <p class="muted">إنجاز المناطق، ملاحظات الماكينات العامة، سجل البنود، وتصدير Excel.</p></div></div>
+      <div class="form-grid">
+        <label class="filter-field"><span>العميل</span><select id="analysis-client" class="toolbar-control">
+          <option value="">كل العملاء</option>
+          ${clients.map((client) => `<option value="${escapeHtmlSafe(client.clientId)}">${escapeHtmlSafe(client.clientName)}</option>`).join('')}
+        </select></label>
+        <label class="filter-field"><span>الشهر (اختياري)</span><input id="analysis-month" class="toolbar-control" type="text" inputmode="numeric" dir="ltr" lang="en" pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="2026-11" value="${escapeHtmlSafe(state.reportMonth)}"></label>
+        <div><button type="button" class="button button-primary" id="analysis-load">عرض التحليل</button></div>
+        <div><button type="button" class="button button-quiet" id="analysis-export">تصدير Excel</button></div>
+      </div>
+      <div id="analysis-status" aria-live="polite"></div>
+      <div id="analysis-results" class="v3-section-gap"></div>
     </section>`;
   document.querySelector('#cycles-refresh')?.addEventListener('click', loadMaintenanceCycles);
   document.querySelector('#cycles-reopen-card')?.addEventListener('click', () => {
@@ -3552,6 +3649,478 @@ function renderMaintenanceCyclesConsole() {
         if (status) status.innerHTML = `<p class="inline-error">${escapeHtmlSafe(error.message || 'تعذر نشر المنطقة؛ راجع الدورة والتكليف.')}</p>`;
       }
     });
+  });
+
+  const tripStatus = document.querySelector('#trip-folder-status');
+  const unmatchedList = document.querySelector('#trip-unmatched-list');
+  const setTripStatus = (message, isError = false) => {
+    if (!tripStatus) return;
+    tripStatus.replaceChildren();
+    const p = document.createElement('p');
+    p.className = isError ? 'inline-error' : 'success-note';
+    p.textContent = message;
+    tripStatus.append(p);
+  };
+  const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  async function loadUnmatchedFolders() {
+    const orderId = document.querySelector('#trip-order-id')?.value.trim() ?? '';
+    if (!UUID_PATTERN.test(orderId)) throw new Error('أدخل رقم أمر صيانة صحيح (UUID).');
+    setTripStatus('جاري تحميل المجلدات غير المطابقة...');
+    const [folderResult, machines] = await Promise.all([
+      apiRequest(`/api/v3/maintenance/orders/${encodeURIComponent(orderId)}/unmatched-folders`),
+      readAll('machines')
+    ]);
+    const folders = folderResult.folders ?? [];
+    renderUnmatchedFoldersList(unmatchedList, folders, machines, async () => {
+      await loadUnmatchedFolders();
+    }, setTripStatus);
+    const pending = folders.filter((folder) => folder.status !== 'linked').length;
+    setTripStatus(folders.length ? `المجلدات غير المطابقة: ${folders.length} (بانتظار الربط: ${pending}).` : 'لا توجد مجلدات غير مطابقة لهذا الأمر.');
+  }
+  document.querySelector('#trip-zip-upload')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const orderId = document.querySelector('#trip-order-id')?.value.trim() ?? '';
+    const file = document.querySelector('#trip-zip-file')?.files?.[0];
+    if (!UUID_PATTERN.test(orderId)) { setTripStatus('أدخل رقم أمر صيانة صحيح (UUID).', true); return; }
+    if (!file) { setTripStatus('اختر ملف ZIP لأرشيف الرحلة.', true); return; }
+    button.disabled = true;
+    setTripStatus('جاري رفع أرشيف الرحلة وتحليل الصور...');
+    try {
+      const contentBase64 = await readFileAsBase64(file);
+      const result = await apiRequest(`/api/v3/maintenance/orders/${encodeURIComponent(orderId)}/trip-folders/import`, {
+        method: 'POST',
+        body: JSON.stringify({ operationId: crypto.randomUUID(), contentBase64, fileName: file.name })
+      });
+      await loadUnmatchedFolders();
+      setTripStatus(`تم استيراد أرشيف الرحلة: ${result.matchedFolders} مجلد مطابق (${result.importedPhotos} صورة) و${result.unmatchedFolders} مجلد غير مطابق (${result.unmatchedPhotos} صورة) على ${result.cardsTouched} كارت.`);
+    } catch (error) {
+      setTripStatus(error.message || 'تعذر استيراد أرشيف الرحلة.', true);
+    } finally {
+      if (button.isConnected) button.disabled = false;
+    }
+  });
+  document.querySelector('#trip-folders-load')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await loadUnmatchedFolders();
+    } catch (error) {
+      setTripStatus(error.message || 'تعذر تحميل المجلدات غير المطابقة.', true);
+    } finally {
+      if (button.isConnected) button.disabled = false;
+    }
+  });
+  results.querySelectorAll('[data-trip-order]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const orderId = button.getAttribute('data-trip-order') ?? '';
+      const orderInput = document.querySelector('#trip-order-id');
+      if (orderInput) orderInput.value = orderId;
+      try {
+        await loadUnmatchedFolders();
+      } catch (error) {
+        setTripStatus(error.message || 'تعذر تحميل المجلدات غير المطابقة.', true);
+      }
+    });
+  });
+
+  const analysisStatus = document.querySelector('#analysis-status');
+  const setAnalysisStatus = (message, isError = false) => {
+    if (!analysisStatus) return;
+    analysisStatus.replaceChildren();
+    const p = document.createElement('p');
+    p.className = isError ? 'inline-error' : 'success-note';
+    p.textContent = message;
+    analysisStatus.append(p);
+  };
+  const analysisQuery = () => {
+    const query = new URLSearchParams();
+    const clientId = document.querySelector('#analysis-client')?.value ?? '';
+    const month = document.querySelector('#analysis-month')?.value.trim() ?? '';
+    if (clientId) query.set('clientId', clientId);
+    if (month) query.set('month', month);
+    return query;
+  };
+  const loadAnalysis = async () => {
+    const query = analysisQuery().toString();
+    const suffix = query ? `?${query}` : '';
+    setAnalysisStatus('جاري تحميل تحليل المناطق والملاحظات...');
+    try {
+      const [analysis, records, notes] = await Promise.all([
+        apiRequest(`/api/v3/maintenance/analysis/areas${suffix}`),
+        apiRequest(`/api/v3/maintenance/analysis/records${suffix}`),
+        apiRequest(`/api/v3/maintenance/analysis/notes${suffix}`)
+      ]);
+      renderAnalysisResults({ analysis, records, notes });
+      setAnalysisStatus('تم تحميل التحليل.');
+    } catch (error) {
+      setAnalysisStatus(error.message || 'تعذر تحميل التحليل.', true);
+    }
+  };
+  document.querySelector('#analysis-load')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try { await loadAnalysis(); } finally { if (button.isConnected) button.disabled = false; }
+  });
+  document.querySelector('#analysis-export')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const query = analysisQuery().toString();
+    button.disabled = true;
+    try {
+      await downloadAuthorizedFile(`/api/v3/maintenance/analysis/export${query ? `?${query}` : ''}`, 'MADAR-V3-maintenance-analysis.xlsx', 'بدأ تنزيل ملف تحليل الصيانة.');
+    } catch (error) {
+      setAnalysisStatus(error.message || 'تعذر تصدير ملف التحليل.', true);
+    } finally {
+      if (button.isConnected) button.disabled = false;
+    }
+  });
+  loadAnalysis();
+}
+
+function renderUnmatchedFoldersList(container, folders, machines, onChanged, setStatus) {
+  if (!container) return;
+  container.replaceChildren();
+  if (!folders.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'لا توجد مجلدات غير مطابقة لهذا الأمر.';
+    container.append(empty);
+    return;
+  }
+  const activeMachines = machines.filter((machine) => machine.status === 'active');
+  const wrappers = [];
+  for (const folder of folders) {
+    const article = document.createElement('article');
+    article.className = 'panel v3-section-gap';
+    const head = document.createElement('div');
+    head.className = 'panel-head';
+    const info = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = folder.folderName;
+    const meta = document.createElement('p');
+    meta.className = 'muted';
+    meta.textContent = `${folder.phase === 'after' ? 'بعد الصيانة' : 'قبل الصيانة'} · ${folder.photoCount} صورة · ${formatBase64Bytes((folder.manifest ?? []).reduce((sum, item) => sum + Number(item.byteSize ?? 0), 0))}`;
+    info.append(title, meta);
+    const badge = document.createElement('span');
+    badge.className = 'status-pill';
+    badge.textContent = folder.status === 'linked' ? 'تم الربط' : 'بانتظار الربط';
+    head.append(info, badge);
+    article.append(head);
+    if (folder.status === 'linked') {
+      const linked = document.createElement('p');
+      linked.className = 'success-note';
+      linked.textContent = `تم ربط المجلد بكارت الصيانة ${folder.linkedCardId || ''}.`;
+      article.append(linked);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'form-grid';
+      const field = document.createElement('label');
+      field.className = 'filter-field';
+      const caption = document.createElement('span');
+      caption.textContent = 'الماكينة المناسبة (ضمن نطاق أمر الصيانة)';
+      const select = document.createElement('select');
+      select.className = 'toolbar-control';
+      select.setAttribute('data-unmatched-machine', folder.id);
+      select.append(new Option('اختر الماكينة', ''));
+      for (const machine of activeMachines) {
+        const option = new Option(`${machine.code} · ${machine.nameAr || machine.nameEn || ''}`, machine.id);
+        select.append(option);
+      }
+      field.append(caption, select);
+      const action = document.createElement('div');
+      const linkButton = document.createElement('button');
+      linkButton.type = 'button';
+      linkButton.className = 'button button-primary';
+      linkButton.textContent = 'ربط المجلد في خطوة واحدة';
+      linkButton.setAttribute('data-link-folder', folder.id);
+      linkButton.addEventListener('click', async () => {
+        const machineId = select.value;
+        if (!machineId) {
+          setStatus('اختر الماكينة قبل ربط المجلد.', true);
+          return;
+        }
+        linkButton.disabled = true;
+        try {
+          const linked = await apiRequest(`/api/v3/maintenance/unmatched-folders/${encodeURIComponent(folder.id)}/link`, {
+            method: 'POST',
+            body: JSON.stringify({ operationId: crypto.randomUUID(), machineId })
+          });
+          setStatus(`تم ربط المجلد "${folder.folderName}" بالماكينة (${linked.linkedPhotoCount} صورة).`);
+          await onChanged();
+        } catch (error) {
+          setStatus(error.message || 'تعذر ربط المجلد.', true);
+          if (linkButton.isConnected) linkButton.disabled = false;
+        }
+      });
+      action.append(linkButton);
+      row.append(field, action);
+      article.append(row);
+    }
+    wrappers.push(article);
+  }
+  container.append(...wrappers);
+}
+
+function renderAnalysisResults({ analysis, records, notes }) {
+  const container = document.querySelector('#analysis-results');
+  if (!container) return;
+  container.replaceChildren();
+  const totals = analysis?.totals ?? { areas: 0, machines: 0, completed: 0, missing: 0 };
+  const summary = document.createElement('p');
+  summary.className = 'muted';
+  summary.textContent = `إجمالي المناطق ${totals.areas} · الماكينات ${totals.machines} · المكتملة ${totals.completed} · المتبقية ${totals.missing}`;
+  container.append(summary);
+
+  const areaWrap = document.createElement('div');
+  areaWrap.className = 'v3-section-gap';
+  const areaHeading = document.createElement('h3');
+  areaHeading.textContent = 'إنجاز المناطق';
+  areaWrap.append(areaHeading);
+  if (!(analysis?.areas ?? []).length) {
+    const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'لا توجد بيانات إنجاز للمناطق بالفلاتر الحالية.'; areaWrap.append(empty);
+  } else {
+    const tableWrap = document.createElement('div'); tableWrap.className = 'table-wrap';
+    tableWrap.innerHTML = `<table class="data-table">
+      <thead><tr><th>المنطقة</th><th>الإجمالي</th><th>المكتمل</th><th>المتبقي</th><th>نسبة الإنجاز</th><th>الماكينات غير المكتملة</th></tr></thead>
+      <tbody>${analysis.areas.map((area) => `<tr>
+        <td>${escapeHtmlSafe(area.area)}</td>
+        <td dir="ltr">${escapeHtmlSafe(area.totalCount)}</td>
+        <td dir="ltr">${escapeHtmlSafe(area.completedCount)}</td>
+        <td dir="ltr">${escapeHtmlSafe(area.missingCount)}</td>
+        <td dir="ltr">${escapeHtmlSafe(String(Math.round((area.completionRatio ?? 0) * 10000) / 100))}%</td>
+        <td>${escapeHtmlSafe((area.missingMachines ?? []).map((machine) => `${machine.code} ${machine.nameAr || machine.nameEn || ''}`.trim()).join('، ') || '—')}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    areaWrap.append(tableWrap);
+  }
+  container.append(areaWrap);
+
+  const recordsWrap = document.createElement('div');
+  recordsWrap.className = 'v3-section-gap';
+  const recordsHeading = document.createElement('h3');
+  recordsHeading.textContent = 'سجل بنود الصيانة والملاحظات العامة';
+  recordsWrap.append(recordsHeading);
+  const recordRows = records?.records ?? [];
+  if (!recordRows.length) {
+    const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'لا توجد سجلات صيانة بالفلاتر الحالية.'; recordsWrap.append(empty);
+  } else {
+    const tableWrap = document.createElement('div'); tableWrap.className = 'table-wrap';
+    tableWrap.innerHTML = `<table class="data-table">
+      <thead><tr><th>المنطقة</th><th>الماكينة</th><th>الشهر</th><th>الحالة</th><th>التصنيفات</th><th>الأسباب</th><th>الإجراءات</th><th>الأجزاء والكميات</th><th>الملاحظة العامة</th></tr></thead>
+      <tbody>${recordRows.map((record) => `<tr>
+        <td>${escapeHtmlSafe(record.area || '—')}</td>
+        <td>${escapeHtmlSafe(record.machineCode)}${record.machineName ? `<br><span class="muted">${escapeHtmlSafe(record.machineName)}</span>` : ''}</td>
+        <td dir="ltr">${escapeHtmlSafe(record.month || '')}</td>
+        <td>${escapeHtmlSafe(record.statusLabel)}</td>
+        <td>${escapeHtmlSafe([...new Set((record.lines ?? []).map((line) => line.category).filter(Boolean))].join('، ') || '—')}</td>
+        <td>${escapeHtmlSafe([...new Set((record.lines ?? []).map((line) => line.label).filter(Boolean))].join('، ') || '—')}</td>
+        <td>${escapeHtmlSafe([...new Set((record.lines ?? []).map((line) => line.action).filter(Boolean))].join('، ') || '—')}</td>
+        <td>${escapeHtmlSafe((record.lines ?? []).map((line) => [line.part, line.quantity === null || line.quantity === undefined ? '' : `${line.quantity} ${line.unit ?? ''}`].filter(Boolean).join(' ')).filter(Boolean).join('، ') || '—')}</td>
+        <td>${escapeHtmlSafe(record.publicNote || '—')}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    recordsWrap.append(tableWrap);
+  }
+  container.append(recordsWrap);
+
+  const notesWrap = document.createElement('div');
+  notesWrap.className = 'v3-section-gap';
+  const notesHeading = document.createElement('h3');
+  notesHeading.textContent = 'ملاحظات الماكينات العامة';
+  notesWrap.append(notesHeading);
+  const noteMachines = (notes?.areas ?? []).flatMap((area) => (area.machines ?? []).map((machine) => ({ ...machine, area: area.area })));
+  if (!noteMachines.length) {
+    const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'لا توجد ملاحظات ماكينات للعرض.'; notesWrap.append(empty);
+  } else {
+    const tableWrap = document.createElement('div'); tableWrap.className = 'table-wrap';
+    tableWrap.innerHTML = `<table class="data-table">
+      <thead><tr><th>المنطقة</th><th>الكود</th><th>الماكينة</th><th>ملاحظة الصيانة</th><th>آخر ملاحظة عامة</th><th>سجل الملاحظات</th></tr></thead>
+      <tbody>${noteMachines.map((machine) => `<tr>
+        <td>${escapeHtmlSafe(machine.area || '—')}</td>
+        <td dir="ltr">${escapeHtmlSafe(machine.code)}</td>
+        <td>${escapeHtmlSafe(machine.nameAr || machine.nameEn || '')}</td>
+        <td>${escapeHtmlSafe(machine.maintenanceNote || '—')}</td>
+        <td>${escapeHtmlSafe(machine.latestPublicNote || '—')}${machine.latestPublicNoteMonth ? `<br><span class="muted" dir="ltr">${escapeHtmlSafe(machine.latestPublicNoteMonth)}</span>` : ''}</td>
+        <td><button type="button" class="button button-quiet" data-machine-notes="${escapeHtmlSafe(machine.machineId)}" data-machine-label="${escapeHtmlSafe(`${machine.code} · ${machine.nameAr || machine.nameEn || ''}`)}">عرض السجل</button></td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+    notesWrap.append(tableWrap);
+  }
+  const historyPanel = document.createElement('div');
+  historyPanel.id = 'machine-notes-history';
+  historyPanel.className = 'v3-section-gap';
+  notesWrap.append(historyPanel);
+  container.append(notesWrap);
+
+  notesWrap.querySelectorAll('[data-machine-notes]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const machineId = button.getAttribute('data-machine-notes') ?? '';
+      const label = button.getAttribute('data-machine-label') || 'الماكينة';
+      historyPanel.replaceChildren();
+      const loading = document.createElement('p'); loading.className = 'muted'; loading.textContent = 'جاري تحميل سجل الملاحظات...'; historyPanel.append(loading);
+      button.disabled = true;
+      try {
+        const history = await apiRequest(`/api/v3/maintenance/machines/${encodeURIComponent(machineId)}/notes`);
+        historyPanel.replaceChildren();
+        const heading = document.createElement('h3');
+        heading.textContent = `سجل ملاحظات ${label}`;
+        historyPanel.append(heading);
+        const entries = history?.entries ?? [];
+        if (!entries.length) {
+          const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'لا توجد ملاحظات مسجلة لهذه الماكينة.'; historyPanel.append(empty);
+        } else {
+          const tableWrap = document.createElement('div'); tableWrap.className = 'table-wrap';
+          tableWrap.innerHTML = `<table class="data-table">
+            <thead><tr><th>الشهر</th><th>التاريخ</th><th>المندوب</th><th>النتيجة</th><th>السبب العام</th><th>الملاحظة الداخلية</th><th>الملاحظة العامة للكارت</th></tr></thead>
+            <tbody>${entries.map((entry) => `<tr>
+              <td dir="ltr">${escapeHtmlSafe(entry.month || '')}</td>
+              <td>${escapeHtmlSafe(entry.formattedDate || entry.startedAt || '')}</td>
+              <td>${escapeHtmlSafe(entry.repName || '')}</td>
+              <td>${escapeHtmlSafe(entry.outcome || '')}</td>
+              <td>${escapeHtmlSafe(entry.publicReason || '—')}</td>
+              <td>${escapeHtmlSafe(entry.privateNote || '—')}</td>
+              <td>${escapeHtmlSafe(entry.publicNote || '—')}</td>
+            </tr>`).join('')}</tbody>
+          </table>`;
+          historyPanel.append(tableWrap);
+        }
+      } catch (error) {
+        historyPanel.replaceChildren();
+        const failure = document.createElement('p'); failure.className = 'inline-error'; failure.textContent = error.message || 'تعذر تحميل سجل الملاحظات.'; historyPanel.append(failure);
+      } finally {
+        if (button.isConnected) button.disabled = false;
+      }
+    });
+  });
+}
+
+function renderMachineImportPanel() {
+  const content = document.querySelector('.content');
+  if (!content) return;
+  const existing = content.querySelector('#machine-import-panel');
+  if (existing) existing.remove();
+  const profile = state.profile;
+  const allowed = state.section === 'directory' && state.entity === 'machines'
+    && profile?.role === 'admin' && (profile.permissionCodes ?? []).includes('maintenance.manage');
+  if (!allowed) return;
+  const activeClients = (state.clients ?? []).filter((client) => client.status === 'active');
+  const panel = document.createElement('section');
+  panel.className = 'panel v3-section-gap';
+  panel.id = 'machine-import-panel';
+  panel.innerHTML = `
+    <div class="panel-head"><div><h2>استيراد الماكينات (CSV / Excel)</h2>
+      <p class="muted">المطابقة بالكود الثابت مع تحديث الماكينات الموجودة والحفاظ على معرّفاتها؛ لا حذف ولا تفريغ للبيانات. التطبيق يحتاج تأكيد المعاينة ويسجّل عملية في سجل التدقيق.</p></div></div>
+    <div class="form-grid">
+      <label class="filter-field"><span>العميل</span><select id="machine-import-client" class="toolbar-control">
+        ${activeClients.map((client) => `<option value="${escapeHtmlSafe(client.id)}">${escapeHtmlSafe(client.clientCode)} · ${escapeHtmlSafe(client.name)}</option>`).join('')}
+      </select></label>
+      <label class="filter-field"><span>ملف CSV أو XLSX</span><input id="machine-import-file" class="toolbar-control" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+      <label class="filter-field"><span>الصيغة</span><select id="machine-import-format" class="toolbar-control">
+        <option value="">اكتشاف تلقائي</option><option value="csv">CSV</option><option value="xlsx">XLSX</option>
+      </select></label>
+      <label class="filter-field"><span>خيارات</span><span><input id="machine-import-deactivate" type="checkbox"> تعطيل الماكينات النشطة غير الموجودة في الملف</span></label>
+      <div><button type="button" class="button button-primary" id="machine-import-preview">معاينة الاستيراد</button></div>
+      <div><button type="button" class="button button-quiet" id="machine-import-apply" disabled>تطبيق الاستيراد</button></div>
+    </div>
+    <div id="machine-import-status" aria-live="polite"></div>
+    <div id="machine-import-preview-results" class="v3-section-gap"></div>`;
+  content.append(panel);
+  const clientSelect = panel.querySelector('#machine-import-client');
+  const fileInput = panel.querySelector('#machine-import-file');
+  const formatSelect = panel.querySelector('#machine-import-format');
+  const deactivateInput = panel.querySelector('#machine-import-deactivate');
+  const previewButton = panel.querySelector('#machine-import-preview');
+  const applyButton = panel.querySelector('#machine-import-apply');
+  const statusEl = panel.querySelector('#machine-import-status');
+  const previewResults = panel.querySelector('#machine-import-preview-results');
+  let previewPayload = null;
+  let previewOperationId = crypto.randomUUID();
+  const setImportStatus = (message, isError = false) => {
+    statusEl.replaceChildren();
+    const p = document.createElement('p');
+    p.className = isError ? 'inline-error' : 'success-note';
+    p.textContent = message;
+    statusEl.append(p);
+  };
+  const resetPreview = () => {
+    previewPayload = null;
+    previewOperationId = crypto.randomUUID();
+    applyButton.disabled = true;
+    previewResults.replaceChildren();
+    statusEl.replaceChildren();
+  };
+  for (const control of [clientSelect, fileInput, formatSelect]) {
+    control.addEventListener('change', resetPreview);
+  }
+  previewButton.addEventListener('click', async () => {
+    const clientId = clientSelect.value;
+    const file = fileInput.files?.[0];
+    if (!clientId) { setImportStatus('اختر العميل أولًا.', true); return; }
+    if (!file) { setImportStatus('اختر ملف CSV أو XLSX.', true); return; }
+    previewButton.disabled = true;
+    setImportStatus('جاري تحليل الملف وتجهيز المعاينة...');
+    previewResults.replaceChildren();
+    try {
+      const contentBase64 = await readFileAsBase64(file);
+      const format = formatSelect.value;
+      const payload = { clientId, contentBase64, ...(format ? { format } : {}) };
+      const result = await apiRequest('/api/v3/maintenance/machines/import/preview', {
+        method: 'POST', body: JSON.stringify(payload)
+      });
+      previewPayload = payload;
+      previewOperationId = crypto.randomUUID();
+      const summary = result.summary ?? {};
+      const errors = result.errors ?? [];
+      const rows = result.rows ?? [];
+      const candidates = result.deactivateCandidates ?? [];
+      applyButton.disabled = errors.length > 0;
+      previewResults.innerHTML = `
+        <div class="table-head"><div><div class="table-title">معاينة استيراد ماكينات ${escapeHtmlSafe(result.client?.name || '')}</div>
+          <div class="table-caption">إجمالي ${escapeHtmlSafe(summary.total ?? rows.length)} · جديد ${escapeHtmlSafe(summary.create ?? 0)} · تحديث ${escapeHtmlSafe(summary.update ?? 0)} · بدون تغيير ${escapeHtmlSafe(summary.unchanged ?? 0)} · أخطاء ${escapeHtmlSafe(summary.errors ?? errors.length)} · مرشحة للتعطيل ${escapeHtmlSafe(summary.deactivateCandidates ?? candidates.length)}</div></div></div>
+        ${errors.length ? `<div class="v3-section-gap"><h3>صفوف غير صالحة (لازم تصحيحها قبل التطبيق)</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>الصف</th><th>الكود</th><th>الخطأ</th></tr></thead><tbody>${errors.map((error) => `<tr><td dir="ltr">${escapeHtmlSafe(error.rowNumber ?? '')}</td><td dir="ltr">${escapeHtmlSafe(error.code || '—')}</td><td>${escapeHtmlSafe(error.message || '')}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+        ${candidates.length ? `<div class="v3-section-gap"><h3>ماكينات نشطة غير موجودة في الملف${deactivateInput.checked ? ' (ستُعطّل عند التطبيق)' : ' (تظهر للمراجعة؛ فعّل الخيار لتعطيلها)'}</h3><p class="muted">${escapeHtmlSafe(candidates.map((item) => `${item.code} ${item.nameAr || ''}`.trim()).join('، '))}</p></div>` : ''}
+        ${rows.length ? `<div class="table-wrap v3-section-gap"><table class="data-table"><thead><tr><th>الصف</th><th>الإجراء</th><th>الكود</th><th>الاسم بالعربي</th><th>الاسم بالإنجليزي</th><th>المنطقة</th><th>الموقع</th><th>الحالة</th></tr></thead><tbody>${rows.map((row) => `<tr>
+          <td dir="ltr">${escapeHtmlSafe(row.rowNumber)}</td>
+          <td>${escapeHtmlSafe(row.action === 'create' ? 'جديد' : row.action === 'update' ? 'تحديث' : 'بدون تغيير')}</td>
+          <td dir="ltr">${escapeHtmlSafe(row.code)}</td>
+          <td>${escapeHtmlSafe(row.nameAr || '—')}</td>
+          <td>${escapeHtmlSafe(row.nameEn || '—')}</td>
+          <td>${escapeHtmlSafe(row.area || '—')}</td>
+          <td>${escapeHtmlSafe(row.site || '—')}</td>
+          <td>${escapeHtmlSafe(row.status === 'active' ? 'نشط' : 'غير نشط')}</td>
+        </tr>`).join('')}</tbody></table></div>` : ''}`;
+      setImportStatus(errors.length ? `المعاينة وجدت ${errors.length} صف غير صالح؛ صحح الملف ثم أعد المعاينة.` : 'المعاينة جاهزة؛ راجع الصفوف ثم اضغط تطبيق الاستيراد.', errors.length > 0);
+    } catch (error) {
+      previewPayload = null;
+      applyButton.disabled = true;
+      setImportStatus(error.message || 'تعذر معاينة ملف الاستيراد.', true);
+    } finally {
+      if (previewButton.isConnected) previewButton.disabled = false;
+    }
+  });
+  applyButton.addEventListener('click', async () => {
+    if (!previewPayload) { setImportStatus('اعمل معاينة للملف قبل التطبيق.', true); return; }
+    applyButton.disabled = true;
+    setImportStatus('جاري تطبيق الاستيراد...');
+    try {
+      const result = await apiRequest('/api/v3/maintenance/machines/import/apply', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...previewPayload,
+          operationId: previewOperationId,
+          deactivateMissing: deactivateInput.checked
+        })
+      });
+      const summary = result.summary ?? {};
+      previewPayload = null;
+      previewOperationId = crypto.randomUUID();
+      previewResults.replaceChildren();
+      setImportStatus(`تم التطبيق: ${summary.created ?? 0} جديد · ${summary.updated ?? 0} محدّث · ${summary.unchanged ?? 0} بدون تغيير · ${summary.deactivated ?? 0} معطّل.`);
+      await loadReferenceLists();
+      await loadDirectory();
+    } catch (error) {
+      setImportStatus(error.message || 'تعذر تطبيق الاستيراد.', true);
+      if (applyButton.isConnected) applyButton.disabled = !previewPayload;
+    }
   });
 }
 

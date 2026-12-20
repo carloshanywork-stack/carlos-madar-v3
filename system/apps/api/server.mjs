@@ -96,9 +96,12 @@ function sendFileChunk(response, result) {
 
 function sendReportArtifact(response, artifact) {
   const bytes = Buffer.isBuffer(artifact?.bytes) ? artifact.bytes : Buffer.from(artifact?.bytes ?? []);
-  const isPdf = artifact?.reportKind === 'pdf';
-  const contentType = isPdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-  const extension = isPdf ? 'pdf' : 'pptx';
+  const contentType = artifact?.reportKind === 'pdf'
+    ? 'application/pdf'
+    : artifact?.reportKind === 'docx'
+      ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      : 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  const extension = artifact?.reportKind === 'pdf' ? 'pdf' : artifact?.reportKind === 'docx' ? 'docx' : 'pptx';
   const filename = `MADAR-V3-${artifact.month}-v${artifact.version}.${extension}`;
   response.writeHead(200, {
     'content-type': contentType,
@@ -108,6 +111,21 @@ function sendReportArtifact(response, artifact) {
     'content-disposition': `attachment; filename="${filename}"`
   });
   response.end(bytes);
+}
+
+function sendXlsxArtifact(response, bytes, filename) {
+  const buffer = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes ?? []);
+  if (buffer.length < 100 || buffer[0] !== 0x50 || buffer[1] !== 0x4b) {
+    throw new DomainError('XLSX_EXPORT_FAILED', 500, 'ملف Excel الناتج غير صالح.');
+  }
+  response.writeHead(200, {
+    'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'content-length': buffer.length,
+    'cache-control': 'private, no-store',
+    'x-content-type-options': 'nosniff',
+    'content-disposition': `attachment; filename="${filename}"`
+  });
+  response.end(buffer);
 }
 
 function sendReportPhotoPreview(response, image) {
@@ -169,11 +187,11 @@ function sendPayrollArtifact(response, artifact, format) {
   response.end(bytes);
 }
 
-async function readJsonBody(request) {
+async function readJsonBody(request, maxBytes = MAX_REQUEST_BYTES) {
   const contentType = request.headers?.['content-type']?.split(';', 1)[0]?.trim().toLowerCase();
   if (contentType !== 'application/json') throw new DomainError('JSON_REQUIRED', 415, 'ابعت الطلب بصيغة JSON.');
   const declaredLength = Number(request.headers?.['content-length']);
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
     throw new DomainError('REQUEST_TOO_LARGE', 413, 'حجم الطلب أكبر من الحد المسموح.');
   }
   const chunks = [];
@@ -181,7 +199,7 @@ async function readJsonBody(request) {
   for await (const chunk of request) {
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += bytes.length;
-    if (size > MAX_REQUEST_BYTES) throw new DomainError('REQUEST_TOO_LARGE', 413, 'حجم الطلب أكبر من الحد المسموح.');
+    if (size > maxBytes) throw new DomainError('REQUEST_TOO_LARGE', 413, 'حجم الطلب أكبر من الحد المسموح.');
     chunks.push(bytes);
   }
   let parsed;
@@ -1350,6 +1368,89 @@ export function createApiHandler(env = process.env, integrations = {}) {
       }
       return;
     }
+    if ((request.method === 'GET' || request.method === 'POST') && (
+      (request.url ?? '').startsWith('/api/v3/maintenance/analysis/')
+      || (request.url ?? '').startsWith('/api/v3/maintenance/orders/')
+      || (request.url ?? '').startsWith('/api/v3/maintenance/unmatched-folders/')
+      || (request.url ?? '').startsWith('/api/v3/maintenance/machines/import/')
+      || (request.url ?? '').startsWith('/api/v3/maintenance/cards/')
+      || new RegExp('^/api/v3/maintenance/machines/' + UUID_PATH_RE + '/notes(?:\\?|$)', 'i').test(request.url ?? '')
+    )) {
+      try {
+        const url = new URL(request.url, 'http://127.0.0.1');
+        if (typeof integrations.resolvePrincipal !== 'function') {
+          throw new DomainError('MAINTENANCE_NOT_CONFIGURED', 503, 'خدمة الصيانة مش متاحة في البيئة دي.');
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const readAnalysisFilters = () => {
+          const allowed = ['clientId', 'areaId', 'machineId', 'month', 'from', 'to'];
+          const filters = {};
+          for (const name of allowed) {
+            const values = url.searchParams.getAll(name);
+            if (values.length > 1) throw new DomainError('ANALYSIS_FILTER_INVALID', 400, 'فلاتر تحليل الصيانة مكررة.');
+            if (values.length === 1) filters[name] = values[0];
+          }
+          if ([...url.searchParams.keys()].some((name) => !allowed.includes(name))) {
+            throw new DomainError('ANALYSIS_FILTER_INVALID', 400, 'فلتر تحليل الصيانة غير معروف.');
+          }
+          return filters;
+        };
+        const orderFolderMatch = new RegExp('^/api/v3/maintenance/orders/(' + UUID_PATH_RE + ')/(unmatched-folders|trip-folders/import)$', 'i').exec(url.pathname);
+        const linkFolderMatch = new RegExp('^/api/v3/maintenance/unmatched-folders/(' + UUID_PATH_RE + ')/link$', 'i').exec(url.pathname);
+        const noteHistoryMatch = new RegExp('^/api/v3/maintenance/machines/(' + UUID_PATH_RE + ')/notes$', 'i').exec(url.pathname);
+        const cardPublicNoteMatch = new RegExp('^/api/v3/maintenance/cards/(' + UUID_PATH_RE + ')/public-note$', 'i').exec(url.pathname);
+        if (request.method === 'GET' && orderFolderMatch && orderFolderMatch[2] === 'unmatched-folders') {
+          if (url.searchParams.size > 0) throw new DomainError('MAINTENANCE_FILTER_INVALID', 400, 'قراءة المجلدات غير المطابقة لا تقبل فلاتر.');
+          if (typeof integrations.listUnmatchedFolders !== 'function') throw new DomainError('MAINTENANCE_NOT_CONFIGURED', 503, 'قراءة مجلدات الرحلة مش متاحة.');
+          sendJson(response, 200, { folders: await integrations.listUnmatchedFolders(principal, orderFolderMatch[1]) });
+        } else if (request.method === 'POST' && orderFolderMatch && orderFolderMatch[2] === 'trip-folders/import') {
+          if (url.searchParams.size > 0) throw new DomainError('MAINTENANCE_FILTER_INVALID', 400, 'رفع أرشيف الرحلة لا يقبل فلاتر.');
+          if (typeof integrations.importTripZip !== 'function') throw new DomainError('MAINTENANCE_NOT_CONFIGURED', 503, 'رفع أرشيف الرحلة مش متاح.');
+          const body = await readJsonBody(request, 24 * 1024 * 1024);
+          sendJson(response, 201, await integrations.importTripZip(principal, { ...body, orderId: orderFolderMatch[1] }));
+        } else if (request.method === 'POST' && linkFolderMatch) {
+          if (url.searchParams.size > 0) throw new DomainError('MAINTENANCE_FILTER_INVALID', 400, 'ربط المجلد غير المطابق لا يقبل فلاتر.');
+          if (typeof integrations.linkUnmatchedFolder !== 'function') throw new DomainError('MAINTENANCE_NOT_CONFIGURED', 503, 'ربط المجلد غير المطابق مش متاح.');
+          sendJson(response, 200, await integrations.linkUnmatchedFolder(principal, linkFolderMatch[1], await readJsonBody(request)));
+        } else if (request.method === 'GET' && url.pathname === '/api/v3/maintenance/analysis/areas') {
+          if (typeof integrations.getAreaAnalysis !== 'function') throw new DomainError('ANALYSIS_NOT_CONFIGURED', 503, 'تحليل المناطق مش متاح.');
+          sendJson(response, 200, await integrations.getAreaAnalysis(principal, readAnalysisFilters()));
+        } else if (request.method === 'GET' && url.pathname === '/api/v3/maintenance/analysis/records') {
+          if (typeof integrations.getMaintenanceAnalysisRecords !== 'function') throw new DomainError('ANALYSIS_NOT_CONFIGURED', 503, 'سجل تحليل الصيانة مش متاح.');
+          sendJson(response, 200, await integrations.getMaintenanceAnalysisRecords(principal, readAnalysisFilters()));
+        } else if (request.method === 'GET' && url.pathname === '/api/v3/maintenance/analysis/notes') {
+          if (typeof integrations.getAreaNotes !== 'function') throw new DomainError('ANALYSIS_NOT_CONFIGURED', 503, 'ملاحظات المناطق مش متاحة.');
+          sendJson(response, 200, await integrations.getAreaNotes(principal, readAnalysisFilters()));
+        } else if (request.method === 'GET' && url.pathname === '/api/v3/maintenance/analysis/export') {
+          if (typeof integrations.buildMaintenanceAnalysisWorkbook !== 'function') throw new DomainError('ANALYSIS_NOT_CONFIGURED', 503, 'تصدير تحليل الصيانة مش متاح.');
+          const bytes = await integrations.buildMaintenanceAnalysisWorkbook(principal, readAnalysisFilters());
+          sendXlsxArtifact(response, bytes, 'MADAR-V3-maintenance-analysis.xlsx');
+        } else if (request.method === 'GET' && noteHistoryMatch) {
+          if (url.searchParams.size > 0) throw new DomainError('ANALYSIS_FILTER_INVALID', 400, 'تاريخ ملاحظات الماكينة لا يقبل فلاتر.');
+          if (typeof integrations.getMachineNoteHistory !== 'function') throw new DomainError('ANALYSIS_NOT_CONFIGURED', 503, 'تاريخ ملاحظات الماكينة مش متاح.');
+          sendJson(response, 200, await integrations.getMachineNoteHistory(principal, noteHistoryMatch[1]));
+        } else if (request.method === 'POST' && url.pathname === '/api/v3/maintenance/machines/import/preview') {
+          if (url.searchParams.size > 0) throw new DomainError('MACHINE_IMPORT_FILTER_INVALID', 400, 'معاينة استيراد الماكينات لا تقبل فلاتر.');
+          if (typeof integrations.previewMachineImport !== 'function') throw new DomainError('MAINTENANCE_NOT_CONFIGURED', 503, 'استيراد الماكينات مش متاح.');
+          sendJson(response, 200, await integrations.previewMachineImport(principal, await readJsonBody(request, 12 * 1024 * 1024)));
+        } else if (request.method === 'POST' && url.pathname === '/api/v3/maintenance/machines/import/apply') {
+          if (url.searchParams.size > 0) throw new DomainError('MACHINE_IMPORT_FILTER_INVALID', 400, 'تطبيق استيراد الماكينات لا يقبل فلاتر.');
+          if (typeof integrations.applyMachineImport !== 'function') throw new DomainError('MAINTENANCE_NOT_CONFIGURED', 503, 'استيراد الماكينات مش متاح.');
+          sendJson(response, 200, await integrations.applyMachineImport(principal, await readJsonBody(request, 12 * 1024 * 1024)));
+        } else if (request.method === 'POST' && cardPublicNoteMatch) {
+          if (url.searchParams.size > 0) throw new DomainError('MAINTENANCE_FILTER_INVALID', 400, 'تعديل الملاحظة العامة لا يقبل فلاتر.');
+          if (typeof integrations.saveCardPublicNote !== 'function') throw new DomainError('MAINTENANCE_NOT_CONFIGURED', 503, 'تعديل الملاحظة العامة مش متاح.');
+          sendJson(response, 200, await integrations.saveCardPublicNote(principal, cardPublicNoteMatch[1], await readJsonBody(request)));
+        } else {
+          throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
+        }
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
     if (request.method === 'GET' && request.url?.startsWith('/api/v3/maintenance/machines/')) {
       try {
         const url = new URL(request.url, 'http://127.0.0.1');
@@ -1438,8 +1539,8 @@ export function createApiHandler(env = process.env, integrations = {}) {
           const exportMatch = new RegExp('^/api/v3/maintenance/reports/(' + UUID_PATH_RE + ')/export$', 'i').exec(url.pathname);
           if (exportMatch) {
             const formats = url.searchParams.getAll('format');
-            if (url.searchParams.size !== 1 || formats.length !== 1 || !['pdf', 'powerpoint'].includes(formats[0])) {
-              throw new DomainError('REPORT_EXPORT_FILTER_INVALID', 400, 'طلب تنزيل التقرير لازم يحدد PDF أو PowerPoint مرة واحدة.');
+            if (url.searchParams.size !== 1 || formats.length !== 1 || !['pdf', 'powerpoint', 'docx'].includes(formats[0])) {
+              throw new DomainError('REPORT_EXPORT_FILTER_INVALID', 400, 'طلب تنزيل التقرير لازم يحدد PDF أو PowerPoint أو Word مرة واحدة.');
             }
             if (typeof integrations.exportMaintenanceReport !== 'function') {
               throw new DomainError('REPORT_EXPORT_NOT_CONFIGURED', 503, 'تصدير ملفات تقارير الصيانة مش متاح في بيئة V3 دي.');

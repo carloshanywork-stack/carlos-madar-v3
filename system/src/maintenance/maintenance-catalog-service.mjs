@@ -305,3 +305,52 @@ export async function saveCardReasons(db, principal, cardId, items) {
     return Object.freeze({ cardId, savedCount: normalized.length, items: normalized });
   });
 }
+
+export async function saveCardPublicNote(db, principal, cardId, input) {
+  requireAdmin(principal);
+  if (!UUID_RE.test(cardId ?? '')) invalid('معرّف الكارت غير صالح.', 'cardId');
+  if (!input || typeof input !== 'object' || Array.isArray(input)) invalid('بيانات الملاحظة العامة غير صالحة.', 'publicNote');
+  const raw = input.publicNote;
+  if (raw !== null && raw !== undefined && typeof raw !== 'string') invalid('الملاحظة العامة يجب أن تكون نصاً.', 'publicNote');
+  const publicNote = typeof raw === 'string' ? raw.trim() : '';
+  if (publicNote.length > 2000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(publicNote)) {
+    invalid('الملاحظة العامة أطول من الحد المسموح أو تحتوي على رموز غير صالحة.', 'publicNote');
+  }
+  const baseVersion = input.baseVersion === undefined || input.baseVersion === null ? null : Number(input.baseVersion);
+  if (baseVersion !== null && (!Number.isSafeInteger(baseVersion) || baseVersion < 1)) {
+    invalid('نسخة الكارت غير صالحة.', 'baseVersion');
+  }
+  const operationId = UUID_RE.test(input.operationId ?? '') ? input.operationId : randomUUID();
+  return runInTx(db, async (tx) => {
+    const current = await tx.query(`
+      SELECT id, order_id, machine_id, public_note, version
+      FROM maintenance_cards WHERE id=$1 AND deleted_at IS NULL FOR UPDATE
+    `, [cardId]);
+    const card = current.rows[0];
+    if (!card) throw new DomainError('MAINTENANCE_CARD_NOT_FOUND', 404, 'كارت الصيانة غير موجود.');
+    if (baseVersion !== null && Number(card.version) !== baseVersion) {
+      throw new DomainError('MAINTENANCE_CARD_VERSION_CONFLICT', 409, 'تم تعديل الكارت من جهة أخرى؛ حدّث البيانات وأعد المحاولة.');
+    }
+    const stored = publicNote || null;
+    const updated = await tx.query(`
+      UPDATE maintenance_cards
+      SET public_note=$2, updated_at=NOW(), version=version+1
+      WHERE id=$1
+      RETURNING id, public_note, version, updated_at
+    `, [cardId, stored]);
+    await tx.query(`
+      INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, before_data, after_data)
+      VALUES ($1, $2, $3, $4, 'maintenance.card.public_note.updated', 'maintenance_card', $5, NOW(), $6::jsonb, $7::jsonb)
+    `, [
+      randomUUID(), principal.userId, principal.deviceId ?? null, operationId, cardId,
+      JSON.stringify({ publicNote: card.public_note ?? null }),
+      JSON.stringify({ publicNote: stored })
+    ]);
+    return Object.freeze({
+      cardId,
+      publicNote: updated.rows[0].public_note ?? '',
+      version: Number(updated.rows[0].version),
+      updatedAt: updated.rows[0].updated_at
+    });
+  });
+}

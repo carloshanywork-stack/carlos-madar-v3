@@ -76,12 +76,12 @@ function validateInput(input) {
   }
   if (!UUID_RE.test(input.operationId ?? '') || !UUID_RE.test(input.clientId ?? '')
       || typeof input.month !== 'string' || !MONTH_RE.test(input.month)
-      || !['pdf', 'powerpoint'].includes(input.reportKind)) {
+      || !['pdf', 'powerpoint', 'docx'].includes(input.reportKind)) {
     throw new DomainError('REPORT_INPUT_INVALID', 400, 'نوع التقرير أو العميل أو الشهر غير صالح.');
   }
   const selectedInternalNotes = validateSelections(input.selectedInternalNotes, 'internal_note');
-  if (input.reportKind === 'powerpoint' && selectedInternalNotes.length) {
-    throw new DomainError('REPORT_INTERNAL_NOTE_FORBIDDEN', 400, 'الملاحظات الداخلية لا تدخل نسخة PowerPoint.');
+  if (input.reportKind !== 'pdf' && selectedInternalNotes.length) {
+    throw new DomainError('REPORT_INTERNAL_NOTE_FORBIDDEN', 400, 'الملاحظات الداخلية لا تدخل نسخة PowerPoint أو Word.');
   }
   return Object.freeze({
     operationId: input.operationId,
@@ -118,7 +118,7 @@ async function getMonthRows(tx, clientId, month) {
   const result = await tx.query(`
     SELECT cyc.month, c.id AS client_id, c.client_code, c.name AS client_name,
            a.id AS area_id, a.name AS area_name, s.id AS site_id, s.name AS site_name,
-           mc.id AS card_id, mc.status AS card_status, mc.permit_required,
+           mc.id AS card_id, mc.status AS card_status, mc.permit_required, mc.public_note,
            m.id AS machine_id, m.code AS machine_code, m.name_ar AS machine_name,
            v.id AS visit_id, v.rep_employee_id, v.started_at, v.ended_at, v.outcome,
            v.public_reason, v.private_note
@@ -156,6 +156,7 @@ function buildBaseSnapshot(rows, reportKind) {
         machineName: row.machine_name,
         status: row.card_status,
         permitRequired: row.permit_required,
+        publicNote: row.public_note ?? null,
         visits: []
       };
       cards.set(row.card_id, card);
@@ -390,7 +391,8 @@ function buildSnapshot(base, photos, reasons, actions, followUps, selectedIntern
     reportKind: base.reportKind,
     counts: { areas: base.areaCount, cards: base.cardCount, visits: base.visitCount, photos: photos.length, reasons: reasons.length, actions: actions.length },
     pdfSnapshot: { ...base, areas: publicAreas, internalNotes },
-    powerpointSnapshot: { ...base, areas: publicAreas }
+    powerpointSnapshot: { ...base, areas: publicAreas },
+    docxSnapshot: { ...base, reportKind: 'docx', areas: publicAreas }
   };
 }
 
@@ -595,6 +597,7 @@ export async function getMaintenanceReportCandidates(db, principal, clientId, mo
       machineCode: card.machineCode,
       machineName: card.machineName,
       status: card.status,
+      publicNote: card.publicNote ?? null,
       visits: Object.freeze(card.visits),
       photos: Object.freeze(photos.filter((item) => item.cardId === card.cardId)),
       reasons: Object.freeze(reasons.filter((item) => item.cardId === card.cardId)),
@@ -607,7 +610,7 @@ export async function getMaintenanceReportCandidates(db, principal, clientId, mo
 export async function listMaintenanceReportVersions(db, principal, clientId, month, reportKind) {
   requireAdmin(principal);
   if (!UUID_RE.test(clientId ?? '') || typeof month !== 'string' || !MONTH_RE.test(month)
-      || (reportKind !== undefined && !['pdf', 'powerpoint'].includes(reportKind))) {
+      || (reportKind !== undefined && !['pdf', 'powerpoint', 'docx'].includes(reportKind))) {
     throw new DomainError('REPORT_FILTER_INVALID', 400, 'فلاتر سجل التقارير غير صالحة.');
   }
   const result = await db.query(`

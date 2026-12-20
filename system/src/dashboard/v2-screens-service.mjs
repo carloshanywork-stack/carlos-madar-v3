@@ -431,7 +431,7 @@ export async function getMaintenanceOrderDetail(db, principal, orderId) {
     db.query(`
       SELECT fl.id AS link_id, fl.file_id, fl.entity_type, fl.entity_id, fl.role, fl.display_position AS position,
              COALESCE(fl.rotation_angle, 0) AS rotation_angle,
-             f.display_name, f.mime_type, f.size_bytes, m.code AS machine_code
+             f.display_name, f.mime_type, f.byte_size AS size_bytes, m.code AS machine_code
       FROM file_links fl
       JOIN files f ON f.id = fl.file_id
       JOIN visits v ON fl.entity_type = 'visit' AND fl.entity_id = v.id
