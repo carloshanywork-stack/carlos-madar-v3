@@ -17,8 +17,8 @@
 | 5 | الصيانة الميدانية والصور والتقارير | [05-MAINTENANCE-AND-REPORTS.md](./05-MAINTENANCE-AND-REPORTS.md) | P1 — خامساً | ✅ معتمد |
 | 6 | شؤون الموظفين والحضور والرواتب | [06-HR-AND-PAYROLL.md](./06-HR-AND-PAYROLL.md) | P2 — سادساً | ✅ معتمد |
 | 7 | استكمال واجهة الويب (`Calm ERP`) | [07-WEB-UI-POLISH.md](./07-WEB-UI-POLISH.md) | P1 — سابعاً | ✅ معتمد |
-| 8 | تطبيق الويندوز (`apps/windows`) | [08-WINDOWS-APP.md](./08-WINDOWS-APP.md) | P2 — ثامناً | ✅ معتمد |
-| 9 | تطبيق المندوب (`apps/android`) وGPS | [09-ANDROID-REP-AND-GPS.md](./09-ANDROID-REP-AND-GPS.md) | P3 — أخيراً (مؤجل) | ✅ معتمد (مؤجل) |
+| 8 | تطبيق الويندوز (`apps/windows`) | [08-WINDOWS-APP.md](./08-WINDOWS-APP.md) | ملغى | ❌ ملغى / خارج النطاق |
+| 9 | تطبيق المندوب (`apps/android`) وGPS | [09-ANDROID-REP-AND-GPS.md](./09-ANDROID-REP-AND-GPS.md) | ملغى | ❌ ملغى / خارج النطاق |
 
 ---
 
@@ -71,5 +71,5 @@ npm test
 - `.madar-development/ACCOUNTING-AND-WORKSHOP-POLICY-DECISIONS.md`
 - `.madar-development/PRODUCTION-CUTOVER-RUNBOOK.md`
 - `.madar-development/DECISIONS.md` و `.madar-development/KNOWN-ISSUES.md` و `.madar-development/CURRENT-ROADMAP.md`
-- `system/docs/` (`PAYROLL-RULES.md`, `MAINTENANCE-REPORTS.md`, `MAINTENANCE-WORKFLOW.md`, `WINDOWS-CLIENT.md`, `RECOVERY-KIT.md`)
+- `system/docs/` (`PAYROLL-RULES.md`, `MAINTENANCE-REPORTS.md`, `MAINTENANCE-WORKFLOW.md`, `RECOVERY-KIT.md`)
 - المرجع البصري الجديد (تصميم فقط، ليس كود الإنتاج): `c:\Users\Carlos.wok\Downloads\madar-v3.zip`

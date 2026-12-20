@@ -3,7 +3,7 @@ import { DomainError } from '../core/api-errors.mjs';
 import { issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const WORKER_APPS = new Set(['windows']);
+const WORKER_APPS = new Set(['web', 'windows']);
 const STAGES = new Set(['design', 'cut', 'assembly', 'finishing', 'packaging']);
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 

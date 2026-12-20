@@ -76,7 +76,8 @@ test('worker accepts one queued order, persists timer segments, and sees item sp
     });
     assert.equal('sellingPricePiasters' in visible[0].items[0], false);
     assert.equal('acceptedScope' in visible[0], false);
-    await assert.rejects(listWorkerOrders(target.db, { ...worker, appCode: 'web' }), (error) => error.code === 'WORKSHOP_FORBIDDEN');
+    assert.equal((await listWorkerOrders(target.db, { ...worker, appCode: 'web' })).length, 1);
+    await assert.rejects(listWorkerOrders(target.db, { ...worker, appCode: 'rep-android' }), (error) => error.code === 'WORKSHOP_FORBIDDEN');
 
     const started = await execute(target.db, startWorkshopSession, actor(target));
     assert.equal(started.status, 'applied');

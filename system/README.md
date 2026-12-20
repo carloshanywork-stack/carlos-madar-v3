@@ -16,9 +16,6 @@
 - فحص صياغة JavaScript: `npm run check:syntax`
 - توليد إسقاط أنواع PostgreSQL/SQLite/Room: `npm run generate:schema-projections`
 - توليد كتالوج مراجعة المصدر من `SOURCE-FIELD-MAPPING.md`: `npm run generate:migration-review-catalog`
-- بروفة عميل Windows من المصدر بملف مستخدم مؤقت: `npm run rehearse:windows:local`
-- بروفة عميل Windows المجمّع بملف مستخدم مؤقت: `npm run rehearse:windows:packaged`
-- بناء مثبت Windows x64 غير موقّع: `npm run build:windows`
 
 للتشغيل المحلي المتصل بقاعدة V3 المعزولة: `npm run db:bootstrap:local` ينشئ أو يعيد استخدام `madar_v3_local` على `127.0.0.1:55432` فقط ولا يحذفها. لو القاعدة تحتوي جداول غير مدارة أو بصمة schema مختلفة، يقف ويطلب migration صريحة. بعدها `npm run api:local:db` يشغل الواجهة والـAPI مع adapter محلي ثابت؛ أول زيارة تتيح إعداد أول أدمن مرة واحدة من المتصفح. الأمر `npm run api:local` يظل دون اتصال DB.
 
@@ -28,14 +25,6 @@
 
 أضيفت واجهة أدمن لمعاينة الصور المقبولة واختيارها، ومراجعة قرار الملاحظة الداخلية، واختيار الأسباب والإجراءات، مع تنزيل PDF عربي وPowerPoint RTL من snapshot محفوظ وإعادة تحقق من الصور. ثبّت Chromium المحلي مرة واحدة عبر `npm run install:report-browser` بعد `npm ci`. أمر `npm run migrate:local-schema:v2` يقبل بصمة v1 واحدة محددة فقط؛ أي مخطط أقدم أو مختلف يظل متوقفًا للمراجعة. قاعدة `madar_v3_local` الحالية أقدم من تلك البصمة، لذلك لا تشغّل عليها الـruntime. راجع [MIGRATION-PLAN.md](db/design/MIGRATION-PLAN.md) و[MAINTENANCE-REPORTS.md](docs/MAINTENANCE-REPORTS.md). لعينة تقرير صناعية قابلة لإعادة التوليد استخدم `npm run generate:synthetic-report-evidence`؛ المخرجات تذهب إلى `.madar-development/evidence/` ولا تستخدم DB أو شبكة. واجهة playback تعرض نقاط GPS والفجوات وتقترح ترتيب الكروت. التفاصيل في [GPS-TRACKING.md](docs/GPS-TRACKING.md). ملف التقرير يتولد عند الطلب ولا يحفظ في مخزن دائم؛ بيانات GPS الصناعية لا تمثل اختبارًا لتطبيق Android أو رحلة حقيقية.
 
-## عميل Windows — Card21 جزئية
-
-يتضمن `apps/windows/` غلاف Electron عربيًا يعرض الاتصال والطابور والمساحة المتاحة، مع تخزين SQLite كامل التشفير بمفتاح محمي بواسطة Windows safeStorage. فحص الواجهة المحلية يدوي فقط، ولا يوجد اتصال بخادم خارجي تلقائي. تفاصيل التنفيذ والحدود في [WINDOWS-CLIENT.md](docs/WINDOWS-CLIENT.md).
-
-هذه ليست رحلة تشغيل مكتملة: لا تسجيل دخول أو مزامنة أو عمليات أعمال من Windows أو تنزيل حسب الدور أو تنزيل كامل لمرفقات الأمر أو مشاركة LAN أو تعافي تصميم Offline. المثبت الناتج غير موقّع، ولم يُشغّل أو يُثبّت؛ اختُبرت نسخة `win-unpacked` فقط. لا تستخدمها لبيانات حقيقية.
-
-## الحدود
-
-كود التطبيق والاختبار والبناء داخل `madar-v3/`. بيانات الاختبار وcluster المحلي تستخدم `.local-data/`، وأدوات PostgreSQL المحلية تستخدم `.tools/`؛ المجلدان مستبعدان من Git والحزمة. التطبيق المثبت يخصص ملف مستخدم Windows باسم MADAR V3. المنافذ المحجوزة لاختبار V3 هي 4173 للويب، 4174 للـAPI و55432 لقاعدة الاختبار. لا يُقبل عنوان خارجي أو اعتماد إنتاجي بالمتغيرات البيئية.
+التطبيق الآن ويب موحّد فقط (بدون عملاء Windows/Android)؛ تبقى خدمات الخادم والتخزين المشفر المحلي كما هي. المنافذ المحجوزة لاختبار V3 هي 4173 للويب، 4174 للـAPI و55432 لقاعدة الاختبار. لا يُقبل عنوان خارجي أو اعتماد إنتاجي بالمتغيرات البيئية.
 
 لا push أو preview أو تشغيل خدمة إنتاج ضمن هذا الهدف. استخدم بيانات مصطنعة فقط.

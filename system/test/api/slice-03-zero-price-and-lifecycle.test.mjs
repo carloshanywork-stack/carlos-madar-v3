@@ -83,11 +83,11 @@ async function setupWorkshopFixture() {
     "INSERT INTO users (id, employee_id, login, login_key, password_hash, status, created_at, updated_at) VALUES ($1,$2,'slice03admin','slice03admin',$3,'active',NOW(),NOW()), ($4,$5,'slice03worker','slice03worker',$3,'active',NOW(),NOW())",
     [adminUserId, adminEmpId, pwHash, workerUserId, workerEmpId]
   );
-  await pg.query("INSERT INTO app_access (user_id, app_code, enabled, changed_at) VALUES ($1,'web',TRUE,NOW()), ($2,'windows',TRUE,NOW())", [adminUserId, workerUserId]);
+  await pg.query("INSERT INTO app_access (user_id, app_code, enabled, changed_at) VALUES ($1,'web',TRUE,NOW()), ($2,'web',TRUE,NOW())", [adminUserId, workerUserId]);
   await pg.query("INSERT INTO user_roles (user_id, role_id, app_code, valid_from) SELECT $1, id, 'web', NOW() - INTERVAL '1 minute' FROM roles WHERE code='admin'", [adminUserId]);
-  await pg.query("INSERT INTO user_roles (user_id, role_id, app_code, valid_from) SELECT $1, id, 'windows', NOW() - INTERVAL '1 minute' FROM roles WHERE code='operations'", [workerUserId]);
+  await pg.query("INSERT INTO user_roles (user_id, role_id, app_code, valid_from) SELECT $1, id, 'web', NOW() - INTERVAL '1 minute' FROM roles WHERE code='operations'", [workerUserId]);
   await pg.query(
-    "INSERT INTO devices (id, owner_user_id, app_code, platform, installation_id, status, approved_at, created_at) VALUES ($1,$2,'web','web','slice03-admin-web','approved',NOW(),NOW()), ($3,$4,'windows','windows','slice03-worker-win','approved',NOW(),NOW())",
+    "INSERT INTO devices (id, owner_user_id, app_code, platform, installation_id, status, approved_at, created_at) VALUES ($1,$2,'web','web','slice03-admin-web','approved',NOW(),NOW()), ($3,$4,'web','web','slice03-worker-web','approved',NOW(),NOW())",
     [adminDeviceId, adminUserId, workerDeviceId, workerUserId]
   );
 
@@ -112,8 +112,8 @@ async function setupWorkshopFixture() {
     installationId: 'slice03-admin-web', platform: 'web'
   });
   const workerLogin = await createSession(pg, {
-    login: 'slice03worker', password: 'Slice03Secure!12345', appCode: 'windows',
-    installationId: 'slice03-worker-win', platform: 'windows'
+    login: 'slice03worker', password: 'Slice03Secure!12345', appCode: 'web',
+    installationId: 'slice03-worker-web', platform: 'web'
   });
   const adminPrincipal = await resolveBearerPrincipal(pg, { headers: { authorization: `Bearer ${adminLogin.accessToken}` } });
   const workerPrincipal = await resolveBearerPrincipal(pg, { headers: { authorization: `Bearer ${workerLogin.accessToken}` } });
@@ -133,9 +133,11 @@ async function setupWorkshopFixture() {
   };
 }
 
-test('Slice 03: operations role gets 403 on all financial routes and zero price fields in listWorkerOrders', async () => {
+test('Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders', async () => {
   const fixture = await setupWorkshopFixture();
   try {
+    assert.equal(fixture.workerPrincipal.role, 'operations');
+    assert.equal(fixture.workerPrincipal.appCode, 'web');
     const financialRoutes = [
       ['POST', '/api/v3/pricing/calculate', { complexity: 'standard', materials: [], pricingCosts: {} }],
       ['POST', '/api/v3/pricing/quotes', {}],

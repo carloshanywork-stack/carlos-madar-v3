@@ -24,11 +24,7 @@
    npm run api:demo:db
    ```
 
-3. تشغيل عميل Windows Electron مربوطًا بنفس القاعدة التجريبية (يتجاوز `AUTH_NOT_CONFIGURED`):
-   ```powershell
-   $env:MADAR_V3_LOCAL_DB_NAME = 'madar_v3_demo'
-   npm run start:windows
-   ```
+3. افتح واجهة الويب العربية على `http://127.0.0.1:4174` بعد تشغيل الخادم التجريبي (تسجيل الدخول من المتصفح على جلسة `web`؛ لا يوجد عميل Windows Electron).
 
 ## ملاحظة الأمان
 - أسماء الحسابات التجريبية تُكتب محليًا في `.local-data/demo-access.local.json` (مستبعد من Git).

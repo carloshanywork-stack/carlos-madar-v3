@@ -10,6 +10,3 @@ coverage/
 *.sqlite-wal
 *.sqlite-shm
 *.db
-**/.gradle/
-**/build/
-apps/android/local.properties

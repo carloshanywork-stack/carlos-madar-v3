@@ -6,7 +6,7 @@ const scrypt = promisify(scryptCallback);
 const APPS = new Set(['web', 'windows', 'rep-android', 'admin-android']);
 const ROLE_APPS = Object.freeze({
   admin: new Set(['web', 'windows', 'rep-android', 'admin-android']),
-  operations: new Set(['windows']),
+  operations: new Set(['web', 'windows']),
   rep: new Set(['rep-android'])
 });
 const PASSWORD_MIN = 12;
