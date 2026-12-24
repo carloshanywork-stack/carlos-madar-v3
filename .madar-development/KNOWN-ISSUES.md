@@ -1,3 +1,7 @@
+## 2026-12-24 — Vercel Preview CLI غير مسجّل الدخول على الجهاز المحلي
+- **الحالة:** تم دفع الفرع `preview/madar-v3-integrated-ui` إلى GitHub ومطابقة الـSHA (`e2ecfa824f0450aa3c88986be9b591dc2f21b3d9`)، لكن `vercel` غير مثبّت محليًا ولا توجد جلسة مصادقة (`VERCEL_BIN=False`, `APPDATA_AUTH=False`, `HOME_AUTH=False`, `VERCEL_TOKEN_ENV=False`).
+- **الإجراء المطلوب من المالك:** مراجعة الـPreview Deployment التلقائي في لوحة Vercel (إن كان التكامل مفعّلًا مع GitHub)، أو تشغيل `npx vercel login` ثم `npx vercel` (دون `--prod`) من جذر المشروع.
+
 ## 2026-12-24 — المرحلة 02: ملاحظات خصوصية مكتشفة للمرحلتين 03 و10
 - **خصوصية `dashboard/overview` (المرحلة 03):** عند استدعاء `/api/v3/dashboard/overview` بدور `operations` يُرجع الخادم `finance: null` لكنه ما زال يعيد أعداد `pending_approvals` و`pending_conflicts` والعملاء/الماكينات؛ يلزم قصرها على الأدمن/الصلاحيات المختصة عند بناء مركز القيادة.
 - **خصوصية شاشة أوامر الورشة (المرحلة 10):** تعرض الشاشة لموظف الورشة قسم «تكاليف إضافية» وأعمدة «المبلغ / نصيب العميل / أثر الربح / الفاتورة الإضافية» وزر «+ مصروف إضافي» (انظر لقطة `evidence/02-visual-shell-access/screenshots/15-workshop-role-1366-light.png`)؛ يلزم إخفاؤها تمامًا عن غير الأدمن.
