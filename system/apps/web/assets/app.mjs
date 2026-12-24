@@ -21,6 +21,16 @@ import {
   appendServiceExpensesPanel,
   appendOpsErpPanels
 } from './erp-panels.mjs';
+import {
+  FORBIDDEN_SECTION_MESSAGE,
+  LEGACY_SECTION_MAP,
+  SESSION_EXPIRED_MESSAGE,
+  buildRoutePath,
+  getRoleEntry,
+  parseRouteOrderId,
+  parseRouteTarget,
+  roleDeniedMessage
+} from './navigation.mjs';
 
 function erpPanelContext() {
   return {
@@ -73,6 +83,7 @@ const NAV_ICONS = {
   health: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
   notifications: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  decisions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
   purchases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 7H6"/></svg>',
   accounting: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4a2 2 0 0 1 2-2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M15 2v5h5M8 12h8M8 16h5"/></svg>',
   attendance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
@@ -156,8 +167,21 @@ function showToast(message, error = false) {
   window.setTimeout(() => toast.remove(), 4200);
 }
 
+function expireSession(message = SESSION_EXPIRED_MESSAGE) {
+  const hadSession = Boolean(state.token || state.profile);
+  state.token = null;
+  state.profile = null;
+  localStorage.removeItem(SESSION_TOKEN_KEY);
+  localStorage.removeItem(ACTIVE_SECTION_KEY);
+  closeSidebar(false);
+  if (!hadSession) return;
+  if (window.history?.replaceState) window.history.replaceState({}, '', '/');
+  renderLogin(message);
+}
+
 async function apiRequest(path, options = {}) {
   const headers = new Headers(options.headers ?? {});
+  const hadToken = Boolean(state.token);
   if (state.token) headers.set('authorization', `Bearer ${state.token}`);
   if (options.body) headers.set('content-type', 'application/json');
   const response = await fetch(path, { ...options, headers, cache: 'no-store' });
@@ -165,7 +189,16 @@ async function apiRequest(path, options = {}) {
   try { body = await response.json(); } catch { body = {}; }
   if (!response.ok) {
     const detail = body?.error?.message || body?.error?.code || 'تعذر إكمال الطلب.';
-    throw new Error(detail);
+    const error = new Error(detail);
+    error.status = response.status;
+    error.code = body?.error?.code || null;
+    const isAuthAttempt = String(path).startsWith('/api/v3/auth/sessions')
+      || String(path).startsWith('/api/v3/auth/devices/approve-by-code')
+      || String(path).startsWith('/api/v3/setup/');
+    if (response.status === 401 && hadToken && !isAuthAttempt) {
+      expireSession(SESSION_EXPIRED_MESSAGE);
+    }
+    throw error;
   }
   return body;
 }
@@ -173,7 +206,9 @@ async function apiRequest(path, options = {}) {
 async function authorizedFetch(path, options = {}) {
   const headers = new Headers(options.headers ?? {});
   if (state.token) headers.set('authorization', `Bearer ${state.token}`);
-  return fetch(path, { ...options, headers, cache: 'no-store' });
+  const response = await fetch(path, { ...options, headers, cache: 'no-store' });
+  if (response.status === 401 && state.token) expireSession(SESSION_EXPIRED_MESSAGE);
+  return response;
 }
 
 async function downloadInvoicePdf(invoiceId, documentNumber, version) {
@@ -401,8 +436,8 @@ function renderLogin(message = '') {
         <form id="login-form" class="login-card">
           <p class="eyebrow">أهلًا بيك</p><h2>تسجيل الدخول</h2>
           <p>استخدم حسابًا معتمدًا في بيئة MADAR V3 المحلية.</p>
-          <div class="field"><label for="login">اسم المستخدم</label><input id="login" name="login" autocomplete="username" required maxlength="160" placeholder="اكتب اسم المستخدم"></div>
-          <div class="field"><label for="password">كلمة المرور</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="اكتب كلمة المرور"></div>
+          <div class="field"><label for="login">اسم المستخدم</label><input id="login" name="login" dir="ltr" autocomplete="username" required maxlength="160" placeholder="اكتب اسم المستخدم" class="ltr-input"></div>
+          <div class="field"><label for="password">كلمة المرور</label><input id="password" name="password" type="password" dir="ltr" autocomplete="current-password" required maxlength="256" placeholder="اكتب كلمة المرور" class="ltr-input"></div>
           <p id="login-error" class="login-error" role="alert"></p>
           <button class="button button-primary button-full" type="submit">دخول إلى مدار <span aria-hidden="true">←</span></button>
           <div class="login-tip login-note">لو دي أول مرة، هيظهر إعداد أول أدمن بعد تهيئة قاعدة V3 المحلية.</div>
@@ -517,14 +552,13 @@ async function login(event) {
             state.token = approved.accessToken;
             localStorage.setItem(SESSION_TOKEN_KEY, approved.accessToken);
             const { profile } = await apiRequest('/api/v3/auth/me');
-            state.profile = profile;
-            const canManageDirectory = profile.permissionCodes.includes('directory.manage');
-            const canManageFinance = profile.permissionCodes.includes('finance.manage');
-            if (canManageDirectory) await loadReferenceLists();
-            state.section = canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
-            renderWorkspace();
-            if (state.section === 'directory') await loadDirectory();
-            else if (state.section === 'inventory') await loadInventoryOverview();
+            const outcome = await completeWebSignIn(profile);
+            if (!outcome.ok) {
+              state.token = null;
+              state.profile = null;
+              localStorage.removeItem(SESSION_TOKEN_KEY);
+              errorNode.textContent = outcome.message;
+            }
           }
         } catch (err) {
           errorNode.textContent = err.message;
@@ -541,25 +575,18 @@ async function login(event) {
     state.token = result.accessToken;
     localStorage.setItem(SESSION_TOKEN_KEY, result.accessToken);
     const { profile } = await apiRequest('/api/v3/auth/me');
-    state.profile = profile;
-    const canManageDirectory = profile.permissionCodes.includes('directory.manage');
-    const canManageFinance = profile.permissionCodes.includes('finance.manage');
-    const canManageMaintenance = profile.permissionCodes.includes('maintenance.manage');
-    const canWorkshop = profile.permissionCodes.includes('workshop.production');
-    const isOperations = profile.role === 'operations';
-    if (!((profile.role === 'admin' && (canManageDirectory || canManageFinance || canManageMaintenance)) || (isOperations && canWorkshop))) {
+    const outcome = await completeWebSignIn(profile);
+    if (!outcome.ok) {
       state.token = null;
       state.profile = null;
       localStorage.removeItem(SESSION_TOKEN_KEY);
-      errorNode.textContent = 'مفيش شاشة متاحة لهذا الحساب في نسخة واجهة الويب الحالية.';
+      errorNode.textContent = outcome.message;
       return;
     }
-    if (canManageDirectory && !isOperations) await loadReferenceLists();
-    const defaultSection = isOperations ? 'workshop' : canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
-    await openResolvedSection(defaultSection);
   } catch (error) {
     state.token = null;
     state.profile = null;
+    localStorage.removeItem(SESSION_TOKEN_KEY);
     errorNode.textContent = error.message;
   } finally {
     if (document.body.contains(submit)) {
@@ -567,6 +594,24 @@ async function login(event) {
       submit.innerHTML = 'دخول إلى مدار <span aria-hidden="true">←</span>';
     }
   }
+}
+
+async function completeWebSignIn(profile, options = {}) {
+  const entry = getRoleEntry(profile);
+  if (!entry) return { ok: false, message: roleDeniedMessage(profile) };
+  state.profile = profile;
+  const permissions = profile.permissionCodes ?? [];
+  if (profile.role !== 'operations' && permissions.includes('directory.manage')) {
+    await loadReferenceLists();
+  }
+  const routeTarget = parseRouteTarget(window.location);
+  const orderId = parseRouteOrderId(window.location);
+  if (orderId) state.selectedOrderDetailId = orderId;
+  await openResolvedSection(routeTarget || entry.section, {
+    replace: true,
+    initial: options.initial === true
+  });
+  return { ok: true };
 }
 
 function getInstallationId() {
@@ -579,37 +624,180 @@ function getInstallationId() {
   return id;
 }
 
+function canManageDecisions() {
+  const profile = state.profile;
+  if (!profile || profile.role !== 'admin') return false;
+  const permissions = profile.permissionCodes ?? [];
+  return permissions.includes('approvals.manage') || permissions.includes('conflicts.manage');
+}
+
+async function refreshDecisionBadge() {
+  const button = document.querySelector('#topbar-decisions');
+  if (!button || !canManageDecisions()) return;
+  try {
+    const data = await apiRequest('/api/v3/dashboard/overview');
+    const count = Number(data?.operations?.pending_approvals ?? 0) + Number(data?.operations?.pending_conflicts ?? 0);
+    const badge = button.querySelector('#topbar-decisions-count');
+    if (badge) {
+      badge.hidden = count <= 0;
+      badge.textContent = count > 0 ? count.toLocaleString('en-US') : '';
+    }
+    button.setAttribute('aria-label', count > 0 ? `القرارات المعلقة (${count})` : 'القرارات المعلقة');
+  } catch {
+    /* Decision source unavailable: keep the counter hidden instead of guessing. */
+  }
+}
+
+function findPageSearchInput() {
+  const candidates = [...document.querySelectorAll('.content input[type="search"], #filters input[type="search"], .page-heading input[type="search"]')];
+  return candidates.find((element) => element.getClientRects().length > 0 && !element.hidden) || null;
+}
+
+function bindTopbarSearch() {
+  const input = document.querySelector('#topbar-search');
+  const form = document.querySelector('#topbar-search-form');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    const pageSearch = findPageSearchInput();
+    if (!pageSearch) return;
+    pageSearch.value = input.value;
+    pageSearch.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  input.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    input.value = '';
+    const pageSearch = findPageSearchInput();
+    if (pageSearch) {
+      pageSearch.value = '';
+      pageSearch.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  });
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const pageSearch = findPageSearchInput();
+    if (pageSearch) {
+      pageSearch.focus();
+      return;
+    }
+    const value = input.value.trim();
+    if (value && state.profile?.role === 'admin' && getAllowedHubs().some((hub) => hub.id === 'directory')) {
+      void openResolvedSection('clients', { search: value });
+    }
+  });
+}
+
+function openSidebar() {
+  const sidebar = document.querySelector('#sidebar');
+  if (!sidebar) return;
+  sidebar.classList.add('is-open');
+  const backdrop = document.querySelector('#sidebar-backdrop');
+  if (backdrop) backdrop.hidden = false;
+  document.querySelector('#mobile-menu')?.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('sidebar-drawer-open');
+  document.querySelector('#sidebar-close')?.focus();
+}
+
+function closeSidebar(returnFocus = false) {
+  const sidebar = document.querySelector('#sidebar');
+  if (!sidebar?.classList.contains('is-open')) {
+    const backdrop = document.querySelector('#sidebar-backdrop');
+    if (backdrop) backdrop.hidden = true;
+    document.body.classList.remove('sidebar-drawer-open');
+    return;
+  }
+  sidebar.classList.remove('is-open');
+  const backdrop = document.querySelector('#sidebar-backdrop');
+  if (backdrop) backdrop.hidden = true;
+  const menu = document.querySelector('#mobile-menu');
+  if (menu) {
+    menu.setAttribute('aria-expanded', 'false');
+    if (returnFocus) menu.focus();
+  }
+  document.body.classList.remove('sidebar-drawer-open');
+}
+
+function bindShellEvents() {
+  document.querySelector('#theme-toggle')?.addEventListener('click', toggleTheme);
+  document.querySelector('#logout-button')?.addEventListener('click', logout);
+  document.querySelector('#sidebar-notifications')?.addEventListener('click', () => void openResolvedSection('notifications'));
+  document.querySelector('#topbar-decisions')?.addEventListener('click', () => {
+    state.adminTab = 'approvals';
+    void openResolvedSection('admin');
+  });
+  document.querySelector('#create-button')?.addEventListener('click', () => {
+    if (state.section === 'directory') openCreateDialog();
+    else if (state.section === 'admin' && state.adminTab === 'users') openAdminUserDialog();
+  });
+  document.querySelector('#mobile-menu')?.addEventListener('click', openSidebar);
+  document.querySelector('#sidebar-close')?.addEventListener('click', () => closeSidebar(true));
+  document.querySelector('#sidebar-backdrop')?.addEventListener('click', () => closeSidebar(true));
+  document.querySelector('#skip-to-content')?.addEventListener('click', () => {
+    document.querySelector('#main-content')?.focus();
+  });
+  bindTopbarSearch();
+  if (canManageDecisions()) void refreshDecisionBadge();
+}
+
 function renderWorkspace() {
   const profile = state.profile;
   const isOperations = profile?.role === 'operations';
+  const permissions = profile?.permissionCodes ?? [];
+  const canDecide = canManageDecisions();
+  const themeLabel = state.theme === 'dark' ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن';
+  const accountRoleLabel = ROLE_LABELS[profile?.role] || 'مستخدم';
+  const accountName = profile?.login || (profile?.role === 'admin' ? 'حساب المالك' : accountRoleLabel);
+  const accountAvatar = (profile?.login || (profile?.role === 'operations' ? 'و' : profile?.role === 'rep' ? 'م' : 'م')).slice(0, 1).toUpperCase();
   root.innerHTML = `
     <main class="workspace">
-      <aside id="sidebar" class="sidebar">
-        <div class="brand"><span class="brand-mark">${MADAR_LOGO_SVG}</span><div><div class="brand-name">MADAR V3</div><div class="brand-subtitle">مساحة تشغيل مستقلة</div></div></div>
+      <button id="skip-to-content" class="skip-link" type="button">تخطي إلى المحتوى</button>
+      <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+      <aside id="sidebar" class="sidebar" aria-label="قائمة النظام">
+        <div class="sidebar-head">
+          <div class="brand"><span class="brand-mark">${MADAR_LOGO_SVG}</span><div><div class="brand-name">MADAR V3</div><div class="brand-subtitle">مساحة تشغيل مستقلة</div></div></div>
+          <button id="sidebar-close" class="icon-button sidebar-close" type="button" aria-label="إغلاق القائمة" title="إغلاق القائمة">×</button>
+        </div>
         <div class="sidebar-nav"><nav id="directory-nav" class="nav-list" aria-label="قائمة النظام"></nav></div>
         <div class="sidebar-bottom">
-          <div class="connection-chip"><span class="connection-dot"></span><span>خدمة V3 محلية · خارج الشبكة</span></div>
+          <div class="account-row"><span class="avatar">${escapeHtmlSafe(accountAvatar)}</span><div class="account-meta"><div class="account-name">${escapeHtmlSafe(accountName)}</div><div class="account-role">${escapeHtmlSafe(accountRoleLabel)} · MADAR V3</div></div></div>
           <div class="sidebar-footer-row">
-            <div class="mode-toggle" role="group" aria-label="المظهر">
-              <button type="button" data-mode="light" class="${state.theme === 'light' ? 'is-active' : ''}">فاتح</button>
-              <button type="button" data-mode="dark" class="${state.theme === 'dark' ? 'is-active' : ''}">داكن</button>
-            </div>
-            <span class="role-chip">الدور <b>${escapeHtmlSafe(ROLE_LABELS[profile?.role] || 'مستخدم')}</b></span>
+            ${isOperations ? '' : `<button id="sidebar-notifications" class="icon-button" type="button" aria-label="الإشعارات" title="الإشعارات">${NAV_ICONS.notifications}</button>`}
+            <button id="logout-button" class="button button-quiet sidebar-logout" type="button">تسجيل الخروج</button>
           </div>
-          <div class="account-row"><span class="avatar">${escapeHtmlSafe((profile?.login || "A").slice(0, 1).toUpperCase())}</span><div><div class="account-name">${escapeHtmlSafe(profile?.login || "حساب الأدمن")}</div><div class="account-role">إدارة MADAR V3</div></div></div>
+          <details id="sidebar-summary" class="sidebar-summary">
+            <summary>ملخص الجلسة</summary>
+            <div class="sidebar-summary-body">
+              <div class="connection-chip"><span class="connection-dot" aria-hidden="true"></span><span>خدمة V3 محلية · خارج الشبكة</span></div>
+              <div class="sidebar-summary-line">الدور: <b>${escapeHtmlSafe(ROLE_LABELS[profile?.role] || 'مستخدم')}</b></div>
+              <div class="sidebar-summary-line">الصلاحيات: <b class="font-num">${escapeHtmlSafe(permissions.length)}</b></div>
+            </div>
+          </details>
         </div>
       </aside>
       <section class="workspace-main">
-        <header class="topbar">
-          <button id="mobile-menu" class="icon-button mobile-menu" aria-label="فتح القائمة">☰</button>
-          <div id="breadcrumbs" class="breadcrumbs"><strong>الرئيسية</strong></div>
+        <header class="topbar" aria-label="شريط الأدوات">
+          <button id="mobile-menu" class="icon-button mobile-menu" type="button" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false">☰</button>
+          <form id="topbar-search-form" class="topbar-search" role="search">
+            <label class="visually-hidden" for="topbar-search">بحث في الشاشة الحالية</label>
+            <span class="topbar-search-icon" aria-hidden="true">⌕</span>
+            <input id="topbar-search" type="search" placeholder="ابحث في الشاشة الحالية…" autocomplete="off">
+          </form>
           <div class="topbar-actions">
-            ${isOperations ? '' : `<button id="topbar-notifications" class="icon-button" aria-label="الإشعارات" title="الإشعارات">${NAV_ICONS.notifications}</button>`}
-            <button id="logout-button" class="button button-quiet">تسجيل الخروج</button>
+            <button id="topbar-decisions" class="icon-button topbar-decision" type="button" aria-label="القرارات المعلقة" title="القرارات المعلقة" ${canDecide ? '' : 'hidden'}>
+              ${NAV_ICONS.decisions}
+              <span id="topbar-decisions-count" class="decision-count" hidden></span>
+            </button>
+            <button id="theme-toggle" class="icon-button" type="button" aria-label="${themeLabel}" title="${themeLabel}" aria-pressed="${state.theme === 'dark'}">${themeIcon()}</button>
           </div>
         </header>
+        <div class="context-bar">
+          <div id="breadcrumbs" class="breadcrumbs" aria-label="مسار الصفحة"><strong>الرئيسية</strong></div>
+          <details id="context-summary" class="context-summary">
+            <summary>ملخص الصفحة</summary>
+            <div id="context-summary-body" class="context-summary-body"></div>
+          </details>
+        </div>
         <div id="hub-tabs" class="hub-tabs" role="tablist" aria-label="تبويبات القسم" hidden></div>
-        <div class="content">
+        <div class="content" id="main-content" tabindex="-1">
           <div id="service-banner" class="service-banner" hidden><span aria-hidden="true">◷</span><div><strong>البيانات للقراءة فقط في هذه الشاشة</strong><span>إضافة السجلات وتغيير هوية الماكينة متاحان عبر أوامر V3 المعتمدة.</span></div></div>
           <section class="page-heading">
             <div><p class="eyebrow">دليل الصيانة</p><h1 id="page-title">العملاء</h1><p id="page-subtitle"></p></div>
@@ -622,18 +810,8 @@ function renderWorkspace() {
     </main>`;
   renderNavigation();
   renderHubTabs();
+  bindShellEvents();
   renderActiveSectionSafely();
-  document.querySelector('#topbar-notifications')?.addEventListener('click', () => openResolvedSection('notifications'));
-  document.querySelectorAll('.mode-toggle button').forEach((button) => {
-    button.addEventListener('click', () => setTheme(button.dataset.mode));
-  });
-  document.querySelector('#logout-button').addEventListener('click', logout);
-  document.querySelector('#create-button')?.addEventListener('click', () => {
-    if (state.section === 'directory') openCreateDialog();
-    else if (state.section === 'admin' && state.adminTab === 'users') openAdminUserDialog();
-  });
-  document.querySelector('#mobile-menu').addEventListener('click', () => document.querySelector('#sidebar').classList.toggle('is-open'));
-  document.addEventListener('keydown', handleGlobalKeys, { once: true });
 }
 
 
@@ -642,6 +820,8 @@ function renderActiveSectionSafely() {
   const openOrderDetail = (orderId) => {
     state.selectedOrderDetailId = orderId;
     state.section = 'maintenance-detail';
+    state.hub = 'maintenance-hub';
+    syncRoute();
     renderWorkspace();
   };
   const v2Ctx = { content, apiRequest, updateBreadcrumb, openOrderDetail };
@@ -685,12 +865,28 @@ function renderActiveSectionSafely() {
   });
 }
 
+function isTypingTarget(target) {
+  if (!(target instanceof Element)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
 function handleGlobalKeys(event) {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
-    document.querySelector('#directory-search, #admin-search')?.focus();
+    const pageSearch = document.querySelector('#directory-search, #admin-search');
+    if (pageSearch) pageSearch.focus();
+    else document.querySelector('#topbar-search')?.focus();
+    return;
   }
-  document.addEventListener('keydown', handleGlobalKeys, { once: true });
+  if (event.key === 'Escape' && document.querySelector('#sidebar.is-open')) {
+    closeSidebar(true);
+    return;
+  }
+  if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !isTypingTarget(event.target)) {
+    event.preventDefault();
+    document.querySelector('#topbar-search')?.focus();
+  }
 }
 
 function setTheme(mode) {
@@ -698,7 +894,13 @@ function setTheme(mode) {
   document.documentElement.dataset.theme = state.theme;
   localStorage.setItem('madar-v3-theme', state.theme);
   const button = document.querySelector('#theme-toggle');
-  if (button) button.textContent = themeIcon();
+  if (button) {
+    button.textContent = themeIcon();
+    button.setAttribute('aria-pressed', String(state.theme === 'dark'));
+    const label = state.theme === 'dark' ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
   document.querySelectorAll('.mode-toggle button').forEach((item) => {
     item.classList.toggle('is-active', item.dataset.mode === state.theme);
   });
@@ -709,12 +911,21 @@ function toggleTheme() {
 }
 
 async function logout() {
-  try { await apiRequest('/api/v3/auth/logout', { method: 'POST' }); } catch { /* The browser session is still cleared locally. */ }
+  try {
+    const headers = new Headers();
+    if (state.token) headers.set('authorization', `Bearer ${state.token}`);
+    await fetch('/api/v3/auth/logout', { method: 'POST', headers, cache: 'no-store' });
+  } catch {
+    /* The browser session is still cleared locally. */
+  }
   state.token = null;
   state.profile = null;
   localStorage.removeItem(SESSION_TOKEN_KEY);
   localStorage.removeItem(ACTIVE_SECTION_KEY);
+  closeSidebar(false);
+  if (window.history?.replaceState) window.history.replaceState({}, '', '/');
   renderLogin('');
+  showToast('تم تسجيل الخروج.');
 }
 
 function readOpenNavSections() {
@@ -737,20 +948,21 @@ function writeOpenNavSections(openSections) {
 function getAllowedHubs(profile = state.profile) {
   const perms = profile?.permissionCodes ?? [];
   const has = (code) => perms.includes(code);
+  const isAdmin = profile?.role === 'admin';
   const isOperations = profile?.role === 'operations';
   const hubs = [
     {
       id: 'overview',
       icon: 'overview',
       label: 'الرئيسية',
-      allowed: !isOperations,
+      allowed: isAdmin,
       tabs: []
     },
     {
       id: 'directory',
       icon: 'clients',
       label: 'العملاء والمواقع',
-      allowed: !isOperations && has('directory.manage'),
+      allowed: isAdmin && has('directory.manage'),
       tabs: [
         { id: 'clients', label: 'العملاء', allowed: true },
         { id: 'areas', label: 'المناطق', allowed: true },
@@ -762,7 +974,7 @@ function getAllowedHubs(profile = state.profile) {
       id: 'sales',
       icon: 'invoices',
       label: 'المبيعات',
-      allowed: !isOperations && (has('finance.manage') || has('users.manage')),
+      allowed: isAdmin && (has('finance.manage') || has('users.manage')),
       tabs: [
         { id: 'quotations', label: 'عروض الأسعار', allowed: true },
         { id: 'invoices', label: 'الفواتير والتحصيل', allowed: true }
@@ -772,7 +984,7 @@ function getAllowedHubs(profile = state.profile) {
       id: 'workshop-hub',
       icon: 'workshop',
       label: 'الورشة والإنتاج',
-      allowed: has('workshop.production') || has('users.manage') || has('finance.manage'),
+      allowed: (isAdmin && (has('users.manage') || has('finance.manage'))) || (isOperations && has('workshop.production')),
       tabs: [
         { id: 'workshop', label: 'أوامر الشغل', allowed: true },
         { id: 'cut-templates', label: 'قوالب القص (DXF)', allowed: true },
@@ -783,7 +995,7 @@ function getAllowedHubs(profile = state.profile) {
       id: 'inventory-hub',
       icon: 'inventory',
       label: 'المخزون والمشتريات',
-      allowed: !isOperations && (has('finance.manage') || has('users.manage')),
+      allowed: isAdmin && (has('finance.manage') || has('users.manage')),
       tabs: [
         { id: 'inventory', label: 'المخزون والبواقي والعُهد', allowed: has('finance.manage') },
         { id: 'purchases', label: 'المشتريات والموردون', allowed: has('finance.manage') || has('users.manage') }
@@ -793,7 +1005,7 @@ function getAllowedHubs(profile = state.profile) {
       id: 'finance-hub',
       icon: 'treasury',
       label: 'المالية والمحاسبة',
-      allowed: !isOperations && (has('finance.manage') || has('users.manage')),
+      allowed: isAdmin && (has('finance.manage') || has('users.manage')),
       tabs: [
         { id: 'treasury', label: 'الخزنة', allowed: true },
         { id: 'accounting', label: 'دفتر الأستاذ العام', allowed: true }
@@ -803,7 +1015,7 @@ function getAllowedHubs(profile = state.profile) {
       id: 'maintenance-hub',
       icon: 'cycles',
       label: 'الصيانة الميدانية',
-      allowed: !isOperations && (has('maintenance.manage') || has('directory.manage')),
+      allowed: isAdmin && (has('maintenance.manage') || has('directory.manage')),
       tabs: [
         { id: 'cycles', label: 'دورات الصيانة', allowed: has('maintenance.manage') },
         { id: 'reports', label: 'التقارير (PDF/PPTX/DOCX)', allowed: has('maintenance.manage') },
@@ -818,7 +1030,7 @@ function getAllowedHubs(profile = state.profile) {
       id: 'hr-hub',
       icon: 'payroll',
       label: 'الموظفون والرواتب',
-      allowed: !isOperations && (has('payroll.manage') || has('users.manage') || has('maintenance.manage')),
+      allowed: isAdmin && (has('payroll.manage') || has('users.manage') || has('maintenance.manage')),
       tabs: [
         { id: 'employees', label: 'الموظفون', allowed: has('payroll.manage') || has('maintenance.manage') },
         { id: 'attendance', label: 'الحضور والورديات', allowed: has('payroll.manage') || has('users.manage') },
@@ -830,7 +1042,7 @@ function getAllowedHubs(profile = state.profile) {
       icon: 'settings',
       label: 'الإدارة والنظام',
       dividerBefore: true,
-      allowed: !isOperations,
+      allowed: isAdmin,
       tabs: [
         { id: 'notifications', label: 'الإشعارات', allowed: true },
         { id: 'admin', label: 'الحسابات والأجهزة', allowed: has('users.manage') || has('diagnostics.read') },
@@ -848,7 +1060,7 @@ function getAllowedHubs(profile = state.profile) {
 function resolveSectionAndTab(rawSection, profile = state.profile) {
   const hubs = getAllowedHubs(profile);
   const legacyMap = {
-    'archive-employees': 'archive',
+    ...LEGACY_SECTION_MAP,
     'directory': state.entity || 'clients'
   };
   const target = legacyMap[rawSection] || rawSection;
@@ -860,46 +1072,93 @@ function resolveSectionAndTab(rawSection, profile = state.profile) {
       return { hubId: hub.id, tabId: target };
     }
   }
+  if (target === 'maintenance-detail' && hubs.some((hub) => hub.id === 'maintenance-hub')) {
+    return { hubId: 'maintenance-hub', tabId: 'maintenance-detail' };
+  }
   const fallbackHub = hubs[0];
   return { hubId: fallbackHub?.id ?? 'overview', tabId: fallbackHub?.tabs[0]?.id ?? null };
 }
 
-async function openResolvedSection(rawSection) {
-  const { hubId, tabId } = resolveSectionAndTab(rawSection);
+function isSectionAllowed(rawSection, profile = state.profile) {
+  if (typeof rawSection !== 'string' || !rawSection) return true;
+  const hubs = getAllowedHubs(profile);
+  const target = LEGACY_SECTION_MAP[rawSection] || rawSection;
+  if (target === 'directory') return hubs.some((hub) => hub.id === 'directory');
+  if (target === 'maintenance-detail') return hubs.some((hub) => hub.id === 'maintenance-hub');
+  return hubs.some((hub) => hub.id === target || hub.tabs.some((tab) => tab.id === target));
+}
+
+function syncRoute({ replace = false } = {}) {
+  if (typeof window === 'undefined' || !window.history) return;
+  const section = state.section === 'directory' ? 'directory' : state.section;
+  const path = buildRoutePath(section, { entity: state.entity, orderId: state.selectedOrderDetailId });
+  if (window.location.pathname + window.location.search === path && !window.location.hash) return;
+  try {
+    window.history[replace ? 'replaceState' : 'pushState']({ section: state.section, hub: state.hub }, '', path);
+  } catch {
+    /* History is a convenience; in-memory navigation still works. */
+  }
+}
+
+async function openResolvedSection(rawSection, options = {}) {
+  const entry = getRoleEntry(state.profile);
+  const fallbackSection = entry?.section ?? 'overview';
+  const requested = typeof rawSection === 'string' && rawSection
+    ? rawSection
+    : (parseRouteTarget(window.location) || fallbackSection);
+  const allowed = isSectionAllowed(requested);
+  if (!allowed) window.setTimeout(() => showToast(FORBIDDEN_SECTION_MESSAGE, true), 0);
+  const { hubId, tabId } = resolveSectionAndTab(requested);
   state.hub = hubId;
   state.reportPreview = null;
   state.gpsRouteProposal = null;
+  const routeOptions = { replace: Boolean(options.fromHistory || options.replace) };
   if (hubId === 'directory') {
     state.section = 'directory';
     state.entity = tabId || 'clients';
-    state.search = '';
+    state.search = typeof options.search === 'string' ? options.search : '';
     state.cursor = null;
     state.cursorStack = [];
     state.clientId = '';
     state.areaId = '';
     localStorage.setItem(ACTIVE_SECTION_KEY, state.entity);
+    syncRoute(routeOptions);
     renderWorkspace();
     await loadDirectory();
   } else if (tabId === 'admin') {
     localStorage.setItem(ACTIVE_SECTION_KEY, 'admin');
+    syncRoute(routeOptions);
     renderWorkspace();
     await enterAdminView(state.adminTab || 'users');
   } else if (tabId === 'inventory') {
     state.section = 'inventory';
     localStorage.setItem(ACTIVE_SECTION_KEY, 'inventory');
+    syncRoute(routeOptions);
     renderWorkspace();
     await loadInventoryOverview();
   } else if (tabId === 'cycles') {
     state.section = 'cycles';
     localStorage.setItem(ACTIVE_SECTION_KEY, 'cycles');
+    syncRoute(routeOptions);
     renderWorkspace();
     await loadMaintenanceCycles();
   } else {
     state.section = tabId || hubId;
     localStorage.setItem(ACTIVE_SECTION_KEY, state.section);
+    syncRoute(routeOptions);
     renderWorkspace();
   }
-  document.querySelector('#sidebar')?.classList.remove('is-open');
+  closeSidebar(false);
+}
+
+async function handleHistoryNavigation() {
+  if (!state.token || !state.profile) return;
+  const entry = getRoleEntry(state.profile);
+  if (!entry) return;
+  const target = parseRouteTarget(window.location) || entry.section;
+  const orderId = parseRouteOrderId(window.location);
+  if (target === 'maintenance-detail' && orderId) state.selectedOrderDetailId = orderId;
+  await openResolvedSection(target, { fromHistory: true });
 }
 
 function renderHubTabs() {
@@ -1563,23 +1822,34 @@ function renderGpsRouteProposal(proposal) {
 
 function updateBreadcrumb(sectionLabel) {
   const breadcrumb = document.querySelector('#breadcrumbs');
-  if (!breadcrumb) return;
   const hubs = getAllowedHubs();
   const activeHub = hubs.find((hub) => hub.id === state.hub)
     || hubs.find((hub) => hub.tabs.some((tab) => tab.id === (state.section === 'directory' ? state.entity : state.section)));
   const parentLabel = activeHub?.label;
-  if (!parentLabel || parentLabel === sectionLabel) {
-    const current = document.createElement('strong');
-    current.textContent = sectionLabel || parentLabel || 'الرئيسية';
-    breadcrumb.replaceChildren(current);
-    return;
+  const currentLabel = sectionLabel || parentLabel || 'الرئيسية';
+  if (breadcrumb) {
+    if (!parentLabel || parentLabel === sectionLabel) {
+      const current = document.createElement('strong');
+      current.textContent = currentLabel;
+      current.setAttribute('aria-current', 'page');
+      breadcrumb.replaceChildren(current);
+    } else {
+      const divider = document.createElement('span');
+      divider.setAttribute('aria-hidden', 'true');
+      divider.textContent = '/';
+      const current = document.createElement('strong');
+      current.textContent = sectionLabel;
+      current.setAttribute('aria-current', 'page');
+      breadcrumb.replaceChildren(document.createTextNode(`${parentLabel} `), divider, document.createTextNode(' '), current);
+    }
   }
-  const divider = document.createElement('span');
-  divider.setAttribute('aria-hidden', 'true');
-  divider.textContent = '/';
-  const current = document.createElement('strong');
-  current.textContent = sectionLabel;
-  breadcrumb.replaceChildren(document.createTextNode(`${parentLabel} `), divider, document.createTextNode(' '), current);
+  const summary = document.querySelector('#context-summary-body');
+  if (summary) {
+    const roleLabel = ROLE_LABELS[state.profile?.role] || 'مستخدم';
+    const path = parentLabel && parentLabel !== currentLabel ? `${parentLabel} / ${currentLabel}` : currentLabel;
+    const nowText = new Date().toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo' });
+    summary.textContent = `${path} · الدور: ${roleLabel} · ${nowText}`;
+  }
 }
 
 function renderConsoleMessage(selector, message) {
@@ -2370,7 +2640,7 @@ function openAdminApprovalDecisionDialog(approval, decision) {
 }
 const INVENTORY_TABS = [['stock', 'أرصدة المخزن'], ['custody', 'العُهد'], ['offcuts', 'بواقي الألواح'], ['movements', 'الحركات']];
 const INVENTORY_ACTIONS = [
-  ['create-material', 'إضافة خامة'], ['create-warehouse', 'إضافة مخزن'], ['create-offcut', 'تسجيل باقي موجود'], ['reserve-offcut', 'اقتراح وحجز باقي'], ['reference-price', 'تحديث سعر السوق'], ['calculate-price', 'حاسبة تكلفة تقديرية'], ['estimate-packaging', 'حاسبة التغليف'], ['purchase', 'شراء مخزون الصيانة'], ['workshop-purchase', 'شراء خامة للورشة'],
+  ['create-material', 'إضافة خامة'], ['create-warehouse', 'إضافة مخزن'], ['create-offcut', 'تسجيل باقي موجود'], ['reserve-offcut', 'اقتراح وحجز باقي'], ['reference-price', 'تحديث سعر السوق'], ['calculate-price', 'حاسبة تكلفة تقديرية'], ['estimate-packaging', 'حاسبة التغليف'], ['compare-plans-v2', 'مقارنة خطط الصرف (التكلفة ثم الهالك)'], ['purchase', 'شراء مخزون الصيانة'], ['workshop-purchase', 'شراء خامة مباشر (بدون مورد)'],
   ['open-account', 'فتح عهدة'], ['cash-advance', 'صرف سلفة'],
   ['cash-return', 'رد نقدية'], ['custody-settlement', 'تسوية عهدة'], ['issue-material', 'صرف مواد أو أدوات'], ['consume-material', 'تسجيل استهلاك'],
   ['return-material', 'إرجاع مواد أو أدوات']
@@ -2434,6 +2704,78 @@ function makePackagingEstimate(values) {
   return { rolls, parcels: [{ lengthMm: dimension('parcelLengthMm'), widthMm: dimension('parcelWidthMm'), heightMm: dimension('parcelHeightMm'), quantity }] };
 }
 
+function openComparePlansV2Dialog() {
+  document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const card = document.createElement('div');
+  card.className = 'modal-card';
+  card.innerHTML = `
+    <form id="compare-plans-form" class="form-grid v2-calc-grid">
+      <h3>مقارنة خطط الصرف (التكلفة الكلية أولًا ثم الهالك)</h3>
+      <div class="inventory-note full">يقارن الخادم الخطط الصالحة بالأولوية: أقل تكلفة كلية أولًا، ثم أقل نسبة هالك عند التساوي.</div>
+      <label><span>اسم الخطة الأولى (بواقي)</span><input name="label1" class="input" type="text" value="سحب من البواقي الفرعية" required></label>
+      <label><span>المصدر</span><select name="source1" class="input"><option value="offcut" selected>بواقي</option><option value="mixed">مختلط</option><option value="full_sheet">لوح كامل</option></select></label>
+      <label><span>التكلفة الكلية (ج.م)</span><input name="cost1" class="input" type="number" step="0.01" min="0" value="620" required></label>
+      <label><span>نسبة الهالك (%)</span><input name="waste1" class="input" type="number" step="0.01" min="0" max="100" value="8" required></label>
+      <label><span>اسم الخطة الثانية (لوح كامل)</span><input name="label2" class="input" type="text" value="سحب لوح كامل" required></label>
+      <label><span>المصدر</span><select name="source2" class="input"><option value="full_sheet" selected>لوح كامل</option><option value="mixed">مختلط</option><option value="offcut">بواقي</option></select></label>
+      <label><span>التكلفة الكلية (ج.م)</span><input name="cost2" class="input" type="number" step="0.01" min="0" value="1000" required></label>
+      <label><span>نسبة الهالك (%)</span><input name="waste2" class="input" type="number" step="0.01" min="0" max="100" value="10" required></label>
+      <div class="v3-toolbar full">
+        <button type="submit" class="button button-primary">قارن الخطط (خادم V3)</button>
+        <button type="button" class="button button-quiet" id="compare-plans-close">إغلاق</button>
+      </div>
+      <div id="compare-plans-out" class="full"></div>
+    </form>`;
+  backdrop.append(card);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  card.querySelector('#compare-plans-close')?.addEventListener('click', () => backdrop.remove());
+  card.querySelector('#compare-plans-form')?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.currentTarget);
+    const out = card.querySelector('#compare-plans-out');
+    out.innerHTML = '<p class="muted">جاري المقارنة…</p>';
+    try {
+      const res = await apiRequest('/api/v3/workshop/compare-plans-v2', {
+        method: 'POST',
+        body: JSON.stringify({
+          plans: [
+            {
+              id: 'plan-1',
+              label: String(fd.get('label1') || '').trim(),
+              sourceKind: String(fd.get('source1') || 'offcut'),
+              totalCostPiasters: Math.round(Number(fd.get('cost1')) * 100),
+              wastePercent: String(fd.get('waste1') || '0')
+            },
+            {
+              id: 'plan-2',
+              label: String(fd.get('label2') || '').trim(),
+              sourceKind: String(fd.get('source2') || 'full_sheet'),
+              totalCostPiasters: Math.round(Number(fd.get('cost2')) * 100),
+              wastePercent: String(fd.get('waste2') || '0')
+            }
+          ]
+        })
+      });
+      out.innerHTML = `<div class="table-wrap"><table class="data-table">
+        <thead><tr><th>الترتيب</th><th>الخطة</th><th>التكلفة</th><th>الفرق عن الأفضل</th><th>الهالك</th><th>التوصية</th></tr></thead>
+        <tbody>${(res.rankedPlans ?? []).map((p) => `<tr>
+          <td>${escapeHtmlSafe(p.rank)}</td>
+          <td>${escapeHtmlSafe(p.label)}</td>
+          <td>${fmtEgp(p.totalCostPiasters)}</td>
+          <td>${fmtEgp(p.costDeltaFromBestPiasters)}</td>
+          <td>${escapeHtmlSafe(p.wastePercent)}%</td>
+          <td>${p.recommended ? '<span class="badge is-success">موصى بها</span>' : 'بديل'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+    } catch (err) {
+      out.innerHTML = `<p class="inline-error">${escapeHtmlSafe(err.message)}</p>`;
+    }
+  });
+  document.body.append(backdrop);
+}
+
 function renderInventoryConsole() {
   const content = document.querySelector('.content');
   if (!content) return;
@@ -2454,8 +2796,8 @@ function renderInventoryConsole() {
   for (const [action, label] of INVENTORY_ACTIONS) {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'button button-primary inventory-action';
-    button.textContent = label; button.disabled = locked && !['create-material', 'create-warehouse'].includes(action);
-    button.addEventListener('click', () => openInventoryDialog(action)); actions.append(button);
+    button.textContent = label; button.disabled = locked && !['create-material', 'create-warehouse', 'compare-plans-v2'].includes(action);
+    button.addEventListener('click', () => action === 'compare-plans-v2' ? openComparePlansV2Dialog() : openInventoryDialog(action)); actions.append(button);
   }
   for (const [tab, label] of INVENTORY_TABS) {
     const button = document.createElement('button');
@@ -4194,7 +4536,19 @@ function renderResults() {
   const results = document.querySelector('#results');
   results.replaceChildren();
   const head = document.createElement('div'); head.className = 'table-head';
-  head.innerHTML = '<div><div class="table-title"></div><div class="table-caption"></div></div><span class="heading-kicker"><b>V3</b> بيانات محلية</span>';
+  head.innerHTML = '<div><div class="table-title"></div><div class="table-caption"></div></div><div class="v3-toolbar"><span class="heading-kicker"><b>V3</b> بيانات محلية</span></div>';
+  if (state.entity === 'clients') {
+    const quickBtn = document.createElement('button'); quickBtn.type = 'button'; quickBtn.className = 'button button-primary'; quickBtn.id = 'clients-quick-add'; quickBtn.textContent = '＋ إضافة سريعة (اسم + موبايل)';
+    quickBtn.addEventListener('click', openQuickClientDialog);
+    const dupBtn = document.createElement('button'); dupBtn.type = 'button'; dupBtn.className = 'button button-quiet'; dupBtn.id = 'clients-dup-review'; dupBtn.textContent = 'مراجعة المكرر';
+    dupBtn.addEventListener('click', async () => {
+      try {
+        const rep = await apiRequest('/api/v3/clients/duplicates-review');
+        showToast(rep.totalGroups ? `تم رصد ${rep.totalGroups} مجموعة أرقام مكررة (مراجعة فقط دون دمج تلقائي).` : 'لا توجد أرقام مكررة في السجلات القديمة.');
+      } catch (err) { showToast(err.message, true); }
+    });
+    head.querySelector('.v3-toolbar').prepend(quickBtn, dupBtn);
+  }
   head.querySelector('.table-title').textContent = DIRECTORY[state.entity].label;
   head.querySelector('.table-caption').textContent = page.items.length ? `يعرض ${page.items.length} سجل في الصفحة` : 'لا توجد سجلات مطابقة للفلاتر.';
   results.append(head);
@@ -4223,10 +4577,124 @@ function renderResults() {
 }
 
 function columnsFor(entity) {
-  if (entity === 'clients') return ['الكود', 'اسم العميل', 'الحالة', 'النسخة'];
+  if (entity === 'clients') return ['الكود', 'اسم العميل', 'الحالة', 'النسخة', 'إجراء'];
   if (entity === 'areas') return ['العميل', 'المنطقة', 'الحالة', 'النسخة'];
   if (entity === 'sites') return ['العميل', 'الموقع', 'المنطقة', 'الإحداثيات'];
   return ['كود الماكينة', 'العميل', 'الموقع', 'الحالة', 'إجراء'];
+}
+
+function openQuickClientDialog() {
+  document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const card = document.createElement('div');
+  card.className = 'modal-card';
+  card.innerHTML = `
+    <form id="quick-client-form" class="form-grid">
+      <h3>إضافة عميل سريعة (الاسم والموبايل فقط)</h3>
+      <label><span>اسم العميل</span><input name="name" class="input" type="text" required placeholder="شركة النيل"></label>
+      <label><span>رقم الموبايل المصري</span><input name="phone" class="input" type="text" dir="ltr" required placeholder="01012345678 أو +2010..."></label>
+      <label><span>اسم الفرع (اختياري)</span><input name="branchLabel" class="input" type="text" placeholder="الفرع الرئيسي"></label>
+      <label><span>عنوان الفرع (اختياري)</span><input name="branchAddress" class="input" type="text" placeholder="العنوان النصي"></label>
+      <p id="quick-client-err" class="inline-error"></p>
+      <div class="v3-toolbar">
+        <button type="submit" class="button button-primary">حفظ العميل</button>
+        <button type="button" class="button button-quiet" id="quick-client-cancel">إلغاء</button>
+      </div>
+    </form>`;
+  backdrop.append(card);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  card.querySelector('#quick-client-cancel')?.addEventListener('click', () => backdrop.remove());
+  card.querySelector('#quick-client-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errNode = card.querySelector('#quick-client-err');
+    errNode.textContent = '';
+    const fd = new FormData(e.currentTarget);
+    const branches = [];
+    const bl = String(fd.get('branchLabel') || '').trim();
+    const ba = String(fd.get('branchAddress') || '').trim();
+    if (bl && ba) branches.push({ label: bl, address: ba });
+    try {
+      const created = await apiRequest('/api/v3/clients/quick', {
+        method: 'POST',
+        body: JSON.stringify({ name: String(fd.get('name') || '').trim(), phone: String(fd.get('phone') || '').trim(), branches })
+      });
+      backdrop.remove();
+      showToast(`تم حفظ العميل ${created.name} (${created.clientCode}).`);
+      await loadReferenceLists();
+      await loadDirectory();
+    } catch (err) {
+      errNode.textContent = err.message || 'تعذر حفظ العميل.';
+    }
+  });
+  document.body.append(backdrop);
+}
+
+async function openClientUnifiedProfileDialog(clientId) {
+  document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const card = document.createElement('div');
+  card.className = 'modal-card';
+  card.innerHTML = '<div class="form-grid"><h3>الملف الموحد للعميل</h3><p class="muted">جاري التحميل…</p></div>';
+  backdrop.append(card);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  document.body.append(backdrop);
+
+  const renderProfile = async () => {
+    try {
+      const p = await apiRequest(`/api/v3/clients/${encodeURIComponent(clientId)}/profile`);
+      const c = p.client;
+      const fin = p.finance;
+      card.innerHTML = `
+        <div class="form-grid">
+          <h3>${escapeHtmlSafe(c.name)} (${escapeHtmlSafe(c.client_code)})</h3>
+          ${fin?.balanceAlert?.hasBalance ? `<div class="cc-decision-card"><div class="cc-decision-head"><strong>تنبيه رصيد مستحق: ${fmtEgp(fin.balanceAlert.outstandingPiasters)}</strong><span class="badge is-warn">لا يعطّل الطلب</span></div></div>` : ''}
+          <div><strong>الأرقام المسجلة (${p.phones.length}):</strong> ${p.phones.length ? p.phones.map((ph) => `<span class="badge">${escapeHtmlSafe(ph.raw_phone)}${ph.label ? ` · ${escapeHtmlSafe(ph.label)}` : ''}</span>`).join(' ') : escapeHtmlSafe(c.phone || '—')}</div>
+          <div><strong>الفروع والعناوين (${p.branches.length}):</strong> ${p.branches.length ? p.branches.map((br) => `<div>• <strong>${escapeHtmlSafe(br.label)}:</strong> ${escapeHtmlSafe(br.address)}</div>`).join('') : 'لا توجد فروع مضافة.'}</div>
+          <div><strong>عروض الأسعار (${p.quotations.length}):</strong> ${p.quotations.length ? p.quotations.map((q) => escapeHtmlSafe(q.display_number)).join('، ') : 'لا توجد'}</div>
+          <div><strong>دورات الصيانة (${p.maintenanceCycles.length}):</strong> ${p.maintenanceCycles.length ? p.maintenanceCycles.map((m) => escapeHtmlSafe(`${m.month} (${m.order_count})`)).join('، ') : 'لا توجد'}</div>
+          ${fin ? `<div><strong>الفواتير (${fin.invoices.length}) / السندات (${fin.payments.length}):</strong> الرصيد المستحق ${fmtEgp(fin.outstandingPiasters)}</div>` : ''}
+          <form id="cp-add-phone" class="cc-toolbar">
+            <input name="phone" class="input" type="text" dir="ltr" placeholder="إضافة رقم إضافي" required>
+            <input name="label" class="input" type="text" placeholder="تسمية">
+            <button type="submit" class="button button-quiet">＋ رقم</button>
+          </form>
+          <form id="cp-add-branch" class="cc-toolbar">
+            <input name="label" class="input" type="text" placeholder="اسم الفرع" required>
+            <input name="address" class="input" type="text" placeholder="العنوان النصي" required>
+            <button type="submit" class="button button-quiet">＋ فرع</button>
+          </form>
+          <p id="cp-err" class="inline-error"></p>
+          <div class="v3-toolbar"><button type="button" class="button button-quiet" id="cp-close">إغلاق</button></div>
+        </div>`;
+      card.querySelector('#cp-close')?.addEventListener('click', () => backdrop.remove());
+      card.querySelector('#cp-add-phone')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.currentTarget);
+        try {
+          await apiRequest(`/api/v3/clients/${encodeURIComponent(clientId)}/phones`, {
+            method: 'POST', body: JSON.stringify({ phone: fd.get('phone'), label: fd.get('label') })
+          });
+          await renderProfile();
+        } catch (err) { card.querySelector('#cp-err').textContent = err.message; }
+      });
+      card.querySelector('#cp-add-branch')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.currentTarget);
+        try {
+          await apiRequest(`/api/v3/clients/${encodeURIComponent(clientId)}/branches`, {
+            method: 'POST', body: JSON.stringify({ label: fd.get('label'), address: fd.get('address') })
+          });
+          await renderProfile();
+        } catch (err) { card.querySelector('#cp-err').textContent = err.message; }
+      });
+    } catch (err) {
+      card.innerHTML = `<div class="form-grid"><h3>الملف الموحد</h3><p class="inline-error">${escapeHtmlSafe(err.message)}</p><button type="button" class="button button-quiet" id="cp-close">إغلاق</button></div>`;
+      card.querySelector('#cp-close')?.addEventListener('click', () => backdrop.remove());
+    }
+  };
+  await renderProfile();
 }
 
 function statusPill(status) {
@@ -4239,6 +4707,11 @@ function renderRow(row) {
   const tr = document.createElement('tr');
   if (state.entity === 'clients') {
     tr.append(valueCell(row, [row.clientCode, 'معرّف V3: ' + row.id]), valueCell(row, [row.name, row.nameAr || row.nameEn]), statusPill(row.status), valueCell(row, ['نسخة ' + row.version]));
+    const actions = document.createElement('td');
+    const group = document.createElement('div'); group.className = 'row-actions';
+    const profileBtn = document.createElement('button'); profileBtn.className = 'row-action'; profileBtn.textContent = 'الملف الموحد';
+    profileBtn.addEventListener('click', () => void openClientUnifiedProfileDialog(row.id));
+    group.append(profileBtn); actions.append(group); tr.append(actions);
   } else if (state.entity === 'areas') {
     tr.append(valueCell(row, [row.clientCode, row.clientName]), valueCell(row, [row.name, 'معرّف V3: ' + row.id]), statusPill(row.status), valueCell(row, ['نسخة ' + row.version]));
   } else if (state.entity === 'sites') {
@@ -4271,33 +4744,32 @@ async function initialize() {
     const savedToken = localStorage.getItem(SESSION_TOKEN_KEY);
     if (savedToken) {
       state.token = savedToken;
+      let deniedMessage = '';
       try {
         const { profile } = await apiRequest('/api/v3/auth/me');
-        const canManageDirectory = profile.permissionCodes.includes('directory.manage');
-        const canManageFinance = profile.permissionCodes.includes('finance.manage');
-        const canManageMaintenance = profile.permissionCodes.includes('maintenance.manage');
-        const canWorkshop = profile.permissionCodes.includes('workshop.production');
-        const isOperations = profile.role === 'operations';
-        if ((profile.role === 'admin' && (canManageDirectory || canManageFinance || canManageMaintenance)) || (isOperations && canWorkshop)) {
-          state.profile = profile;
-          if (canManageDirectory && !isOperations) await loadReferenceLists();
-          const savedSection = localStorage.getItem(ACTIVE_SECTION_KEY);
-          const defaultSection = isOperations ? 'workshop' : canManageDirectory ? 'directory' : canManageFinance ? 'inventory' : 'reports';
-          await openResolvedSection(savedSection || defaultSection);
-          return;
-        }
-      } catch {
-        // Token expired or revoked — fall through to login screen.
+        const outcome = await completeWebSignIn(profile, { initial: true });
+        if (outcome.ok) return;
+        deniedMessage = outcome.message;
+      } catch (error) {
+        deniedMessage = error?.status === 401 ? SESSION_EXPIRED_MESSAGE : '';
       }
       localStorage.removeItem(SESSION_TOKEN_KEY);
+      localStorage.removeItem(ACTIVE_SECTION_KEY);
       state.token = null;
       state.profile = null;
+      renderLogin(deniedMessage);
+      return;
     }
     renderLogin();
   } catch (error) {
     renderLogin(error.message);
   }
 }
+
+document.addEventListener('keydown', handleGlobalKeys);
+window.addEventListener('popstate', () => { void handleHistoryNavigation(); });
+window.addEventListener('hashchange', () => { void handleHistoryNavigation(); });
+window.addEventListener('resize', () => { if (window.innerWidth > 960) closeSidebar(false); });
 
 initialize();
 
@@ -4401,54 +4873,401 @@ async function openSalesPaymentAllocationDialog(clientId, clientName) {
   });
 }
 
+const CC_WORKSHOP_OPEN_KEY = 'madar-v3-cc-workshop-open';
+
+function readCcWorkshopOpen(fallback = false) {
+  try {
+    const v = sessionStorage.getItem(CC_WORKSHOP_OPEN_KEY);
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch { /* ignore */ }
+  return fallback;
+}
+
+function writeCcWorkshopOpen(open) {
+  try { sessionStorage.setItem(CC_WORKSHOP_OPEN_KEY, open ? '1' : '0'); } catch { /* ignore */ }
+}
+
+function ccFmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function setTopbarDecisionCount(count) {
+  const button = document.querySelector('#topbar-decisions');
+  const badge = button?.querySelector('#topbar-decisions-count');
+  if (!button || !badge) return;
+  const n = Math.max(0, Number(count || 0));
+  badge.hidden = n <= 0;
+  badge.textContent = n > 0 ? n.toLocaleString('en-US') : '';
+  button.setAttribute('aria-label', n > 0 ? `القرارات المعلقة (${n})` : 'القرارات المعلقة');
+}
+
+function navigateFromOverview(section, options = {}) {
+  if (options.adminTab) state.adminTab = options.adminTab;
+  state.overviewReturnHint = true;
+  void openResolvedSection(section, options);
+}
+
+function openLayoutCustomizerDialog({ activeLayout, layouts, defaultLayout, deviceScope, onSaved }) {
+  const working = structuredClone(activeLayout?.layout ?? defaultLayout);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const card = document.createElement('div');
+  card.className = 'modal-card';
+  const renderEditor = () => {
+    const widgets = [...(working.widgets ?? [])].sort((a, b) => a.order - b.order);
+    card.innerHTML = `
+      <div class="form-grid">
+        <h3>تخصيص وحفظ واجهة القيادة</h3>
+        <label><span>اسم الواجهة</span><input id="cc-layout-name" class="input" type="text" maxlength="80" value="${escapeHtmlSafe(activeLayout?.name || 'واجهتي المخصصة')}"></label>
+        <div class="cc-widget-editor">
+          ${widgets.map((w, idx) => `
+            <div class="cc-widget-editor-row" data-widget-id="${escapeHtmlSafe(w.id)}">
+              <label class="cc-toolbar"><input type="checkbox" data-w-visible="${escapeHtmlSafe(w.id)}" ${w.hidden ? '' : 'checked'}> <span>${escapeHtmlSafe(w.label)}</span></label>
+              <div class="cc-toolbar">
+                <select class="input" data-w-size="${escapeHtmlSafe(w.id)}" aria-label="حجم ${escapeHtmlSafe(w.label)}">
+                  <option value="sm" ${w.size === 'sm' ? 'selected' : ''}>صغير</option>
+                  <option value="md" ${w.size === 'md' ? 'selected' : ''}>متوسط</option>
+                  <option value="lg" ${w.size === 'lg' ? 'selected' : ''}>عريض</option>
+                </select>
+                <button type="button" class="button button-quiet" data-w-up="${idx}" ${idx === 0 ? 'disabled' : ''} aria-label="أعلى">↑</button>
+                <button type="button" class="button button-quiet" data-w-down="${idx}" ${idx === widgets.length - 1 ? 'disabled' : ''} aria-label="أسفل">↓</button>
+              </div>
+            </div>`).join('')}
+        </div>
+        <div class="v3-toolbar">
+          <button type="button" class="button button-primary" id="cc-layout-save-new">حفظ كواجهة جديدة</button>
+          ${activeLayout ? `<button type="button" class="button button-quiet" id="cc-layout-update">تحديث الحالية</button>` : ''}
+          ${activeLayout ? `<button type="button" class="button button-quiet" id="cc-layout-dup">نسخ</button>` : ''}
+          ${activeLayout ? `<button type="button" class="button button-quiet" id="cc-layout-del">حذف</button>` : ''}
+          <button type="button" class="button button-quiet" id="cc-layout-reset">استعادة الافتراضي</button>
+          <button type="button" class="button button-quiet" id="cc-layout-close">إغلاق</button>
+        </div>
+        ${layouts.length ? `<div class="cc-layout-list">${layouts.map((l) => `
+          <div class="cc-layout-row">
+            <span><strong>${escapeHtmlSafe(l.name)}</strong> ${l.isActive ? '<span class="badge is-success">نشطة</span>' : ''}</span>
+            <button type="button" class="button button-quiet" data-layout-activate="${escapeHtmlSafe(l.id)}">تفعيل</button>
+          </div>`).join('')}</div>` : ''}
+      </div>`;
+    const syncWorking = () => {
+      card.querySelectorAll('[data-w-visible]').forEach((cb) => {
+        const w = working.widgets.find((item) => item.id === cb.getAttribute('data-w-visible'));
+        if (w) w.hidden = !cb.checked;
+      });
+      card.querySelectorAll('[data-w-size]').forEach((sel) => {
+        const w = working.widgets.find((item) => item.id === sel.getAttribute('data-w-size'));
+        if (w) w.size = sel.value;
+      });
+    };
+    card.querySelectorAll('[data-w-up]').forEach((btn) => btn.addEventListener('click', () => {
+      syncWorking();
+      const idx = Number(btn.getAttribute('data-w-up'));
+      const sorted = [...working.widgets].sort((a, b) => a.order - b.order);
+      if (idx <= 0) return;
+      [sorted[idx - 1], sorted[idx]] = [sorted[idx], sorted[idx - 1]];
+      sorted.forEach((w, i) => { w.order = i; });
+      working.widgets = sorted;
+      renderEditor();
+    }));
+    card.querySelectorAll('[data-w-down]').forEach((btn) => btn.addEventListener('click', () => {
+      syncWorking();
+      const idx = Number(btn.getAttribute('data-w-down'));
+      const sorted = [...working.widgets].sort((a, b) => a.order - b.order);
+      if (idx >= sorted.length - 1) return;
+      [sorted[idx], sorted[idx + 1]] = [sorted[idx + 1], sorted[idx]];
+      sorted.forEach((w, i) => { w.order = i; });
+      working.widgets = sorted;
+      renderEditor();
+    }));
+    card.querySelector('#cc-layout-close')?.addEventListener('click', () => backdrop.remove());
+    card.querySelector('#cc-layout-save-new')?.addEventListener('click', async () => {
+      syncWorking();
+      const name = card.querySelector('#cc-layout-name')?.value?.trim() || 'واجهتي المخصصة';
+      await apiRequest('/api/v3/dashboard/layouts', {
+        method: 'POST',
+        body: JSON.stringify({ name, deviceScope, layout: working, isActive: true })
+      });
+      backdrop.remove();
+      showToast('تم حفظ الواجهة وتفعيلها على هذا الجهاز.');
+      await onSaved();
+    });
+    card.querySelector('#cc-layout-update')?.addEventListener('click', async () => {
+      syncWorking();
+      const name = card.querySelector('#cc-layout-name')?.value?.trim() || activeLayout.name;
+      await apiRequest(`/api/v3/dashboard/layouts/${encodeURIComponent(activeLayout.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({ name, deviceScope, layout: working, expectedVersion: activeLayout.version, isActive: true })
+      });
+      backdrop.remove();
+      showToast('تم تحديث الواجهة المحفوظة.');
+      await onSaved();
+    });
+    card.querySelector('#cc-layout-dup')?.addEventListener('click', async () => {
+      await apiRequest(`/api/v3/dashboard/layouts/${encodeURIComponent(activeLayout.id)}/duplicate`, {
+        method: 'POST',
+        body: JSON.stringify({ deviceScope })
+      });
+      backdrop.remove();
+      showToast('تم إنشاء نسخة من الواجهة.');
+      await onSaved();
+    });
+    card.querySelector('#cc-layout-del')?.addEventListener('click', async () => {
+      await apiRequest(`/api/v3/dashboard/layouts/${encodeURIComponent(activeLayout.id)}?deviceScope=${encodeURIComponent(deviceScope)}`, { method: 'DELETE' });
+      backdrop.remove();
+      showToast('تم حذف الواجهة.');
+      await onSaved();
+    });
+    card.querySelector('#cc-layout-reset')?.addEventListener('click', async () => {
+      await apiRequest('/api/v3/dashboard/layouts/reset', {
+        method: 'POST',
+        body: JSON.stringify({ deviceScope })
+      });
+      backdrop.remove();
+      showToast('تمت استعادة الواجهة الافتراضية.');
+      await onSaved();
+    });
+    card.querySelectorAll('[data-layout-activate]').forEach((btn) => btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-layout-activate');
+      await apiRequest(`/api/v3/dashboard/layouts/${encodeURIComponent(id)}/activate`, {
+        method: 'POST',
+        body: JSON.stringify({ deviceScope })
+      });
+      backdrop.remove();
+      showToast('تم تفعيل الواجهة المختارة.');
+      await onSaved();
+    }));
+  };
+  renderEditor();
+  backdrop.append(card);
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+  document.body.append(backdrop);
+}
+
 async function renderOverviewConsole() {
   const content = document.querySelector('.content');
   if (!content) return;
-  updateBreadcrumb('لوحة القيادة');
+  updateBreadcrumb('مركز القيادة والقرارات');
+  state.overviewReturnHint = false;
   const createButton = document.querySelector('#create-button');
   if (createButton) createButton.hidden = true;
-  content.innerHTML = '<section class="panel"><div class="panel-head"><div><p class="eyebrow">MADAR V3</p><h2>لوحة القيادة</h2></div></div><p class="muted">جاري تحميل المؤشرات...</p></section>';
+  content.innerHTML = '<section class="panel"><div class="panel-head"><div><p class="eyebrow">MADAR V3</p><h2>مركز القيادة والقرارات</h2></div></div><p class="muted">جاري تحميل المؤشرات والقرارات…</p></section>';
   try {
-    const data = await apiRequest('/api/v3/dashboard/overview');
-    const ops = data.operations ?? {};
-    const fin = data.finance;
-    const kpis = [
-      ['العملاء', ops.clients ?? 0],
-      ['المناطق', ops.areas ?? 0],
-      ['الماكينات', ops.machines ?? 0],
-      ['الدورات النشطة', ops.active_cycles ?? 0],
-      ['الكروت المفتوحة', ops.open_cards ?? 0],
-      ['الزيارات المكتملة', ops.completed_visits ?? 0],
-      ['ورشة (انتظار)', ops.wk_queued ?? 0],
-      ['ورشة (تنفيذ)', ops.wk_in_progress ?? 0],
-      ['ورشة (جاهز)', ops.wk_ready ?? 0],
-      ['ورشة (مسلّم)', ops.wk_delivered ?? 0],
-      ['تعارضات معلقة', ops.pending_conflicts ?? 0],
-      ['اعتمادات معلقة', ops.pending_approvals ?? 0]
-    ];
-    if (fin) {
-      kpis.push(
-        ['إجمالي الفواتير', fin.invoiceCount],
-        ['قيمة الفواتير', fmtEgp(fin.invoiceTotalPiasters)],
-        ['الوارد للخزنة', fmtEgp(fin.treasuryInPiasters)],
-        ['المنصرف من الخزنة', fmtEgp(fin.treasuryOutPiasters)],
-        ['صافي الخزنة', fmtEgp(fin.treasuryNetPiasters)]
-      );
-    }
+    const deviceScope = getInstallationId();
+    const data = await apiRequest(`/api/v3/dashboard/command-center?deviceScope=${encodeURIComponent(deviceScope)}`);
+    const sources = data.sources ?? {};
+    const finSrc = sources.finance ?? { status: 'unavailable' };
+    const wkSrc = sources.workshop ?? { status: 'unavailable' };
+    const mntSrc = sources.maintenance ?? { status: 'unavailable' };
+    const decSrc = sources.decisions ?? { status: 'unavailable' };
+    const fin = finSrc.data;
+    const wk = wkSrc.data;
+    const mnt = mntSrc.data;
+    const attention = Array.isArray(data.attention) ? data.attention : [];
+    const layouts = Array.isArray(data.layouts) ? data.layouts : [];
+    const activeLayout = layouts.find((l) => l.isActive) ?? null;
+    const layoutDef = activeLayout?.layout ?? data.defaultLayout ?? { widgets: [], filters: { workshopExpanded: false } };
+    const widgets = [...(layoutDef.widgets ?? [])].sort((a, b) => a.order - b.order);
+    const workshopExpanded = readCcWorkshopOpen(Boolean(layoutDef.filters?.workshopExpanded));
+
+    setTopbarDecisionCount(data.decisionBadgeCount ?? 0);
+
+    const unavailableBlock = (label, src) => `<div class="cc-unavailable">بيانات غير متاحة (${escapeHtmlSafe(label)}) · آخر قراءة: <span class="font-num">${escapeHtmlSafe(ccFmtTime(src?.checkedAt))}</span></div>`;
+
+    const widgetHtml = (w) => {
+      if (w.hidden) return '';
+      const sizeClass = w.size === 'sm' ? ' cc-size-sm' : w.size === 'md' ? ' cc-size-md' : '';
+      if (w.id === 'summary') {
+        return `<section class="panel cc-widget${sizeClass}" data-cc-widget="summary">
+          <div class="panel-head">
+            <div><p class="eyebrow">ملخص الشركة</p><h2>الموقف المالي والتشغيلي</h2></div>
+            <span class="cc-meta-time">آخر قراءة: ${escapeHtmlSafe(ccFmtTime(finSrc.checkedAt || data.generatedAt))}</span>
+          </div>
+          ${finSrc.status === 'ok' && fin ? `
+            <div class="cc-kpi-row">
+              <button type="button" class="cc-kpi-link" data-cc-go="invoices">
+                <span class="cc-kpi-label">إجمالي المبيعات (الفواتير النشطة)</span>
+                <strong class="cc-kpi-value">${fmtEgp(fin.invoiceTotalPiasters)}</strong>
+                <span class="cc-kpi-sub">${escapeHtmlSafe(fin.invoiceCount)} فاتورة · ملغاة: ${escapeHtmlSafe(fin.cancelledCount)}</span>
+              </button>
+              <button type="button" class="cc-kpi-link" data-cc-go="invoices" data-cc-filter="paid">
+                <span class="cc-kpi-label">التحصيل الفعلي</span>
+                <strong class="cc-kpi-value">${fmtEgp(fin.invoicePaidPiasters)}</strong>
+                <span class="cc-kpi-sub">سندات مقيدة وموزّعة</span>
+              </button>
+              <button type="button" class="cc-kpi-link" data-cc-go="invoices" data-cc-filter="issued">
+                <span class="cc-kpi-label">المديونيات المتبقية</span>
+                <strong class="cc-kpi-value">${fmtEgp(fin.receivablesPiasters)}</strong>
+                <span class="cc-kpi-sub">متأخر: ${escapeHtmlSafe(fin.overdueCount)} (${fmtEgp(fin.overduePiasters)})</span>
+              </button>
+              <button type="button" class="cc-kpi-link" data-cc-go="treasury">
+                <span class="cc-kpi-label">صافي الخزنة</span>
+                <strong class="cc-kpi-value">${fmtEgp(fin.treasuryNetPiasters)}</strong>
+                <span class="cc-kpi-sub">وارد ${fmtEgp(fin.treasuryInPiasters)} · منصرف ${fmtEgp(fin.treasuryOutPiasters)}</span>
+              </button>
+            </div>` : unavailableBlock('المالية', finSrc)}
+        </section>`;
+      }
+      if (w.id === 'attention') {
+        return `<section class="panel cc-widget${sizeClass}" data-cc-widget="attention">
+          <div class="panel-head">
+            <div><p class="eyebrow">القرارات والتنبيهات</p><h2>يحتاج تدخلي (${attention.length})</h2></div>
+            <button type="button" class="button button-quiet" data-cc-go="admin" data-cc-admin-tab="approvals">كل الاعتمادات</button>
+          </div>
+          ${decSrc.status !== 'ok' ? unavailableBlock('القرارات', decSrc) : attention.length ? `
+            <div class="cc-decision-list">
+              ${attention.map((item) => `
+                <article class="cc-decision-card ${item.severity === 'critical' ? 'is-critical' : item.severity === 'info' ? 'is-info' : ''}">
+                  <div class="cc-decision-head">
+                    <h3 class="cc-decision-title">${escapeHtmlSafe(item.title)}</h3>
+                    <span class="badge ${item.severity === 'critical' ? 'is-danger' : item.severity === 'info' ? '' : 'is-warn'}">${escapeHtmlSafe(item.source)}</span>
+                  </div>
+                  <div class="cc-decision-meta">
+                    <div><strong>السبب:</strong> ${escapeHtmlSafe(item.reason)}</div>
+                    <div><strong>الحد:</strong> ${escapeHtmlSafe(item.limit)}</div>
+                    <div><strong>القيمة:</strong> ${escapeHtmlSafe(item.valueType === 'money' ? fmtEgp(item.value) : item.value)}</div>
+                    <div><strong>الأثر:</strong> ${escapeHtmlSafe(item.impact)}</div>
+                  </div>
+                  <div class="cc-toolbar">
+                    ${item.kind === 'approval' ? `
+                      <button type="button" class="button button-primary" data-cc-approve="${escapeHtmlSafe(item.id)}">اعتماد</button>
+                      <button type="button" class="button button-quiet" data-cc-reject="${escapeHtmlSafe(item.id)}">رفض</button>
+                    ` : `<button type="button" class="button button-quiet" data-cc-go="${escapeHtmlSafe(item.targetSection || 'admin')}" ${item.targetTab ? `data-cc-admin-tab="${escapeHtmlSafe(item.targetTab)}"` : ''}>مراجعة التفاصيل</button>`}
+                  </div>
+                </article>`).join('')}
+            </div>` : '<p class="empty-state">مفيش قرارات أو تنبيهات معلقة حاليًا.</p>'}
+        </section>`;
+      }
+      if (w.id === 'normal') {
+        const chips = [];
+        if (decSrc.status === 'ok' && decSrc.data.pendingApprovals === 0) chips.push('لا توجد اعتمادات معلقة');
+        if (decSrc.status === 'ok' && decSrc.data.pendingConflicts === 0) chips.push('لا توجد تعارضات مزامنة');
+        if (finSrc.status === 'ok' && fin.overdueCount === 0) chips.push('لا توجد فواتير متأخرة');
+        if (wkSrc.status === 'ok' && wk.qualityReview === 0) chips.push('لا توجد أوامر عالقة في الجودة');
+        if (mntSrc.status === 'ok') chips.push(`${mnt.activeCycles} دورة صيانة نشطة`);
+        return `<section class="panel cc-widget${sizeClass}" data-cc-widget="normal">
+          <div class="panel-head"><div><p class="eyebrow">المؤشرات السليمة</p><h2>ماشي طبيعي</h2></div></div>
+          ${chips.length ? `<div class="cc-normal-grid">${chips.map((c) => `<span class="cc-normal-chip">✓ ${escapeHtmlSafe(c)}</span>`).join('')}</div>` : '<p class="muted">لا توجد مؤشرات سليمة مؤكدة بعد.</p>'}
+        </section>`;
+      }
+      if (w.id === 'workshop') {
+        return `<section class="panel cc-widget${sizeClass}" data-cc-widget="workshop">
+          <div class="panel-head">
+            <div><p class="eyebrow">التشغيل الداخلي</p><h2>داشبورد الورشة</h2></div>
+            <div class="cc-toolbar">
+              <button type="button" class="button button-quiet" id="cc-workshop-toggle" aria-expanded="${workshopExpanded ? 'true' : 'false'}" aria-controls="cc-workshop-body">${workshopExpanded ? 'طي تفاصيل الورشة' : 'فتح تفاصيل الورشة'}</button>
+              <button type="button" class="button button-quiet" data-cc-go="workshop">أوامر الشغل</button>
+            </div>
+          </div>
+          <div id="cc-workshop-body" class="cc-workshop-body" ${workshopExpanded ? '' : 'hidden'}>
+            ${wkSrc.status === 'ok' && wk ? `
+              <div class="cc-kpi-row">
+                <button type="button" class="cc-kpi-link" data-cc-go="workshop"><span class="cc-kpi-label">انتظار</span><strong class="cc-kpi-value">${escapeHtmlSafe(wk.queued)}</strong></button>
+                <button type="button" class="cc-kpi-link" data-cc-go="workshop"><span class="cc-kpi-label">قيد التنفيذ</span><strong class="cc-kpi-value">${escapeHtmlSafe(wk.inProgress)}</strong></button>
+                <button type="button" class="cc-kpi-link" data-cc-go="workshop"><span class="cc-kpi-label">جاهز للتسليم</span><strong class="cc-kpi-value">${escapeHtmlSafe(wk.ready)}</strong></button>
+                <button type="button" class="cc-kpi-link" data-cc-go="workshop"><span class="cc-kpi-label">تم التسليم</span><strong class="cc-kpi-value">${escapeHtmlSafe(wk.delivered)}</strong></button>
+              </div>` : unavailableBlock('الورشة', wkSrc)}
+          </div>
+        </section>`;
+      }
+      if (w.id === 'maintenance') {
+        return `<section class="panel cc-widget${sizeClass}" data-cc-widget="maintenance">
+          <div class="panel-head">
+            <div><p class="eyebrow">قسم الصيانة الميدانية</p><h2>ملخص الصيانة والمندوبين</h2></div>
+            <button type="button" class="button button-quiet" data-cc-go="cycles">دورات الصيانة</button>
+          </div>
+          ${mntSrc.status === 'ok' && mnt ? `
+            <div class="cc-kpi-row cc-cols-3">
+              <button type="button" class="cc-kpi-link" data-cc-go="clients"><span class="cc-kpi-label">العملاء</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.clients)}</strong></button>
+              <button type="button" class="cc-kpi-link" data-cc-go="areas"><span class="cc-kpi-label">المناطق</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.areas)}</strong></button>
+              <button type="button" class="cc-kpi-link" data-cc-go="machines"><span class="cc-kpi-label">الماكينات</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.machines)}</strong></button>
+              <button type="button" class="cc-kpi-link" data-cc-go="cycles"><span class="cc-kpi-label">الكروت المفتوحة</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.openCards)}</strong></button>
+              <button type="button" class="cc-kpi-link" data-cc-go="reports"><span class="cc-kpi-label">الزيارات المكتملة</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.completedVisits)}</strong></button>
+              <button type="button" class="cc-kpi-link" data-cc-go="supervisor"><span class="cc-kpi-label">مندوبون نشطون اليوم</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.activeRepsToday)}</strong></button>
+            </div>` : unavailableBlock('الصيانة', mntSrc)}
+        </section>`;
+      }
+      if (w.id === 'targets') {
+        return `<div id="cc-targets-slot" class="cc-widget${sizeClass}" data-cc-widget="targets"></div>`;
+      }
+      return '';
+    };
+
     content.innerHTML = `
-      <section class="panel">
-        <div class="panel-head">
-          <div><p class="eyebrow">نظرة شاملة مباشرة</p><h2>لوحة قيادة MADAR V3</h2></div>
-          <button type="button" class="button button-quiet" id="overview-refresh">تحديث</button>
-        </div>
-        <div class="v3-kpi-grid">
-          ${kpis.map(([label, val]) => `<article class="v3-kpi-card"><span class="v3-kpi-label">${escapeHtmlSafe(label)}</span><strong class="v3-kpi-value">${escapeHtmlSafe(val)}</strong></article>`).join('')}
-        </div>
-      </section>`;
+      <div class="cc-stack">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">مركز القيادة والقرارات</p>
+            <h1 id="page-title">نظرة المالك التنفيذية</h1>
+            <p id="page-subtitle">الواجهة النشطة: <strong>${escapeHtmlSafe(activeLayout?.name || 'الافتراضية')}</strong> · آخر تحديث: <span class="font-num">${escapeHtmlSafe(ccFmtTime(data.generatedAt))}</span></p>
+          </div>
+          <div class="cc-toolbar">
+            <select id="cc-layout-select" class="input" aria-label="اختيار واجهة محفوظة">
+              <option value="">الافتراضية</option>
+              ${layouts.map((l) => `<option value="${escapeHtmlSafe(l.id)}" ${l.isActive ? 'selected' : ''}>${escapeHtmlSafe(l.name)}</option>`).join('')}
+            </select>
+            <button type="button" class="button button-quiet" id="cc-layout-customize">تخصيص الواجهة</button>
+            <button type="button" class="button button-quiet" id="overview-refresh">تحديث</button>
+          </div>
+        </section>
+        <div class="cc-grid">${widgets.map(widgetHtml).join('')}</div>
+      </div>`;
+
     document.querySelector('#overview-refresh')?.addEventListener('click', renderOverviewConsole);
-    void appendTargetsPanel(content, erpPanelContext());
+    document.querySelector('#cc-workshop-toggle')?.addEventListener('click', (ev) => {
+      const body = document.querySelector('#cc-workshop-body');
+      const btn = ev.currentTarget;
+      if (!body) return;
+      const nextOpen = body.hidden;
+      body.hidden = !nextOpen;
+      writeCcWorkshopOpen(nextOpen);
+      btn.setAttribute('aria-expanded', String(nextOpen));
+      btn.textContent = nextOpen ? 'طي تفاصيل الورشة' : 'فتح تفاصيل الورشة';
+    });
+    document.querySelector('#cc-layout-select')?.addEventListener('change', async (ev) => {
+      const id = ev.target.value;
+      if (!id) {
+        await apiRequest('/api/v3/dashboard/layouts/reset', { method: 'POST', body: JSON.stringify({ deviceScope }) });
+      } else {
+        await apiRequest(`/api/v3/dashboard/layouts/${encodeURIComponent(id)}/activate`, { method: 'POST', body: JSON.stringify({ deviceScope }) });
+      }
+      await renderOverviewConsole();
+    });
+    document.querySelector('#cc-layout-customize')?.addEventListener('click', () => {
+      openLayoutCustomizerDialog({
+        activeLayout, layouts, defaultLayout: data.defaultLayout, deviceScope,
+        onSaved: () => renderOverviewConsole()
+      });
+    });
+    content.querySelectorAll('[data-cc-go]').forEach((btn) => btn.addEventListener('click', () => {
+      const section = btn.getAttribute('data-cc-go');
+      const adminTab = btn.getAttribute('data-cc-admin-tab');
+      if (section) navigateFromOverview(section, { adminTab });
+    }));
+    const decideApproval = async (approvalId, decision) => {
+      const reason = window.prompt(decision === 'approved' ? 'سبب الاعتماد:' : 'سبب الرفض:', decision === 'approved' ? 'اعتماد من مركز القيادة' : 'رفض من مركز القيادة');
+      if (!reason || reason.trim().length < 3) return;
+      try {
+        await apiRequest(`/api/v3/admin/approvals/${encodeURIComponent(approvalId)}/decision`, {
+          method: 'POST',
+          body: JSON.stringify({ decision, reason: reason.trim() })
+        });
+        showToast(decision === 'approved' ? 'تم اعتماد الطلب.' : 'تم رفض الطلب.');
+      } catch (err) {
+        showToast(err.message || 'تعذر تنفيذ القرار (ربما تغيّر المصدر).', true);
+      }
+      await renderOverviewConsole();
+    };
+    content.querySelectorAll('[data-cc-approve]').forEach((btn) => btn.addEventListener('click', () => void decideApproval(btn.getAttribute('data-cc-approve'), 'approved')));
+    content.querySelectorAll('[data-cc-reject]').forEach((btn) => btn.addEventListener('click', () => void decideApproval(btn.getAttribute('data-cc-reject'), 'rejected')));
+
+    const targetsSlot = document.querySelector('#cc-targets-slot');
+    if (targetsSlot) void appendTargetsPanel(targetsSlot, erpPanelContext());
   } catch (err) {
-    content.innerHTML = `<section class="panel"><h2>لوحة القيادة</h2><p class="inline-error">${escapeHtmlSafe(err.message)}</p></section>`;
+    content.innerHTML = `<section class="panel"><h2>مركز القيادة والقرارات</h2><p class="inline-error">بيانات غير متاحة — ${escapeHtmlSafe(err.message)}</p><button type="button" class="button button-quiet" id="overview-retry">إعادة المحاولة</button></section>`;
+    document.querySelector('#overview-retry')?.addEventListener('click', renderOverviewConsole);
   }
 }
 
@@ -4771,8 +5590,8 @@ async function renderInvoicesConsole(statusFilter = '') {
         '<label><span>تاريخ الفاتورة</span><input name="invoiceDate" class="input" type="date" required value="' + escapeHtmlSafe(today) + '"></label>' +
         '<label><span>تاريخ الاستحقاق (اختياري)</span><input name="dueDate" class="input" type="date"></label>' +
         '<div class="full"><strong>بنود الفاتورة</strong>' +
-          '<div id="inv-items-list" class="form-grid" style="margin-top:8px"></div>' +
-          '<div class="v3-toolbar" style="margin-top:8px"><button type="button" class="button button-quiet" id="inv-add-item">＋ إضافة بند</button></div>' +
+          '<div id="inv-items-list" class="form-grid mt-8"></div>' +
+          '<div class="v3-toolbar mt-8"><button type="button" class="button button-quiet" id="inv-add-item">＋ إضافة بند</button></div>' +
         '</div>' +
         '<label><span>نوع الخصم</span><select name="discountType" class="input"><option value="none">بدون خصم</option><option value="fixed">مبلغ ثابت (ج.م)</option><option value="percent">نسبة مئوية (%)</option></select></label>' +
         '<label><span>قيمة الخصم</span><input name="discountValue" class="input" type="number" step="0.01" min="0" value="0"></label>' +
@@ -4809,9 +5628,9 @@ async function renderInvoicesConsole(statusFilter = '') {
         row.setAttribute('data-inv-row', '1');
         row.className = 'v3-toolbar full';
         row.innerHTML =
-          '<input class="input" data-field="desc" type="text" required placeholder="وصف الصنف / الخدمة" style="flex:2">' +
-          '<input class="input" data-field="qty" type="number" step="any" min="0.01" required value="1" style="width:90px">' +
-          '<input class="input" data-field="price" type="number" step="0.01" min="0.01" required placeholder="سعر الوحدة (ج.م)" style="width:130px">' +
+          '<input class="input line-item-desc" data-field="desc" type="text" required placeholder="وصف الصنف / الخدمة">' +
+          '<input class="input line-item-qty" data-field="qty" type="number" step="any" min="0.01" required value="1">' +
+          '<input class="input line-item-price" data-field="price" type="number" step="0.01" min="0.01" required placeholder="سعر الوحدة (ج.م)">' +
           '<button type="button" class="button button-quiet" data-remove-row title="حذف البند">✕</button>';
         row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', updateTotal));
         row.querySelector('[data-remove-row]').addEventListener('click', () => {
@@ -5135,8 +5954,11 @@ async function renderWorkshopConsole(statusFilter = '') {
       assignableEmployees = inv.references?.employees ?? [];
       workshopMaterials = inv.references?.materials ?? [];
     } catch {}
+    const isWorkshopAdmin = state.profile?.role === 'admin' && (state.profile?.permissionCodes ?? []).some((p) => p === 'finance.manage' || p === 'users.manage');
     let extraCosts = [];
-    try { extraCosts = (await apiRequest('/api/v3/workshop/extra-costs?limit=100')).extraCosts ?? []; } catch { extraCosts = []; }
+    if (isWorkshopAdmin) {
+      try { extraCosts = (await apiRequest('/api/v3/workshop/extra-costs?limit=100')).extraCosts ?? []; } catch { extraCosts = []; }
+    }
     content.innerHTML = `
       <section class="panel">
         <div class="panel-head">
@@ -5150,7 +5972,7 @@ async function renderWorkshopConsole(statusFilter = '') {
               <option value="delivered" ${statusFilter === 'delivered' ? 'selected' : ''}>تم التسليم</option>
             </select>
             <button type="button" class="button button-quiet" id="wk-cut-plan">تخطيط القص (SVG + DXF)</button>
-            <button type="button" class="button button-primary" id="wk-new-extra-cost">＋ مصروف إضافي</button>
+            ${isWorkshopAdmin ? '<button type="button" class="button button-primary" id="wk-new-extra-cost">＋ مصروف إضافي</button>' : ''}
           </div>
         </div>
         <div class="table-wrap"><table class="data-table">
@@ -5159,17 +5981,21 @@ async function renderWorkshopConsole(statusFilter = '') {
             ${rows.length ? rows.map((r) => `<tr><td>${escapeHtmlSafe(r.display_number)}</td><td>${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td>${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td>${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td><div class="v3-toolbar">${
        ['queued', 'approved'].includes(r.status)
          ? '<button type="button" class="button button-quiet" data-wk-action="assign" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تعيين عامل</button>' +
-           '<button type="button" class="button button-primary" data-wk-action="accept" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">استلام</button>'
+           '<button type="button" class="button button-primary" data-wk-action="accept" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">استلام</button>' +
+           (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="before">إلغاء ورد</button>' : '')
         : r.status === 'in_progress'
           ? '<button type="button" class="button button-quiet" data-wk-timer="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">المؤقت</button>' +
             '<button type="button" class="button button-quiet" data-wk-stage="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">المراحل</button>' +
-            '<button type="button" class="button button-primary" data-wk-action="complete" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">إنهاء</button>'
+            '<button type="button" class="button button-primary" data-wk-action="complete" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">إنهاء</button>' +
+            (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
           : r.status === 'ready'
-            ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تأكيد التسليم</button>'
+            ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-qty="' + escapeHtmlSafe(r.accepted_scope?.quantity ?? 1) + '">تأكيد التسليم</button>' +
+              (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
             : '—'
     }</div></td></tr>`).join('') : '<tr><td colspan="6">لا توجد أوامر مطابقة.</td></tr>'}
           </tbody>
         </table></div>
+        ${isWorkshopAdmin ? `
         <div class="panel-head v3-section-gap"><div><p class="eyebrow">المصروفات الإضافية وتوزيع التكلفة</p><h3>تكاليف إضافية (${extraCosts.length})</h3></div></div>
         <div class="table-wrap"><table class="data-table">
           <thead><tr><th>أمر الورشة</th><th>التصنيف</th><th>المبلغ</th><th>نصيب العميل</th><th>نصيب الشركة / أثر الربح</th><th>الفاتورة الإضافية</th><th>إجراء</th></tr></thead>
@@ -5186,7 +6012,7 @@ async function renderWorkshopConsole(statusFilter = '') {
                  <button type="button" class="button button-quiet" data-ec-reject="${escapeHtmlSafe(ec.id)}">رفض</button>`}</td>
             </tr>`).join('') : '<tr><td colspan="7">لا توجد مصروفات إضافية مسجلة.</td></tr>'}
           </tbody>
-        </table></div>
+        </table></div>` : ''}
       </section>`;
     document.querySelector('#wk-status-filter')?.addEventListener('change', (e) => renderWorkshopConsole(e.target.value));
     void appendWorkshopErpPanels(content, erpPanelContext());
@@ -5278,7 +6104,7 @@ async function renderWorkshopConsole(statusFilter = '') {
             box.className = 'panel v3-section-gap';
             const img = document.createElement('img');
             img.alt = `مخطط لوح ${idx + 1}`;
-            img.style.maxWidth = '100%';
+            img.className = 'cut-plan-preview';
             img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
             box.append(img);
             if (dxfs[idx]) {
@@ -5361,13 +6187,63 @@ async function renderWorkshopConsole(statusFilter = '') {
           });
           return;
         }
-        const cmd = action === 'accept' ? 'workshop.order.accept'
-          : action === 'complete' ? 'workshop.order.complete' : 'workshop.delivery.confirm';
-        const payload = action === 'deliver'
-          ? { workOrderId: id, acceptedByCustomer: true, deliveredAt: new Date().toISOString() }
-          : { workOrderId: id };
+        if (action === 'deliver') {
+          const defaultQty = btn.getAttribute('data-wk-qty') || '1';
+          openSimpleActionDialog({
+            title: 'تأكيد تسليم أمر الورشة',
+            submitLabel: 'اعتماد التسليم',
+            note: 'التسليم منفصل عن التحصيل المالي (يُسمح بالتسليم حتى مع وجود مديونية). صورة الجودة النهائية مطلوبة افتراضيًا قبل الإغلاق.',
+            fields: [
+              { name: 'deliveredQuantity', label: 'الكمية المسلّمة', type: 'number', value: defaultQty, required: true },
+              { name: 'evidenceFileId', label: 'معرّف صورة الجودة (UUID اختياري إذا مربوطة مسبقًا بالأمر)', type: 'text', placeholder: 'اتركه فارغًا إن كانت الصورة مرفقة بالأمر' },
+              { name: 'customerAccepted', label: 'استلام وقبول العميل / الناقل', type: 'select', options: [{ value: 'true', label: 'نعم — تم الاستلام' }, { value: 'false', label: 'لا — تسليم قيد المراجعة' }] },
+              { name: 'requireQualityPhoto', label: 'إلزام وجود صورة جودة نهائية', type: 'select', options: [{ value: 'true', label: 'نعم — إلزامي (سياسة المالك)' }, { value: 'false', label: 'استثناء موثق' }] }
+            ],
+            onSubmit: async (values) => {
+              const payload = {
+                deliveredQuantity: String(values.deliveredQuantity || defaultQty).trim(),
+                customerAccepted: values.customerAccepted !== 'false',
+                requireQualityPhoto: values.requireQualityPhoto !== 'false'
+              };
+              const fileId = String(values.evidenceFileId || '').trim();
+              if (fileId) payload.evidenceFileId = fileId;
+              await submitV3SyncOperation('workshop.delivery.confirm', 'workshop_order', id, payload, ver);
+              showToast('تم تأكيد تسليم الأمر بنجاح.');
+              await renderWorkshopConsole(statusFilter);
+            }
+          });
+          return;
+        }
+        if (action === 'cancel') {
+          const phase = btn.getAttribute('data-wk-phase') === 'before' ? 'before' : 'after';
+          const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+          openSimpleActionDialog({
+            title: phase === 'before' ? 'إلغاء أمر قبل البدء (رد كامل)' : 'إلغاء أمر بعد البدء (تسوية واحتفاظ بالمدفوع)',
+            submitLabel: 'تأكيد الإلغاء والتسوية',
+            note: phase === 'before'
+              ? 'قبل البدء: يُرد 100% من المدفوع بسند عكسي وتُحرر البواقي المحجوزة وتُلغى الفاتورة المرتبطة.'
+              : 'بعد البدء: يُحتفظ بجميع المدفوعات دون رد نقدي، وتُصفّى المديونية المتبقية إلى صفر بتسوية موثقة.',
+            fields: [
+              { name: 'cancellationDate', label: 'تاريخ الإلغاء والتسوية', type: 'date', value: today, required: true },
+              { name: 'reason', label: 'سبب الإلغاء (مطلوب للتدقيق)', type: 'text', required: true, placeholder: 'مثال: طلب العميل إلغاء الأمر' }
+            ],
+            onSubmit: async (values) => {
+              const res = await submitV3SyncOperation('workshop.order.cancel', 'workshop_order', id, {
+                cancellationDate: String(values.cancellationDate || today),
+                reason: String(values.reason || '').trim()
+              }, ver);
+              const d = res?.details ?? res;
+              showToast(d?.phase === 'after_start'
+                ? `تم الإلغاء بعد البدء: احتفاظ بـ ${fmtEgp(d.retainedPiasters ?? 0)} وتصفية متبقي ${fmtEgp(d.waivedRemainingPiasters ?? 0)}.`
+                : `تم الإلغاء قبل البدء: رد ${fmtEgp(d?.refundedPiasters ?? 0)} وتحرير ${d?.releasedOffcutsCount ?? 0} بواقي.`);
+              await renderWorkshopConsole(statusFilter);
+            }
+          });
+          return;
+        }
+        const cmd = action === 'accept' ? 'workshop.order.accept' : 'workshop.order.complete';
         try {
-          await submitV3SyncOperation(cmd, 'workshop_order', id, payload, ver);
+          await submitV3SyncOperation(cmd, 'workshop_order', id, { workOrderId: id }, ver);
           await renderWorkshopConsole(statusFilter);
         } catch (err) {
           alert(err.message || 'تعذر تنفيذ إجراء أمر الورشة.');
@@ -5810,7 +6686,7 @@ async function renderQuotationsConsole(statusFilter = '') {
     const query = statusFilter ? '?status=' + encodeURIComponent(statusFilter) : '';
     const [data, dirData] = await Promise.all([
       apiRequest('/api/v3/sales/quotations' + query),
-      apiRequest('/api/v3/directory?limit=100').catch(() => ({ clients: [] }))
+      apiRequest('/api/v3/sales/clients').catch(() => ({ clients: [] }))
     ]);
     const rows = data.quotations ?? [];
     const clients = dirData.clients ?? [];
@@ -5825,6 +6701,7 @@ async function renderQuotationsConsole(statusFilter = '') {
               '<option value="presented"' + (statusFilter === 'presented' ? ' selected' : '') + '>مقدّم للعميل</option>' +
               '<option value="converted"' + (statusFilter === 'converted' ? ' selected' : '') + '>محوّل لأمر ورشة</option>' +
             '</select>' +
+            '<button type="button" class="button button-quiet" id="qt-owner-v2-calc">حاسبة المالك (85% · ×3)</button>' +
             '<button type="button" class="button button-quiet" id="qt-pricing-calc">حاسبة التسعير</button>' +
             '<button type="button" class="button button-quiet" id="qt-packaging-calc">حاسبة التغليف</button>' +
             '<button type="button" class="button button-primary" id="qt-new">＋ عرض سعر جديد</button>' +
@@ -5867,6 +6744,94 @@ async function renderQuotationsConsole(statusFilter = '') {
         '</table></div>' +
       '</section>';
     document.querySelector('#qt-status-filter')?.addEventListener('change', (e) => renderQuotationsConsole(e.target.value));
+    document.querySelector('#qt-owner-v2-calc')?.addEventListener('click', () => {
+      document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop';
+      const card = document.createElement('div');
+      card.className = 'modal-card';
+      card.innerHTML = `
+        <form id="v2-calc-form" class="form-grid v2-calc-grid">
+          <h3>حاسبة المالك V2 (حد 85% شامل · ×3 افتراضي)</h3>
+          <label><span>عرض اللوح (مم)</span><input name="sheetWidthMm" class="input" type="number" value="2000" required></label>
+          <label><span>طول اللوح (مم)</span><input name="sheetLengthMm" class="input" type="number" value="800" required></label>
+          <label><span>عرض القطعة (مم)</span><input name="partWidthMm" class="input" type="number" value="400" required></label>
+          <label><span>طول القطعة (مم)</span><input name="partLengthMm" class="input" type="number" value="400" required></label>
+          <label><span>الكمية المطلوبة</span><input name="quantity" class="input" type="number" value="5" required></label>
+          <label><span>سعر اللوح (ج.م)</span><input name="sheetCostEgp" class="input" type="number" step="0.01" value="1000" required></label>
+          <label><span>التغليف (ج.م)</span><input name="packagingEgp" class="input" type="number" step="0.01" value="25"></label>
+          <label><span>مخصص التشغيل (ج.م)</span><input name="overheadEgp" class="input" type="number" step="0.01" value="200"></label>
+          <label><span>الخصم (ج.م)</span><input name="discountEgp" class="input" type="number" step="0.01" value="0"></label>
+          <label><span>شحن محصّل (ج.م)</span><input name="shippingCollectedEgp" class="input" type="number" step="0.01" value="0"></label>
+          <label><span>تكلفة الشحن الفعلية (ج.م)</span><input name="shippingCostEgp" class="input" type="number" step="0.01" value="0"></label>
+          <label><span>ضريبة (%)</span><input name="taxRatePercent" class="input" type="number" step="0.01" value="0"></label>
+          <label class="cc-toolbar"><input name="overheadPassthrough" type="checkbox"> <span>استثناء التشغيل (×1)</span></label>
+          <div class="v3-toolbar">
+            <button type="submit" class="button button-primary">احسب (خادم V3)</button>
+            <button type="button" class="button button-quiet" id="v2-calc-close">إغلاق</button>
+          </div>
+          <div id="v2-calc-out"></div>
+        </form>`;
+      backdrop.append(card);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+      card.querySelector('#v2-calc-close')?.addEventListener('click', () => backdrop.remove());
+      card.querySelector('#v2-calc-form')?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.currentTarget);
+        const out = card.querySelector('#v2-calc-out');
+        out.innerHTML = '<p class="muted">جاري الحساب…</p>';
+        try {
+          const grid = await apiRequest('/api/v3/workshop/cut-grid-v2', {
+            method: 'POST',
+            body: JSON.stringify({
+              sheetWidthMm: Number(fd.get('sheetWidthMm')),
+              sheetLengthMm: Number(fd.get('sheetLengthMm')),
+              partWidthMm: Number(fd.get('partWidthMm')),
+              partLengthMm: Number(fd.get('partLengthMm')),
+              quantity: Number(fd.get('quantity')),
+              sheetUnitCostPiasters: Math.round(Number(fd.get('sheetCostEgp')) * 100)
+            })
+          });
+          const price = await apiRequest('/api/v3/pricing/calculate-v2', {
+            method: 'POST',
+            body: JSON.stringify({
+              materialRefPiasters: Number(grid.materialChargePiasters),
+              packagingPiasters: Math.round(Number(fd.get('packagingEgp') || 0) * 100),
+              overheadPiasters: Math.round(Number(fd.get('overheadEgp') || 0) * 100),
+              discountPiasters: Math.round(Number(fd.get('discountEgp') || 0) * 100),
+              shippingCollectedPiasters: Math.round(Number(fd.get('shippingCollectedEgp') || 0) * 100),
+              shippingActualCostPiasters: Math.round(Number(fd.get('shippingCostEgp') || 0) * 100),
+              taxRatePercent: String(fd.get('taxRatePercent') || '0'),
+              lineExceptions: fd.get('overheadPassthrough') ? { overhead: 'passthrough' } : {}
+            })
+          });
+          out.innerHTML = `<div class="cc-decision-card ${price.ownerApprovalRequired ? 'is-critical' : ''}">
+            <strong>النتيجة (${escapeHtmlSafe(grid.policyVersion)} · ${escapeHtmlSafe(price.formulaVersion)})</strong>
+            <div>السعة: ${grid.piecesPerSheet} قطعة/لوح · سحب ${grid.pulledSheets} ألواح · المحمّل ${escapeHtmlSafe(grid.billedSheetsEquivalent)} لوح · خامة ${fmtEgp(grid.materialChargePiasters)}</div>
+            <div>مستهلكات (5%): ${fmtEgp(price.suppliesPiasters)} · التكلفة المقدرة: ${fmtEgp(price.estimatedCostPiasters)}</div>
+            <div><strong>صافي البيع قبل الضريبة: ${fmtEgp(price.netSaleBeforeTaxPiasters)}</strong> · الضريبة: ${fmtEgp(price.taxPiasters)} · الإجمالي: ${fmtEgp(price.grandTotalWithTaxPiasters)}</div>
+            <div><strong>الربح التقديري: ${fmtEgp(price.estimatedProfitPiasters)} · الهامش: ${escapeHtmlSafe(price.marginPercent)}%</strong> ${price.ownerApprovalRequired ? '<span class="badge is-danger">أقل من 25% — يتطلب اعتماد المالك</span>' : '<span class="badge is-success">هامش مقبول</span>'}</div>
+            <div class="v3-toolbar mt-8"><button type="button" class="button button-primary" id="v2-calc-apply-quote">تطبيق في عرض سعر جديد</button></div>
+          </div>`;
+          out.querySelector('#v2-calc-apply-quote')?.addEventListener('click', () => {
+            const qty = Math.max(1, Number(fd.get('quantity') || 1));
+            const totalBeforeTax = Number(price.netSaleBeforeTaxPiasters || 0);
+            const unitPriceEgp = (totalBeforeTax / qty / 100).toFixed(2);
+            const note = price.ownerApprovalRequired ? 'تحذير: الهامش أقل من 25% — يتطلب اعتماد المالك الموثق.' : '';
+            backdrop.remove();
+            openNewQuotationDialog({
+              description: `تشغيل لوح ${fd.get('sheetWidthMm')}×${fd.get('sheetLengthMm')}مم — قطعة ${fd.get('partWidthMm')}×${fd.get('partLengthMm')}مم (${grid.billedSheetsEquivalent} لوح)`,
+              quantity: String(qty),
+              price: unitPriceEgp,
+              warning: note
+            });
+          });
+        } catch (err) {
+          out.innerHTML = `<p class="inline-error">${escapeHtmlSafe(err.message)}</p>`;
+        }
+      });
+      document.body.append(backdrop);
+    });
     const ensureInventoryLoaded = async () => {
       if (!state.inventoryOverview) {
         state.inventoryOverview = await apiRequest('/api/v3/inventory/overview');
@@ -5908,7 +6873,7 @@ async function renderQuotationsConsole(statusFilter = '') {
         }
       });
     });
-    document.querySelector('#qt-new')?.addEventListener('click', () => {
+    const openNewQuotationDialog = (defaults = null) => {
       document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
       const backdrop = document.createElement('div');
       backdrop.className = 'modal-backdrop';
@@ -5920,12 +6885,13 @@ async function renderQuotationsConsole(statusFilter = '') {
         clients.map((c) => '<option value="' + escapeHtmlSafe(c.id) + '">' + escapeHtmlSafe((c.client_code ? c.client_code + ' · ' : '') + c.name) + '</option>').join('');
       form.innerHTML =
         '<h3>إنشاء عرض سعر جديد (متعدد البنود)</h3>' +
+        (defaults?.warning ? '<div class="inline-error full">' + escapeHtmlSafe(defaults.warning) + '</div>' : '') +
         '<label><span>العميل</span><select name="clientId" class="input">' + clientOptions + '</select></label>' +
         '<label><span>رقم العرض</span><input name="displayNumber" class="input" type="text" required placeholder="Q-2026-101"></label>' +
         '<label><span>صالح حتى (اختياري)</span><input name="validUntil" class="input" type="date"></label>' +
         '<div class="full"><strong>بنود العرض</strong>' +
-          '<div id="qt-items-list" class="form-grid" style="margin-top:8px"></div>' +
-          '<div class="v3-toolbar" style="margin-top:8px">' +
+          '<div id="qt-items-list" class="form-grid mt-8"></div>' +
+          '<div class="v3-toolbar mt-8">' +
             '<button type="button" class="button button-quiet" id="qt-add-item">＋ إضافة بند</button>' +
             '<span class="muted" id="qt-items-total">الإجمالي التقديري: 0.00 ج.م</span>' +
           '</div>' +
@@ -5950,14 +6916,14 @@ async function renderQuotationsConsole(statusFilter = '') {
         });
         totalEl.textContent = 'الإجمالي التقديري: ' + fmtEgp(total);
       };
-      const addItemRow = (defaults = {}) => {
+      const addItemRow = (rowDefaults = {}) => {
         const row = document.createElement('div');
         row.setAttribute('data-qt-row', '1');
         row.className = 'v3-toolbar full';
         row.innerHTML =
-          '<input class="input" data-field="desc" type="text" required placeholder="وصف البند" value="' + escapeHtmlSafe(defaults.description || '') + '" style="flex:2">' +
-          '<input class="input" data-field="qty" type="number" step="any" min="0.01" required placeholder="الكمية" value="' + escapeHtmlSafe(defaults.quantity || '1') + '" style="width:90px">' +
-          '<input class="input" data-field="price" type="number" step="0.01" min="0.01" required placeholder="سعر الوحدة (ج.م)" value="' + escapeHtmlSafe(defaults.price || '') + '" style="width:130px">' +
+          '<input class="input line-item-desc" data-field="desc" type="text" required placeholder="وصف البند" value="' + escapeHtmlSafe(rowDefaults.description || '') + '">' +
+          '<input class="input line-item-qty" data-field="qty" type="number" step="any" min="0.01" required placeholder="الكمية" value="' + escapeHtmlSafe(rowDefaults.quantity || '1') + '">' +
+          '<input class="input line-item-price" data-field="price" type="number" step="0.01" min="0.01" required placeholder="سعر الوحدة (ج.م)" value="' + escapeHtmlSafe(rowDefaults.price || '') + '">' +
           '<button type="button" class="button button-quiet" data-remove-row title="حذف البند">✕</button>';
         row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', updateTotal));
         row.querySelector('[data-remove-row]').addEventListener('click', () => {
@@ -5969,7 +6935,7 @@ async function renderQuotationsConsole(statusFilter = '') {
         itemsHost.append(row);
         updateTotal();
       };
-      addItemRow({ quantity: '10' });
+      addItemRow(defaults ?? { quantity: '10' });
       form.querySelector('#qt-add-item').addEventListener('click', () => addItemRow({ quantity: '1' }));
       form.querySelector('[data-role="cancel"]').addEventListener('click', () => backdrop.remove());
       form.addEventListener('submit', async (e) => {
@@ -6002,7 +6968,8 @@ async function renderQuotationsConsole(statusFilter = '') {
           errEl.hidden = false;
         }
       });
-    });
+    };
+    document.querySelector('#qt-new')?.addEventListener('click', () => openNewQuotationDialog(null));
     content.querySelectorAll('[data-qt-present]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const qId = btn.getAttribute('data-qt-present');
@@ -6019,18 +6986,33 @@ async function renderQuotationsConsole(statusFilter = '') {
       });
     });
     content.querySelectorAll('[data-qt-approve]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
+      btn.addEventListener('click', () => {
         const qId = btn.getAttribute('data-qt-approve');
-        btn.disabled = true;
-        try {
-          const response = await submitV3SyncOperation('quotation.approve', 'quotation', qId, { quotationId: qId });
-          const invoiceNumber = response?.details?.documentNumber;
-          showToast(invoiceNumber ? `تم اعتماد العرض وإنشاء أمر الورشة والفاتورة ${invoiceNumber}.` : 'تم اعتماد العرض.');
-          await renderQuotationsConsole(statusFilter);
-        } catch (err) {
-          btn.disabled = false;
-          alert(err.message || 'تعذر اعتماد عرض السعر.');
-        }
+        openSimpleActionDialog({
+          title: 'اعتماد وتحويل العرض (أمر ورشة + فاتورة + عربون)',
+          submitLabel: 'اعتماد وتحويل الآن',
+          note: 'تُنفَّذ العملية داخل معاملة واحدة: أمر تشغيل + فاتورة + سند قبض للعربون (أو استثناء موثق بدون عربون).',
+          fields: [
+            { name: 'depositEgp', label: 'العربون النقدي (ج.م — اتركه 0 للاستثناء)', type: 'number', value: '0' },
+            { name: 'depositExemptionReason', label: 'سبب الاستثناء بدون عربون (عند إدخال 0)', type: 'text', placeholder: 'مثال: عميل معتمد بالآجل' }
+          ],
+          onSubmit: async (values) => {
+            const depositAmountPiasters = Math.round(Number(values.depositEgp || 0) * 100);
+            if (!Number.isSafeInteger(depositAmountPiasters) || depositAmountPiasters < 0) {
+              throw new Error('قيمة العربون غير صالحة.');
+            }
+            const payload = { quotationId: qId, depositAmountPiasters };
+            const exemption = String(values.depositExemptionReason || '').trim();
+            if (depositAmountPiasters === 0 && exemption) payload.depositExemptionReason = exemption;
+            const response = await submitV3SyncOperation('quotation.approve', 'quotation', qId, payload);
+            const invoiceNumber = response?.details?.documentNumber;
+            const receiptNumber = response?.details?.depositReceiptNumber;
+            showToast(invoiceNumber
+              ? `تم اعتماد العرض وإنشاء الفاتورة ${invoiceNumber}${receiptNumber ? ` وسند العربون ${receiptNumber}` : ''}.`
+              : 'تم اعتماد العرض.');
+            await renderQuotationsConsole(statusFilter);
+          }
+        });
       });
     });
     content.querySelectorAll('[data-qt-pdf]').forEach((btn) => {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
-import { issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
+import { cancelSalesInvoice, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const WORKER_APPS = new Set(['web', 'windows']);
@@ -445,7 +445,7 @@ export async function rejectWorkshopExtraCost(tx, actor, request) {
 export async function confirmWorkshopDelivery(tx, actor, request) {
   requireAdmin(actor);
   if (!request || typeof request !== 'object' || Array.isArray(request)
-      || Object.keys(request).some((key) => !['deliveredQuantity', 'customerAccepted'].includes(key))
+      || Object.keys(request).some((key) => !['deliveredQuantity', 'customerAccepted', 'evidenceFileId', 'requireQualityPhoto'].includes(key))
       || typeof request.customerAccepted !== 'boolean') {
     throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'بيانات تأكيد التسليم مش صالحة.');
   }
@@ -453,15 +453,181 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
   if (typeof quantity !== 'string' || !/^\d{1,10}(?:\.\d{1,4})?$/.test(quantity) || Number(quantity) < 0) {
     throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'كمية التسليم لازم تكون غير سالبة وبحد أقصى أربع منازل عشرية.');
   }
+  let evidenceFileId = null;
+  if (request.evidenceFileId !== undefined && request.evidenceFileId !== null && request.evidenceFileId !== '') {
+    if (!UUID_RE.test(request.evidenceFileId)) {
+      throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'معرّف صورة الجودة غير صالح.');
+    }
+    const fileRow = (await tx.query("SELECT id FROM files WHERE id=$1 AND scan_state<>'rejected' FOR SHARE", [request.evidenceFileId])).rows[0];
+    if (!fileRow) throw new DomainError('WORKSHOP_QUALITY_PHOTO_NOT_FOUND', 404, 'صورة الجودة المحددة مش موجودة أو مرفوضة.');
+    evidenceFileId = fileRow.id;
+  }
   const orderResult = await tx.query("SELECT id,status,responsible_employee_id FROM workshop_orders WHERE id=$1 FOR UPDATE", [actor.entityId]);
   const order = orderResult.rows[0];
   if (!order || order.status !== 'ready') throw new DomainError('WORKSHOP_ORDER_NOT_READY', 409, 'أمر الورشة لازم يكون جاهز قبل التسليم.');
+  if (request.requireQualityPhoto === true && !evidenceFileId) {
+    const linked = await tx.query(`
+      SELECT 1 FROM file_links l JOIN files f ON f.id=l.file_id
+      WHERE l.entity_type='workshop_order' AND l.entity_id=$1 AND l.deleted_at IS NULL AND f.scan_state<>'rejected'
+      LIMIT 1
+    `, [actor.entityId]);
+    if (!linked.rows[0]) {
+      throw new DomainError('WORKSHOP_QUALITY_PHOTO_REQUIRED', 409, 'لازم إرفاق صورة جودة نهائية واحدة على الأقل قبل اعتماد التسليم.');
+    }
+  }
   const deliveryId = randomUUID();
-  await tx.query(`INSERT INTO deliveries (id, workshop_order_id, delivered_by, accepted_by, delivered_at, accepted_at, delivered_quantity, operation_id)
-    VALUES ($1,$2,$3,$4,NOW(),CASE WHEN $5 THEN NOW() ELSE NULL END,$6,$7)`,
-  [deliveryId, actor.entityId, actor.userId, request.customerAccepted ? actor.userId : null, request.customerAccepted, quantity, actor.operationId]);
+  await tx.query(`INSERT INTO deliveries (id, workshop_order_id, delivered_by, accepted_by, delivered_at, accepted_at, delivered_quantity, evidence_file_id, operation_id)
+    VALUES ($1,$2,$3,$4,NOW(),CASE WHEN $5 THEN NOW() ELSE NULL END,$6,$7,$8)`,
+  [deliveryId, actor.entityId, actor.userId, request.customerAccepted ? actor.userId : null, request.customerAccepted, quantity, evidenceFileId, actor.operationId]);
   const updated = await tx.query("UPDATE workshop_orders SET status='delivered',version=version+1 WHERE id=$1 AND status='ready' RETURNING version", [actor.entityId]);
   if (!updated.rows[0]) throw new DomainError('WORKSHOP_ORDER_STATE_CHANGED', 409, 'حالة أمر الورشة اتغيرت.');
-  await audit(tx, actor, 'workshop.order.delivered', { deliveryId, deliveredQuantity: quantity, customerAccepted: request.customerAccepted, paymentRecordedSeparately: true }, 'delivery');
-  return Object.freeze({ status: 'applied', deliveryId, entityVersion: Number(updated.rows[0].version) });
+  await audit(tx, actor, 'workshop.order.delivered', {
+    deliveryId, deliveredQuantity: quantity, customerAccepted: request.customerAccepted,
+    evidenceFileId, paymentRecordedSeparately: true
+  }, 'delivery');
+  return Object.freeze({ status: 'applied', deliveryId, evidenceFileId, entityVersion: Number(updated.rows[0].version) });
+}
+
+/**
+ * Stage 10 — Owner Cancellation & Settlement Policy:
+ *  - Before start (approved / queued, zero work_sessions & zero stage_logs):
+ *      Refund 100% of paid receipts, release reserved offcuts, cancel linked invoice & order.
+ *  - After start (in_progress / quality_review / ready OR any work_session / stage_log):
+ *      Retain 100% of paid receipts (refund = 0), waive/settle remaining debt to 0,
+ *      end running timer, cancel linked invoice & order with documented settlement.
+ *  - Race-safe via FOR UPDATE on workshop_orders. Admin (finance.manage) only.
+ */
+export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
+  requireEntity(actor, 'workshop_order');
+  if (!actor || actor.role !== 'admin' || actor.requiredPermission !== 'finance.manage'
+      || !UUID_RE.test(actor.userId ?? '') || !UUID_RE.test(actor.deviceId ?? '')
+      || !['web', 'windows', 'admin-android'].includes(actor.appCode)) {
+    throw new DomainError('WORKSHOP_FORBIDDEN', 403, 'إلغاء وتسوية أوامر الورشة متاح للمالك/الأدمن المالي فقط.');
+  }
+  if (!request || typeof request !== 'object' || Array.isArray(request)
+      || Object.keys(request).some((key) => !['cancellationDate', 'reason'].includes(key))) {
+    throw new DomainError('WORKSHOP_CANCEL_INVALID', 400, 'بيانات إلغاء أمر الورشة غير صالحة.');
+  }
+  const cancellationDate = request.cancellationDate === undefined ? cairoToday() : validApprovalDate(request.cancellationDate, 'cancellationDate');
+  const reason = typeof request.reason === 'string' ? request.reason.trim() : '';
+  if (reason.length < 3 || reason.length > 500 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(reason)) {
+    throw new DomainError('WORKSHOP_CANCEL_REASON_INVALID', 400, 'سبب إلغاء الأمر مطلوب (3 أحرف على الأقل).');
+  }
+
+  const prior = await tx.query(`SELECT after_data FROM audit_log WHERE operation_id=$1 AND action='workshop.order.cancelled' LIMIT 1`, [actor.operationId]);
+  if (prior.rows[0]) {
+    const after = prior.rows[0].after_data ?? {};
+    if (after.workOrderId !== actor.entityId || after.reason !== reason) {
+      throw new DomainError('WORKSHOP_OPERATION_REUSED', 409, 'معرّف عملية الإلغاء مستخدم بتفاصيل مختلفة.');
+    }
+    return Object.freeze({ status: 'applied', duplicate: true, ...after, details: after });
+  }
+
+  const order = (await tx.query(`
+    SELECT id, display_number, status, approved_quote_version_id, version
+    FROM workshop_orders WHERE id=$1 FOR UPDATE
+  `, [actor.entityId])).rows[0];
+  if (!order) throw new DomainError('WORKSHOP_ORDER_NOT_FOUND', 404, 'أمر الورشة مش موجود.');
+  if (order.status === 'delivered') {
+    throw new DomainError('WORKSHOP_ORDER_ALREADY_DELIVERED', 409, 'الأمر تم تسليمه بالفعل؛ استخدم مسار مراجعة شكوى/مرتجع بعد التسليم.');
+  }
+  if (order.status === 'cancelled') {
+    throw new DomainError('WORKSHOP_ORDER_ALREADY_CANCELLED', 409, 'أمر الورشة ملغي بالفعل.');
+  }
+
+  const activity = (await tx.query(`
+    SELECT
+      EXISTS(SELECT 1 FROM work_sessions WHERE workshop_order_id=$1) AS has_session,
+      EXISTS(SELECT 1 FROM stage_logs WHERE workshop_order_id=$1) AS has_stage
+  `, [actor.entityId])).rows[0];
+  const started = ['in_progress', 'quality_review', 'ready'].includes(order.status)
+    || activity.has_session === true || activity.has_stage === true;
+
+  // Release any active reserved offcuts ONLY when cancelling before production starts
+  let releasedOffcutsCount = 0;
+  if (!started) {
+    const allocs = await tx.query(`
+      UPDATE offcut_allocations SET status='released'
+      WHERE workshop_order_id=$1 AND status='reserved'
+      RETURNING offcut_id
+    `, [actor.entityId]);
+    for (const row of allocs.rows) {
+      await tx.query(`UPDATE offcuts SET status='available', version=version+1 WHERE id=$1 AND status='reserved'`, [row.offcut_id]);
+    }
+    releasedOffcutsCount = allocs.rows.length;
+  } else {
+    // End any running work session cleanly so timers never hang on cancelled orders
+    await tx.query(`UPDATE work_sessions SET status='ended', ended_at=NOW() WHERE workshop_order_id=$1 AND status='running'`, [actor.entityId]);
+  }
+
+  // Locate linked primary sales invoice (excluding extra cost invoices)
+  const linkedInvoice = (await tx.query(`
+    SELECT i.id, i.status, i.total_piasters::text AS total_piasters
+    FROM invoices i
+    JOIN invoice_versions v ON v.invoice_id=i.id
+    WHERE COALESCE(v.snapshot->'linkage'->>'quoteVersionId', v.snapshot->>'quoteVersionId')=$1::text
+      AND COALESCE(v.snapshot->'linkage'->>'extraCostId', v.snapshot->>'extraCostId','')=''
+      AND i.kind='sales' AND i.deleted_at IS NULL
+    ORDER BY v.version DESC LIMIT 1
+  `, [order.approved_quote_version_id])).rows[0];
+
+  let settlement = {
+    invoiceId: null,
+    originalTotalPiasters: 0,
+    paidPiasters: 0,
+    refundedPiasters: 0,
+    retainedPiasters: 0,
+    waivedRemainingPiasters: 0
+  };
+
+  if (linkedInvoice && ['issued', 'partially_paid', 'paid'].includes(linkedInvoice.status)) {
+    const paidRow = (await tx.query(`
+      SELECT COALESCE(SUM(a.amount_piasters),0)::text AS paid
+      FROM payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
+      WHERE a.invoice_id=$1
+    `, [linkedInvoice.id])).rows[0];
+    const total = Number(linkedInvoice.total_piasters);
+    const paid = Number(paidRow?.paid ?? 0);
+    const refundedPiasters = started ? 0 : paid;
+    const cancelRes = await cancelSalesInvoice(tx, {
+      ...actor,
+      requiredPermission: 'finance.manage',
+      entityType: 'invoice',
+      entityId: linkedInvoice.id,
+      operationId: randomUUID()
+    }, {
+      cancellationDate,
+      refundedPiasters,
+      reason: `${started ? '[إلغاء بعد البدء]' : '[إلغاء قبل البدء]'} ${reason}`
+    });
+    settlement = {
+      invoiceId: linkedInvoice.id,
+      originalTotalPiasters: total,
+      paidPiasters: paid,
+      refundedPiasters: Number(cancelRes.refundedPiasters),
+      retainedPiasters: Number(cancelRes.retainedPiasters),
+      waivedRemainingPiasters: Math.max(0, total - paid)
+    };
+  }
+
+  const updated = await tx.query(
+    `UPDATE workshop_orders SET status='cancelled', version=version+1 WHERE id=$1 AND status=$2 RETURNING version`,
+    [actor.entityId, order.status]
+  );
+  if (!updated.rows[0]) throw new DomainError('WORKSHOP_ORDER_STATE_CHANGED', 409, 'حالة أمر الورشة اتغيرت أثناء الإلغاء.');
+
+  const details = {
+    workOrderId: actor.entityId,
+    workOrderNumber: order.display_number,
+    previousStatus: order.status,
+    phase: started ? 'after_start' : 'before_start',
+    policyApplied: started ? 'retain_paid_waive_remaining' : 'full_refund_release_reservations',
+    releasedOffcutsCount,
+    cancellationDate,
+    reason,
+    ...settlement,
+    entityVersion: Number(updated.rows[0].version)
+  };
+  await audit(tx, actor, 'workshop.order.cancelled', details, 'workshop_order');
+  return Object.freeze({ status: 'applied', duplicate: false, ...details, details });
 }

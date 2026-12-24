@@ -15,32 +15,62 @@ function assertFinanceOrAdmin(principal) {
 export async function getDashboardOverview(db, principal) {
   assertAuthenticated(principal);
   const perms = new Set(principal.permissionCodes ?? principal.permissions ?? []);
+  const isAdmin = principal.role === 'admin' || perms.has('users.manage') || perms.has('finance.manage');
   const canSeeFinance = perms.has('finance.manage') || perms.has('users.manage');
+  const canSeeApprovals = perms.has('approvals.manage');
+  const canSeeConflicts = perms.has('conflicts.manage');
 
-  const ops = await db.query(`
-    SELECT
-      (SELECT COUNT(*)::int FROM clients WHERE deleted_at IS NULL) AS clients,
-      (SELECT COUNT(*)::int FROM areas WHERE deleted_at IS NULL) AS areas,
-      (SELECT COUNT(*)::int FROM sites) AS sites,
-      (SELECT COUNT(*)::int FROM machines WHERE deleted_at IS NULL) AS machines,
-      (SELECT COUNT(*)::int FROM maintenance_cycles WHERE status IN ('open', 'in_progress')) AS active_cycles,
-      (SELECT COUNT(*)::int FROM maintenance_cards WHERE deleted_at IS NULL AND status IN ('pending', 'assigned', 'in_progress')) AS open_cards,
-      (SELECT COUNT(*)::int FROM visits WHERE outcome = 'completed') AS completed_visits,
-      (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'queued') AS wk_queued,
-      (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'in_progress') AS wk_in_progress,
-      (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'ready') AS wk_ready,
-      (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'delivered') AS wk_delivered,
-      (SELECT COUNT(*)::int FROM conflicts WHERE state = 'pending') AS pending_conflicts,
-      (SELECT COUNT(*)::int FROM approval_requests WHERE state = 'pending') AS pending_approvals
-  `);
+  let operations;
+  if (!isAdmin) {
+    // Non-admin roles (e.g. workshop supervisor) only receive workshop order status counters.
+    const wkOnly = await db.query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'queued') AS wk_queued,
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'in_progress') AS wk_in_progress,
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'ready') AS wk_ready,
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'delivered') AS wk_delivered
+    `);
+    operations = wkOnly.rows[0] ?? {};
+  } else {
+    const ops = await db.query(`
+      SELECT
+        (SELECT COUNT(*)::int FROM clients WHERE deleted_at IS NULL) AS clients,
+        (SELECT COUNT(*)::int FROM areas WHERE deleted_at IS NULL) AS areas,
+        (SELECT COUNT(*)::int FROM sites) AS sites,
+        (SELECT COUNT(*)::int FROM machines WHERE deleted_at IS NULL) AS machines,
+        (SELECT COUNT(*)::int FROM maintenance_cycles WHERE status IN ('open', 'in_progress')) AS active_cycles,
+        (SELECT COUNT(*)::int FROM maintenance_cards WHERE deleted_at IS NULL AND status IN ('pending', 'assigned', 'in_progress')) AS open_cards,
+        (SELECT COUNT(*)::int FROM visits WHERE outcome = 'completed') AS completed_visits,
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'queued') AS wk_queued,
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'in_progress') AS wk_in_progress,
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'ready') AS wk_ready,
+        (SELECT COUNT(*)::int FROM workshop_orders WHERE status = 'delivered') AS wk_delivered,
+        ${canSeeConflicts ? "(SELECT COUNT(*)::int FROM conflicts WHERE state = 'pending')" : '0'} AS pending_conflicts,
+        ${canSeeApprovals ? "(SELECT COUNT(*)::int FROM approval_requests WHERE state = 'pending')" : '0'} AS pending_approvals
+    `);
+    operations = ops.rows[0] ?? {};
+  }
 
   let finance = null;
   if (canSeeFinance) {
     const fin = await db.query(`
+      WITH active_inv AS (
+        SELECT i.id, i.total_piasters, i.status,
+               COALESCE((
+                 SELECT SUM(pa.amount_piasters)::bigint
+                 FROM payment_allocations pa
+                 JOIN payments p ON p.id = pa.payment_id AND p.status = 'posted'
+                 WHERE pa.invoice_id = i.id
+               ), 0)::bigint AS paid_piasters
+        FROM invoices i
+        WHERE i.deleted_at IS NULL AND i.status NOT IN ('cancelled', 'reversed')
+      )
       SELECT
-        (SELECT COUNT(*)::int FROM invoices WHERE deleted_at IS NULL) AS invoice_count,
-        (SELECT COALESCE(SUM(total_piasters), 0)::bigint FROM invoices WHERE deleted_at IS NULL) AS invoice_total_piasters,
-        (SELECT COALESCE(SUM(total_piasters), 0)::bigint FROM invoices WHERE deleted_at IS NULL AND status = 'paid') AS invoice_paid_piasters,
+        (SELECT COUNT(*)::int FROM active_inv) AS invoice_count,
+        (SELECT COALESCE(SUM(total_piasters), 0)::bigint FROM active_inv) AS invoice_total_piasters,
+        (SELECT COALESCE(SUM(paid_piasters), 0)::bigint FROM active_inv) AS invoice_paid_piasters,
+        (SELECT COALESCE(SUM(GREATEST(0, total_piasters - paid_piasters)), 0)::bigint FROM active_inv) AS receivables_piasters,
+        (SELECT COUNT(*)::int FROM invoices WHERE deleted_at IS NULL AND status IN ('cancelled', 'reversed')) AS cancelled_count,
         (SELECT COALESCE(SUM(amount_piasters), 0)::bigint FROM treasury_entries WHERE status = 'posted' AND direction = 'in') AS treasury_in_piasters,
         (SELECT COALESCE(SUM(amount_piasters), 0)::bigint FROM treasury_entries WHERE status = 'posted' AND direction = 'out') AS treasury_out_piasters
     `);
@@ -49,6 +79,8 @@ export async function getDashboardOverview(db, principal) {
       invoiceCount: row.invoice_count ?? 0,
       invoiceTotalPiasters: Number(row.invoice_total_piasters ?? 0),
       invoicePaidPiasters: Number(row.invoice_paid_piasters ?? 0),
+      receivablesPiasters: Number(row.receivables_piasters ?? 0),
+      cancelledCount: row.cancelled_count ?? 0,
       treasuryInPiasters: Number(row.treasury_in_piasters ?? 0),
       treasuryOutPiasters: Number(row.treasury_out_piasters ?? 0),
       treasuryNetPiasters: Number(row.treasury_in_piasters ?? 0) - Number(row.treasury_out_piasters ?? 0)
@@ -56,7 +88,7 @@ export async function getDashboardOverview(db, principal) {
   }
 
   return Object.freeze({
-    operations: ops.rows[0] ?? {},
+    operations,
     finance,
     generatedAt: new Date().toISOString()
   });
@@ -112,8 +144,8 @@ export async function listSalesInvoicesOverview(db, principal, { status = '', li
 export async function listWorkshopExtraCosts(db, principal, { limit = 100 } = {}) {
   assertAuthenticated(principal);
   const perms = new Set(principal.permissionCodes ?? principal.permissions ?? []);
-  if (!perms.has('finance.manage') && !perms.has('users.manage') && !perms.has('workshop.production')) {
-    throw new DomainError('FORBIDDEN', 403, 'مصروفات الورشة الإضافية متاحة للإدارة المعتمدة فقط.');
+  if (principal.role !== 'admin' || (!perms.has('finance.manage') && !perms.has('users.manage'))) {
+    throw new DomainError('FORBIDDEN', 403, 'مصروفات الورشة الإضافية متاحة للمالك والإدارة المالية فقط.');
   }
   const safeLimit = Math.max(1, Math.min(200, Number(limit) || 100));
   const res = await db.query(`
@@ -216,5 +248,18 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
     ORDER BY w.approved_at DESC, w.display_number DESC
     LIMIT $${params.length}
   `, params);
-  return Object.freeze({ orders: res.rows });
+  const canSeeFinance = principal.role === 'admin' && (perms.has('finance.manage') || perms.has('users.manage'));
+  const FORBIDDEN_SCOPE_KEY_RE = /(price|cost|profit|margin|piaster|invoice|payment|discount|tax|total|amount|currency)/i;
+  const sanitizeScope = (scope) => {
+    if (!scope || typeof scope !== 'object' || Array.isArray(scope) || canSeeFinance) return scope;
+    const clean = {};
+    for (const [key, value] of Object.entries(scope)) {
+      if (FORBIDDEN_SCOPE_KEY_RE.test(key)) continue;
+      clean[key] = value && typeof value === 'object' && !Array.isArray(value) ? sanitizeScope(value) : value;
+    }
+    return clean;
+  };
+  return Object.freeze({
+    orders: res.rows.map((row) => ({ ...row, accepted_scope: sanitizeScope(row.accepted_scope) }))
+  });
 }

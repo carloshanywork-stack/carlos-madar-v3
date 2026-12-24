@@ -21,12 +21,30 @@ const WEB_ASSETS = Object.freeze({
   '/assets/app.css': ['apps/web/assets/app.css', 'text/css; charset=utf-8'],
   '/assets/app.mjs': ['apps/web/assets/app.mjs', 'text/javascript; charset=utf-8'],
   '/assets/gps-track-presentation.mjs': ['apps/web/assets/gps-track-presentation.mjs', 'text/javascript; charset=utf-8'],
+  '/assets/navigation.mjs': ['apps/web/assets/navigation.mjs', 'text/javascript; charset=utf-8'],
   '/assets/supervisor-map.mjs': ['apps/web/assets/supervisor-map.mjs', 'text/javascript; charset=utf-8'],
   '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8'],
   '/assets/erp-panels.mjs': ['apps/web/assets/erp-panels.mjs', 'text/javascript; charset=utf-8']
 });
 
 const WEB_FONT_ROUTE_RE = /^\/assets\/fonts\/([a-z0-9-]+\.woff2)$/;
+// Client-side routes that may be opened directly (refresh / bookmark / share).
+// Only known shell sections are accepted; unknown paths still return 404.
+const WEB_SPA_ROUTES = new Set([
+  'overview', 'directory', 'clients', 'areas', 'sites', 'machines', 'sales',
+  'quotations', 'invoices', 'workshop-hub', 'workshop', 'cut-templates', 'technician',
+  'inventory-hub', 'inventory', 'purchases', 'finance-hub', 'treasury', 'accounting',
+  'maintenance-hub', 'cycles', 'reports', 'photo-review', 'supervisor', 'gps', 'archive',
+  'archive-employees', 'maintenance-catalog', 'maintenance-detail', 'hr-hub', 'employees',
+  'attendance', 'payroll', 'system-hub', 'notifications', 'admin', 'health', 'settings',
+  'home', 'dashboard'
+]);
+const WEB_SECURITY_HEADERS = Object.freeze({
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+});
 
 function sendJson(response, status, value) {
   const body = JSON.stringify(value);
@@ -290,6 +308,26 @@ export function createApiHandler(env = process.env, integrations = {}) {
       response.end(body);
       return;
     }
+    if (request.method === 'POST' && (request.url === '/api/v3/workshop/cut-grid-v2' || request.url === '/api/v3/pricing/calculate-v2' || request.url === '/api/v3/workshop/compare-plans-v2')) {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function') {
+          throw new DomainError('POLICY_V2_NOT_CONFIGURED', 503, 'محركات السياسة غير متاحة في بيئة V3 دي.');
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const body = await readJsonBody(request);
+        const result = request.url === '/api/v3/workshop/cut-grid-v2'
+          ? await integrations.calculateExactSheetGridV2(principal, body)
+          : request.url === '/api/v3/workshop/compare-plans-v2'
+            ? await integrations.compareCuttingPlansV2(principal, body)
+            : await integrations.calculateWorkshopPriceV2(principal, body);
+        sendJson(response, 200, result);
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
     if (request.method === 'POST' && request.url?.startsWith('/api/v3/pricing/calculate')) {
       try {
         const url = new URL(request.url, 'http://127.0.0.1');
@@ -444,6 +482,87 @@ export function createApiHandler(env = process.env, integrations = {}) {
         const principal = await integrations.resolvePrincipal(request);
         if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
         sendJson(response, 200, await integrations.getDashboardOverview(principal));
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
+    if (request.url?.startsWith('/api/v3/dashboard/command-center')
+        || request.url?.startsWith('/api/v3/dashboard/layouts')
+        || request.url?.startsWith('/api/v3/dashboard/rules')) {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function') {
+          throw new DomainError('DASHBOARD_NOT_CONFIGURED', 503, 'مركز القيادة مش متاح في بيئة V3 دي.');
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const url = new URL(request.url, 'http://127.0.0.1');
+        const deviceScope = url.searchParams.get('deviceScope') || undefined;
+        if (request.method === 'GET' && url.pathname === '/api/v3/dashboard/command-center') {
+          if (typeof integrations.getCommandCenterSummary !== 'function') throw new DomainError('DASHBOARD_NOT_CONFIGURED', 503, 'مركز القيادة مش متاح.');
+          sendJson(response, 200, await integrations.getCommandCenterSummary(principal, { deviceScope }));
+        } else if (request.method === 'GET' && url.pathname === '/api/v3/dashboard/layouts') {
+          sendJson(response, 200, await integrations.listDashboardLayouts(principal, { deviceScope }));
+        } else if (request.method === 'POST' && url.pathname === '/api/v3/dashboard/layouts') {
+          const body = await readJsonBody(request);
+          sendJson(response, 201, await integrations.saveDashboardLayout(principal, body));
+        } else if (request.method === 'POST' && url.pathname === '/api/v3/dashboard/layouts/reset') {
+          const body = await readJsonBody(request).catch(() => ({}));
+          sendJson(response, 200, await integrations.resetDashboardLayouts(principal, { deviceScope: body?.deviceScope || deviceScope }));
+        } else if (request.method === 'PUT' && /^\/api\/v3\/dashboard\/layouts\/[0-9a-f-]{36}$/i.test(url.pathname)) {
+          const id = url.pathname.split('/').pop();
+          const body = await readJsonBody(request);
+          sendJson(response, 200, await integrations.saveDashboardLayout(principal, { ...body, id }));
+        } else if (request.method === 'POST' && /^\/api\/v3\/dashboard\/layouts\/[0-9a-f-]{36}\/duplicate$/i.test(url.pathname)) {
+          const id = url.pathname.split('/')[5];
+          const body = await readJsonBody(request).catch(() => ({}));
+          sendJson(response, 201, await integrations.duplicateDashboardLayout(principal, id, body));
+        } else if (request.method === 'POST' && /^\/api\/v3\/dashboard\/layouts\/[0-9a-f-]{36}\/activate$/i.test(url.pathname)) {
+          const id = url.pathname.split('/')[5];
+          const body = await readJsonBody(request).catch(() => ({}));
+          sendJson(response, 200, await integrations.activateDashboardLayout(principal, id, body));
+        } else if (request.method === 'DELETE' && /^\/api\/v3\/dashboard\/layouts\/[0-9a-f-]{36}$/i.test(url.pathname)) {
+          const id = url.pathname.split('/').pop();
+          sendJson(response, 200, await integrations.deleteDashboardLayout(principal, id, { deviceScope }));
+        } else if (request.method === 'GET' && url.pathname === '/api/v3/dashboard/rules') {
+          sendJson(response, 200, await integrations.listDecisionRules(principal, { ruleKey: url.searchParams.get('ruleKey') || undefined }));
+        } else if (request.method === 'POST' && url.pathname === '/api/v3/dashboard/rules') {
+          const body = await readJsonBody(request);
+          sendJson(response, 201, await integrations.saveDecisionRule(principal, body));
+        } else {
+          throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
+        }
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
+    if (request.url?.startsWith('/api/v3/clients/')) {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function') {
+          throw new DomainError('CLIENTS_NOT_CONFIGURED', 503, 'خدمة العملاء مش متاحة في بيئة V3 دي.');
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const url = new URL(request.url, 'http://127.0.0.1');
+        if (request.method === 'POST' && url.pathname === '/api/v3/clients/quick') {
+          sendJson(response, 201, await integrations.quickCreateClient(principal, await readJsonBody(request)));
+        } else if (request.method === 'GET' && url.pathname === '/api/v3/clients/duplicates-review') {
+          sendJson(response, 200, await integrations.reviewDuplicateLegacyPhones(principal));
+        } else if (request.method === 'GET' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/profile$/i.test(url.pathname)) {
+          const clientId = url.pathname.split('/')[4];
+          sendJson(response, 200, await integrations.getClientUnifiedProfile(principal, clientId));
+        } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/phones$/i.test(url.pathname)) {
+          const clientId = url.pathname.split('/')[4];
+          sendJson(response, 201, await integrations.addClientPhone(principal, clientId, await readJsonBody(request)));
+        } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/branches$/i.test(url.pathname)) {
+          const clientId = url.pathname.split('/')[4];
+          sendJson(response, 201, await integrations.addClientBranch(principal, clientId, await readJsonBody(request)));
+        } else {
+          throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
+        }
       } catch (error) {
         const safe = toApiError(error, randomUUID());
         sendJson(response, safe.status, safe.body);
@@ -810,16 +929,31 @@ export function createApiHandler(env = process.env, integrations = {}) {
         response.writeHead(200, {
           'content-type': contentType,
           'content-length': content.length,
-          'cache-control': 'no-store',
-          'x-content-type-options': 'nosniff',
-          'referrer-policy': 'no-referrer',
-          'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          ...WEB_SECURITY_HEADERS
         });
         response.end(content);
       } catch {
         sendJson(response, 500, { error: 'web_asset_unavailable' });
       }
       return;
+    }
+    if (request.method === 'GET') {
+      const requestUrl = new URL(request.url, 'http://127.0.0.1');
+      const routeSegment = requestUrl.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+      if (routeSegment && !routeSegment.includes('/') && WEB_SPA_ROUTES.has(routeSegment)) {
+        try {
+          const content = await readFile(resolveV3Path('apps/web/index.html'));
+          response.writeHead(200, {
+            'content-type': 'text/html; charset=utf-8',
+            'content-length': content.length,
+            ...WEB_SECURITY_HEADERS
+          });
+          response.end(content);
+        } catch {
+          sendJson(response, 500, { error: 'web_asset_unavailable' });
+        }
+        return;
+      }
     }
     const fontMatch = request.method === 'GET' ? WEB_FONT_ROUTE_RE.exec(request.url) : null;
     if (fontMatch) {

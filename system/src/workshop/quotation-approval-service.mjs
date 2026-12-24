@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
-import { issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
+import { collectSalesPayment, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -295,6 +295,36 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     approvalId
   });
 
+  // Optional Stage 08 atomic deposit receipt or explicit owner exemption in the same transaction
+  const depositAmountPiasters = request?.depositAmountPiasters === undefined || request?.depositAmountPiasters === null
+    ? 0
+    : Number(request.depositAmountPiasters);
+  if (!Number.isSafeInteger(depositAmountPiasters) || depositAmountPiasters < 0) {
+    throw new DomainError('QUOTE_DEPOSIT_INVALID', 400, 'قيمة العربون لازم تكون رقمًا صحيحًا بالقروش غير سالب.');
+  }
+  if (depositAmountPiasters > invoice.totalPiasters) {
+    throw new DomainError('QUOTE_DEPOSIT_EXCEEDS_TOTAL', 400, 'قيمة العربون أكبر من إجمالي الفاتورة.');
+  }
+  const depositExemptionReason = typeof request?.depositExemptionReason === 'string'
+    ? request.depositExemptionReason.trim().slice(0, 300)
+    : '';
+  let depositReceipt = null;
+  if (depositAmountPiasters > 0) {
+    const paymentId = randomUUID();
+    depositReceipt = await collectSalesPayment(tx, {
+      ...actor,
+      requiredPermission: 'finance.manage',
+      entityType: 'payment',
+      entityId: paymentId,
+      operationId: randomUUID()
+    }, {
+      clientId: invoiceClientId,
+      receivedDate: approvalDate,
+      amountPiasters: depositAmountPiasters,
+      allocations: [{ invoiceId: invoice.invoiceId, amountPiasters: depositAmountPiasters }]
+    });
+  }
+
   await tx.query(`
     INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
     VALUES ($1, $2, $3, $4, 'quotation.approved_and_converted', 'quotation', $5, NOW(), $6::jsonb)
@@ -302,7 +332,10 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     JSON.stringify({
       quoteVersionId: quote.version_id, workOrderId, workOrderNumber, approvalId,
       invoiceId: invoice.invoiceId, documentNumber: invoice.documentNumber,
-      approvalDate, dueDate
+      approvalDate, dueDate,
+      depositAmountPiasters,
+      depositReceiptNumber: depositReceipt?.receiptNumber ?? null,
+      depositExemptionReason: depositAmountPiasters === 0 && depositExemptionReason ? depositExemptionReason : null
     })]);
 
   const details = {
@@ -317,8 +350,12 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     workOrderStatus: 'queued',
     invoiceId: invoice.invoiceId,
     documentNumber: invoice.documentNumber,
-    invoiceStatus: 'issued',
+    invoiceStatus: depositAmountPiasters === 0 ? 'issued' : (depositAmountPiasters >= invoice.totalPiasters ? 'paid' : 'partially_paid'),
     invoiceTotalPiasters: invoice.totalPiasters,
+    depositAmountPiasters,
+    depositReceiptId: depositReceipt?.receiptId ?? null,
+    depositReceiptNumber: depositReceipt?.receiptNumber ?? null,
+    depositExemptionReason: depositAmountPiasters === 0 && depositExemptionReason ? depositExemptionReason : null,
     invoicePdfPath: `/api/v3/sales/invoices/${invoice.invoiceId}/pdf`,
     approvalDate
   };

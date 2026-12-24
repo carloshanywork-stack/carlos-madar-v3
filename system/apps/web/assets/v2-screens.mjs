@@ -501,7 +501,7 @@ export async function renderGeneralLedgerConsole({ content, apiRequest, updateBr
   content.innerHTML = `
     <section class="page-heading"><div><p class="eyebrow">المحاسبة</p><h1 id="page-title">دفتر الأستاذ العام وميزان المراجعة</h1><p id="page-subtitle">استعراض شجرة الحسابات، الفترات المحاسبية، القيود اليومية، وميزان المراجعة.</p></div>
       <div class="page-actions">
-        <input id="gl-month" class="toolbar-control" type="text" placeholder="الشهر YYYY-MM" dir="ltr" style="width:140px">
+        <input id="gl-month" class="toolbar-control w-140" type="text" placeholder="الشهر YYYY-MM" dir="ltr">
         <button id="gl-refresh" class="button button-quiet" type="button">تحديث</button>
       </div></section>
     <div id="gl-body" class="v2-stack"></div>`;
@@ -583,7 +583,7 @@ export async function renderAttendanceConsole({ content, apiRequest, updateBread
   content.innerHTML = `
     <section class="page-heading"><div><p class="eyebrow">شؤون الموظفين</p><h1 id="page-title">الحضور الشهري والورديات الإضافية</h1><p id="page-subtitle">متابعة حضور الموظفين، الإضافي والخصومات المرتبطة بالرواتب، وجلسات العمل والدوام.</p></div>
       <div class="page-actions">
-        <input id="att-month" class="toolbar-control" type="text" placeholder="YYYY-MM" dir="ltr" style="width:130px">
+        <input id="att-month" class="toolbar-control w-130" type="text" placeholder="YYYY-MM" dir="ltr">
         <button id="att-refresh" class="button button-quiet" type="button">تحديث</button>
       </div></section>
     <div id="att-body" class="v2-stack"></div>`;
@@ -799,7 +799,7 @@ export async function renderNotificationsConsole({ content, apiRequest, updateBr
 export async function renderSystemSettingsConsole({ content, apiRequest, updateBreadcrumb }) {
   updateBreadcrumb('إعدادات النظام');
   content.innerHTML = `
-    <section class="page-heading"><div><p class="eyebrow">التهيئة</p><h1 id="page-title">إعدادات النظام والشركة</h1><p id="page-subtitle">إدارة بيانات الشركة، ساعات العمل، وحدود الاعتماد مع تسجيل كل تعديل في سجل التدقيق.</p></div></section>
+    <section class="page-heading"><div><p class="eyebrow">التهيئة</p><h1 id="page-title">إعدادات النظام والشركة</h1><p id="page-subtitle">إدارة بيانات الشركة، ساعات العمل، قواعد القرارات والاستثناءات، وحدود الاعتماد مع تسجيل كل تعديل في سجل التدقيق.</p></div></section>
     <section class="table-card">
       <form id="settings-form" class="inline-form">
         <input id="set-scope" class="toolbar-control" type="text" placeholder="النطاق (مثال: company)" value="company" required>
@@ -809,9 +809,71 @@ export async function renderSystemSettingsConsole({ content, apiRequest, updateB
       </form>
       <p id="set-msg" class="inline-error" role="status"></p>
     </section>
-    <div id="set-body" class="v2-stack"></div>`;
+    <div id="set-body" class="v2-stack"></div>
+    <section class="table-card">
+      <h3>قواعد القرارات والاستثناءات (الأكثر تخصيصًا أولًا)</h3>
+      <p class="muted">الترتيب: طلب (4) ← عميل (3) ← خامة (2) ← فئة (1) ← عام (0). يُرفض تعارض قاعدتين نشطتين بنفس التخصيص والأولوية.</p>
+      <form id="rule-form" class="inline-form">
+        <input id="rule-key" class="toolbar-control" type="text" value="discount_min_margin_pct" placeholder="مفتاح القاعدة" required>
+        <select id="rule-scope" class="toolbar-control">
+          <option value="global">عام (0)</option>
+          <option value="category">فئة (1)</option>
+          <option value="material">خامة (2)</option>
+          <option value="client">عميل (3)</option>
+          <option value="order">طلب (4)</option>
+        </select>
+        <input id="rule-ref" class="toolbar-control" type="text" placeholder="المرجع (للاستثناء فقط)">
+        <input id="rule-priority" class="toolbar-control" type="number" min="0" max="1000" value="10" placeholder="الأولوية">
+        <input id="rule-label" class="toolbar-control" type="text" placeholder="وصف القاعدة" required>
+        <input id="rule-value" class="toolbar-control" type="text" value="{&quot;pct&quot;:25}" placeholder="{&quot;pct&quot;:25}" required>
+        <button class="button button-primary" type="submit">حفظ القاعدة</button>
+      </form>
+      <p id="rule-msg" class="muted" role="status"></p>
+      <div id="rule-body" class="v2-stack"></div>
+    </section>`;
   const body = content.querySelector('#set-body');
   const msg = content.querySelector('#set-msg');
+  const ruleBody = content.querySelector('#rule-body');
+  const ruleMsg = content.querySelector('#rule-msg');
+  const loadRules = async () => {
+    try {
+      const res = await apiRequest('/api/v3/dashboard/rules');
+      ruleBody.innerHTML = renderSimpleTable([
+        { label: 'المفتاح', key: 'ruleKey' },
+        { label: 'النطاق', render: (r) => `${escapeHtml(r.scopeLevel)} (${r.specificity})` },
+        { label: 'المرجع', render: (r) => escapeHtml(r.scopeRef || '—') },
+        { label: 'الأولوية', key: 'priority' },
+        { label: 'الوصف', key: 'label' },
+        { label: 'الحد', render: (r) => `<code>${escapeHtml(JSON.stringify(r.thresholdValue))}</code>` },
+        { label: 'الحالة', render: (r) => r.active ? 'نشطة' : 'متوقفة' }
+      ], res.rules || [], 'لا توجد قواعد قرارات محفوظة بعد.');
+    } catch (err) {
+      ruleBody.innerHTML = `<p class="inline-error">${escapeHtml(err.message)}</p>`;
+    }
+  };
+  content.querySelector('#rule-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    ruleMsg.textContent = '';
+    const ruleKey = content.querySelector('#rule-key').value.trim();
+    const scopeLevel = content.querySelector('#rule-scope').value;
+    const scopeRef = content.querySelector('#rule-ref').value.trim() || null;
+    const priority = Number(content.querySelector('#rule-priority').value || 0);
+    const label = content.querySelector('#rule-label').value.trim();
+    let thresholdValue = content.querySelector('#rule-value').value.trim();
+    try { thresholdValue = JSON.parse(thresholdValue); } catch { /* keep string */ }
+    try {
+      await apiRequest('/api/v3/dashboard/rules', {
+        method: 'POST',
+        body: JSON.stringify({ ruleKey, scopeLevel, scopeRef, priority, label, thresholdValue, active: true })
+      });
+      ruleMsg.className = 'muted';
+      ruleMsg.textContent = 'تم حفظ القاعدة بنجاح.';
+      await loadRules();
+    } catch (err) {
+      ruleMsg.className = 'inline-error';
+      ruleMsg.textContent = err.message;
+    }
+  });
   const load = async () => {
     renderStateCard(body, { kind: 'loading', title: 'جاري تحميل الإعدادات...' });
     try {
@@ -844,6 +906,7 @@ export async function renderSystemSettingsConsole({ content, apiRequest, updateB
     }
   });
   await load();
+  await loadRules();
 }
 
 export async function renderCutTemplatesConsole({ content, apiRequest, updateBreadcrumb }) {
@@ -865,13 +928,13 @@ export async function renderCutTemplatesConsole({ content, apiRequest, updateBre
           { label: 'القطع', key: 'part_count' },
           { label: 'تاريخ الإنشاء', render: (r) => escapeHtml(formatDateTime(r.created_at)) }
         ], data.cutPlans, 'لا توجد خطط قص محفوظة.')}</section>
-        <section class="table-card"><h3>مشتريات الورشة</h3>${renderSimpleTable([
+        ${Array.isArray(data.workshopPurchases) && data.workshopPurchases.length ? `<section class="table-card"><h3>مشتريات الورشة</h3>${renderSimpleTable([
           { label: 'المورد', key: 'supplier_name' },
           { label: 'الخامة', key: 'material_name' },
           { label: 'الإجمالي', render: (r) => escapeHtml(formatMoney(r.total_piasters)) },
           { label: 'الحالة', key: 'status' },
           { label: 'التاريخ', render: (r) => escapeHtml(formatDateTime(r.purchased_at)) }
-        ], data.workshopPurchases, 'لا توجد مشتريات ورشة.')}</section>`;
+        ], data.workshopPurchases, 'لا توجد مشتريات ورشة.')}</section>` : ''}`;
     } catch (err) {
       renderStateCard(body, { kind: 'error', title: 'تعذر تحميل قوالب القص', message: err.message, onRetry: load });
     }

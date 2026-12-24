@@ -60,6 +60,8 @@ test('local API serves the V3 web shell and fixed assets with restrictive header
   assert.match(script.body.toString('utf8'), /operations:\s*'موظف ورشة'/);
   assert.match(script.body.toString('utf8'), /rep:\s*'مندوب'/);
   assert.match(script.body.toString('utf8'), /pricingInput\.multiplierOverride\s*=\s*String\(values\.multiplierOverride\)\.trim\(\)/);
+  assert.match(script.body.toString('utf8'), /apiRequest\('\/api\/v3\/sales\/clients'\)/);
+  assert.equal(script.body.toString('utf8').includes('/api/v3/directory?limit=100'), false, 'quotations console must use the existing sales clients endpoint');
   const styles = await call(handler, 'GET', '/assets/app.css');
   assert.equal(styles.statusCode, 200);
   assert.match(styles.body.toString('utf8'), /\.report-candidate-option/);

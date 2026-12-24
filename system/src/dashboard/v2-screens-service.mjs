@@ -327,14 +327,23 @@ export async function getArchiveAndEmployeesOverview(db, principal) {
 
 export async function getNotificationsOverview(db, principal) {
   assertAuth(principal);
+  const isAdmin = hasPerm(principal, 'users.manage') || hasPerm(principal, 'finance.manage');
   const [notifications, events] = await Promise.all([
-    db.query(`
-      SELECT id, recipient_user_id, app_code, event_type, payload, created_at, read_at
-      FROM notifications
-      WHERE recipient_user_id IS NULL OR recipient_user_id = $1
-      ORDER BY created_at DESC
-      LIMIT 60
-    `, [principal.userId]),
+    isAdmin
+      ? db.query(`
+          SELECT id, recipient_user_id, app_code, event_type, payload, created_at, read_at
+          FROM notifications
+          WHERE recipient_user_id IS NULL OR recipient_user_id = $1
+          ORDER BY created_at DESC
+          LIMIT 60
+        `, [principal.userId])
+      : db.query(`
+          SELECT id, recipient_user_id, app_code, event_type, payload, created_at, read_at
+          FROM notifications
+          WHERE recipient_user_id = $1
+          ORDER BY created_at DESC
+          LIMIT 60
+        `, [principal.userId]),
     hasPerm(principal, 'diagnostics.read')
       ? db.query(`SELECT event_id, event_type, payload, occurred_at FROM operations_events ORDER BY occurred_at DESC LIMIT 60`)
       : Promise.resolve({ rows: [] })
@@ -387,6 +396,7 @@ export async function upsertSystemSetting(db, principal, { scope, settingKey, va
 
 export async function getCutPlanTemplatesOverview(db, principal) {
   assertPerm(principal, 'workshop.production', 'finance.manage');
+  const canSeeFinance = hasPerm(principal, 'finance.manage');
   const [plans, purchases] = await Promise.all([
     db.query(`
       SELECT cp.id, cp.algorithm_version, cp.status, cp.created_at, cp.selected_at,
@@ -396,13 +406,15 @@ export async function getCutPlanTemplatesOverview(db, principal) {
       ORDER BY cp.created_at DESC
       LIMIT 50
     `),
-    db.query(`
-      SELECT wmp.id, wmp.paid_from AS supplier_name, m.name AS material_name, wmp.total_piasters, wmp.purchased_at, wmp.status, wmp.unit AS notes
-      FROM workshop_material_purchases wmp
-      JOIN materials m ON m.id = wmp.material_id
-      ORDER BY wmp.purchased_at DESC
-      LIMIT 50
-    `)
+    canSeeFinance
+      ? db.query(`
+          SELECT wmp.id, wmp.paid_from AS supplier_name, m.name AS material_name, wmp.total_piasters, wmp.purchased_at, wmp.status, wmp.unit AS notes
+          FROM workshop_material_purchases wmp
+          JOIN materials m ON m.id = wmp.material_id
+          ORDER BY wmp.purchased_at DESC
+          LIMIT 50
+        `)
+      : Promise.resolve({ rows: [] })
   ]);
   return { cutPlans: plans.rows, workshopPurchases: purchases.rows };
 }

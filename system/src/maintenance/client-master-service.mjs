@@ -1,0 +1,349 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DomainError } from '../core/api-errors.mjs';
+
+const moduleDir = dirname(fileURLToPath(import.meta.url));
+const migrationPath = resolve(moduleDir, '../../db/migrations/002-clients-master.sql');
+const MIGRATION_VERSION = '002-clients-master';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩';
+const EXT_ARABIC_INDIC = '۰۱۲۳۴۵۶۷۸۹';
+
+function toAsciiDigits(raw) {
+  let out = '';
+  for (const ch of String(raw ?? '')) {
+    const i1 = ARABIC_INDIC.indexOf(ch);
+    if (i1 >= 0) { out += String(i1); continue; }
+    const i2 = EXT_ARABIC_INDIC.indexOf(ch);
+    if (i2 >= 0) { out += String(i2); continue; }
+    out += ch;
+  }
+  return out;
+}
+
+/**
+ * Normalize Egyptian phone numbers to canonical form for DB uniqueness:
+ *  - Mobile (010/011/012/015 + 8 digits): 201XXXXXXXXX (12 digits)
+ *  - +20 / 0020 / 20 prefixes and separators/Arabic digits collapsed cleanly.
+ *  - Landlines or other Egyptian numbers keep stripped digits with leading 20 if applicable.
+ */
+export function normalizeEgyptianPhone(raw) {
+  if (typeof raw !== 'string') return null;
+  const ascii = toAsciiDigits(raw).trim();
+  if (!ascii) return null;
+  let digits = ascii.replace(/\D+/g, '');
+  if (!digits) return null;
+  if (digits.startsWith('0020')) digits = digits.slice(2);
+  else if (digits.startsWith('00')) digits = digits.slice(2);
+  // 010/011/012/015 local 11-digit mobile -> 201XXXXXXXXX
+  if (/^01[0125]\d{8}$/.test(digits)) return `20${digits.slice(1)}`;
+  // 10-digit missing leading 0 (e.g. 1012345678)
+  if (/^1[0125]\d{8}$/.test(digits)) return `20${digits}`;
+  // Already 201XXXXXXXXX
+  if (/^201[0125]\d{8}$/.test(digits)) return digits;
+  // Egyptian landline starting with 0 (8-10 digits)
+  if (/^0[2-9]\d{7,8}$/.test(digits)) return `20${digits.slice(1)}`;
+  // Fallback for valid phone length (7..15 digits)
+  if (digits.length >= 7 && digits.length <= 15) return digits;
+  return null;
+}
+
+function assertAuthenticated(principal) {
+  if (!principal?.userId) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+}
+
+function assertClientManager(principal) {
+  assertAuthenticated(principal);
+  const perms = new Set(principal.permissionCodes ?? principal.permissions ?? []);
+  if (principal.role !== 'admin' || (!perms.has('directory.manage') && !perms.has('finance.manage') && !perms.has('users.manage'))) {
+    throw new DomainError('FORBIDDEN', 403, 'إدارة بيانات العملاء متاحة للمالك المخوّل فقط.');
+  }
+}
+
+function hasPerm(principal, code) {
+  const perms = new Set(principal?.permissionCodes ?? principal?.permissions ?? []);
+  return perms.has(code);
+}
+
+async function execSql(client, sql) {
+  if (typeof client.exec === 'function') return client.exec(sql);
+  return client.query(sql);
+}
+
+const ensuredPools = new WeakSet();
+const ensurePromises = new WeakMap();
+
+export async function ensureClientMasterSchema(db) {
+  if (ensuredPools.has(db)) return;
+  if (ensurePromises.has(db)) return ensurePromises.get(db);
+  const promise = (async () => {
+    const sql = await readFile(migrationPath, 'utf8');
+    const run = async (client) => {
+      const exists = await client.query(`SELECT to_regclass('public.client_phones') AS t1, to_regclass('public.client_branches') AS t2, to_regclass('public.schema_migrations') AS t3`);
+      const row = exists.rows[0] ?? {};
+      if (!row.t1 || !row.t2 || !row.t3) {
+        await execSql(client, sql);
+      }
+      await client.query(
+        `INSERT INTO schema_migrations (version, description) VALUES ($1, $2) ON CONFLICT (version) DO NOTHING`,
+        [MIGRATION_VERSION, 'Stage 04 client normalized phones and unlimited branches']
+      );
+    };
+    if (typeof db.transaction === 'function') {
+      await db.transaction(run);
+    } else {
+      await run(db);
+    }
+    ensuredPools.add(db);
+  })();
+  ensurePromises.set(db, promise);
+  try {
+    await promise;
+  } finally {
+    ensurePromises.delete(db);
+  }
+}
+
+function makeClientCode(normalizedPhone) {
+  const tail = normalizedPhone.slice(-6);
+  const rand = randomUUID().replaceAll('-', '').slice(0, 4).toUpperCase();
+  return `CL-${tail}-${rand}`;
+}
+
+export async function quickCreateClient(db, principal, input = {}) {
+  assertClientManager(principal);
+  await ensureClientMasterSchema(db);
+  const name = typeof input.name === 'string' ? input.name.trim().replace(/\s+/g, ' ') : '';
+  const rawPhone = typeof input.phone === 'string' ? input.phone.trim() : '';
+  const normalizedPhone = normalizeEgyptianPhone(rawPhone);
+  if (!name || name.length > 200) {
+    throw new DomainError('INVALID_CLIENT_NAME', 400, 'اسم العميل مطلوب.');
+  }
+  if (!normalizedPhone) {
+    throw new DomainError('INVALID_CLIENT_PHONE', 400, 'رقم الموبايل مطلوب بصيغة مصرية صحيحة.');
+  }
+  const extraPhones = Array.isArray(input.extraPhones) ? input.extraPhones : [];
+  const normalizedExtras = [];
+  const seenPhones = new Set([normalizedPhone]);
+  for (const entry of extraPhones) {
+    const pRaw = typeof entry === 'string' ? entry.trim() : String(entry?.phone ?? '').trim();
+    const label = typeof entry === 'object' && entry?.label ? String(entry.label).trim().slice(0, 80) : null;
+    if (!pRaw) continue;
+    const pNorm = normalizeEgyptianPhone(pRaw);
+    if (!pNorm) throw new DomainError('INVALID_CLIENT_PHONE', 400, `رقم إضافي غير صالح: ${pRaw}`);
+    if (seenPhones.has(pNorm)) continue;
+    seenPhones.add(pNorm);
+    normalizedExtras.push({ rawPhone: pRaw, normalizedPhone: pNorm, label });
+  }
+
+  const branches = Array.isArray(input.branches) ? input.branches : [];
+  const clientCode = (typeof input.clientCode === 'string' && input.clientCode.trim()
+    ? input.clientCode.trim().toUpperCase()
+    : makeClientCode(normalizedPhone));
+  const address = typeof input.address === 'string' && input.address.trim() ? input.address.trim().slice(0, 500) : null;
+  const notes = typeof input.notes === 'string' && input.notes.trim() ? input.notes.trim().slice(0, 2000) : null;
+  const clientId = UUID_RE.test(input.id ?? '') ? input.id : randomUUID();
+
+  return db.transaction(async (tx) => {
+    // Advisory lock per normalized phone prevents race conditions across concurrent requests
+    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`client-phone:${normalizedPhone}`]);
+    try {
+      await tx.query(`
+        INSERT INTO clients (id, client_code, name, phone, address, notes, status, created_at, updated_at, version)
+        VALUES ($1, $2, $3, $4, $5, $6, 'active', NOW(), NOW(), 1)
+      `, [clientId, clientCode, name, rawPhone, address, notes]);
+    } catch (error) {
+      if (error?.code === '23505') throw new DomainError('CLIENT_CODE_EXISTS', 409, 'كود العميل مستخدم بالفعل.');
+      throw error;
+    }
+    try {
+      await tx.query(`
+        INSERT INTO client_phones (id, client_id, raw_phone, normalized_phone, label, is_primary, created_by)
+        VALUES ($1, $2, $3, $4, 'أساسي', TRUE, $5)
+      `, [randomUUID(), clientId, rawPhone, normalizedPhone, principal.userId]);
+      for (const extra of normalizedExtras) {
+        await tx.query(`
+          INSERT INTO client_phones (id, client_id, raw_phone, normalized_phone, label, is_primary, created_by)
+          VALUES ($1, $2, $3, $4, $5, FALSE, $6)
+        `, [randomUUID(), clientId, extra.rawPhone, extra.normalizedPhone, extra.label, principal.userId]);
+      }
+    } catch (error) {
+      if (error?.code === '23505') {
+        throw new DomainError('CLIENT_PHONE_EXISTS', 409, 'رقم الموبايل ده مسجل لعميل آخر بالفعل.');
+      }
+      throw error;
+    }
+
+    const insertedBranches = [];
+    for (const br of branches) {
+      const bLabel = typeof br?.label === 'string' ? br.label.trim().slice(0, 120) : '';
+      const bAddr = typeof br?.address === 'string' ? br.address.trim().slice(0, 500) : '';
+      if (!bLabel || !bAddr) continue;
+      const bId = randomUUID();
+      await tx.query(`
+        INSERT INTO client_branches (id, client_id, label, address, notes, active, created_by)
+        VALUES ($1, $2, $3, $4, $5, TRUE, $6)
+      `, [bId, clientId, bLabel, bAddr, br?.notes ? String(br.notes).trim().slice(0, 500) : null, principal.userId]);
+      insertedBranches.push({ id: bId, label: bLabel, address: bAddr });
+    }
+
+    return Object.freeze({
+      id: clientId,
+      clientCode,
+      name,
+      phone: rawPhone,
+      normalizedPhone,
+      extraPhones: normalizedExtras,
+      branches: insertedBranches
+    });
+  });
+}
+
+export async function addClientPhone(db, principal, clientId, input = {}) {
+  assertClientManager(principal);
+  await ensureClientMasterSchema(db);
+  if (!UUID_RE.test(clientId ?? '')) throw new DomainError('INVALID_CLIENT_ID', 400, 'معرّف العميل غير صالح.');
+  const rawPhone = typeof input.phone === 'string' ? input.phone.trim() : '';
+  const normalizedPhone = normalizeEgyptianPhone(rawPhone);
+  if (!normalizedPhone) throw new DomainError('INVALID_CLIENT_PHONE', 400, 'رقم الموبايل غير صالح.');
+  const label = typeof input.label === 'string' && input.label.trim() ? input.label.trim().slice(0, 80) : null;
+
+  return db.transaction(async (tx) => {
+    const c = await tx.query('SELECT id FROM clients WHERE id=$1 AND deleted_at IS NULL', [clientId]);
+    if (!c.rows[0]) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل غير موجود.');
+    const id = randomUUID();
+    try {
+      await tx.query(`
+        INSERT INTO client_phones (id, client_id, raw_phone, normalized_phone, label, is_primary, created_by)
+        VALUES ($1, $2, $3, $4, $5, FALSE, $6)
+      `, [id, clientId, rawPhone, normalizedPhone, label, principal.userId]);
+    } catch (error) {
+      if (error?.code === '23505') {
+        throw new DomainError('CLIENT_PHONE_EXISTS', 409, 'الرقم ده مسجل بالفعل لعميل (أساسي أو إضافي).');
+      }
+      throw error;
+    }
+    return Object.freeze({ id, clientId, rawPhone, normalizedPhone, label, isPrimary: false });
+  });
+}
+
+export async function addClientBranch(db, principal, clientId, input = {}) {
+  assertClientManager(principal);
+  await ensureClientMasterSchema(db);
+  if (!UUID_RE.test(clientId ?? '')) throw new DomainError('INVALID_CLIENT_ID', 400, 'معرّف العميل غير صالح.');
+  const label = typeof input.label === 'string' ? input.label.trim().slice(0, 120) : '';
+  const address = typeof input.address === 'string' ? input.address.trim().slice(0, 500) : '';
+  const notes = typeof input.notes === 'string' && input.notes.trim() ? input.notes.trim().slice(0, 500) : null;
+  if (!label || !address) throw new DomainError('INVALID_BRANCH', 400, 'اسم الفرع والعنوان مطلوبان.');
+
+  const c = await db.query('SELECT id FROM clients WHERE id=$1 AND deleted_at IS NULL', [clientId]);
+  if (!c.rows[0]) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل غير موجود.');
+  const id = randomUUID();
+  const res = await db.query(`
+    INSERT INTO client_branches (id, client_id, label, address, notes, active, created_by)
+    VALUES ($1, $2, $3, $4, $5, TRUE, $6)
+    RETURNING id, client_id, label, address, notes, active, created_at, updated_at
+  `, [id, clientId, label, address, notes, principal.userId]);
+  return Object.freeze(res.rows[0]);
+}
+
+export async function getClientUnifiedProfile(db, principal, clientId) {
+  assertClientManager(principal);
+  await ensureClientMasterSchema(db);
+  if (!UUID_RE.test(clientId ?? '')) throw new DomainError('INVALID_CLIENT_ID', 400, 'معرّف العميل غير صالح.');
+  const canFinance = hasPerm(principal, 'finance.manage') || hasPerm(principal, 'users.manage');
+
+  const clientRes = await db.query(`
+    SELECT id, client_code, name, name_ar, name_en, contact_name, phone, email, address, notes, status, version, created_at, updated_at
+    FROM clients WHERE id = $1 AND deleted_at IS NULL
+  `, [clientId]);
+  const client = clientRes.rows[0];
+  if (!client) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل غير موجود.');
+
+  const [phonesRes, branchesRes, quotesRes, maintenanceRes, financeData] = await Promise.all([
+    db.query(`SELECT id, raw_phone, normalized_phone, label, is_primary, created_at FROM client_phones WHERE client_id=$1 ORDER BY is_primary DESC, created_at ASC`, [clientId]),
+    db.query(`SELECT id, label, address, notes, active, created_at, updated_at FROM client_branches WHERE client_id=$1 ORDER BY active DESC, created_at ASC`, [clientId]),
+    db.query(`SELECT id, display_number, status, created_at FROM quotations WHERE client_id=$1 ORDER BY created_at DESC LIMIT 50`, [clientId]),
+    db.query(`
+      SELECT mc.id, mc.month, mc.status,
+             (SELECT COUNT(*)::int FROM maintenance_orders mo WHERE mo.cycle_id = mc.id) AS order_count
+      FROM maintenance_cycles mc
+      WHERE mc.client_id = $1
+      ORDER BY mc.month DESC LIMIT 24
+    `, [clientId]),
+    canFinance ? (async () => {
+      const invRes = await db.query(`
+        SELECT i.id, i.document_number, i.status, i.total_piasters, i.due_date, i.issued_at,
+               COALESCE((
+                 SELECT SUM(pa.amount_piasters)::bigint
+                 FROM payment_allocations pa
+                 JOIN payments p ON p.id = pa.payment_id AND p.status = 'posted'
+                 WHERE pa.invoice_id = i.id
+               ), 0)::bigint AS paid_piasters
+        FROM invoices i
+        WHERE i.client_id = $1 AND i.deleted_at IS NULL
+        ORDER BY i.created_at DESC LIMIT 50
+      `, [clientId]);
+      const payRes = await db.query(`
+        SELECT id, method, amount_piasters, received_at, status
+        FROM payments WHERE client_id = $1 ORDER BY received_at DESC LIMIT 50
+      `, [clientId]);
+      let outstandingPiasters = 0;
+      for (const inv of invRes.rows) {
+        if (['cancelled', 'reversed'].includes(inv.status)) continue;
+        outstandingPiasters += Math.max(0, Number(inv.total_piasters) - Number(inv.paid_piasters));
+      }
+      return {
+        invoices: invRes.rows,
+        payments: payRes.rows,
+        outstandingPiasters,
+        balanceAlert: outstandingPiasters > 0 ? {
+          hasBalance: true,
+          outstandingPiasters,
+          blocksNewOrder: false,
+          message: 'يوجد رصيد مستحق على العميل — تنبيه للمراجعة فقط دون تعطيل الطلب.'
+        } : { hasBalance: false, outstandingPiasters: 0, blocksNewOrder: false, message: null }
+      };
+    })() : Promise.resolve(null)
+  ]);
+
+  return Object.freeze({
+    client,
+    phones: phonesRes.rows,
+    branches: branchesRes.rows,
+    quotations: quotesRes.rows,
+    maintenanceCycles: maintenanceRes.rows,
+    finance: financeData
+  });
+}
+
+/**
+ * Read-only review of legacy duplicate phone numbers in `clients.phone`.
+ * Never merges or modifies any client records automatically.
+ */
+export async function reviewDuplicateLegacyPhones(db, principal) {
+  assertClientManager(principal);
+  const res = await db.query(`
+    SELECT id, client_code, name, phone, status, created_at
+    FROM clients
+    WHERE deleted_at IS NULL AND phone IS NOT NULL AND btrim(phone) <> ''
+    ORDER BY created_at ASC
+  `);
+  const groups = new Map();
+  for (const row of res.rows) {
+    const norm = normalizeEgyptianPhone(row.phone);
+    if (!norm) continue;
+    if (!groups.has(norm)) groups.set(norm, []);
+    groups.get(norm).push(row);
+  }
+  const duplicates = [];
+  for (const [normalizedPhone, clients] of groups.entries()) {
+    if (clients.length > 1) {
+      duplicates.push({ normalizedPhone, count: clients.length, clients, autoMerged: false });
+    }
+  }
+  return Object.freeze({ duplicates, totalGroups: duplicates.length, autoMergeAllowed: false });
+}

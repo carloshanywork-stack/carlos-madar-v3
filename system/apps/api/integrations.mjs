@@ -87,7 +87,26 @@ import {
 import { getSystemHealthCenter } from '../../src/system/health-center-service.mjs';
 import { renderQuotationPdf } from '../../src/workshop/quotation-document-service.mjs';
 import { createEmergencyCoordinatorRuntime } from '../../src/sync/emergency-coordinator.mjs';
+import {
+  addClientBranch,
+  addClientPhone,
+  getClientUnifiedProfile,
+  quickCreateClient,
+  reviewDuplicateLegacyPhones
+} from '../../src/maintenance/client-master-service.mjs';
+import { calculateExactSheetGrid, calculateWorkshopPriceV2, compareCuttingPlansV2 } from '../../src/workshop/owner-policy-v2.mjs';
 import { getDashboardOverview, getTreasuryOverview, listSalesInvoicesOverview, listWorkshopExtraCosts, listWorkshopOrdersAdmin } from '../../src/dashboard/overview-query-service.mjs';
+import {
+  activateDashboardLayout,
+  deleteDashboardLayout,
+  duplicateDashboardLayout,
+  getCommandCenterSummary,
+  listDashboardLayouts,
+  listDecisionRules,
+  resetDashboardLayouts,
+  saveDashboardLayout,
+  saveDecisionRule
+} from '../../src/dashboard/command-center-service.mjs';
 import {
   listMaintenanceCatalog,
   saveCardPublicNote,
@@ -364,7 +383,46 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     listWorkshopExtraCosts: (principal, filters) => listWorkshopExtraCosts(db, principal, filters),
     listWorkerOrders: (principal) => listWorkerOrders(db, principal),
     listWorkshopOrdersAdmin: (principal, filters) => listWorkshopOrdersAdmin(db, principal, filters),
+    calculateExactSheetGridV2: (principal, input) => {
+      const perms = new Set(principal?.permissionCodes ?? []);
+      if (!perms.has('workshop.production') && !perms.has('finance.manage') && !perms.has('users.manage')) {
+        throw new DomainError('FORBIDDEN', 403, 'حاسبة الرص متاحة لإدارة الورشة والمالك فقط.');
+      }
+      const canSeeFinance = principal.role === 'admin' && (perms.has('finance.manage') || perms.has('users.manage'));
+      const res = calculateExactSheetGrid(canSeeFinance ? input : { ...input, sheetUnitCostPiasters: 0 });
+      if (canSeeFinance) return res;
+      const { materialChargePiasters: _hidden, ...safe } = res;
+      return Object.freeze(safe);
+    },
+    calculateWorkshopPriceV2: (principal, input) => {
+      const perms = new Set(principal?.permissionCodes ?? []);
+      if (principal?.role !== 'admin' || (!perms.has('finance.manage') && !perms.has('users.manage'))) {
+        throw new DomainError('FORBIDDEN', 403, 'محرك التسعير V2 متاح للمالك والإدارة المالية فقط.');
+      }
+      return calculateWorkshopPriceV2(input);
+    },
+    compareCuttingPlansV2: (principal, input) => {
+      const perms = new Set(principal?.permissionCodes ?? []);
+      if (principal?.role !== 'admin' || (!perms.has('finance.manage') && !perms.has('users.manage'))) {
+        throw new DomainError('FORBIDDEN', 403, 'مقارنة خطط الصرف والتكلفة متاحة للمالك والإدارة المالية فقط.');
+      }
+      return compareCuttingPlansV2(input?.plans);
+    },
     getDashboardOverview: (principal) => getDashboardOverview(db, principal),
+    quickCreateClient: (principal, input) => quickCreateClient(db, principal, input),
+    addClientPhone: (principal, clientId, input) => addClientPhone(db, principal, clientId, input),
+    addClientBranch: (principal, clientId, input) => addClientBranch(db, principal, clientId, input),
+    getClientUnifiedProfile: (principal, clientId) => getClientUnifiedProfile(db, principal, clientId),
+    reviewDuplicateLegacyPhones: (principal) => reviewDuplicateLegacyPhones(db, principal),
+    getCommandCenterSummary: (principal, options) => getCommandCenterSummary(db, principal, options),
+    listDashboardLayouts: (principal, options) => listDashboardLayouts(db, principal, options),
+    saveDashboardLayout: (principal, input) => saveDashboardLayout(db, principal, input),
+    duplicateDashboardLayout: (principal, id, input) => duplicateDashboardLayout(db, principal, id, input),
+    activateDashboardLayout: (principal, id, input) => activateDashboardLayout(db, principal, id, input),
+    deleteDashboardLayout: (principal, id, input) => deleteDashboardLayout(db, principal, id, input),
+    resetDashboardLayouts: (principal, options) => resetDashboardLayouts(db, principal, options),
+    listDecisionRules: (principal, filters) => listDecisionRules(db, principal, filters),
+    saveDecisionRule: (principal, input) => saveDecisionRule(db, principal, input),
     listSalesInvoicesOverview: (principal, filters) => listSalesInvoicesOverview(db, principal, filters),
     listQuotationsOverview: (principal, filters) => listQuotationsOverview(db, principal, filters),
     renderQuotationPdf: (principal, quotationId) => renderQuotationPdf(db, principal, quotationId),

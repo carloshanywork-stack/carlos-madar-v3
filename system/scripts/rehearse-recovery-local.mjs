@@ -96,7 +96,7 @@ export async function rehearseLocalRecovery() {
       client.release();
     }
     const sourceCounts = await schemaCounts(sourcePool);
-    assert.equal(sourceCounts.tables, 156);
+    assert.equal(sourceCounts.tables, 160);
     const toolArgs = ['--format=custom', '--no-owner', '--no-privileges', '--file', dumpFile,
       '--host', localConnection.host, '--port', String(localConnection.port), '--username', localConnection.user, '--dbname', sourceDatabase];
     await execFileAsync(pgDump, toolArgs, { cwd: root, windowsHide: true, timeout: 60_000, maxBuffer: 1024 * 1024 });
