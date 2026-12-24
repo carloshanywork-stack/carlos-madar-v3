@@ -1,5 +1,68 @@
 # MADAR V3 — سجل التقدم
 
+## 2026-12-24 — إغلاق فجوات المراحل 05 و08 و10 محليًا (عزل كامل داخل المجلد فقط)
+- **نطاق العمل:** جميع التعديلات والاختبارات نُفذت حصريًا داخل `carlos-madar-v3` بالذاكرة (`PGlite`) ودون تشغيل/إيقاف أي خادم أو الاتصال بقاعدة بيانات خارجية أو Ubuntu/PM2/V2.
+- **المرحلة 05 (`compareCuttingPlansV2` + الشراء المباشر):**
+  - إضافة دالة `compareCuttingPlansV2` في `system/src/workshop/owner-policy-v2.mjs` (ترتيب بالأقل تكلفة `BigInt` ثم الأقل هالكًا)، وربطها بـ`POST /api/v3/workshop/compare-plans-v2` (حظر `403` لغير الأدمن المالي).
+  - توضيح مسمى `شراء خامة مباشر (بدون مورد)` وإضافة نافذة **مقارنة خطط الصرف (التكلفة الكلية أولًا ثم الهالك)** داخل `renderInventoryConsole` في `system/apps/web/assets/app.mjs`.
+- **المرحلة 08 (ربط حاسبة المالك بعرض السعر + العربون الذري):**
+  - فصل `openNewQuotationDialog(defaults)` وإضافة زر **«تطبيق في عرض سعر جديد»** داخل نافذة حاسبة المالك V2 مع تنبيه اعتماد المالك عند هامش `<25%`.
+  - دعم `depositAmountPiasters` و`depositExemptionReason` اختياريًا داخل نفس معاملة `approveQuotationAndConvert` (`system/src/workshop/quotation-approval-service.mjs`) لاستصدار سند القبض أو توثيق الاستثناء ذريًا مع أمر الورشة والفاتورة، مع نافذة اعتماد تفاعلية في `app.mjs`.
+- **المرحلة 10 (مصفوفة الإلغاء 10,000/7,000 + صورة الجودة + إصلاح عقد التسليم):**
+  - إضافة `cancelWorkshopOrderWithSettlement` في `system/src/workshop/work-order-service.mjs` وتسجيلها في `v3-operation-dispatcher.mjs` كـ`workshop.order.cancel` (`finance.manage` فقط): قبل البدء = رد كامل + تحرير البواقي المحجوزة؛ بعد البدء = احتفاظ بالمدفوع + تصفية المتبقي لصفر + إغلاق المؤقت الجاري.
+  - إضافة دعم `evidenceFileId` و`requireQualityPhoto` في `confirmWorkshopDelivery` (مع إصلاح شرط `files.scan_state <> 'rejected'` بدل عمود `deleted_at` غير الموجود).
+  - إصلاح خلل عقد التسليم في `app.mjs` (كان يرسل `{workOrderId, acceptedByCustomer, deliveredAt}` بدل `{deliveredQuantity, customerAccepted, evidenceFileId?, requireQualityPhoto?}`) وإضافة أزرار الإلغاء/التسوية للأدمن فقط.
+- **التحقق المعزول:** `stage10-cancel-and-delivery.test.mjs` **3/3 PASS** (24.3s) + `owner-policy-v2` (4/4) + `rbac-privacy-audit` + `quotation-approval` + `work-order-service` + `web-assets` + `web-shell-access` (**18/18 PASS**) + `check:syntax` (**230 وحدة محلية PASS**) + `check:db-schema` (**1/1 PASS**) + `verify:boundaries` (**PASS**).
+- **مؤجل خارج نطاق العزل الحالي:** أي إعادة التقاط مرئي عبر خادم حي أو تشغيل PostgreSQL/Android/CDR/مزامنة سحابية/Push/نشر.
+
+## 2026-12-24 — استكمال المراحل 01–14 محليًا + التدقيق الأمني الشامل + نسخة المعاينة المعزولة
+- **معالجة الخصوصية والأمان (أولًا):**
+  - حُظر `listWorkshopExtraCosts` في `system/src/dashboard/overview-query-service.mjs` على غير `admin` ممن يملكون `finance.manage`/`users.manage` (`403`).
+  - أُصلح تسريب `workshop_material_purchases` (`total_piasters`) داخل `getCutPlanTemplatesOverview` في `system/src/dashboard/v2-screens-service.mjs` (تُرجع `[]` لغير الإدارة المالية)، ومُنعت إشعارات البث العامة عن غير الأدمن في `getNotificationsOverview`، وطُهّر `accepted_scope` من أي مفاتيح أسعار/هوامش لدور `operations` في `listWorkshopOrdersAdmin`.
+  - اختبار التدقيق الشامل `system/test/auth/rbac-privacy-audit.test.mjs`: **PASS** (11 مسارًا ماليًا/إداريًا `403` لـ`operations`، 9 مسارات `403` لـ`rep`، حجب كامل للأسعار والهوامش والمشتريات).
+- **ربط المحركات بالواجهة وAPI:**
+  - إضافة `/api/v3/workshop/cut-grid-v2` (مع حذف `materialChargePiasters` لغير الأدمن) و`/api/v3/pricing/calculate-v2` (`403` لغير الأدمن) قبل المسار الأقدم `startsWith('/api/v3/pricing/calculate')` في `server.mjs`.
+  - واجهة العملاء (المرحلة 04): أزرار `＋ إضافة سريعة (اسم + موبايل)`، `مراجعة المكرر`، و`الملف الموحد` (الأرقام، الفروع غير المحدودة، العروض، الصيانة، الفواتير، تنبيه الرصيد غير المعطل).
+  - واجهة عروض الأسعار (06/07): نافذة **حاسبة المالك V2 (85% · ×3)** بشبكة عمودين متجاوبة متصلة مباشرة بخادم V3.
+  - واجهة إعدادات النظام (03/12): لوحة إدارة **قواعد القرارات والاستثناءات** (`decision_rules`) مع رسالة نجاح/خطأ واضحة ورفض التعارض `409`.
+- **الاختبارات النهائية المثبتة:**
+  - `npm run test:postgres:local`: **PASS** على PostgreSQL 18.7 (159/1365/2010/363).
+  - `npm run rehearse:migration`: **PASS** (هدفان مستقلان متطابقان، 3/3 مستورد ومعاد استخدامه، 165 review-only).
+  - `npm run rehearse:recovery:local`: **PASS** بعد تحديث التوقع التاريخي إلى **160 جدولًا** (+ `windows-dpapi` SHA-256 verified وتنظيف كامل).
+  - مجموعة المراحل 05–13 المركزة (20 ملفًا): **71/71 PASS** (0 fail / 0 skip).
+  - بروفة القبول الشاملة `evidence/14-final-acceptance/rehearse-stage14.mjs`: **PASS** (7 لقطات شاشة، صفر أخطاء متصفح/HTTP للأدمن، جميع فحوص `403` وحجب الأسعار لمسؤول الورشة ناجحة).
+- **المعاينة المحلية المعزولة:** خادم يعمل على `http://127.0.0.1:4174/` متصل بقاعدة `madar_v3_preview` المعزولة (لم تُلمس `madar_v3_app` أو `madar_v3_local` أو V2). لا كلمات مرور محفوظة في التوثيق.
+- **الحالة العامة:** تطوير وتحقق محلي معزول مكتمل للمتاح؛ **لا يمثل اعتماد المالك للتصميم أو السياسات المالية أو قرار استبدال V2**.
+
+## 2026-12-24 — المرحلتان 04 و06/07 (محركات السياسة الجديدة) (`VERIFIED LOCALLY`)
+- **المرحلة 04 — العميل والملفات الأساسية:** `system/db/migrations/002-clients-master.sql` + `system/src/maintenance/client-master-service.mjs` + مسارات `/api/v3/clients/{quick,duplicates-review,:id/profile,:id/phones,:id/branches}`. توحيد صيغ الرقم المصري (`٠-٩`, `010`, `+20`, `0020`, `10`, أرضي)، قيد تفرد على `normalized_phone`، فروع نصية غير محدودة منفصلة عن مواقع الصيانة، ملف موحد مع تنبيه الرصيد دون تعطيل الطلب، ومراجعة المكرر القديم قراءة فقط دون دمج تلقائي. **تزامن PostgreSQL حقيقي:** محاولتان متزامنتان بـ`01099887766` و`+20 10-9988-7766` ← عميل واحد + رفض الثانية `CLIENT_PHONE_EXISTS 409`. إصلاح سباق `CREATE TABLE IF NOT EXISTS` في `ensureClientMasterSchema`/`ensureCommandCenterSchema` عبر `ensurePromises` WeakMap.
+- **المرحلتان 06 و07 — محركات سياسة المالك:** `system/src/workshop/owner-policy-v2.mjs` (`calculateExactSheetUsageV2` بحد **85% شاملًا** دون تقريب شرائحي مع بقاء السياسة القديمة للمقارنة، `calculateExactSheetGrid` بدون تدوير، `calculateWorkshopPriceV2` بمعامل افتراضي **×3** ومستهلكات **5%** واستثناء **×1** وفصل الشحن وضريبة اختيارية وتحذير/اعتماد المالك تحت **25%**). اختبار `owner-policy-v2.test.mjs` **3/3 PASS** (كل الأمثلة الرقمية في §§06–07).
+- **خصوصية الورشة (إصلاح ملاحظة المرحلة 02):** إخفاء قسم «تكاليف إضافية» وعمود «أثر الربح» وزر «+ مصروف إضافي» عن دور `operations` في `system/apps/web/assets/app.mjs`.
+- **التالي:** ربط `owner-policy-v2.mjs` بواجهات العرض والقص (08)، ثم التحقق من المراحل 05 و09–14.
+
+## 2026-12-24 — المرحلة 03: مركز القيادة والقرارات (`VERIFIED LOCALLY`)
+- **ترقية إضافية آمنة:** `system/db/migrations/001-command-center.sql` (`schema_migrations`, `dashboard_layouts`, `decision_rules`) دون تغيير بصمة `db/design/*.sql`.
+- **الخادم والخدمة:** `system/src/dashboard/command-center-service.mjs` (مصادر آمنة مع «بيانات غير متاحة» وتوقيت القراءة، مطابقة المبيعات/التحصيل/المديونيات/الخزنة بالقرش، محرك القواعد `order > client > material > category > global` ورفض تعارض الأولوية `409`، وحفظ/تخصيص/نسخ/استعادة الواجهات لكل مستخدم وجهاز). حصر `overview-query-service.mjs` بحيث لا يرى دور `operations` سوى عدادات الورشة فقط. ربط مسارات `/api/v3/dashboard/{command-center,layouts,rules}` في `integrations.mjs` و`server.mjs`.
+- **الواجهة والأدلة:** `.madar-development/evidence/03-command-center/` (`rehearse-stage03.mjs`, `stage03-report.json`, `README.md`, 4 لقطات شاشة: مطوي/مفتوح/داكن/هاتف 390px).
+- **التحقق:** `command-center` + `web-assets` + `web-shell-access` **13/13 PASS**؛ `check:syntax` **223 module PASS**؛ `verify:boundaries` **PASS**؛ `rehearse-stage03.mjs` **PASS** (4 لقطات، صفر أخطاء متصفح/HTTP، مطابقة 10,000/4,000/6,000، بقاء الواجهة بعد إعادة الدخول، صفر تسريب لحساب ثانٍ، عداد القرارات `1`).
+- **ملاحظة:** ضبطنا `DEFAULT_WIDGETS` إلى `lg` بعد مراجعة اللقطات لإزالة الفراغ الجانبي؛ واجهة إدارة `decision_rules` تُستكمل في المرحلة 12.
+- **التالي:** المرحلة **04 — العميل والملفات الأساسية** (ثم عقد الفاتورة والسند من 09 قبل تحويل العرض في 08).
+
+## 2026-12-24 — المرحلة 02: الهيكل البصري والوصول (`VERIFIED LOCALLY`)
+- **البروفة والأدلة:** `.madar-development/evidence/02-visual-shell-access/` (`rehearse-stage02.mjs`, `stage02-report.json`, `README.md`, 15 لقطة شاشة عبر **390/768/1366/1920** بالوضعين الفاتح والداكن).
+- **إصلاحات بصرية ووظيفية:** (1) إصلاح أولوية `.icon-button.sidebar-close` في `system/apps/web/assets/app.css` لإخفاء زر الإغلاق على الشاشة المكتبية ومطابقة ألوان الشريط البترولي على الهاتف. (2) إزالة التسمية الثابتة «حساب الأدمن» في الشريط الجانبي داخل `system/apps/web/assets/app.mjs` واستبدالها باسم الدور الفعلي (`حساب المالك` / `موظف ورشة`).
+- **التحقق:** `web-assets` + `web-shell-access` **9/9 PASS**؛ `check:syntax` **221 module PASS**؛ `verify:boundaries` **PASS**؛ `check:db-schema` **1/1 PASS**؛ `rehearse-stage02.mjs` **PASS** (15 لقطة، صفر أخطاء متصفح/HTTP، تباين WCAG 7.3–16.7:1، خطوط `IBM Plex Sans Arabic` و`IBM Plex Mono` محملة محليًا، خروج/انتهاء جلسة/سحب جهاز/403 مالي للورشة/رفض مندوب).
+- **ملاحظات مرحلة تالية:** حصر `pending_approvals`/`pending_conflicts` في `dashboard/overview` (المرحلة 03)، وإخفاء قسم «تكاليف إضافية» وأثر الربح عن مسؤول الورشة في شاشة الورشة (المرحلة 10).
+- **التالي:** المرحلة **03 — مركز القيادة والقرارات**.
+
+## 2026-12-24 — المرحلة 01: العزل والجرد وخط الأساس
+- **فحص الانطلاق (بلا قراءة أسرار ولا اتصال قاعدة):** الجذر `carlos-madar-v3`، الفرع `main` @ `76fa4ee`، Node `v24.21.0`، npm `11.19.0`. تعديلات المالك المحفوظة (`.gitignore`، `.madar-development/HANDOFF.md`، وملفا الخطة غير المتتبعين `11-INTEGRATED-IMPLEMENTATION.md` و`12-AGENT-START.md`) لم تُلمس. وجود `.env` و`system/.env` سُجّل كوجود فقط دون قراءة قيمهما.
+- **حزمة الأدلة `.madar-development/evidence/01-foundation-inventory/`:** `rehearse-stage01.mjs` (بروفة ثابتة قابلة للتشغيل دون بيانات شركة)، `stage01-baseline.json`، `stage01-matrix.md` (9 مجموعات تنقل و27 تبويبًا + 31 صف وجهة/خدمة/جدول/دور/اختبار/V2/Stitch/فجوة + جدول بطاقات 00–31)، `rehearse-controls.mjs` و`stage01-controls.md` (252 زر/حقل/`data-*` في 39 دالة)، و`README.md` (الأوامر، أسماء متغيرات البيئة الـ20 مع الغرض/المصدر/المالك/التدوير دون قيم، خطة التراجع، نقطة البدء).
+- **تحقق برمجي:** فحوص حدود العزل **19/19 PASS** (رفض المسارات الخارجية/المطلقة، العناوين غير loopback/المنافذ الخاطئة/بيانات الاعتماد المضمّنة، وأوضاع/متغيرات الإنتاج مثل `DATABASE_URL`/`VERCEL_TOKEN`)؛ ترقيم بطاقات 00–31 **متسلسل فريد 32/32**؛ جرد 97 ملف اختبار و94 وحدة `src` و4 ملفات مخطط و8 أصول ويب.
+- **إصلاح مؤكد (شاشة عروض الأسعار):** كان `app.mjs` يطلب `/api/v3/directory?limit=100` (غير موجود، 404). استُبدل بعقد `/api/v3/sales/clients` مع الإبقاء على القائمة الفارغة عند الفشل. أُضيف اختبار مانع في `system/test/api/web-assets.test.mjs`. الاختبارات المركزة (`web-assets` + `directory-read`) **6/6 PASS**.
+- **مجموعة الخط الأساس الكاملة (خلفية) — اكتملت:** `npm test -- --test-concurrency=1 --test-reporter=tap`؛ سجلها `.madar-development/evidence/baseline-2026-12-24-tests.log` ورمز الخروج **1** في `baseline-2026-12-24-exit.txt`. النتيجة `262 tests / 258 pass / 4 fail / 0 skipped / 0 cancelled` (684.6 ثانية). الفشل المسجل منفصلًا: 4 اختبارات بـ`ECONNREFUSED 127.0.0.1:55432` بسبب عدم تشغيل PostgreSQL المحلي المعزول (وليست فشلًا في الكود المعدّل).
+- **لا تغييرات:** لا ترقية مخطط/`schema_migrations` ولا لمس V2/Ubuntu/PM2 ولا Push أو نشر. المرحلة التالية: **02 — الهيكل البصري والوصول**.
+
 ## 2026-12-17 — تنفيذ المراحل 1 ← 5 من CURRENT-ROADMAP.md
 - **تثبيت الجلسة والتشغيل على البيانات الحقيقية:**
   - حُدّثت واجهة الويب (`system/apps/web/assets/app.mjs`) لحفظ رمز الجلسة (`madar-v3-web-token`) والشاشة النشطة (`madar-v3-web-section`) في `localStorage` واستعادتهما تلقائياً عبر `/api/v3/auth/me` عند عمل Refresh، مع مسحهما عند تسجيل الخروج أو انتهاء الجلسة.

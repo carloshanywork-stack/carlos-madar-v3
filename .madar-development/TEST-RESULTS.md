@@ -1,5 +1,48 @@
 # MADAR V3 — نتائج الاختبارات
 
+## 2026-12-24 — إغلاق فجوات المراحل 05 و08 و10 (اختبارات معزولة بالذاكرة داخل المجلد فقط)
+- `node --test test/workshop/stage10-cancel-and-delivery.test.mjs` → **3/3 PASS** (24.27s، PGlite بالذاكرة):
+  - عرض 10,000 بعربون 7,000 ذري ← إلغاء قبل البدء يرد 7,000 ويحرر الباقي المحجوز ويعيد صافي الخزنة لصفر مع idempotent replay وحظر غير الأدمن.
+  - أمر 10,000 مدفوع 7,000 مع استثناء عربون ← إلغاء بعد البدء يحتفظ بـ7,000 ويرد 0 ويصفي متبقي 3,000 ويوقف المؤقت الجاري.
+  - التسليم يرفض الغياب عن صورة الجودة عند `requireQualityPhoto: true` (`WORKSHOP_QUALITY_PHOTO_REQUIRED`)، ويقبل مع `evidenceFileId` صالح، ويرفض التسليم المكرر (`WORKSHOP_ORDER_NOT_READY`).
+- مجموعة `owner-policy-v2` (شاملة `compareCuttingPlansV2`) + `rbac-privacy-audit` + `quotation-approval` + `work-order-service` + `web-assets` + `web-shell-access` → **18/18 PASS**.
+- `npm run check:syntax` → **230** وحدة محلية PASS؛ `npm run check:db-schema` → **1/1 PASS**؛ `npm run verify:boundaries` → **PASS**.
+- **حدود العزل:** لم يُشغَّل أو يُوقَف أي خادم ولم يتم الاتصال بأي قاعدة بيانات خارجية أو شبكة أو V2.
+
+## 2026-12-24 — جولة الإغلاق النهائية للمراحل 01–14
+- `node --test test/auth/rbac-privacy-audit.test.mjs` → **1/1 PASS** (حظر 11 مسارًا ماليًا/إداريًا عن `operations` و9 عن `rep` + حجب الأسعار والمشتريات والإشعارات العامة).
+- `npm run test:postgres:local` → **PASS** (PostgreSQL 18.7 · 159/1365/2010/363).
+- `npm run rehearse:migration` → **PASS** (هدفان مستقلان متطابقان، 3/3 مستورد ومعاد استخدامه، 165 review-only).
+- `npm run rehearse:recovery:local` → **PASS** (160 جدولًا / 1367 عمودًا / 2013 قيدًا / 364 فهرسًا + `windows-dpapi` SHA-256).
+- مجموعة المراحل 05–13 (20 ملفًا، `--test-concurrency=1`) → **71/71 PASS** (0 fail / 0 skip / 233s).
+- `node .madar-development/evidence/14-final-acceptance/rehearse-stage14.mjs` → **PASS** (7 لقطات، صفر أخطاء متصفح/HTTP للأدمن، `403` و`materialChargePiasters === undefined` لمسؤول الورشة).
+- `npm run check:syntax` → **229** وحدة محلية PASS؛ `npm run verify:boundaries` → **PASS**؛ `npm run check:db-schema` → **1/1 PASS**.
+
+## 2026-12-24 — المراحل 04 و06/07 (محركات السياسة)
+- `node --test test/maintenance/client-master.test.mjs` → **2/2 PASS** (16.0s).
+- `node .madar-development/evidence/04-clients-master/rehearse-stage04.mjs` → **PASS** (تزامن PostgreSQL حقيقي: `01099887766` مقابل `+20 10-9988-7766` أنشأ عميلًا واحدًا فقط ورفض الثانية `CLIENT_PHONE_EXISTS 409`).
+- `node --test test/workshop/owner-policy-v2.test.mjs` → **3/3 PASS** (168.7ms — 81/84.99/85/85.01 + لوح 2000×800 + تسعير 500/25/25/200/×3/×1/25%/شحن/ضريبة).
+
+## 2026-12-24 — المرحلة 03: مركز القيادة والقرارات
+- `node --test test/dashboard/command-center.test.mjs test/api/web-assets.test.mjs test/api/web-shell-access.test.mjs` → **13/13 PASS** (26.8s).
+- `npm run check:syntax` → **223 modules PASS**؛ `npm run verify:boundaries` → **PASS**.
+- `node .madar-development/evidence/03-command-center/rehearse-stage03.mjs` → **PASS** (4 لقطات: مطوي فاتح / ورشة مفتوحة فاتح / داكن / هاتف 390px؛ صفر أخطاء متصفح/HTTP؛ مطابقة 10,000/4,000/6,000؛ بقاء الواجهة المحفوظة بعد إعادة الدخول؛ صفر تسريب بين الحسابات؛ عداد قرارات = 1).
+
+## 2026-12-24 — المرحلة 02: الهيكل البصري والوصول
+- `node --test test/api/web-assets.test.mjs test/api/web-shell-access.test.mjs` → **9/9 PASS** (0.94s).
+- `npm run check:syntax` → **221 modules PASS**؛ `npm run verify:boundaries` → **PASS**؛ `npm run check:db-schema` → **1/1 PASS**.
+- `node .madar-development/evidence/02-visual-shell-access/rehearse-stage02.mjs` → **PASS** (15 لقطة شاشة: 390/768/1366/1920 بالوضعين + نصوص طويلة + قائمة الهاتف + أدوار الأدمن/الورشة/المندوب؛ **0 console errors / 0 page errors / 0 HTTP≥400**).
+- التحقق الأمني: خروج يلغي الرمز (`401`)، سحب الجلسة أو الجهاز يفرض العودة للدخول، `operations` يعيد `finance: null` في `overview` و`403` في `finance/profitability` و`sales/invoices` و`admin/users`، و`rep` مرفوض من دخول الويب.
+- ملاحظة: البروفة على قاعدة PostgreSQL مؤقتة `madar_v3_s02_*` تُحذف تلقائيًا، ولم تمس `madar_v3_app` أو `madar_v3_local`.
+
+## 2026-12-24 — المرحلة 01: خط الأساس والإصلاح المؤكد
+- **بروفة المرحلة (ثابتة، بلا قاعدة/شبكة/قيم أسرار):** `node .madar-development\evidence\01-foundation-inventory\rehearse-stage01.mjs` → حدود العزل **19/19 PASS**، 9 مجموعات/27 تبويبًا، 31 صف مصفوفة، 32 بطاقة 00–31 متسلسلة وفريدة، 20 اسم متغير بيئة بلا قيم. ثم `rehearse-controls.mjs` → **252 عنصر تحكم في 39 مجموعة دالة**.
+- **إصلاح 404 عروض الأسعار:** استُبدل `/api/v3/directory?limit=100` بـ`/api/v3/sales/clients` في `system/apps/web/assets/app.mjs`، وأُضيف اختبار مانع في `system/test/api/web-assets.test.mjs`.
+- `node --test test/api/web-assets.test.mjs test/api/directory-read.test.mjs` → **6/6 PASS**.
+- `npm run check:syntax` → **219 modules PASS**؛ `npm run check:db-schema` → **1/1 PASS**؛ `npm run verify:boundaries` → **PASS** (3 مسارات و3 endpoints محجوبة).
+- **المجموعة الكاملة للخط الأساس (اكتملت):** `npm test -- --test-concurrency=1 --test-reporter=tap` (خلفية)؛ السجل `.madar-development/evidence/baseline-2026-12-24-tests.log` ورمز الخروج **1** في `baseline-2026-12-24-exit.txt`. النتيجة: `tests 262`، `pass 258`، `fail 4`، `skipped 0`، `cancelled 0`، المدة 684.6 ثانية. الفشل المسجل منفصلًا: **4 اختبارات** كلها `connect ECONNREFUSED 127.0.0.1:55432` لعدم تشغيل PostgreSQL المحلي المحجوز للاختبار: `scripts/test-postgres-local.mjs`، `test/api/live-demo-e2e.test.mjs` (اختبار 35)، `test/dashboard/overview-query.test.mjs` (اختبار 75)، `test/db/local-runtime-bootstrap.test.mjs` (اختبار 78). لا فشل إضافي من تعديل عروض الأسعار.
+- **حدود الدليل:** البروفة ثابتة وصفيّة للشيفرة؛ الاختبارات الحيوية تحتاج تشغيل PostgreSQL المحلي المعزول (`test:postgres:local`) ولم يُشغّل في هذه الجلسة. الفشل التاريخي لبروفة الاستعادة (توقع 156 جدولًا) وبروفة الواجهة القديمة (`theme-toggle`) لم يُعالجا.
+
 ## 2026-12-17 — شرائح Cards16/17/20/05/08/26–27
 - `node --test test/finance/offcut-service.test.mjs`: **2/2 PASS**؛ يشمل بيع offcut بإيداع/سند قبض/قيد متوازن وحالة `sold` وreplay idempotent.
 - `node --test test/sync/change-feed.test.mjs`: **5/5 PASS**؛ يشمل actor-scoped pull وإسقاط snapshot ثابت للمواد، keyset cursor/version/tombstone، ورفض الأدوار/entityType قبل الاستعلام.
