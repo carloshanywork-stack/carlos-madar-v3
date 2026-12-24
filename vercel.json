@@ -1,7 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "system/apps/web",
+  "buildCommand": "node system/scripts/build-vercel-preview.mjs",
+  "outputDirectory": "system/.artifacts/vercel-preview",
   "rewrites": [
-    { "source": "/api/v3/(.*)", "destination": "/api/v3?path=$1" }
+    { "source": "/((?!assets/|favicon\\.ico|README\\.txt).*)", "destination": "/index.html" }
   ]
 }
