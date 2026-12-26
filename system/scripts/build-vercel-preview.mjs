@@ -38,6 +38,7 @@ for (const font of await readdir(resolve(web, 'assets/fonts'))) {
 // 2. Copy REAL pure calculation engines (zero duplication, browser-safe ES modules)
 await copyFile(resolve(src, 'core/api-errors.mjs'), resolve(output, 'assets/policy/core/api-errors.mjs'));
 await copyFile(resolve(src, 'workshop/owner-policy-v2.mjs'), resolve(output, 'assets/policy/workshop/owner-policy-v2.mjs'));
+await copyFile(resolve(src, 'workshop/sheet-quote-pricing.mjs'), resolve(output, 'assets/policy/workshop/sheet-quote-pricing.mjs'));
 
 // 3. Inject Preview Mode stylesheet + banner + localStorage-backed shim into index.html
 const htmlPath = resolve(output, 'index.html');
@@ -89,6 +90,7 @@ const previewShim = `import {
   calculateWorkshopPriceV2,
   compareCuttingPlansV2
 } from './policy/workshop/owner-policy-v2.mjs';
+import { calculateSheetQuote } from './policy/workshop/sheet-quote-pricing.mjs';
 
 const STATE_KEY = 'madar-v3-preview-state-v1';
 const ROLE_KEY = 'madar-v3-preview-role';
@@ -163,7 +165,7 @@ function buildInitialState() {
   const now = '2026-12-24T10:30:00.000Z';
 
   const clients = [
-    { id: 'c-1001', clientCode: 'CL-001', code: 'CL-001', name: 'بنك تجريبي — القاهرة', nameAr: 'بنك تجريبي — القاهرة', phone: '01012345678', normalizedPhone: '+201012345678', email: 'demo-bank@example.invalid', address: 'التجمع الخامس، القاهرة الجديدة', notes: 'عميل صيانة وتصنيع تجريبي', status: 'active', version: 1,
+    { id: 'c-1001', clientCode: 'CIB', code: 'CIB', name: 'بنك تجريبي — القاهرة', nameAr: 'بنك تجريبي — القاهرة', phone: '01012345678', normalizedPhone: '+201012345678', email: 'demo-bank@example.invalid', address: 'التجمع الخامس، القاهرة الجديدة', notes: 'عميل صيانة وتصنيع تجريبي', status: 'active', version: 1,
       phones: [{ raw_phone: '01012345678', normalized_phone: '+201012345678', label: 'أساسي' }, { raw_phone: '01122334455', normalized_phone: '+201122334455', label: 'مدير المرافق' }],
       branches: [{ id: 'br-1', label: 'المقر الرئيسي', address: 'التجمع الخامس — شارع التسعين' }, { id: 'br-2', label: 'فرع المعادي', address: 'شارع 9، المعادي' }] },
     { id: 'c-1002', clientCode: 'CL-002', code: 'CL-002', name: 'شركة دلتا للتجارة', nameAr: 'شركة دلتا للتجارة', phone: '01298765432', normalizedPhone: '+201298765432', email: 'delta@example.invalid', address: 'مدينة نصر، القاهرة', notes: 'طلبات ستاندات أكريليك دورية', status: 'active', version: 1,
@@ -178,23 +180,23 @@ function buildInitialState() {
   ];
 
   const areas = [
-    { id: 'ar-1', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, name: 'القاهرة الجديدة', status: 'active', version: 1 },
-    { id: 'ar-2', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, name: 'المعادي وحلوان', status: 'active', version: 1 },
+    { id: 'ar-1', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, name: 'القاهرة الجديدة', status: 'active', version: 1 },
+    { id: 'ar-2', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, name: 'المعادي وحلوان', status: 'active', version: 1 },
     { id: 'ar-3', clientId: 'c-1002', clientCode: 'CL-002', clientName: clients[1].name, name: 'مدينة نصر', status: 'active', version: 1 }
   ];
 
   const sites = [
-    { id: 'st-1', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', name: 'فرع التسعين الشمالي', address: 'التجمع الخامس', latitude: 30.0294, longitude: 31.4718 },
-    { id: 'st-2', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, areaId: 'ar-2', areaName: 'المعادي وحلوان', name: 'فرع دجلة المعادي', address: 'المعادي', latitude: 29.9602, longitude: 31.2569 },
-    { id: 'st-3', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', name: 'مول داون تاون', address: 'القطامية', latitude: 30.0172, longitude: 31.4112 },
+    { id: 'st-1', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', name: 'فرع التسعين الشمالي', address: 'التجمع الخامس', latitude: 30.0294, longitude: 31.4718 },
+    { id: 'st-2', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, areaId: 'ar-2', areaName: 'المعادي وحلوان', name: 'فرع دجلة المعادي', address: 'المعادي', latitude: 29.9602, longitude: 31.2569 },
+    { id: 'st-3', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', name: 'مول داون تاون', address: 'القطامية', latitude: 30.0172, longitude: 31.4112 },
     { id: 'st-4', clientId: 'c-1002', clientCode: 'CL-002', clientName: clients[1].name, areaId: 'ar-3', areaName: 'مدينة نصر', name: 'صالة عرض عباس العقاد', address: 'مدينة نصر', latitude: 30.0561, longitude: 31.3301 }
   ];
 
   const machines = [
-    { id: 'mc-1', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', siteId: 'st-1', siteName: 'فرع التسعين الشمالي', code: 'ATM-101', nameAr: 'كابينة صراف التسعين 1', status: 'active', version: 1 },
-    { id: 'mc-2', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', siteId: 'st-1', siteName: 'فرع التسعين الشمالي', code: 'ATM-102', nameAr: 'كابينة صراف التسعين 2', status: 'active', version: 1 },
-    { id: 'mc-3', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, areaId: 'ar-2', areaName: 'المعادي وحلوان', siteId: 'st-2', siteName: 'فرع دجلة المعادي', code: 'ATM-205', nameAr: 'كابينة دجلة الرئيسية', status: 'active', version: 1 },
-    { id: 'mc-4', clientId: 'c-1001', clientCode: 'CL-001', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', siteId: 'st-3', siteName: 'مول داون تاون', code: 'ATM-308', nameAr: 'وحدة داون تاون', status: 'active', version: 1 },
+    { id: 'mc-1', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', siteId: 'st-1', siteName: 'فرع التسعين الشمالي', code: 'ATM-101', nameAr: 'كابينة صراف التسعين 1', status: 'active', version: 1 },
+    { id: 'mc-2', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', siteId: 'st-1', siteName: 'فرع التسعين الشمالي', code: 'ATM-102', nameAr: 'كابينة صراف التسعين 2', status: 'active', version: 1 },
+    { id: 'mc-3', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, areaId: 'ar-2', areaName: 'المعادي وحلوان', siteId: 'st-2', siteName: 'فرع دجلة المعادي', code: 'ATM-205', nameAr: 'كابينة دجلة الرئيسية', status: 'active', version: 1 },
+    { id: 'mc-4', clientId: 'c-1001', clientCode: 'CIB', clientName: clients[0].name, areaId: 'ar-1', areaName: 'القاهرة الجديدة', siteId: 'st-3', siteName: 'مول داون تاون', code: 'ATM-308', nameAr: 'وحدة داون تاون', status: 'active', version: 1 },
     { id: 'mc-5', clientId: 'c-1002', clientCode: 'CL-002', clientName: clients[1].name, areaId: 'ar-3', areaName: 'مدينة نصر', siteId: 'st-4', siteName: 'صالة عرض عباس العقاد', code: 'DSP-01', nameAr: 'ستاند عرض رقمي', status: 'active', version: 1 },
     { id: 'mc-6', clientId: 'c-1002', clientCode: 'CL-002', clientName: clients[1].name, areaId: 'ar-3', areaName: 'مدينة نصر', siteId: 'st-4', siteName: 'صالة عرض عباس العقاد', code: 'DSP-02', nameAr: 'لافتة واجهة مضيئة', status: 'active', version: 1 }
   ];
@@ -207,10 +209,10 @@ function buildInitialState() {
   ];
 
   const materials = [
-    { id: 'mat-acr-5', code: 'ACR-5MM', name: 'أكريليك شفاف 5مم (1220×2440)', unit: 'sheet' },
-    { id: 'mat-mdf-18', code: 'MDF-18MM', name: 'خشب MDF 18مم (1220×2440)', unit: 'sheet' },
+    { id: 'mat-acr-5', code: 'ACR-5MM', name: 'أكريليك شفاف 5مم (1220×2440)', unit: 'sheet', sheetWidthMm: 1220, sheetLengthMm: 2440 },
+    { id: 'mat-mdf-18', code: 'MDF-18MM', name: 'خشب MDF 18مم (1220×2440)', unit: 'sheet', sheetWidthMm: 1220, sheetLengthMm: 2440 },
     { id: 'mat-alu-1', code: 'ALU-PROF', name: 'قطاع ألومنيوم أنودايزد 6م', unit: 'bar' },
-    { id: 'mat-cladding', code: 'CLAD-4MM', name: 'كلادينج أبيض 4مم', unit: 'sheet' },
+    { id: 'mat-cladding', code: 'CLAD-4MM', name: 'كلادينج أبيض 4مم', unit: 'sheet', sheetWidthMm: 1220, sheetLengthMm: 2440 },
     { id: 'mat-led', code: 'LED-MOD', name: 'موديول إضاءة LED أبيض', unit: 'piece' },
     { id: 'mat-tr-24', code: 'TR-24V', name: 'محول كهرباء 24 فولت', unit: 'piece' }
   ];
@@ -305,7 +307,18 @@ function loadState() {
     const raw = localStorage.getItem(STATE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.invoices)) return parsed;
+      if (parsed && Array.isArray(parsed.clients) && Array.isArray(parsed.invoices)) {
+        const seedClient = parsed.clients.find((c) => c.id === 'c-1001' && c.clientCode === 'CL-001');
+        if (seedClient) {
+          seedClient.clientCode = 'CIB';
+          seedClient.code = 'CIB';
+          for (const list of [parsed.areas, parsed.sites, parsed.machines]) {
+            for (const row of list || []) if (row.clientId === seedClient.id && row.clientCode === 'CL-001') row.clientCode = 'CIB';
+          }
+          saveState(parsed);
+        }
+        return parsed;
+      }
     }
   } catch {}
   const fresh = buildInitialState();
@@ -391,6 +404,15 @@ function applySyncOp(op, profile) {
     if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'إنشاء عروض الأسعار للمالك فقط.' };
     const items = Array.isArray(payload.items) && payload.items.length ? payload.items : [{ description: payload.description || 'بند تجريبي', quantity: payload.quantity || 1, unitPricePiasters: payload.unitPricePiasters || 100000 }];
     const total = items.reduce((s, it) => s + Math.round(Number(it.quantity) * Number(it.unitPricePiasters)), 0);
+    let sheetCalculation = null;
+    if (payload.sheetPricing !== undefined) {
+      sheetCalculation = calculateSheetQuote(payload.sheetPricing);
+      if (items.length !== 1 || Number(items[0].quantity) !== payload.sheetPricing.quantity
+          || Number(items[0].unitPricePiasters) !== sheetCalculation.unitPricePiasters
+          || payload.sheetPricing.materials.some((m) => !db.materials.some((c) => c.id === m.materialId && c.unit === 'sheet'))) {
+        throw { code: 'QUOTE_SHEET_PRICE_MISMATCH', status: 400, message: 'راجع حساب الخامات قبل الحفظ.' };
+      }
+    }
     const client = db.clients.find((c) => c.id === payload.clientId) || null;
     const row = {
       id: op.entityId || uuid(),
@@ -399,6 +421,8 @@ function applySyncOp(op, profile) {
       client_name: client?.name || 'عميل نقدي',
       item_description: items[0].description,
       quantity: String(items[0].quantity),
+      items: items.map((it) => ({ description: it.description, quantity: String(it.quantity), unit_price_piasters: Number(it.unitPricePiasters) })),
+      ...(sheetCalculation ? { sheet_pricing: payload.sheetPricing, sheet_calculation: sheetCalculation } : {}),
       line_total_piasters: total,
       items_count: items.length,
       valid_until: payload.validUntil || null,
@@ -429,11 +453,16 @@ function applySyncOp(op, profile) {
     if (q.work_order_id) return { status: 'applied', duplicate: true, workOrderId: q.work_order_id, documentNumber: q.invoice_number };
     const woId = uuid();
     const invId = uuid();
-    const seq = String(db.invoices.length + 101).padStart(4, '0');
-    const docNum = 'INV-2026-' + seq;
-    const woNum = 'WO-' + q.display_number.replace(/^QT-/, '');
+    let invoiceSequence = 101;
+    while (db.invoices.some((i) => i.document_number === 'INV-2026-' + String(invoiceSequence).padStart(4, '0'))) invoiceSequence++;
+    const docNum = 'INV-2026-' + String(invoiceSequence).padStart(4, '0');
+    let orderSequence = 101;
+    while (db.workshopOrders.some((o) => o.display_number === 'WO-2026-' + orderSequence)) orderSequence++;
+    const woNum = 'WO-2026-' + orderSequence;
     const deposit = Math.max(0, Number(payload.depositAmountPiasters || 0));
-    if (deposit > q.line_total_piasters) throw { code: 'QUOTE_DEPOSIT_EXCEEDS_TOTAL', status: 400, message: 'قيمة العربون أكبر من إجمالي الفاتورة.' };
+    if (deposit === 0 && !String(payload.depositExemptionReason || '').trim()) throw { code: 'QUOTE_EXEMPTION_REQUIRED', status: 400, message: 'سجل سبب الاستثناء بدون عربون.' };
+    const invoiceTotal = Number(q.sheet_calculation?.totalPiasters ?? q.line_total_piasters);
+    if (deposit > invoiceTotal) throw { code: 'QUOTE_DEPOSIT_EXCEEDS_TOTAL', status: 400, message: 'قيمة العربون أكبر من إجمالي الفاتورة.' };
 
     const wo = {
       id: woId, display_number: woNum, status: 'queued', version: 1,
@@ -442,12 +471,14 @@ function applySyncOp(op, profile) {
     };
     const inv = {
       id: invId, client_id: q.client_id || db.clients[0].id, client_name: q.client_name,
+      quotation_id: q.id, quotation_number: q.display_number, work_order_id: woId,
       document_number: docNum,
-      status: deposit === 0 ? 'issued' : (deposit >= q.line_total_piasters ? 'paid' : 'partially_paid'),
-      total_piasters: q.line_total_piasters, paid_piasters: deposit,
-      remaining_piasters: q.line_total_piasters - deposit,
+      status: deposit === 0 ? 'issued' : (deposit >= invoiceTotal ? 'paid' : 'partially_paid'),
+      total_piasters: invoiceTotal, paid_piasters: deposit,
+      tax_piasters: invoiceTotal - q.line_total_piasters,
+      remaining_piasters: invoiceTotal - deposit,
       due_date: today, issued_at: now, created_at: now, version: 1,
-      items: [{ description: q.item_description, quantity: String(q.quantity || 1), unit_price_piasters: Math.round(q.line_total_piasters / Math.max(1, Number(q.quantity || 1))) }]
+      items: q.items || [{ description: q.item_description, quantity: String(q.quantity || 1), unit_price_piasters: Math.round(q.line_total_piasters / Math.max(1, Number(q.quantity || 1))) }]
     };
     let receiptNumber = null;
     if (deposit > 0) {
@@ -743,6 +774,49 @@ async function route(url, method = 'GET', rawBody = null) {
   }
 
   // Maintenance directory
+  if (path === '/api/v3/admin/maintenance/cycle-references') {
+    const denied = requireAdminRole(profile);
+    if (denied) return denied;
+    return json({
+      clients: db.clients.filter((c) => c.status === 'active' && c.clientCode === 'CIB')
+        .map((c) => ({ clientId: c.id, clientName: c.name })),
+      areas: db.areas.filter((a) => a.status === 'active').map((a) => ({ areaId: a.id, areaName: a.name, clientId: a.clientId })),
+      representatives: db.employees.filter((e) => e.id === 'prev-emp-3').map((e) => ({ employeeId: e.id, employeeName: e.name }))
+    });
+  }
+  if (path === '/api/v3/admin/maintenance/cycles') {
+    const denied = requireAdminRole(profile);
+    if (denied) return denied;
+    if (method === 'GET') return json({ cycles: db.maintenanceCycles || [] });
+    if (method === 'POST') {
+      const client = db.clients.find((c) => c.id === body.clientId && c.status === 'active' && c.clientCode === 'CIB');
+      if (!client || !/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(body.month || '')) return errJson('INVALID_CYCLE', 'اختر عميل CIB وشهرًا صحيحًا.');
+      db.maintenanceCycles ||= [];
+      let cycle = db.maintenanceCycles.find((c) => c.clientId === client.id && c.month === body.month);
+      if (!cycle) {
+        cycle = { cycleId: body.cycleId, clientId: client.id, clientName: client.name, month: body.month, status: 'draft', version: 1, orderCount: 0, cardCount: 0, publishedAreas: [] };
+        db.maintenanceCycles.push(cycle);
+        saveState(db);
+      }
+      return json({ cycle });
+    }
+  }
+  if (path.startsWith('/api/v3/admin/maintenance/cycles/') && path.endsWith('/areas') && method === 'POST') {
+    const denied = requireAdminRole(profile);
+    if (denied) return denied;
+    const cycle = (db.maintenanceCycles || []).find((c) => c.cycleId === path.split('/')[6]);
+    const area = db.areas.find((a) => a.id === body.areaId && a.clientId === cycle?.clientId && a.status === 'active');
+    const rep = db.employees.find((e) => e.id === body.repEmployeeId && e.id === 'prev-emp-3');
+    if (!cycle || !area || !rep) return errJson('INVALID_AREA', 'تعذر نشر المنطقة.');
+    if (!cycle.publishedAreas.some((a) => a.areaId === area.id)) {
+      cycle.publishedAreas.push({ areaId: area.id, areaName: area.name, repName: rep.name, orderId: uuid() });
+      cycle.orderCount++;
+      cycle.cardCount += db.machines.filter((m) => m.areaId === area.id && m.status === 'active').length;
+      cycle.version++;
+      saveState(db);
+    }
+    return json({ cycle });
+  }
   if (path === '/api/v3/maintenance/directory') {
     const lists = { clients: db.clients, areas: db.areas, sites: db.sites, machines: db.machines };
     return json({ items: lists[q.get('entity')] || [], hasMore: false, nextCursor: null });
@@ -823,8 +897,8 @@ async function route(url, method = 'GET', rawBody = null) {
   if (path === '/api/v3/inventory/overview') {
     return json({
       stockBalances: db.stockBalances,
-      lastActualPrices: [],
-      lastReferencePrices: [],
+      lastActualPrices: db.stockBalances.filter((b) => b.unit === 'sheet').map((b) => ({ materialId: b.materialId, pricePiasters: Math.round(Number(b.valuePiasters) / Number(b.quantity)) })),
+      lastReferencePrices: db.stockBalances.filter((b) => b.unit === 'sheet').map((b) => ({ materialId: b.materialId, pricePiasters: Math.round(Number(b.valuePiasters) / Number(b.quantity)) })),
       workshopMaterialPurchases: profile.role === 'admin' ? db.workshopPurchases : [],
       custodyAccounts: [],
       custodyMaterials: [],
@@ -883,7 +957,7 @@ async function route(url, method = 'GET', rawBody = null) {
     businessDate: db.meta.today,
     reps: [{ repId: 'prev-emp-3', employeeCode: 'EMP-003', repName: 'أحمد محمد (مندوب)', dutySessionId: 'duty-1', onDuty: true, signalStatus: 'fresh', motionStatus: 'moving', lastSignal: nowIso(), speedKmh: 26.4, lastLocation: { lat: 30.0294, lng: 31.4718, accuracy: 9 } }],
     overdueAttendance: [],
-    maintenanceLocations: db.machines.slice(0, 4).map((m, i) => ({ machineId: m.id, machineCode: m.code, machineName: m.nameAr, areaName: m.areaName, clientCode: 'CL-001', reviewStatus: 'approved', lat: sitesCoords(i)[0], lng: sitesCoords(i)[1] }))
+    maintenanceLocations: db.machines.slice(0, 4).map((m, i) => ({ machineId: m.id, machineCode: m.code, machineName: m.nameAr, areaName: m.areaName, clientCode: 'CIB', reviewStatus: 'approved', lat: sitesCoords(i)[0], lng: sitesCoords(i)[1] }))
   });
   if (path === '/api/v3/supervisor/location-confirmations') return json({ items: [] });
   if (path === '/api/v3/supervisor/qa/queue') return json({ items: [] });

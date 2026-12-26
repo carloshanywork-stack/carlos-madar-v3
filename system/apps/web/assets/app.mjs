@@ -126,7 +126,10 @@ const state = {
   adminReleaseAppCode: 'all',
   adminRole: '',
   adminSearch: '',
-  reportMonth: new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }).slice(0, 7),
+  reportMonth: (() => {
+    const parts = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+    return parts.find((p) => p.type === 'year').value + '-' + parts.find((p) => p.type === 'month').value;
+  })(),
   reportKind: 'pdf',
   reportClientId: '',
   reportClients: [],
@@ -4806,7 +4809,7 @@ async function openSalesPaymentAllocationDialog(clientId, clientName) {
   form.className = 'form-grid';
   form.innerHTML =
     '<h3>تحصيل وتوزيع على الفواتير — ' + escapeHtmlSafe(clientName) + '</h3>' +
-    '<p class="muted">التوزيع المقترح يبدأ بالأقدم استحقاقًا ويتحدث من إجمالي التحصيل؛ يمكنك تعديله يدويًا. أي زيادة على قيمة فاتورة تظهر كرصيد دائن للعميل.</p>' +
+    '<p class="muted">اختر الفواتير وحدد مبلغ التخصيص لكل فاتورة. يجب أن يساوي مجموع التخصيص إجمالي التحصيل.</p>' +
     '<label><span>تاريخ التحصيل</span><input name="receivedDate" class="input" type="date" required value="' +
       new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) + '"></label>' +
     '<div class="table-wrap"><table class="data-table"><thead><tr><th>الفاتورة (أقدم أولًا)</th><th>الاستحقاق</th><th>المتبقي</th><th>تخصيص التحصيل (ج.م)</th></tr></thead><tbody>' +
@@ -4829,18 +4832,6 @@ async function openSalesPaymentAllocationDialog(clientId, clientName) {
   document.addEventListener('keydown', onEsc);
   backdrop.addEventListener('click', (ev) => { if (ev.target === backdrop) closeModal(); });
   form.querySelector('[data-role="cancel"]').addEventListener('click', closeModal);
-  form.elements.amountEgp.addEventListener('input', () => {
-    let unallocated = Math.max(0, Math.round(Number(form.elements.amountEgp.value) * 100) || 0);
-    const inputs = [...form.querySelectorAll('[data-invoice-id]')];
-    const suggestion = inputs.map((input) => {
-      const due = Math.max(0, Number(input.getAttribute('data-remaining')) || 0);
-      const amount = Math.min(due, unallocated);
-      unallocated -= amount;
-      return amount;
-    });
-    if (unallocated > 0 && suggestion.length) suggestion[0] += unallocated;
-    inputs.forEach((input, index) => { input.value = (suggestion[index] / 100).toFixed(2); });
-  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const err = form.querySelector('[data-role="err"]');
@@ -6736,6 +6727,7 @@ async function renderQuotationsConsole(statusFilter = '') {
                       ? '<button type="button" class="button button-primary" data-qt-approve="' + escapeHtmlSafe(r.id) + '">اعتماد وتحويل</button>'
                       : (r.work_order_id ? 'تم التحويل' : '—')) +
                     '<button type="button" class="button button-quiet" data-qt-ref-diff="' + escapeHtmlSafe(r.id) + '" data-qt-num="' + escapeHtmlSafe(r.display_number) + '">فروق المرجع</button>' +
+                    (r.sheet_pricing ? '<button type="button" class="button button-quiet" data-qt-sheet-view="' + escapeHtmlSafe(r.id) + '">تفاصيل حساب الخامات</button>' : '') +
                   '</div>' +
                 '</td>' +
               '</tr>'
@@ -6744,6 +6736,36 @@ async function renderQuotationsConsole(statusFilter = '') {
         '</table></div>' +
       '</section>';
     document.querySelector('#qt-status-filter')?.addEventListener('change', (e) => renderQuotationsConsole(e.target.value));
+    content.querySelectorAll('[data-qt-sheet-view]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const quote = rows.find((r) => r.id === button.dataset.qtSheetView);
+        if (!quote?.sheet_pricing || !quote.sheet_calculation) return;
+        let materials = [];
+        try { materials = (await apiRequest('/api/v3/inventory/overview')).references?.materials ?? []; } catch {}
+        const backdrop = document.createElement('div');
+        backdrop.className = 'modal-backdrop';
+        const card = document.createElement('div');
+        card.className = 'modal-card';
+        const calc = quote.sheet_calculation;
+        card.innerHTML = '<h3>تفاصيل حساب ' + escapeHtmlSafe(quote.display_number) + '</h3>' +
+          quote.sheet_pricing.materials.map((m, index) => {
+            const grid = calc.grids[index];
+            const name = materials.find((item) => item.id === m.materialId)?.name || m.materialId;
+            return '<p><strong>' + escapeHtmlSafe(name) + '</strong> · ' +
+              escapeHtmlSafe(m.sheetWidthMm + ' × ' + m.sheetLengthMm) + ' مم · سعة ' + escapeHtmlSafe(grid.piecesPerSheet) +
+              ' قطعة/لوح · سحب ' + escapeHtmlSafe(grid.pulledSheets) + ' لوح · محمل ' + escapeHtmlSafe(grid.billedSheetsEquivalent) +
+              ' لوح · تكلفة ' + fmtEgp(grid.materialChargePiasters) + '</p>';
+          }).join('') +
+          '<p>التشغيل ' + fmtEgp(calc.price.overheadPiasters) + ' · التكلفة التقديرية ' + fmtEgp(calc.price.estimatedCostPiasters) +
+          ' · الربح التقديري ' + fmtEgp(calc.price.estimatedProfitPiasters) + ' · الهامش ' + escapeHtmlSafe(calc.price.marginPercent) + '%</p>' +
+          '<p>قبل الضريبة ' + fmtEgp(calc.netPiasters) + ' · الإجمالي بعد الضريبة ' + fmtEgp(calc.totalPiasters) + '</p>' +
+          '<button type="button" class="button button-quiet" data-close>إغلاق</button>';
+        backdrop.append(card);
+        document.body.append(backdrop);
+        card.querySelector('[data-close]').addEventListener('click', () => backdrop.remove());
+        backdrop.addEventListener('click', (event) => { if (event.target === backdrop) backdrop.remove(); });
+      });
+    });
     document.querySelector('#qt-owner-v2-calc')?.addEventListener('click', () => {
       document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
       const backdrop = document.createElement('div');
@@ -6893,7 +6915,31 @@ async function renderQuotationsConsole(statusFilter = '') {
           '<div id="qt-items-list" class="form-grid mt-8"></div>' +
           '<div class="v3-toolbar mt-8">' +
             '<button type="button" class="button button-quiet" id="qt-add-item">＋ إضافة بند</button>' +
+            '<button type="button" class="button button-quiet" id="qt-sheet-toggle">تسعير متعدد الخامات</button>' +
             '<span class="muted" id="qt-items-total">الإجمالي التقديري: 0.00 ج.م</span>' +
+          '</div>' +
+          '<div id="qt-sheet-panel" hidden class="panel mt-8">' +
+            '<p class="muted">احسب خامات بند واحد من غير تدوير. الكمية من البند الأول، والأسعار تشمل الطلب كله.</p>' +
+            '<div id="qt-sheet-rows"></div>' +
+            '<button type="button" class="button button-quiet" id="qt-sheet-add">＋ خامة</button>' +
+            '<div class="form-grid mt-8">' +
+              '<label>مخصص التشغيل اليدوي (فارغ = تلقائي)<input class="input" data-sheet-cost="overheadPiasters" type="number" min="0" step=".01" placeholder="تلقائي"></label>' +
+              '<label>مصاريف الشركة الشهرية<input class="input" id="qt-monthly-cost" type="number" min="0" step=".01" value="500000"></label>' +
+              '<label>مستهدف المبيعات الشهري<input class="input" id="qt-monthly-target" type="number" min=".01" step=".01" value="1500000"></label>' +
+              '<label>مستهدف الربح الشهري<input class="input" id="qt-monthly-profit" type="number" min="0" step=".01" value="500000"></label>' +
+              '<label>التغليف<input class="input" data-sheet-cost="packagingPiasters" type="number" min="0" step=".01" value="0"></label>' +
+              '<label>الشحن المحصل<input class="input" data-sheet-cost="shippingCollectedPiasters" type="number" min="0" step=".01" value="0"></label>' +
+              '<label>تكلفة الشحن<input class="input" data-sheet-cost="shippingActualCostPiasters" type="number" min="0" step=".01" value="0"></label>' +
+              '<label>الخصم<input class="input" data-sheet-cost="discountPiasters" type="number" min="0" step=".01" value="0"></label>' +
+              '<label>معامل التسعير<input class="input" id="qt-sheet-mult" type="number" min="1" step="any" value="3"></label>' +
+              '<label>الضريبة %<input class="input" id="qt-sheet-tax" type="number" min="0" max="100" step="any" value="0"></label>' +
+              '<label><input type="checkbox" id="qt-sheet-overhead-pass"> استثناء التشغيل من المضاعف</label>' +
+              '<label><input type="checkbox" data-sheet-pass="material"> استثناء الخامات</label>' +
+              '<label><input type="checkbox" data-sheet-pass="supplies"> استثناء المستهلكات</label>' +
+              '<label><input type="checkbox" data-sheet-pass="packaging"> استثناء التغليف</label>' +
+            '</div>' +
+            '<button type="button" class="button button-primary" id="qt-sheet-calculate">احسب وطبّق على البند الأول</button>' +
+            '<div id="qt-sheet-result" aria-live="polite"></div>' +
           '</div>' +
         '</div>' +
         '<p class="inline-error full" data-role="err" hidden></p>' +
@@ -6907,6 +6953,143 @@ async function renderQuotationsConsole(statusFilter = '') {
 
       const itemsHost = form.querySelector('#qt-items-list');
       const totalEl = form.querySelector('#qt-items-total');
+      let appliedSheetPricing = null;
+      let appliedSheetUnitPrice = null;
+      let sheetRevision = 0;
+      const sheetPanel = form.querySelector('#qt-sheet-panel');
+      const sheetRows = form.querySelector('#qt-sheet-rows');
+      const sheetResult = form.querySelector('#qt-sheet-result');
+      const addSheetRow = (materials) => {
+        const row = document.createElement('div');
+        row.className = 'form-grid panel mt-8';
+        row.setAttribute('data-sheet-row', '');
+        row.innerHTML = '<label>الخامة<select class="input" data-sheet-material><option value="">اختر لوحًا</option>' +
+          materials.map((m) => '<option value="' + escapeHtmlSafe(m.id) + '">' + escapeHtmlSafe(m.name) + '</option>').join('') + '</select></label>' +
+          [['sheetWidthMm','عرض اللوح مم'],['sheetLengthMm','طول اللوح مم'],['partWidthMm','عرض القطعة مم'],['partLengthMm','طول القطعة مم'],
+           ['partsPerProduct','عدد الأجزاء لكل منتج'],['reference','سعر اللوح المرجعي'],['actual','تكلفة اللوح الفعلية'],
+           ['marginMm','هامش اللوح مم'],['kerfMm','مسافة القص مم']].map(([key, label]) =>
+            '<label>' + label + '<input class="input" data-sheet-field="' + key + '" type="number" min="0" step="' + (['reference','actual'].includes(key) ? '.01' : '1') + '" value="' +
+            (key === 'partsPerProduct' ? '1' : ['marginMm','kerfMm'].includes(key) ? '0' : '') + '"></label>').join('') +
+          '<button type="button" class="button button-quiet" data-sheet-remove>حذف الخامة</button>';
+        row.querySelector('[data-sheet-material]').addEventListener('change', (event) => {
+          const id = event.target.value;
+          const overview = state.inventoryOverview;
+          const mat = materials.find((m) => m.id === id);
+          const set = (key, value) => { row.querySelector('[data-sheet-field="' + key + '"]').value = value ?? ''; };
+          set('sheetWidthMm', mat?.sheetWidthMm ?? (Number(mat?.width) || ''));
+          set('sheetLengthMm', mat?.sheetLengthMm ?? (Number(mat?.length) || ''));
+          const ref = overview?.lastReferencePrices?.find((p) => p.materialId === id)?.pricePiasters;
+          const actual = overview?.lastActualPrices?.find((p) => p.materialId === id)?.pricePiasters;
+          set('reference', ref == null ? '' : (Number(ref) / 100).toFixed(2));
+          set('actual', actual == null ? '' : (Number(actual) / 100).toFixed(2));
+        });
+        row.querySelector('[data-sheet-remove]').addEventListener('click', () => {
+          if (sheetRows.children.length > 1) { row.remove(); invalidateSheet(); }
+        });
+        sheetRows.append(row);
+      };
+      const invalidateSheet = () => {
+        sheetRevision++;
+        if (appliedSheetPricing) {
+          appliedSheetPricing = null;
+          itemsHost.querySelector('[data-field="price"]').value = '';
+          updateTotal();
+        }
+        sheetResult.textContent = '';
+      };
+      let sheetMaterials = [];
+      form.querySelector('#qt-sheet-toggle').addEventListener('click', async () => {
+        sheetPanel.hidden = !sheetPanel.hidden;
+        if (sheetPanel.hidden || sheetRows.children.length) return;
+        try {
+          await ensureInventoryLoaded();
+          sheetMaterials = (state.inventoryOverview.references?.materials ?? []).filter((m) => m.unit === 'sheet' && (!m.status || m.status === 'active'));
+          addSheetRow(sheetMaterials);
+        } catch (error) { sheetResult.textContent = error.message; }
+      });
+      form.querySelector('#qt-sheet-add').addEventListener('click', () => { addSheetRow(sheetMaterials); invalidateSheet(); });
+      sheetPanel.addEventListener('input', invalidateSheet);
+      sheetPanel.addEventListener('change', invalidateSheet);
+      form.querySelector('#qt-sheet-calculate').addEventListener('click', async () => {
+        const revision = sheetRevision;
+        sheetResult.textContent = 'جاري الحساب…';
+        try {
+          const rows = [...itemsHost.querySelectorAll('[data-qt-row]')];
+          if (rows.length !== 1) throw new Error('استخدم بندًا واحدًا لتسعير الخامات في العرض.');
+          const quantity = Number(rows[0].querySelector('[data-field="qty"]').value);
+          const materials = [...sheetRows.querySelectorAll('[data-sheet-row]')].map((row) => {
+            const value = (key) => Number(row.querySelector('[data-sheet-field="' + key + '"]').value);
+            const materialId = row.querySelector('[data-sheet-material]').value;
+            if (!materialId || !row.querySelector('[data-sheet-field="reference"]').value || !row.querySelector('[data-sheet-field="actual"]').value) throw new Error('اختر الخامة وسجل سعرها الفعلي والمرجعي.');
+            return { materialId, sheetWidthMm: value('sheetWidthMm'), sheetLengthMm: value('sheetLengthMm'),
+              partWidthMm: value('partWidthMm'), partLengthMm: value('partLengthMm'), partsPerProduct: value('partsPerProduct'),
+              marginMm: value('marginMm'), kerfMm: value('kerfMm'), referenceUnitPricePiasters: Math.round(value('reference') * 100),
+              actualUnitCostPiasters: Math.round(value('actual') * 100) };
+          });
+          const pricing = { quantity, materials, defaultMultiplier: form.querySelector('#qt-sheet-mult').value,
+            taxRatePercent: form.querySelector('#qt-sheet-tax').value,
+            lineExceptions: {} };
+          if (form.querySelector('#qt-sheet-overhead-pass').checked) pricing.lineExceptions.overhead = 'passthrough';
+          sheetPanel.querySelectorAll('[data-sheet-pass]:checked').forEach((el) => { pricing.lineExceptions[el.dataset.sheetPass] = 'passthrough'; });
+          sheetPanel.querySelectorAll('[data-sheet-cost]').forEach((el) => { pricing[el.dataset.sheetCost] = Math.round(Number(el.value || 0) * 100); });
+          let ref = 0n, actual = 0n;
+          const grids = [];
+          for (const m of materials) {
+            const base = { sheetWidthMm: m.sheetWidthMm, sheetLengthMm: m.sheetLengthMm, partWidthMm: m.partWidthMm,
+              partLengthMm: m.partLengthMm, quantity: quantity * m.partsPerProduct, marginMm: m.marginMm, kerfMm: m.kerfMm };
+            const grid = await apiRequest('/api/v3/workshop/cut-grid-v2', { method: 'POST', body: JSON.stringify({ ...base, sheetUnitCostPiasters: m.referenceUnitPricePiasters }) });
+            const cost = await apiRequest('/api/v3/workshop/cut-grid-v2', { method: 'POST', body: JSON.stringify({ ...base, sheetUnitCostPiasters: m.actualUnitCostPiasters }) });
+            grids.push(grid); ref += BigInt(grid.materialChargePiasters); actual += BigInt(cost.materialChargePiasters);
+          }
+          const overheadField = sheetPanel.querySelector('[data-sheet-cost="overheadPiasters"]');
+          let overheadNote = 'مخصص تشغيل يدوي';
+          if (overheadField.value === '') {
+            const monthlyCost = Number(form.querySelector('#qt-monthly-cost').value);
+            const monthlyTarget = Number(form.querySelector('#qt-monthly-target').value);
+            const monthlyProfit = Number(form.querySelector('#qt-monthly-profit').value);
+            const directBudget = monthlyTarget - monthlyCost - monthlyProfit;
+            if (!Number.isFinite(monthlyCost) || monthlyCost < 0 || !Number.isFinite(monthlyTarget) || monthlyTarget <= 0
+                || !Number.isFinite(monthlyProfit) || monthlyProfit < 0 || directBudget <= 0) throw new Error('لازم مستهدف المبيعات يزيد عن مجموع المصاريف والربح المستهدف.');
+            const direct = Number(ref) * 1.05 + pricing.packagingPiasters + pricing.shippingActualCostPiasters;
+            pricing.overheadPiasters = Math.round(direct * monthlyCost / directBudget);
+            if (!Number.isSafeInteger(pricing.overheadPiasters)) throw new Error('مخصص التشغيل أكبر من الحد المسموح.');
+            pricing.overheadBasis = { method: 'monthly-budget-estimate', monthlyCost, monthlyTarget, monthlyProfit };
+            overheadNote = 'تقدير حسب حصة الطلب من ميزانية التكلفة المباشرة الشهرية';
+          }
+          const price = await apiRequest('/api/v3/pricing/calculate-v2', { method: 'POST', body: JSON.stringify({
+            ...pricing, materials: undefined, quantity: undefined, overheadBasis: undefined, materialRefPiasters: ref.toString(), materialActualPiasters: actual.toString()
+          }) });
+          const qty = BigInt(quantity);
+          const unit = (BigInt(price.netSaleBeforeTaxPiasters) + qty - 1n) / qty;
+          if (revision !== sheetRevision) throw new Error('تغيرت بيانات الحساب. اضغط احسب مرة أخرى.');
+          rows[0].querySelector('[data-field="price"]').value = (Number(unit) / 100).toFixed(2);
+          appliedSheetPricing = pricing;
+          appliedSheetUnitPrice = Number(unit);
+          updateTotal();
+          sheetResult.innerHTML = '<p>الخامات ' + fmtEgp(ref.toString()) + ' · التشغيل ' + fmtEgp(pricing.overheadPiasters) + ' (' + overheadNote + ')' +
+            ' · الربح التقديري ' + fmtEgp(price.estimatedProfitPiasters) + ' · الهامش ' + escapeHtmlSafe(price.marginPercent) +
+            '% · سعر الوحدة قبل الضريبة بعد التقريب ' + fmtEgp(unit.toString()) +
+            ' · الضريبة التقديرية ' + fmtEgp(price.taxPiasters) + ' · الإجمالي قبل تقريب الوحدة ' + fmtEgp(price.grandTotalWithTaxPiasters) + '</p>' +
+            (pricing.overheadBasis ? '<p class="muted">معامل تغطية المستهدفات على إجمالي التكلفة قبل الضريبة ×' +
+              (pricing.overheadBasis.monthlyTarget / (pricing.overheadBasis.monthlyTarget - pricing.overheadBasis.monthlyProfit)).toFixed(2) +
+              ' عند تحقيق حجم العمل والتكاليف المخطط لهما.</p>' : '') +
+            grids.map((g, i) => '<p>' + escapeHtmlSafe(sheetMaterials.find((m) => m.id === materials[i].materialId)?.name || '') +
+              ' · ' + g.piecesPerSheet + ' قطعة/لوح · سحب ' + g.pulledSheets + ' · ' + fmtEgp(g.materialChargePiasters) + '</p>').join('');
+          if (pricing.overheadBasis) {
+            const applyTarget = document.createElement('button');
+            applyTarget.type = 'button';
+            applyTarget.className = 'button button-quiet';
+            applyTarget.textContent = 'تطبيق معامل المستهدف وإعادة الحساب';
+            applyTarget.addEventListener('click', () => {
+              const basis = pricing.overheadBasis;
+              form.querySelector('#qt-sheet-mult').value = String(Number((basis.monthlyTarget / (basis.monthlyTarget - basis.monthlyProfit)).toFixed(6)));
+              invalidateSheet();
+              form.querySelector('#qt-sheet-calculate').click();
+            });
+            sheetResult.append(applyTarget);
+          }
+        } catch (error) { sheetResult.textContent = error.message || 'تعذر الحساب.'; }
+      });
       const updateTotal = () => {
         let total = 0;
         itemsHost.querySelectorAll('[data-qt-row]').forEach((row) => {
@@ -6955,12 +7138,17 @@ async function renderQuotationsConsole(statusFilter = '') {
             items.push({ description, quantity, unitPricePiasters });
           });
           const qId = crypto.randomUUID();
-          await submitV3SyncOperation('quotation.create', 'quotation', qId, {
+          if (appliedSheetPricing && (items.length !== 1 || items[0].quantity !== appliedSheetPricing.quantity || items[0].unitPricePiasters !== appliedSheetUnitPrice)) {
+            throw new Error('أعد حساب الخامات بعد تعديل الكمية أو البنود.');
+          }
+          const saved = await submitV3SyncOperation('quotation.create', 'quotation', qId, {
             clientId: String(fd.get('clientId') || '').trim() || null,
             displayNumber: String(fd.get('displayNumber') || '').trim(),
             validUntil: String(fd.get('validUntil') || '').trim() || null,
-            items
+            items,
+            ...(appliedSheetPricing ? { sheetPricing: appliedSheetPricing } : {})
           });
+          if (saved?.status !== 'applied') throw new Error(saved?.errorCode || 'تعذر حفظ عرض السعر. راجع بيانات الحساب.');
           backdrop.remove();
           await renderQuotationsConsole(statusFilter);
         } catch (err) {
@@ -6994,7 +7182,7 @@ async function renderQuotationsConsole(statusFilter = '') {
           note: 'تُنفَّذ العملية داخل معاملة واحدة: أمر تشغيل + فاتورة + سند قبض للعربون (أو استثناء موثق بدون عربون).',
           fields: [
             { name: 'depositEgp', label: 'العربون النقدي (ج.م — اتركه 0 للاستثناء)', type: 'number', value: '0' },
-            { name: 'depositExemptionReason', label: 'سبب الاستثناء بدون عربون (عند إدخال 0)', type: 'text', placeholder: 'مثال: عميل معتمد بالآجل' }
+            { name: 'depositExemptionReason', label: 'سبب الاستثناء بدون عربون (عند إدخال 0)', type: 'text', required: false, placeholder: 'مثال: عميل معتمد بالآجل' }
           ],
           onSubmit: async (values) => {
             const depositAmountPiasters = Math.round(Number(values.depositEgp || 0) * 100);
@@ -7003,6 +7191,7 @@ async function renderQuotationsConsole(statusFilter = '') {
             }
             const payload = { quotationId: qId, depositAmountPiasters };
             const exemption = String(values.depositExemptionReason || '').trim();
+            if (depositAmountPiasters === 0 && !exemption) throw new Error('سجل سبب الاستثناء عند التحويل بدون عربون.');
             if (depositAmountPiasters === 0 && exemption) payload.depositExemptionReason = exemption;
             const response = await submitV3SyncOperation('quotation.approve', 'quotation', qId, payload);
             const invoiceNumber = response?.details?.documentNumber;

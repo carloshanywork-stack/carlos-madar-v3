@@ -1,5 +1,14 @@
 # MADAR V3 — سجل التقدم
 
+## 2026-12-26 — استكمال تسعير عرض متعدد الخامات + معاينة معزولة وتحقق موسع
+- **تسعير عرض متعدد الخامات:**
+  - أُضيف `system/src/workshop/sheet-quote-pricing.mjs` بدالة `calculateSheetQuote` المشتركة بين الخادم والمعاينة: عدة ألواح، تحقق من الكميات الصحيحة وعدد الأجزاء، تفويض حساب الشبكة إلى `calculateExactSheetGrid` بحد 85% شاملًا، تجميع التكلفة المرجعية والفعلية، دعم تقدير مخصص التشغيل الشهري (`monthly-budget-estimate`) بالتحقق من تطابق القيمة، وتقريب سعر الوحدة لأعلى مع فصل الضريبة.
+  - رُبط في `system/src/workshop/quotation-approval-service.mjs`: حفظ `sheetPricing` مع `item_components` (أبعاد/سحب/وحدة `sheet`) و`cost_snapshots` وربط `quote_versions.selected_cost_snapshot_id`؛ التحقق من تطابق الكمية وسعر الوحدة مع الحساب ومن UUID وصحة خامات نشطة `unit='sheet'`؛ تمرير `taxRateBps` المخزن إلى `issueAutoNumberedSalesInvoice` عند الاعتماد؛ إرجاع تفاصيل الحساب ضمن `listQuotationsOverview`.
+  - رُبط في `system/apps/web/assets/app.mjs`: لوحة «تسعير متعدد الخامات» وزر «تفاصيل حساب الخامات»، إصلاح حساب شهر التقارير بتوقيت `Africa/Cairo`، إلزام سبب استثناء العربون عند التحويل بدون عربون، وتحويل نافذة تحصيل العميل إلى التخصيص اليدوي الكامل.
+  - حُدّث `system/scripts/build-vercel-preview.mjs` لنسخ المحرك الجديد وتحديث shim المعاينة (26 ملفًا)، وأُضيف `system/scripts/verify-preview-workflows.mjs` لاعتراض كل الطلبات محليًا.
+- **التحقق:** المركزة **9/9 PASS** (`sheet-quote-pricing` + `quotation-approval` + `owner-policy-v2`) و**9/9 PASS** (`web-assets` + `web-shell-access`)؛ `check:syntax` **233 PASS**؛ `check:db-schema` **1/1 PASS**؛ `verify:boundaries` **PASS**؛ بروفتا المعاينة (الجديدة ونسخة msedge من الأقدم) **PASS**؛ المجموعة الكاملة **282/284 PASS** عبر 3 دفعات تسلسلية، والفشلان فقط لقراءة الاختبارين قاعدة `madar_v3_demo` الدائمة ذات المخطط الأقدم (`LOCAL_SCHEMA_MIGRATION_REQUIRED`، دون لمسها). `test-postgres-local` **PASS** (PostgreSQL 18.7).
+- **حدود:** لم يُدمج في `main`، ولا Push/نشر إنتاج، ولا لمس أي خادم أو قاعدة إنتاج أو V2. العوائق الخارجية (`.cdr`، أجهزة Android، لقطة V2 والمصفوفة، اعتماد المالك، مصادقة Vercel) قائمة.
+
 ## 2026-12-24 — إغلاق فجوات المراحل 05 و08 و10 محليًا (عزل كامل داخل المجلد فقط)
 - **نطاق العمل:** جميع التعديلات والاختبارات نُفذت حصريًا داخل `carlos-madar-v3` بالذاكرة (`PGlite`) ودون تشغيل/إيقاف أي خادم أو الاتصال بقاعدة بيانات خارجية أو Ubuntu/PM2/V2.
 - **المرحلة 05 (`compareCuttingPlansV2` + الشراء المباشر):**

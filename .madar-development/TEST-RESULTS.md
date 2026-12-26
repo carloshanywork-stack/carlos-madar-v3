@@ -1,5 +1,18 @@
 # MADAR V3 — نتائج الاختبارات
 
+## 2026-12-26 — تحقق معزول موسع لتسعير الخامات المتعددة والمعاينة
+- `node --test test/workshop/sheet-quote-pricing.test.mjs test/workshop/quotation-approval.test.mjs test/workshop/owner-policy-v2.test.mjs` → **9/9 PASS**.
+- `node --test test/api/web-assets.test.mjs test/api/web-shell-access.test.mjs` → **9/9 PASS**.
+- `npm run check:syntax` → **233** وحدة محلية PASS؛ `npm run check:db-schema` → **1/1 PASS**؛ `npm run verify:boundaries` → **PASS**.
+- `node scripts/build-vercel-preview.mjs` → **PASS** (حزمة معاينة ثابتة 26 ملفًا).
+- `PREVIEW_BROWSER_CHANNEL=msedge node scripts/verify-preview-workflows.mjs` → **PASS**: `Preview workflows passed: deposit, invoice source, order numbering, manual allocation, maintenance cycle, multi-material quote.` (اعتراض كامل للطلبات من ملفات محلية؛ 0 أخطاء و0 طلبات محجوبة).
+- بروفة المعاينة الأقدم (نسخة محلية `verify-preview-msedge-2026-12-26.mjs` بنفس عزل الملفات الثابتة): **PASS** — الحسابات `gridCharge=100000` (`exact-85-inclusive`)، `sale=225000`، `margin=66.6667`، `bestPlan=off`، `dupStatus=409`، `calcAppliedToQuote=true`، RBAC `operations` (`403` و`gridChargeHidden=true` وغياب قسم التكاليف الإضافية)، `repDeniedWeb=true`، `resetOk=true`، 4 مقاسات بلا تجاوز، **0** أخطاء/طلبات خارجية.
+- **المجموعة الكاملة تسلسليًا (`--test-concurrency=1`) على 3 دفعات (105 ملفات/284 اختبارًا):** المجموع **284 tests / 282 pass / 2 fail / 0 skipped**:
+  - الدفعة 1: 87 اختبارًا / 86 PASS / 1 FAIL؛ الدفعة 2: 102/102 PASS؛ الدفعة 3: 95/94 PASS / 1 FAIL. (قُسّمت لأن إعادة تشغيل خادم T3 ألغت تشغيلًا خلفيًا واحدًا في المنتصف؛ أُعيدت التغطية كاملة بالدفعات الثلاث.)
+  - الفشلان الوحيدان `LOCAL_SCHEMA_MIGRATION_REQUIRED` في `test/dashboard/overview-query.test.mjs` (الدفعة الأولى) و`test/api/live-demo-e2e.test.mjs` (الدفعة الثالثة) لأنهما يفتحان قاعدة `madar_v3_demo` الدائمة ذات المخطط الأقدم. لم تُجرَ أي محاولة لتعديلها/ترحيلها.
+  - ضمن الدفعات: `scripts/test-postgres-local.mjs` **PASS** على PostgreSQL 18.7 (159/1365/2010/363)، واختبار عرض السعر متعدد الخامات الجديد **PASS**.
+- **البيئة:** Windows، Node v24.21.0، npm 11.19.0؛ PostgreSQL محلي معزول على `127.0.0.1:55432`؛ المتصفح Microsoft Edge (`PREVIEW_BROWSER_CHANNEL=msedge`) لغياب Chromium المرفق بـPlaywright. لا خوادم إنتاج ولا قواعد خارجية.
+
 ## 2026-12-24 — إغلاق فجوات المراحل 05 و08 و10 (اختبارات معزولة بالذاكرة داخل المجلد فقط)
 - `node --test test/workshop/stage10-cancel-and-delivery.test.mjs` → **3/3 PASS** (24.27s، PGlite بالذاكرة):
   - عرض 10,000 بعربون 7,000 ذري ← إلغاء قبل البدء يرد 7,000 ويحرر الباقي المحجوز ويعيد صافي الخزنة لصفر مع idempotent replay وحظر غير الأدمن.

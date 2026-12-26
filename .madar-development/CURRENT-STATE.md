@@ -1,5 +1,19 @@
 # MADAR V3 — الحالة الحالية
 
+## استئناف 2026-12-26 — استكمال المعاينة المعزولة وتسعير عرض متعدد الخامات + تحقق موسع
+- **المنجز فعليًا (كود واختبارات داخل المجلد فقط):**
+  - `system/src/workshop/sheet-quote-pricing.mjs` (`calculateSheetQuote`): محرك مشترك للمعاينة والخادم يجمع عدة خامات ألواح بأسعار مرجعية وفعلية، كميات صحيحة، `overheadBasis` من نوع `monthly-budget-estimate`، تقريب سعر الوحدة لأعلى، وفصل الضريبة.
+  - `quotation-approval-service.mjs`: حفظ `sheetPricing` داخل معاملة مع `item_components` و`cost_snapshots` وربط `quote_versions.selected_cost_snapshot_id`؛ التحقق من تطابق البند/الكمية مع الحساب ومن كون الخامات نشطة `unit='sheet'`؛ إتاحة `sheet_pricing`/`sheet_calculation` في قائمة العروض؛ وتطبيق `taxRateBps` المخزن عند إصدار الفاتورة.
+  - `apps/web/assets/app.mjs`: لوحة «تسعير متعدد الخامات» (خامات متعددة، أبعاد، تكلفة مرجعية/فعلية، معامل، ضريبة، استثناءات، مخصص تشغيل تلقائي/يدوي)، زر «تفاصيل حساب الخامات»، إصلاح شهر التقارير بتوقيت القاهرة، إلزام سبب استثناء العربون عند التحويل بدون عربون، وإزالة التوزيع التلقائي من نافذة تحصيل العميل لصالح التخصيص اليدوي الكامل.
+  - `scripts/build-vercel-preview.mjs`: حزمة معاينة ثابتة (26 ملفًا) مع `calculateSheetQuote` ودورة صيانة CIB وأرقام فواتير/أوامر ورشة متسلسلة وبيانات ألواح وعرض أسعار مرجعية/فعلية وتحقق تطابق حساب العرض.
+  - `scripts/verify-preview-workflows.mjs`: بروفة Playwright معزولة باعتراض الطلبات من ملفات محلية فقط للعربون ومصدر الفاتورة وترقيم أوامر الورشة والتوزيع اليدوي ودورة الصيانة والعرض متعدد الخامات.
+- **نتائج التحقق (2026-12-26):**
+  - المركزة: `sheet-quote-pricing` + `quotation-approval` + `owner-policy-v2` **9/9 PASS**؛ `web-assets` + `web-shell-access` **9/9 PASS**.
+  - الفحوص: `check:syntax` **233 PASS**؛ `check:db-schema` **1/1 PASS**؛ `verify:boundaries` **PASS**.
+  - `build-vercel-preview.mjs` ثم `PREVIEW_BROWSER_CHANNEL=msedge node scripts/verify-preview-workflows.mjs` **PASS**؛ بروفة المعاينة الأقدم بنسخة msedge محلية **PASS** (0 أخطاء متصفح/طلبات خارجية، 4 مقاسات بلا تجاوز أفقي).
+  - المجموعة الكاملة على 3 دفعات تسلسلية (105 ملفات / 284 اختبارًا): **282/284 PASS**؛ الفشلان فقط `LOCAL_SCHEMA_MIGRATION_REQUIRED` في `test/dashboard/overview-query.test.mjs` و`test/api/live-demo-e2e.test.mjs` لأنهما يقرآن قاعدة `madar_v3_demo` الدائمة المشتركة ذات المخطط الأقدم، ولم تُلمس ولم تُرحّل. `test-postgres-local.mjs` **PASS** (PostgreSQL 18.7: 159/1365/2010/363).
+- **المتبقي خارج النطاق المحلي:** قراءة `.cdr` الأصلية، أجهزة Android الفعلية (كاميرا/GPS/مزامنة)، لقطة V2 التاريخية ومصفوفة التحويل، اعتماد المالك للسياسات المحاسبية/الورشة والتصميم، ومصادقة Vercel CLI. لا دمج في `main` ولا نشر إنتاج ولا Push.
+
 ## استئناف 2026-12-24 — إغلاق فجوات المراحل 05 و08 و10 (عزل تام داخل المجلد)
 - **المنجز فعليًا (كود + اختبارات بالذاكرة PGlite فقط):**
   - **05:** `compareCuttingPlansV2` + `POST /api/v3/workshop/compare-plans-v2` (403 لغير الأدمن) + نافذة مقارنة الخطط وتسمية «شراء خامة مباشر (بدون مورد)».

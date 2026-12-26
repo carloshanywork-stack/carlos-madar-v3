@@ -1,6 +1,6 @@
 # تقرير معاينة Vercel — MADAR V3 (`Preview Mode`)
 
-التاريخ: 2026-12-24
+التاريخ: 2026-12-24 · آخر تحديث: 2026-12-26
 الفرع: `preview/madar-v3-integrated-ui`
 المستودع: `https://github.com/carloshanywork-stack/carlos-madar-v3`
 رابط الفرع على GitHub: `https://github.com/carloshanywork-stack/carlos-madar-v3/tree/preview/madar-v3-integrated-ui`
@@ -67,3 +67,11 @@
 1. اعمل على الفرع `preview/madar-v3-integrated-ui` (أو فرع مشتق منه).
 2. بعد تعديل الواجهة أو `owner-policy-v2.mjs` شغّل `node system/scripts/build-vercel-preview.mjs` وتحقق عبر `verify-preview.mjs`.
 3. ارفع التعديلات إلى `origin/preview/madar-v3-integrated-ui`؛ Vercel Preview يعيد البناء تلقائيًا إذا كان التكامل مربوطًا، أو شغّل `npx vercel`.
+
+## 7. تحديث 2026-12-26 — تسعير متعدد الخامات وتوسيع بروفة المعاينة
+- **الحزمة:** `node system/scripts/build-vercel-preview.mjs` ينتج الآن **26 ملفًا** وتشمل `assets/policy/workshop/sheet-quote-pricing.mjs` (المحرك المشترك `calculateSheetQuote`) إلى جانب `owner-policy-v2.mjs`.
+- **دعم المعاينة:** لوحة «تسعير متعدد الخامات» وزر «تفاصيل حساب الخامات»، دورة الصيانة CIB، أرقام فواتير/أوامر ورشة متسلسلة، منع الحفظ عند عدم تطابق حساب العرض، وتحديث بيانات الألواح والأسعار المرجعية/الفعلية.
+- **التحقق المعزول:**
+  - `PREVIEW_BROWSER_CHANNEL=msedge node scripts/verify-preview-workflows.mjs` (من `system/`) → **PASS**: العربون، مصدر الفاتورة، ترقيم أوامر الورشة، التوزيع اليدوي، دورة الصيانة، وعرض متعدد الخامات؛ كل الطلبات تُخدم من ملفات محلية و`/api/` محجوب بالكامل، **0 أخطاء**.
+  - بروفة `verify-preview.mjs` الأقدم (نسخة msedge محلية بتاريخ 2026-12-26) → **PASS**: الحسابات `100000`/`225000`/`66.6667`/`off`/`409`، تطبيق الحاسبة على عرض جديد، RBAC لمسؤول الورشة (`403` وإخفاء التكاليف والأسعار)، رفض المندوب، إعادة البيانات، و4 مقاسات بلا تجاوز أفقي؛ **0 أخطاء متصفح و0 طلبات خارجية**.
+- **الحالة:** التحديث محفوظ في commit محلي على `preview/madar-v3-integrated-ui`؛ لم يُدفع إلى `origin` ولم يُنشر على Vercel/الإنتاج في هذه الجولة. مصادقة Vercel CLI ما زالت غير متاحة محليًا، والفرع لم يُدمج في `main`.

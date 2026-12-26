@@ -2,6 +2,10 @@
 
 آخر مراجعة محلية في ٢١ ديسمبر ٢٠٢٦. هذا الجزء هو نقطة البدء الحالية، والسجل السابق محفوظ في آخر الملف. الهدف تجهيز V3 لاستبدال V2 مستقبلًا بقرار مستقل من المالك.
 
+## تحديث 2026-12-26 — إغلاق جولة المعاينة المعزولة وتسعير عرض متعدد الخامات
+
+اكتمل داخل `carlos-madar-v3` فقط: محرك `sheet-quote-pricing.mjs` المشترك، حفظ `sheetPricing` مع `item_components` و`cost_snapshots` في `quotation-approval-service.mjs` وتطبيق الضريبة المخزنة عند إصدار الفاتورة، لوحة تسعير متعدد الخامات في `app.mjs`، تحديث shim المعاينة في `build-vercel-preview.mjs` (26 ملفًا)، وبروفة `verify-preview-workflows.mjs` المعزولة باعتراض الطلبات. **التحقق:** المركزة **9/9 PASS** ×2، `check:syntax` **233 PASS**، `check:db-schema` **1/1 PASS**، `verify:boundaries` **PASS**، بروفتا المعاينة الجديدة والأقدم (بـ`PREVIEW_BROWSER_CHANNEL=msedge`) **PASS** بصفر أخطاء/طلبات خارجية، والمجموعة الكاملة على 3 دفعات **282/284 PASS**؛ الفشلان فقط `LOCAL_SCHEMA_MIGRATION_REQUIRED` في اختبارَي `overview-query` و`live-demo-e2e` لقراءتهما قاعدة `madar_v3_demo` الدائمة ذات المخطط الأقدم (لم تُلمس). **المتبقي:** عوائق خارجية فقط (`.cdr`، أجهزة Android، لقطة V2 التاريخية والمصفوفة، اعتماد المالك للسياسات/التصميم، مصادقة Vercel CLI). لا دمج في `main` ولا Push/نشر إنتاج ولا لمس خوادم/قواعد إنتاج أو V2.
+
 ## تحديث 2026-12-24 — إغلاق فجوات المراحل 05 و08 و10 داخل المجلد المعزول فقط
 
 بموجب قيد العزل الإلزامي داخل `C:\Users\Carlos.wok\Desktop\carlos-madar-v3` (بلا تشغيل/إيقاف خوادم أو قواعد خارجية أو Ubuntu/PM2/V2): أُضيف `compareCuttingPlansV2` و`/api/v3/workshop/compare-plans-v2` ونافذة مقارنة الخطط (05)، وزر تطبيق حاسبة المالك V2 في عرض سعر جديد + العربون/الاستثناء الذري داخل `approveQuotationAndConvert` (08)، و`cancelWorkshopOrderWithSettlement` لمصفوفة 10,000/7,000 + شرط صورة الجودة + إصلاح عقد التسليم في `app.mjs` (10). **التحقق المعزول (PGlite بالذاكرة):** `stage10-cancel-and-delivery.test.mjs` **3/3 PASS**، المجموعة المرتبطة **18/18 PASS**، `check:syntax` **230 وحدة محلية PASS**، `check:db-schema` **1/1 PASS**، `verify:boundaries` **PASS**.

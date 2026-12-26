@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { calculateSheetQuote } from './sheet-quote-pricing.mjs';
 import { collectSalesPayment, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -82,6 +83,21 @@ export async function createQuickQuotation(tx, actor, request) {
     return { description, quantity, unitPricePiasters, lineTotalPiasters: Math.round(quantity * unitPricePiasters) };
   });
 
+  let sheetCalculation = null;
+  if (request?.sheetPricing !== undefined) {
+    sheetCalculation = calculateSheetQuote(request.sheetPricing);
+    if (normalizedItems.length !== 1 || normalizedItems[0].quantity !== request.sheetPricing.quantity
+        || normalizedItems[0].unitPricePiasters !== sheetCalculation.unitPricePiasters
+        || request.sheetPricing.materials.some((m) => !UUID_RE.test(m.materialId))) {
+      throw new DomainError('QUOTE_SHEET_PRICE_MISMATCH', 400, 'سعر البند أو كميته لا يطابق حساب الخامات. أعد الحساب قبل الحفظ.');
+    }
+    const ids = [...new Set(request.sheetPricing.materials.map((m) => m.materialId))];
+    const catalog = await tx.query("SELECT id, unit FROM materials WHERE id=ANY($1::uuid[]) AND status='active'", [ids]);
+    if (catalog.rows.length !== ids.length || catalog.rows.some((m) => m.unit !== 'sheet')) {
+      throw new DomainError('QUOTE_MATERIAL_UNAVAILABLE', 409, 'اختر ألواحًا نشطة من كتالوج الخامات.');
+    }
+  }
+
   const quotationId = UUID_RE.test(actor.entityId ?? '') ? actor.entityId : randomUUID();
   const versionId = randomUUID();
   const lineTotalPiasters = normalizedItems.reduce((sum, item) => sum + item.lineTotalPiasters, 0);
@@ -96,12 +112,35 @@ export async function createQuickQuotation(tx, actor, request) {
     VALUES ($1, $2, 1, 'draft', $3, NOW(), $4)
   `, [versionId, quotationId, validUntil, actor.userId]);
 
+  let firstItemId;
   for (let i = 0; i < normalizedItems.length; i += 1) {
     const item = normalizedItems[i];
+    const itemId = randomUUID();
+    if (i === 0) firstItemId = itemId;
     await tx.query(`
       INSERT INTO quote_items (id, quote_version_id, description, quantity, selling_price_piasters, display_position)
       VALUES ($1, $2, $3, $4, $5, $6)
-    `, [randomUUID(), versionId, item.description, item.quantity, item.lineTotalPiasters, i + 1]);
+    `, [itemId, versionId, item.description, item.quantity, item.lineTotalPiasters, i + 1]);
+  }
+  if (sheetCalculation) {
+    const snapshotId = randomUUID();
+    for (const [index, material] of request.sheetPricing.materials.entries()) {
+      await tx.query(`
+        INSERT INTO item_components (id, quote_item_id, material_id, dimensions, quantity, unit, display_position)
+        VALUES ($1,$2,$3,$4::jsonb,$5,'sheet',$6)
+      `, [randomUUID(), firstItemId, material.materialId, JSON.stringify({
+        sheetWidthMm: material.sheetWidthMm, sheetLengthMm: material.sheetLengthMm,
+        partWidthMm: material.partWidthMm, partLengthMm: material.partLengthMm,
+        partsPerProduct: material.partsPerProduct ?? 1
+      }), sheetCalculation.grids[index].pulledSheets, index]);
+    }
+    await tx.query(`
+      INSERT INTO cost_snapshots (id, quote_version_id, formula_version, input_snapshot, total_cost_piasters, calculated_at, calculated_by)
+      VALUES ($1,$2,$3,$4::jsonb,$5,NOW(),$6)
+    `, [snapshotId, versionId, sheetCalculation.price.formulaVersion,
+      JSON.stringify({ sheetPricing: request.sheetPricing, calculation: sheetCalculation }),
+      sheetCalculation.price.estimatedCostPiasters, actor.userId]);
+    await tx.query('UPDATE quote_versions SET selected_cost_snapshot_id=$2 WHERE id=$1', [versionId, snapshotId]);
   }
 
   await tx.query(`
@@ -245,6 +284,12 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   const items = itemRes.rows;
   if (!items.length) throw new DomainError('QUOTE_ITEMS_REQUIRED', 409, 'عرض السعر لازم يحتوي على بند واحد على الأقل قبل الاعتماد.');
   const firstItem = items[0];
+  const snapshot = (await tx.query(`
+    SELECT cs.input_snapshot FROM quote_versions qv
+    JOIN cost_snapshots cs ON cs.id=qv.selected_cost_snapshot_id
+    WHERE qv.id=$1
+  `, [quote.version_id])).rows[0]?.input_snapshot;
+  const taxRateBps = snapshot?.sheetPricing ? Number(snapshot.calculation?.taxRateBps ?? 0) : 0;
 
   const stages = Array.isArray(request?.stageNames) && request.stageNames.length > 0
     ? request.stageNames.filter((s) => DEFAULT_STAGES.includes(s))
@@ -286,7 +331,8 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     invoiceDate: approvalDate,
     dueDate,
     clientId: invoiceClientId,
-    items: buildAutoInvoiceItems(items)
+    items: buildAutoInvoiceItems(items),
+    ...(taxRateBps > 0 ? { taxRateBps } : {})
   }, {
     source: 'quotation_approval',
     quotationId: quote.id,
@@ -382,13 +428,16 @@ export async function listQuotationsOverview(db, principal, { status = '', limit
            c.id AS client_id, c.name AS client_name,
            qv.id AS latest_version_id, qv.version AS latest_version, qv.valid_until,
            qi.item_description, qi.quantity, qi.line_total_piasters, qi.items_count,
+           cs.input_snapshot->'sheetPricing' AS sheet_pricing,
+           CASE WHEN cs.input_snapshot ? 'sheetPricing' THEN cs.input_snapshot->'calculation' END AS sheet_calculation,
            wo.id AS work_order_id, wo.display_number AS work_order_number, wo.status AS work_order_status,
            inv.id AS invoice_id, inv.document_number AS invoice_number, inv.status AS invoice_status
     FROM quotations q
     LEFT JOIN clients c ON c.id = q.client_id
     LEFT JOIN LATERAL (
-      SELECT id, version, valid_until FROM quote_versions WHERE quotation_id = q.id ORDER BY version DESC LIMIT 1
+      SELECT id, version, valid_until, selected_cost_snapshot_id FROM quote_versions WHERE quotation_id = q.id ORDER BY version DESC LIMIT 1
     ) qv ON TRUE
+    LEFT JOIN cost_snapshots cs ON cs.id=qv.selected_cost_snapshot_id
     LEFT JOIN LATERAL (
       SELECT MIN(description) FILTER (WHERE display_position = 1) AS item_description,
              MIN(quantity) FILTER (WHERE display_position = 1) AS quantity,

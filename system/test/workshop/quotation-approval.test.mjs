@@ -7,6 +7,7 @@ import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
 import { listQuotationsOverview } from '../../src/workshop/quotation-approval-service.mjs';
+import { calculateSheetQuote } from '../../src/workshop/sheet-quote-pricing.mjs';
 
 const schemaFiles = [
   'POSTGRES-SCHEMA-DRAFT.sql',
@@ -168,6 +169,37 @@ test('quotation create + idempotent customer approval converts once to work orde
 
     // Verify unauthorized worker/rep is rejected
     await assert.rejects(() => listQuotationsOverview(pg, { userId: adminId, permissionCodes: ['workshop.production'] }), { code: 'FORBIDDEN' });
+
+    const materialIds = ['20000000-0000-4000-8000-000000000061', '20000000-0000-4000-8000-000000000062'];
+    await pg.query("INSERT INTO materials (id,code,name,unit,status,created_at,updated_at) VALUES ($1,'ACR','أكريليك','sheet','active',NOW(),NOW()),($2,'MDF','خشب','sheet','active',NOW(),NOW())", materialIds);
+    const sheetPricing = {
+      quantity: 5, taxRatePercent: '14',
+      materials: materialIds.map((materialId) => ({ materialId, sheetWidthMm: 1000, sheetLengthMm: 1000,
+        partWidthMm: 500, partLengthMm: 200, partsPerProduct: 1,
+        referenceUnitPricePiasters: 100000, actualUnitCostPiasters: 90000 }))
+    };
+    const calculation = calculateSheetQuote(sheetPricing);
+    const multiId = '20000000-0000-4000-8000-000000000070';
+    const send = (command, operationId, payload) => dispatch(adminPrincipal, [{
+      command, envelope: { operationId, entityType: 'quotation', entityId: multiId,
+        schemaVersion: 1, baseVersion: null, occurredAt: '2026-12-15T10:00:00.000Z' }, payload
+    }]);
+    const created = await send('quotation.create', '20000000-0000-4000-8000-000000000071', {
+      displayNumber: 'Q-MULTI', items: [{ description: 'برواز', quantity: 5, unitPricePiasters: calculation.unitPricePiasters }], sheetPricing
+    });
+    assert.equal(created.results[0].response.status, 'applied', JSON.stringify(created.results[0]));
+    const snapshots = await pg.query('SELECT cs.input_snapshot FROM cost_snapshots cs JOIN quote_versions qv ON qv.id=cs.quote_version_id WHERE qv.quotation_id=$1', [multiId]);
+    assert.equal(snapshots.rows[0].input_snapshot.sheetPricing.materials.length, 2);
+    const listedMulti = (await listQuotationsOverview(pg, adminPrincipal)).quotations.find((q) => q.id === multiId);
+    assert.equal(listedMulti.sheet_pricing.materials.length, 2);
+    assert.equal(listedMulti.sheet_calculation.taxRateBps, 1400);
+    const presented = await send('quotation.present', '20000000-0000-4000-8000-000000000072', { quotationId: multiId });
+    assert.equal(presented.results[0].response.status, 'applied');
+    const approved = await send('quotation.approve', '20000000-0000-4000-8000-000000000073', {
+      quotationId: multiId, approvalDate: '2026-12-15', depositExemptionReason: 'اختبار'
+    });
+    assert.equal(approved.results[0].response.status, 'applied', JSON.stringify(approved.results[0]));
+    assert.equal(approved.results[0].response.details.invoiceTotalPiasters, Number(calculation.totalPiasters));
   } finally {
     await pg.close();
   }
