@@ -128,7 +128,7 @@
 | D119 | 02 | `system/src/` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D120 | 13 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D121 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D122 | 12B | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`user_table_preferences`) | YES (sync op + overview) | YES (save/display + helper) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (legacy table binding pending) |
+| D122 | 12B | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs; app.mjs` | YES (`user_table_preferences`) | YES (sync op + overview) | YES (bound to `invoices`/`workshop_orders`/`quotations`) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + 3 tables bound) |
 | D123 | 12B | `system/src/dashboard/global-search-service.mjs; v5-workflows.mjs; app.mjs` | YES (assignment join) | YES (`GET /api/v3/search`) | YES (dropdown) | YES | YES (2-rep isolation) | NO | NO | N/A | VERIFIED LOCALLY (strict RBAC isolation) |
 | D124 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D125 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |

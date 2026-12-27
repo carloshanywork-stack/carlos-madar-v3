@@ -14,8 +14,8 @@
 | 09 | YES (core + `D007`/`D102`) | YES | YES (local static) | N/A | Pending | `open-period.mjs` wired in all 10 sites; `D001`/`D018` (`decision_rules`)/`D102` payout UI verified |
 | 10 | PARTIAL | Existing | YES (CIB cycle) | BLOCKED | Pending | Physical device acceptance separate |
 | 11 | YES (KPI + UI) | YES (`command-center-service`) | YES (local static) | N/A | Pending | `computeWorkshopTargetKpi` (`D052`) Cairo month filtering + KPI card wired |
-| 12A | YES (engines + CSV/corrections UI) | YES | YES (local static) | N/A | Pending | Attendance CSV import + conflict resolve + `D006` salary corrections wired; binary `.xlsx` upload pending |
-| 12B | YES (search + prefs UI) | YES (2-rep isolation) | YES (local static) | N/A | Pending | `D123` global search dropdown + `D122` table prefs save/display wired; applying prefs to legacy tables pending |
+| 12A | YES (engines + XLSX/CSV/corrections UI) | YES | YES (local static) | N/A | Pending | Attendance `.xlsx` (`jszip`) + CSV + conflict resolve + `D006` salary corrections wired |
+| 12B | YES (search + prefs bound) | YES (2-rep isolation + 3 tables) | YES (local static) | N/A | Pending | `D123` global search dropdown + `D122` bound to `invoices`/`workshop_orders`/`quotations` |
 | 13 | YES (test suite) | YES (PGlite parity + transfer) | N/A | N/A | Pending | 2-DB restore parity + `operation_id` replay verified; `file-transfer-service` & `local-queue` unit tests exist |
 | 14 | PARTIAL | YES (288/288 + 7/7 + 9/9) | NO (live URL) | BLOCKED | Pending | 485 live controls discovered / 0 inline styles; full control sweep remaining |
 | 15 | YES (local only) | YES | BLOCKED (no Vercel CLI/auth) | N/A | Pending | V5.3 local-only; NO push/deploy performed after `9010944` |

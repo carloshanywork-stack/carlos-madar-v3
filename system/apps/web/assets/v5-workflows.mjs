@@ -567,7 +567,8 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <form id="v5-prefs-form" class="form-grid">
         <h3>تخصيص أعمدة الجداول وحفظها لكل مستخدم (D122)</h3>
         <label><span>الجدول</span><select name="tableKey" class="input"><option value="workshop_orders">أوامر الورشة</option>${isAdmin ? '<option value="invoices">الفواتير</option><option value="quotations">عروض الأسعار</option>' : ''}</select></label>
-        <label><span>الأعمدة الظاهرة (مفصولة بفاصلة)</span><input name="columns" class="input" value="displayNumber,status,updatedAt"></label>
+        <label><span>الأعمدة الظاهرة (مفصولة بفاصلة)</span><input name="columns" class="input" value="displayNumber,description,quantity,employee,status,actions"></label>
+        <p class="muted">مفاتيح الفواتير: displayNumber,client,source,status,total,paid,remaining,dueDate,actions · العروض: displayNumber,client,description,quantity,total,validUntil,status,workOrder,document,invoice,actions</p>
         <button type="submit" class="button button-primary">حفظ تفضيلات الأعمدة</button>
       </form>
       <h4>التفضيلات المحفوظة لحسابك (${saved.length})</h4>

@@ -8,19 +8,13 @@
   3. `system/test/sync/cloud-buffer-drain.test.mjs` (`listen(0)`)
   4. `system/test/sync/loopback-sync-transport.test.mjs` (`listen(4174)`)
   5. `system/test/db/local-runtime-bootstrap.test.mjs` (`new Pool` to `127.0.0.1:55432`)
-- **Verified In This V5.3 Run (Review Fixes + Interactive UI Batch):**
-  - **Finding 1 (`D052`):** `command-center-service.mjs` wired with `computeWorkshopTargetKpi` + Cairo month filtering (`?month=YYYY-MM` in `server.mjs`); KPI card rendered in `renderOverviewConsole` (`app.mjs`).
-  - **Finding 2 (`D018`):** Fixed `decision_rules` query columns (`threshold_value`, `active`, `scope_level`) in `command-center-service.mjs`; zero hardcoded 7-day threshold.
-  - **Finding 3 (`D123`):** `global-search-service.mjs` restricts `rep` strictly to assigned machines via `order_assignments` → `maintenance_cards` → `machines`; verified with 2 reps + unassigned machine.
-  - **D063/D064:** Implemented `mergeClients` in `client-master-service.mjs` (atomic record transfer + soft-delete + `audit_log`) and wired `POST /api/v3/clients/:id/merge` in `integrations.mjs`, `server.mjs`, `build-vercel-preview.mjs`.
-  - **D006:** Implemented `recordSalaryCorrection` in `v5-persistence-service.mjs`, registered `payroll.salary-correction.record` in `v3-operation-dispatcher.mjs`, added UI in `v5-workflows.mjs`.
-  - **Interactive Web UI:** Wired `v5-workflows.mjs` (8 role-scoped tabs incl. `D061` draft autosave+restore, `D017/D028/D097` defect decision selector + cost input, `D122` table prefs save+display) + `attachGlobalSearchResults` into `app.mjs`, `app.css` (0 inline styles), `server.mjs` (`GET /api/v3/v5/overview`), and `build-vercel-preview.mjs` (11 V5 sync ops, zero fake-success fallback).
-  - **Bug fixed during test:** Preview shim shortage `cost_status` aligned to DB CHECK constraint `('estimated_last_known', 'unknown')`.
-  - **Tests:** `v53-review-fixes` (**3/3 PASS**) + `in-process-api-v5` (**1/1 PASS**) + `v53-full-integration` (**3/3 PASS**) + `command-center` (**4/4 PASS**) + `web-assets` (**5/5 PASS**); `check:syntax` (**249 modules PASS**); `verify:boundaries` (**PASS**); `build-vercel-preview.mjs` (**PASS**).
-  - **Live Control Inventory:** 7 `.mjs` files / 10,587 lines / **485** control constructors / **0 inline styles**.
-- **Exact Remaining Internal Work (for next local continuation):**
-  - Apply saved `user_table_preferences` (`D122`) dynamically inside existing `invoices`/`quotations`/`workshop` tables.
-  - Add client phone-change history read API + UI (`D063/D064`).
-  - Add `.xlsx` workbook import helper (using existing dependencies if present offline) for attendance import alongside CSV/TSV (`D030`).
-  - Promote verified rows in `03-REQUIREMENTS-MATRIX.md` and run socket-free structural verification over remaining UI controls (`FIX-035`).
+- **Verified In This V5.3 Run (Latest Batch — `D030` `.xlsx` + `D063/D064` History + `D122` Real Table Binding):**
+  - **D030 (`xlsx-attendance-parser.mjs`):** Pure offline `.xlsx` parser via already-installed `jszip` (`POST /api/v3/payroll/attendance/parse-xlsx` 401/403/200) + file input in `v5-workflows.mjs` Attendance tab.
+  - **D063/D064 (`client-master-service.mjs`):** `listClientPhoneHistory` + `GET /api/v3/clients/:id/phone-history` + duplicate review & phone/merge history UI in `v5-workflows.mjs` Merge tab.
+  - **D122 (`app.mjs` + `v5-workflows.mjs` + `app.css`):** `applyTableColumnPreferences` bound directly to the 3 primary tables (`invoices`, `workshop_orders`, `quotations`) with `data-col-key` attributes, `.is-col-hidden` CSS, and cache invalidation on save.
+  - **Tests:** `v53-batch2-features` (**3/3 PASS**) + `v53-review-fixes` (**3/3 PASS**) + `in-process-api-v5` (**1/1 PASS**) + `v53-full-integration` (**3/3 PASS**) + `command-center` (**4/4 PASS**) + `web-assets` (**5/5 PASS**); `check:syntax` (**251 modules PASS**); `verify:boundaries` (**PASS**); `build-vercel-preview.mjs` (**PASS**).
+  - **Live Control Inventory:** 7 `.mjs` files / 10,658 lines / **490** control constructors (`273` buttons, `25` forms, `36` selects, `156` inputs incl. `4` file inputs) / **0 inline styles** / **0 hardcoded localhost URLs**.
+- **Exact Remaining Internal Work / Genuine Isolation Limits:**
+  - `verify-preview-workflows.mjs` uses local HTTP serving (check before running under strict V5.3 socket-free policy) — full interactive Playwright sweep of the **490** controls (`FIX-035`) across 3 roles, 2 themes, and 4 widths requires a socket-free route-intercept harness (e.g. `page.route('https://madar-preview.invalid/**')`) OR owner authorization for local preview serving.
+  - Remaining Phase 08 specialized UI forms (change-order / reassignment history / manufacturing-loss sub-screens) & PDF/print visual parity audit.
 - **External Blockers:** Native `.cdr` (`FIX-034`), physical Android devices, live Vercel Preview deployment, legal tax/labor review, historical V2 snapshot, and the 5 socket/Postgres-dependent tests above.

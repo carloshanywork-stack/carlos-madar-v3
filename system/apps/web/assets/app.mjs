@@ -23,8 +23,25 @@ import {
 } from './erp-panels.mjs';
 import {
   renderV5WorkflowsPanel,
-  attachGlobalSearchResults
+  attachGlobalSearchResults,
+  applyTableColumnPreferences
 } from './v5-workflows.mjs';
+
+async function applySavedTablePrefs(tableKey, tableEl) {
+  if (!tableEl || !state.profile) return;
+  try {
+    if (!state.tablePrefsCache) {
+      const ov = await apiRequest('/api/v3/v5/overview');
+      state.tablePrefsCache = Array.isArray(ov?.tablePreferences) ? ov.tablePreferences : [];
+    }
+    const pref = state.tablePrefsCache.find((p) => p.table_key === tableKey);
+    if (pref && Array.isArray(pref.columns_json) && pref.columns_json.length) {
+      applyTableColumnPreferences(tableEl, pref.columns_json);
+    }
+  } catch {
+    /* Non-blocking UI preference read */
+  }
+}
 import {
   FORBIDDEN_SECTION_MESSAGE,
   LEGACY_SECTION_MAP,
@@ -867,7 +884,11 @@ function renderActiveSectionSafely() {
       updateBreadcrumb(['الورشة والإنتاج', 'مسارات V5 المتكاملة']);
       return renderV5WorkflowsPanel(content, {
         apiRequest,
-        submitOp: submitV3SyncOperation,
+        submitOp: async (...args) => {
+          const out = await submitV3SyncOperation(...args);
+          if (args[0] === 'ui.table-pref.save') state.tablePrefsCache = null;
+          return out;
+        },
         profile: state.profile,
         onNotify: (msg) => showToast(msg, false)
       });
@@ -5320,19 +5341,19 @@ async function renderInvoicesConsole(statusFilter = '') {
             <button type="button" class="button button-quiet" id="inv-print">طباعة A4</button>
           </div>
         </div>
-        <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>رقم الفاتورة</th><th>العميل</th><th>المصدر</th><th>الحالة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي / الدائن</th><th>الاستحقاق</th><th>إجراء</th></tr></thead>
+        <div class="table-wrap"><table class="data-table" data-pref-table="invoices">
+          <thead><tr><th data-col-key="displayNumber">رقم الفاتورة</th><th data-col-key="client">العميل</th><th data-col-key="source">المصدر</th><th data-col-key="status">الحالة</th><th data-col-key="total">الإجمالي</th><th data-col-key="paid">المدفوع</th><th data-col-key="remaining">المتبقي / الدائن</th><th data-col-key="dueDate">الاستحقاق</th><th data-col-key="actions">إجراء</th></tr></thead>
           <tbody>
             ${rows.length ? rows.map((r) => `<tr>
-              <td>${escapeHtmlSafe(r.document_number)}</td>
-              <td>${escapeHtmlSafe(r.client_name ?? '—')}</td>
-              <td>${r.quotation_number ? 'عرض ' + escapeHtmlSafe(r.quotation_number) : (r.extra_cost_id ? 'تكلفة إضافية' : (r.work_order_id ? 'أمر ورشة' : 'بيع مباشر'))}</td>
-              <td><span class="badge">${escapeHtmlSafe(({ issued: 'غير مدفوعة', partially_paid: 'جزئية', paid: 'مدفوعة', overpaid: 'زائدة', cancelled: 'ملغاة', reversed: 'معكوسة' })[r.status] ?? r.status)}</span></td>
-              <td>${fmtEgp(r.total_piasters)}</td>
-              <td>${fmtEgp(r.paid_piasters)}</td>
-              <td>${fmtEgp(r.remaining_piasters)}</td>
-              <td>${escapeHtmlSafe(String(r.due_date ?? '—').slice(0, 10))}</td>
-              <td>
+              <td data-col-key="displayNumber">${escapeHtmlSafe(r.document_number)}</td>
+              <td data-col-key="client">${escapeHtmlSafe(r.client_name ?? '—')}</td>
+              <td data-col-key="source">${r.quotation_number ? 'عرض ' + escapeHtmlSafe(r.quotation_number) : (r.extra_cost_id ? 'تكلفة إضافية' : (r.work_order_id ? 'أمر ورشة' : 'بيع مباشر'))}</td>
+              <td data-col-key="status"><span class="badge">${escapeHtmlSafe(({ issued: 'غير مدفوعة', partially_paid: 'جزئية', paid: 'مدفوعة', overpaid: 'زائدة', cancelled: 'ملغاة', reversed: 'معكوسة' })[r.status] ?? r.status)}</span></td>
+              <td data-col-key="total">${fmtEgp(r.total_piasters)}</td>
+              <td data-col-key="paid">${fmtEgp(r.paid_piasters)}</td>
+              <td data-col-key="remaining">${fmtEgp(r.remaining_piasters)}</td>
+              <td data-col-key="dueDate">${escapeHtmlSafe(String(r.due_date ?? '—').slice(0, 10))}</td>
+              <td data-col-key="actions">
                 <div class="row-actions">
                   ${['issued', 'partially_paid'].includes(r.status)
                     ? `<button type="button" class="button button-primary" data-inv-pay="${escapeHtmlSafe(r.id)}" data-inv-client="${escapeHtmlSafe(r.client_id ?? '')}">تحصيل وتوزيع</button>`
@@ -5361,6 +5382,7 @@ async function renderInvoicesConsole(statusFilter = '') {
         <div id="inv-overdue-report" class="v3-section-gap"></div>
       </section>`;
     document.querySelector('#inv-status-filter')?.addEventListener('change', (e) => renderInvoicesConsole(e.target.value));
+    void applySavedTablePrefs('invoices', content.querySelector('[data-pref-table="invoices"]'));
     content.querySelectorAll('.action-menu').forEach((menu) => {
       menu.addEventListener('toggle', () => {
         if (menu.open) {
@@ -5991,10 +6013,10 @@ async function renderWorkshopConsole(statusFilter = '') {
             ${isWorkshopAdmin ? '<button type="button" class="button button-primary" id="wk-new-extra-cost">＋ مصروف إضافي</button>' : ''}
           </div>
         </div>
-        <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>رقم الأمر</th><th>الوصف</th><th>الكمية</th><th>الموظف</th><th>الحالة</th><th>إجراء</th></tr></thead>
+        <div class="table-wrap"><table class="data-table" data-pref-table="workshop_orders">
+          <thead><tr><th data-col-key="displayNumber">رقم الأمر</th><th data-col-key="description">الوصف</th><th data-col-key="quantity">الكمية</th><th data-col-key="employee">الموظف</th><th data-col-key="status">الحالة</th><th data-col-key="actions">إجراء</th></tr></thead>
           <tbody>
-            ${rows.length ? rows.map((r) => `<tr><td>${escapeHtmlSafe(r.display_number)}</td><td>${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td>${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td>${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td><div class="v3-toolbar">${
+            ${rows.length ? rows.map((r) => `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td data-col-key="actions"><div class="v3-toolbar">${
        ['queued', 'approved'].includes(r.status)
          ? '<button type="button" class="button button-quiet" data-wk-action="assign" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تعيين عامل</button>' +
            '<button type="button" class="button button-primary" data-wk-action="accept" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">استلام</button>' +
@@ -6031,6 +6053,7 @@ async function renderWorkshopConsole(statusFilter = '') {
         </table></div>` : ''}
       </section>`;
     document.querySelector('#wk-status-filter')?.addEventListener('change', (e) => renderWorkshopConsole(e.target.value));
+    void applySavedTablePrefs('workshop_orders', content.querySelector('[data-pref-table="workshop_orders"]'));
     void appendWorkshopErpPanels(content, erpPanelContext());
     document.querySelector('#wk-new-extra-cost')?.addEventListener('click', () => {
       if (!rows.length) { showToast('لا توجد أوامر ورشة لتسجيل مصروف عليها.', true); return; }
@@ -6727,30 +6750,30 @@ async function renderQuotationsConsole(statusFilter = '') {
             '<button type="button" class="button button-primary" id="qt-new">＋ عرض سعر جديد</button>' +
           '</div>' +
         '</div>' +
-        '<div class="table-wrap"><table class="data-table">' +
-          '<thead><tr><th>رقم العرض</th><th>العميل</th><th>الوصف</th><th>الكمية</th><th>الإجمالي</th><th>الصلاحية</th><th>الحالة</th><th>أمر الورشة</th><th>مستند العرض</th><th>الفاتورة</th><th>إجراء</th></tr></thead>' +
+        '<div class="table-wrap"><table class="data-table" data-pref-table="quotations">' +
+          '<thead><tr><th data-col-key="displayNumber">رقم العرض</th><th data-col-key="client">العميل</th><th data-col-key="description">الوصف</th><th data-col-key="quantity">الكمية</th><th data-col-key="total">الإجمالي</th><th data-col-key="validUntil">الصلاحية</th><th data-col-key="status">الحالة</th><th data-col-key="workOrder">أمر الورشة</th><th data-col-key="document">مستند العرض</th><th data-col-key="invoice">الفاتورة</th><th data-col-key="actions">إجراء</th></tr></thead>' +
           '<tbody>' +
             (rows.length ? rows.map((r) =>
               '<tr>' +
-                '<td>' + escapeHtmlSafe(r.display_number) + '</td>' +
-                '<td>' + escapeHtmlSafe(r.client_name ?? 'عميل نقدي') + '</td>' +
-                '<td>' + escapeHtmlSafe(r.item_description ?? '—') + (Number(r.items_count) > 1 ? ' <span class="muted">(' + escapeHtmlSafe(r.items_count) + ' بنود)</span>' : '') + '</td>' +
-                '<td>' + escapeHtmlSafe(r.quantity ?? '—') + '</td>' +
-                '<td>' + fmtEgp(r.line_total_piasters) + '</td>' +
-                '<td>' + escapeHtmlSafe(r.valid_until ? String(r.valid_until).slice(0, 10) : '—') + '</td>' +
-                '<td><span class="badge">' + escapeHtmlSafe(r.status) + '</span></td>' +
-                '<td>' + escapeHtmlSafe(r.work_order_number ?? '—') + '</td>' +
-                '<td>' + (r.status === 'draft'
+                '<td data-col-key="displayNumber">' + escapeHtmlSafe(r.display_number) + '</td>' +
+                '<td data-col-key="client">' + escapeHtmlSafe(r.client_name ?? 'عميل نقدي') + '</td>' +
+                '<td data-col-key="description">' + escapeHtmlSafe(r.item_description ?? '—') + (Number(r.items_count) > 1 ? ' <span class="muted">(' + escapeHtmlSafe(r.items_count) + ' بنود)</span>' : '') + '</td>' +
+                '<td data-col-key="quantity">' + escapeHtmlSafe(r.quantity ?? '—') + '</td>' +
+                '<td data-col-key="total">' + fmtEgp(r.line_total_piasters) + '</td>' +
+                '<td data-col-key="validUntil">' + escapeHtmlSafe(r.valid_until ? String(r.valid_until).slice(0, 10) : '—') + '</td>' +
+                '<td data-col-key="status"><span class="badge">' + escapeHtmlSafe(r.status) + '</span></td>' +
+                '<td data-col-key="workOrder">' + escapeHtmlSafe(r.work_order_number ?? '—') + '</td>' +
+                '<td data-col-key="document">' + (r.status === 'draft'
                   ? '<button type="button" class="button button-quiet" data-qt-present="' + escapeHtmlSafe(r.id) + '">تقديم + PDF</button>'
                   : (['presented', 'approved', 'converted'].includes(r.status)
                     ? '<button type="button" class="button button-quiet" data-qt-pdf="' + escapeHtmlSafe(r.id) + '">PDF العرض</button>'
                     : '—')) + '</td>' +
-                '<td>' + (r.invoice_id
+                '<td data-col-key="invoice">' + (r.invoice_id
                   ? escapeHtmlSafe(r.invoice_number ?? '—') +
                     ' <button type="button" class="button button-quiet" data-qt-invoice-pdf="' + escapeHtmlSafe(r.invoice_id) + '" data-qt-number="' + escapeHtmlSafe(r.invoice_number ?? '') + '">PDF</button>' +
                     ' <button type="button" class="button button-quiet" data-qt-resend="' + escapeHtmlSafe(r.invoice_id) + '" data-qt-number="' + escapeHtmlSafe(r.invoice_number ?? '') + '">إعادة إرسال</button>'
                   : '—') + '</td>' +
-                '<td>' +
+                '<td data-col-key="actions">' +
                   '<div class="v3-toolbar">' +
                     (!r.work_order_id && r.status === 'presented'
                       ? '<button type="button" class="button button-primary" data-qt-approve="' + escapeHtmlSafe(r.id) + '">اعتماد وتحويل</button>'
@@ -6765,6 +6788,7 @@ async function renderQuotationsConsole(statusFilter = '') {
         '</table></div>' +
       '</section>';
     document.querySelector('#qt-status-filter')?.addEventListener('change', (e) => renderQuotationsConsole(e.target.value));
+    void applySavedTablePrefs('quotations', content.querySelector('[data-pref-table="quotations"]'));
     content.querySelectorAll('[data-qt-sheet-view]').forEach((button) => {
       button.addEventListener('click', async () => {
         const quote = rows.find((r) => r.id === button.dataset.qtSheetView);
