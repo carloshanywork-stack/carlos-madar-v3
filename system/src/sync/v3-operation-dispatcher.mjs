@@ -61,11 +61,15 @@ import { approveQuotationAndConvert, createQuickQuotation, presentQuotation } fr
 import {
   createDefectReviewCase,
   createRefundObligation,
+  createWorkshopChangeOrder,
   decideDefectReviewCase,
+  decideWorkshopChangeOrder,
   importAttendanceBatch,
   persistInventoryRevaluation,
   recordMaterialShortage,
+  recordProductionVariance,
   recordSalaryCorrection,
+  recordWorkerReassignment,
   resolveAttendanceConflict,
   saveQuotationAutosave,
   saveUserTablePreference,
@@ -156,8 +160,18 @@ export function getV3OperationRegistry() {
     'payroll.salary-correction.record': { requiredPermission: 'payroll.manage', handle: recordSalaryCorrection },
     'workshop.defect-case.create': { requiredPermission: 'workshop.production', handle: createDefectReviewCase },
     'workshop.defect-case.decide': { requiredPermission: 'finance.manage', handle: decideDefectReviewCase },
+    'workshop.change-order.create': { requiredPermission: 'workshop.production', handle: createWorkshopChangeOrder },
+    'workshop.change-order.decide': { requiredPermission: 'finance.manage', handle: decideWorkshopChangeOrder },
+    'workshop.worker.reassign': { requiredPermission: 'workshop.production', handle: recordWorkerReassignment },
+    'workshop.variance.record': { requiredPermission: 'workshop.production', handle: recordProductionVariance },
     'ui.table-pref.save': { requiredPermission: 'workshop.production', handle: (tx, actor, p) => saveUserTablePreference(tx, actor, p?.tableKey, p?.columns) },
-    'quotation.draft.autosave': { requiredPermission: 'finance.manage', handle: (tx, actor, p) => saveQuotationAutosave(tx, actor, p?.draftKey, p?.payload) }
+    'quotation.draft.autosave': {
+      requiredPermission: 'finance.manage',
+      handle: (tx, actor, p) => saveQuotationAutosave(tx, actor, p?.draftKey, p?.payload, {
+        expectedVersion: p?.expectedVersion ?? null,
+        operationId: actor?.operationId ?? p?.operationId ?? null
+      })
+    }
   });
 }
 

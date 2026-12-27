@@ -416,6 +416,20 @@ function applySyncOp(op, profile) {
         throw { code: 'QUOTE_SHEET_PRICE_MISMATCH', status: 400, message: 'راجع حساب الخامات قبل الحفظ.' };
       }
     }
+    let unifiedCalculation = null;
+    if (payload.unifiedPricing !== undefined) {
+      unifiedCalculation = calculateUnifiedQuote(payload.unifiedPricing);
+      if (payload.expectedTotals) {
+        for (const k of ['netSaleBeforeTaxPiasters', 'grandTotalWithTaxPiasters', 'shippingContributionPiasters', 'workshopSalesKpiPiasters']) {
+          if (payload.expectedTotals[k] !== undefined && String(payload.expectedTotals[k]) !== String(unifiedCalculation[k])) {
+            throw { code: 'QUOTE_CALC_MISMATCH', status: 409, message: 'القيم المحسوبة لم تعد مطابقة لآخر مدخلات العرض؛ أعد الحساب قبل الحفظ.' };
+          }
+        }
+      }
+      if (unifiedCalculation.belowMarginThreshold && (!payload.lowMarginApproval?.approved || String(payload.lowMarginApproval?.reason || '').trim().length < 3)) {
+        throw { code: 'MARGIN_APPROVAL_REQUIRED', status: 409, message: 'الهامش أقل من 25%؛ يلزم اعتماد صريح من المالك مع سبب موثق.' };
+      }
+    }
     const client = db.clients.find((c) => c.id === payload.clientId) || null;
     const row = {
       id: op.entityId || uuid(),
@@ -741,12 +755,82 @@ function applySyncOp(op, profile) {
     saveState(db);
     return { status: 'applied', entityVersion: 1 };
   }
-  if (cmd === 'quotation.draft.autosave') {
-    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
-    db.v5.quotationAutosaves = db.v5.quotationAutosaves.filter((d) => !(d.user_id === profile.userId && d.draft_key === payload.draftKey));
-    db.v5.quotationAutosaves.unshift({ user_id: profile.userId, draft_key: payload.draftKey, payload_json: payload.payload || {}, updated_at: now });
+  if (cmd === 'workshop.change-order.create') {
+    if (!['admin', 'operations'].includes(profile.role)) throw { code: 'FORBIDDEN', status: 403, message: 'غير مصرح.' };
+    db.v5.changeOrders = db.v5.changeOrders || [];
+    const row = {
+      id: op.entityId || uuid(),
+      workshop_order_id: payload.workshopOrderId,
+      title: payload.title,
+      description: payload.description,
+      price_delta_piasters: profile.role === 'admin' ? String(payload.priceDeltaPiasters || 0) : '0',
+      cost_delta_piasters: profile.role === 'admin' ? String(payload.costDeltaPiasters || 0) : '0',
+      status: 'pending',
+      requested_at: now,
+      decision_note: null
+    };
+    db.v5.changeOrders.unshift(row);
+    saveState(db);
+    return { status: 'applied', entityVersion: 1, id: row.id };
+  }
+  if (cmd === 'workshop.change-order.decide') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'اعتماد أمر التغيير متاح للمالك فقط.' };
+    db.v5.changeOrders = db.v5.changeOrders || [];
+    const co = db.v5.changeOrders.find((x) => x.id === payload.changeOrderId);
+    if (!co || co.status !== 'pending') throw { code: 'CHANGE_ORDER_UNAVAILABLE', status: 409, message: 'أمر التغيير غير متاح.' };
+    co.status = payload.decision;
+    co.decision_note = payload.note || null;
     saveState(db);
     return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'workshop.worker.reassign') {
+    if (!['admin', 'operations'].includes(profile.role)) throw { code: 'FORBIDDEN', status: 403, message: 'غير مصرح.' };
+    db.v5.reassignments = db.v5.reassignments || [];
+    db.v5.reassignments.unshift({
+      id: op.entityId || uuid(),
+      workshop_order_id: payload.workshopOrderId,
+      from_employee_id: payload.fromEmployeeId || null,
+      to_employee_id: payload.toEmployeeId,
+      reason: payload.reason,
+      reassigned_at: now
+    });
+    const wk = db.workshopOrders.find((o) => o.id === payload.workshopOrderId);
+    const emp = db.employees.find((e) => e.id === payload.toEmployeeId);
+    if (wk && emp) { wk.employee_id = emp.id; wk.employee_name = emp.name; }
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'workshop.variance.record') {
+    if (!['admin', 'operations'].includes(profile.role)) throw { code: 'FORBIDDEN', status: 403, message: 'غير مصرح.' };
+    db.v5.variances = db.v5.variances || [];
+    db.v5.variances.unshift({
+      id: op.entityId || uuid(),
+      workshop_order_id: payload.workshopOrderId,
+      variance_kind: payload.varianceKind,
+      quantity: String(payload.quantity || 1),
+      description: payload.description,
+      company_cost_piasters: profile.role === 'admin' ? String(payload.companyCostPiasters || 0) : '0',
+      recorded_at: now
+    });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'quotation.draft.autosave') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للمالك فقط.' };
+    const safeKey = String(payload.draftKey || 'new-quote');
+    const existing = db.v5.quotationAutosaves.find((d) => d.user_id === profile.userId && d.draft_key === safeKey);
+    const opId = payload.operationId || op.operationId || null;
+    if (existing && opId && existing.last_operation_id === opId) {
+      return { status: 'applied', entityVersion: existing.version || 1, version: existing.version || 1, duplicate: true, updatedAt: existing.updated_at };
+    }
+    if (existing && payload.expectedVersion !== undefined && payload.expectedVersion !== null && Number(payload.expectedVersion) !== Number(existing.version || 1)) {
+      throw { code: 'AUTOSAVE_CONFLICT', status: 409, message: 'تم تحديث المسودة من جلسة أخرى؛ حدّث الصفحة أو استعد أحدث نسخة.' };
+    }
+    const nextVer = existing ? Number(existing.version || 1) + 1 : 1;
+    db.v5.quotationAutosaves = db.v5.quotationAutosaves.filter((d) => !(d.user_id === profile.userId && d.draft_key === safeKey));
+    db.v5.quotationAutosaves.unshift({ user_id: profile.userId, draft_key: safeKey, payload_json: payload.payload || {}, version: nextVer, last_operation_id: opId, updated_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: nextVer, version: nextVer, updatedAt: now };
   }
 
   throw { code: 'PREVIEW_UNSUPPORTED_OPERATION', status: 501, message: 'هذه العملية غير مدعومة في وضع المعاينة الثابتة.' };
@@ -787,20 +871,36 @@ async function route(url, method = 'GET', rawBody = null) {
     try { return json(calculateUnifiedQuote(body)); } catch (e) { return errJson(e.code || 'PRICING_INPUT_INVALID', e.message, e.status || 400); }
   }
   if (path === '/api/v3/v5/overview' && method === 'GET') {
-    const v5 = db.v5 || { revaluations: [], shortages: [], refundObligations: [], attendanceRecords: [], attendanceConflicts: [], salaryCorrections: [], defectCases: [], tablePreferences: [], quotationAutosaves: [] };
+    const v5 = db.v5 || { revaluations: [], shortages: [], refundObligations: [], attendanceRecords: [], attendanceConflicts: [], salaryCorrections: [], defectCases: [], changeOrders: [], reassignments: [], variances: [], tablePreferences: [], quotationAutosaves: [] };
     const isAdmin = profile.role === 'admin';
     const canOps = isAdmin || profile.role === 'operations';
+    const synthMaterials = db.materials.map((m) => {
+      const bal = db.stockBalances.find((b) => b.materialId === m.id);
+      const unitCost = bal && Number(bal.quantity) > 0 ? Math.round(Number(bal.valuePiasters) / Number(bal.quantity)) : 50000;
+      return isAdmin
+        ? { id: m.id, code: m.code, name: m.name, unit: m.unit, width: m.sheetWidthMm || null, length: m.sheetLengthMm || null, thickness: null, reference_unit_price_piasters: String(unitCost), actual_unit_cost_piasters: String(unitCost) }
+        : { id: m.id, code: m.code, name: m.name, unit: m.unit, width: m.sheetWidthMm || null, length: m.sheetLengthMm || null, thickness: null };
+    });
     return json({
       role: profile.role,
-      revaluations: isAdmin ? v5.revaluations : [],
-      shortages: canOps ? v5.shortages.map((s) => isAdmin ? s : { id: s.id, workshop_order_id: s.workshop_order_id, material_id: s.material_id, shortage_quantity: s.shortage_quantity, cost_status: s.cost_status, status: s.status, recorded_at: s.recorded_at }) : [],
-      refundObligations: isAdmin ? v5.refundObligations : [],
-      attendanceRecords: isAdmin ? v5.attendanceRecords : [],
-      attendanceConflicts: isAdmin ? v5.attendanceConflicts : [],
-      salaryCorrections: isAdmin ? v5.salaryCorrections : [],
-      defectCases: canOps ? v5.defectCases.map((d) => isAdmin ? d : { id: d.id, workshop_order_id: d.workshop_order_id, case_kind: d.case_kind, product_label: d.product_label, affected_quantity: d.affected_quantity, reason: d.reason, decision: d.decision, status: d.status, created_at: d.created_at }) : [],
+      revaluations: isAdmin ? (v5.revaluations || []) : [],
+      shortages: canOps ? (v5.shortages || []).map((s) => isAdmin ? s : { id: s.id, workshop_order_id: s.workshop_order_id, material_id: s.material_id, shortage_quantity: s.shortage_quantity, cost_status: s.cost_status, status: s.status, recorded_at: s.recorded_at }) : [],
+      refundObligations: isAdmin ? (v5.refundObligations || []) : [],
+      attendanceRecords: isAdmin ? (v5.attendanceRecords || []) : [],
+      attendanceConflicts: isAdmin ? (v5.attendanceConflicts || []) : [],
+      salaryCorrections: isAdmin ? (v5.salaryCorrections || []) : [],
+      defectCases: canOps ? (v5.defectCases || []).map((d) => isAdmin ? d : { id: d.id, workshop_order_id: d.workshop_order_id, case_kind: d.case_kind, product_label: d.product_label, affected_quantity: d.affected_quantity, reason: d.reason, decision: d.decision, status: d.status, created_at: d.created_at }) : [],
+      changeOrders: canOps ? (v5.changeOrders || []).map((c) => isAdmin ? c : { id: c.id, workshop_order_id: c.workshop_order_id, title: c.title, description: c.description, status: c.status, requested_at: c.requested_at, decision_note: c.decision_note }) : [],
+      reassignments: canOps ? (v5.reassignments || []) : [],
+      variances: canOps ? (v5.variances || []).map((v) => isAdmin ? v : { id: v.id, workshop_order_id: v.workshop_order_id, variance_kind: v.variance_kind, quantity: v.quantity, description: v.description, recorded_at: v.recorded_at }) : [],
       tablePreferences: (v5.tablePreferences || []).filter((p) => p.user_id === profile.userId),
-      quotationAutosaves: isAdmin ? (v5.quotationAutosaves || []).filter((d) => d.user_id === profile.userId) : []
+      quotationAutosaves: isAdmin ? (v5.quotationAutosaves || []).filter((d) => d.user_id === profile.userId) : [],
+      catalogs: {
+        materials: canOps ? synthMaterials : [],
+        clients: isAdmin ? db.clients.filter((c) => c.status !== 'inactive').map((c) => ({ id: c.id, client_code: c.clientCode || c.code, name: c.name, phone: c.phone || '' })) : [],
+        employees: canOps ? db.employees.map((e) => ({ id: e.id, employee_code: e.employee_code || e.code, full_name: e.full_name || e.name, status: e.status })) : [],
+        workshopOrders: canOps ? db.workshopOrders.map((o) => ({ id: o.id, display_number: o.display_number, status: o.status })) : []
+      }
     });
   }
   if (path.startsWith('/api/v3/clients/') && path.endsWith('/phone-history') && method === 'GET') {

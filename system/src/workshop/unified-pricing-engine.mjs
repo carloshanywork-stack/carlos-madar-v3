@@ -343,6 +343,7 @@ export function calculateUnifiedQuote(input = {}) {
     quoteDiscountPiasters: quoteDiscount.toString(),
     shippingCollectedPiasters: shippingCollected.toString(),
     shippingActualCostPiasters: shippingActualCost.toString(),
+    shippingContributionPiasters: (shippingCollected - shippingActualCost).toString(),
     shippingTaxable,
     preRoundTotalPiasters: preRoundTotal.toString(),
     roundingStepPiasters: rounding.stepPiasters.toString(),
@@ -374,5 +375,29 @@ export function assertLowMarginApproval(quoteResult, actor, approval) {
   const reason = typeof approval?.reason === 'string' ? approval.reason.trim() : '';
   if (approval?.approved !== true || reason.length < 3) {
     throw new DomainError('MARGIN_APPROVAL_REQUIRED', 409, 'الهامش أقل من 25%؛ يلزم اعتماد صريح من الأدمن مع سبب موثق.');
+  }
+}
+
+/**
+ * Authoritative guard rejecting stale or tampered quotation calculations before save.
+ */
+export function assertConsistentQuoteCalculation(quoteResult, expectedTotals) {
+  if (!expectedTotals || typeof expectedTotals !== 'object') return;
+  const checks = [
+    ['netSaleBeforeTaxPiasters', quoteResult.netSaleBeforeTaxPiasters],
+    ['grandTotalWithTaxPiasters', quoteResult.grandTotalWithTaxPiasters],
+    ['shippingContributionPiasters', quoteResult.shippingContributionPiasters],
+    ['workshopSalesKpiPiasters', quoteResult.workshopSalesKpiPiasters]
+  ];
+  for (const [key, actual] of checks) {
+    if (expectedTotals[key] === undefined || expectedTotals[key] === null || expectedTotals[key] === '') continue;
+    if (String(expectedTotals[key]) !== String(actual)) {
+      throw new DomainError(
+        'QUOTE_CALC_MISMATCH',
+        409,
+        'القيم المحسوبة لم تعد مطابقة لآخر مدخلات العرض؛ أعد الحساب قبل الحفظ.',
+        { fieldNames: [key] }
+      );
+    }
   }
 }

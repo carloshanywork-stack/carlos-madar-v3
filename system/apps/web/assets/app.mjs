@@ -881,7 +881,7 @@ function renderActiveSectionSafely() {
     if (state.section === 'maintenance-detail') return renderMaintenanceOrderDetailConsole({ ...v2Ctx, orderId: state.selectedOrderDetailId });
     if (state.section === 'maintenance-catalog') return renderMaintenanceCatalogConsole(v2Ctx);
     if (state.section === 'v5-workflows') {
-      updateBreadcrumb(['الورشة والإنتاج', 'مسارات V5 المتكاملة']);
+      updateBreadcrumb(['الورشة والإنتاج', 'إدارة التسعير والعمليات']);
       return renderV5WorkflowsPanel(content, {
         apiRequest,
         submitOp: async (...args) => {
@@ -1031,7 +1031,7 @@ function getAllowedHubs(profile = state.profile) {
         { id: 'workshop', label: 'أوامر الشغل', allowed: true },
         { id: 'cut-templates', label: 'قوالب القص (DXF)', allowed: true },
         { id: 'technician', label: 'مساحة الفني', allowed: true },
-        { id: 'v5-workflows', label: 'مسارات V5 المتكاملة', allowed: true }
+        { id: 'v5-workflows', label: 'إدارة التسعير والعمليات', allowed: true }
       ]
     },
     {
@@ -5140,7 +5140,7 @@ async function renderOverviewConsole() {
               </button>
               ${fin.workshopTargetKpi ? `
               <button type="button" class="cc-kpi-link" data-cc-go="v5-workflows">
-                <span class="cc-kpi-label">صافي مبيعات الورشة (${escapeHtmlSafe(fin.selectedMonth || '')} — D052)</span>
+                <span class="cc-kpi-label">صافي مبيعات الورشة (${escapeHtmlSafe(fin.selectedMonth || '')})</span>
                 <strong class="cc-kpi-value">${fmtEgp(fin.workshopTargetKpi.netWorkshopSalesPiasters)}</strong>
                 <span class="cc-kpi-sub">استبعاد شحن/ضريبة (${fmtEgp(fin.workshopTargetKpi.taxExcludedPiasters)}) · التحقق ${escapeHtmlSafe(fin.workshopTargetKpi.achievementPercent ?? 0)}%</span>
               </button>` : ''}

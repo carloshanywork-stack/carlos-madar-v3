@@ -172,26 +172,148 @@ export async function saveUserTablePreference(db, principal, tableKey, columns) 
 }
 
 /**
- * D061: Per-user isolated quotation draft autosave.
+ * Per-user and per-quotation automatic draft saving with idempotent retry & optimistic conflict protection.
  */
-export async function saveQuotationAutosave(db, principal, draftKey, payload) {
-  requireAdmin(principal, 'مسودات عروض الأسعار متاحة للأدمن فقط.');
-  await db.query(
-    `INSERT INTO quotation_draft_autosaves (user_id, draft_key, payload_json, updated_at)
-     VALUES ($1,$2,$3::jsonb,NOW())
-     ON CONFLICT (user_id, draft_key) DO UPDATE SET payload_json=$3::jsonb, updated_at=NOW()`,
-    [principal.userId, draftKey, JSON.stringify(payload ?? {})]
+export async function saveQuotationAutosave(db, principal, draftKey, payload, { expectedVersion = null, operationId = null } = {}) {
+  requireAdmin(principal, 'مسودات عروض الأسعار متاحة للمالك فقط.');
+  const safeKey = String(draftKey ?? 'new-quote').trim().slice(0, 120) || 'new-quote';
+  const opId = typeof operationId === 'string' && operationId.trim() ? operationId.trim() : null;
+  const existing = (await db.query(
+    'SELECT version, last_operation_id, updated_at FROM quotation_draft_autosaves WHERE user_id=$1 AND draft_key=$2',
+    [principal.userId, safeKey]
+  )).rows[0];
+
+  if (existing && opId && existing.last_operation_id === opId) {
+    return Object.freeze({ draftKey: safeKey, saved: true, duplicate: true, version: Number(existing.version ?? 1), updatedAt: existing.updated_at });
+  }
+  if (existing && expectedVersion !== null && expectedVersion !== undefined && Number(expectedVersion) !== Number(existing.version ?? 1)) {
+    throw new DomainError('AUTOSAVE_CONFLICT', 409, 'تم تحديث المسودة من جلسة أخرى؛ حدّث الصفحة أو استعد أحدث نسخة قبل المتابعة.');
+  }
+
+  const nextVersion = existing ? Number(existing.version ?? 1) + 1 : 1;
+  const res = await db.query(
+    `INSERT INTO quotation_draft_autosaves (user_id, draft_key, payload_json, version, last_operation_id, updated_at)
+     VALUES ($1,$2,$3::jsonb,$4,$5,NOW())
+     ON CONFLICT (user_id, draft_key) DO UPDATE
+       SET payload_json=$3::jsonb, version=$4, last_operation_id=$5, updated_at=NOW()
+     RETURNING version, updated_at`,
+    [principal.userId, safeKey, JSON.stringify(payload ?? {}), nextVersion, opId]
   );
-  return Object.freeze({ draftKey, saved: true });
+  return Object.freeze({
+    draftKey: safeKey,
+    saved: true,
+    duplicate: false,
+    version: Number(res.rows[0]?.version ?? nextVersion),
+    updatedAt: res.rows[0]?.updated_at ?? new Date().toISOString()
+  });
 }
 
 export async function getQuotationAutosave(db, principal, draftKey) {
-  requireAdmin(principal, 'مسودات عروض الأسعار متاحة للأدمن فقط.');
+  requireAdmin(principal, 'مسودات عروض الأسعار متاحة للمالك فقط.');
   const res = await db.query(
-    'SELECT payload_json, updated_at FROM quotation_draft_autosaves WHERE user_id=$1 AND draft_key=$2',
+    'SELECT payload_json, version, updated_at FROM quotation_draft_autosaves WHERE user_id=$1 AND draft_key=$2',
     [principal.userId, draftKey]
   );
-  return res.rows[0] ? Object.freeze({ payload: res.rows[0].payload_json, updatedAt: res.rows[0].updated_at }) : null;
+  return res.rows[0]
+    ? Object.freeze({ payload: res.rows[0].payload_json, version: Number(res.rows[0].version ?? 1), updatedAt: res.rows[0].updated_at })
+    : null;
+}
+
+/**
+ * Workshop change order (scope/price/cost adjustment linked to original work order).
+ */
+export async function createWorkshopChangeOrder(tx, actor, input) {
+  requireUser(actor);
+  if (!['admin', 'operations'].includes(actor.role)) {
+    throw new DomainError('FORBIDDEN', 403, 'تسجيل أمر تغيير غير متاح لهذا الحساب.');
+  }
+  const title = String(input?.title ?? '').trim();
+  const description = String(input?.description ?? '').trim();
+  if (!input?.workshopOrderId || !title || description.length < 3) {
+    throw new DomainError('CHANGE_ORDER_INVALID', 400, 'أمر الورشة وعنوان ووصف التغيير مطلوبة.');
+  }
+  const priceDelta = actor.role === 'admin' ? BigInt(input.priceDeltaPiasters ?? 0) : 0n;
+  const costDelta = actor.role === 'admin' ? BigInt(input.costDeltaPiasters ?? 0) : 0n;
+  const id = randomUUID();
+  await tx.query(
+    `INSERT INTO workshop_change_orders (id, workshop_order_id, title, description, price_delta_piasters, cost_delta_piasters, status, requested_by, requested_at)
+     VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,NOW())`,
+    [id, input.workshopOrderId, title, description, priceDelta.toString(), costDelta.toString(), actor.userId]
+  );
+  return Object.freeze({ status: 'applied', id, workshopOrderId: input.workshopOrderId, state: 'pending' });
+}
+
+export async function decideWorkshopChangeOrder(tx, actor, input) {
+  requireAdmin(actor, 'اعتماد أو رفض أمر التغيير متاح للمالك فقط.');
+  const decision = String(input?.decision ?? '');
+  if (!['approved', 'rejected'].includes(decision)) {
+    throw new DomainError('CHANGE_ORDER_DECISION_INVALID', 400, 'قرار أمر التغيير غير صالح.');
+  }
+  const note = String(input?.note ?? '').trim();
+  const updated = await tx.query(
+    `UPDATE workshop_change_orders SET status=$2, decision_note=$3, decided_by=$4, decided_at=NOW()
+     WHERE id=$1 AND status='pending' RETURNING id, workshop_order_id, price_delta_piasters::text AS price_delta`,
+    [input.changeOrderId, decision, note || null, actor.userId]
+  );
+  if (!updated.rows[0]) throw new DomainError('CHANGE_ORDER_UNAVAILABLE', 409, 'أمر التغيير غير موجود أو تم حسمه بالفعل.');
+  await tx.query(
+    `INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
+     VALUES ($1,$2,$3,'workshop.change_order_decided','workshop_change_order',$4,NOW(),$5::jsonb)`,
+    [randomUUID(), actor.userId, actor.operationId || randomUUID(), input.changeOrderId, JSON.stringify({ decision, note, priceDeltaPiasters: updated.rows[0].price_delta })]
+  );
+  return Object.freeze({ status: 'applied', id: input.changeOrderId, decision });
+}
+
+/**
+ * Immutable worker reassignment history linked to a workshop order.
+ */
+export async function recordWorkerReassignment(tx, actor, input) {
+  requireUser(actor);
+  if (!['admin', 'operations'].includes(actor.role)) {
+    throw new DomainError('FORBIDDEN', 403, 'إعادة إسناد الفني متاحة للمالك أو مسؤول الورشة فقط.');
+  }
+  const reason = String(input?.reason ?? '').trim();
+  if (!input?.workshopOrderId || !input?.toEmployeeId || reason.length < 3) {
+    throw new DomainError('REASSIGN_INVALID', 400, 'اختر أمر الورشة والفني الجديد واذكر السبب.');
+  }
+  const id = randomUUID();
+  await tx.query(
+    `INSERT INTO workshop_worker_reassignments (id, workshop_order_id, from_employee_id, to_employee_id, reason, reassigned_by, reassigned_at)
+     VALUES ($1,$2,$3,$4,$5,$6,NOW())`,
+    [id, input.workshopOrderId, input.fromEmployeeId || null, input.toEmployeeId, reason, actor.userId]
+  );
+  return Object.freeze({ status: 'applied', id, workshopOrderId: input.workshopOrderId, toEmployeeId: input.toEmployeeId });
+}
+
+/**
+ * Production variances: excess quantity, shortage, rework, or manufacturing loss.
+ * Cost fields remain strictly redacted from non-admin roles.
+ */
+export async function recordProductionVariance(tx, actor, input) {
+  requireUser(actor);
+  if (!['admin', 'operations'].includes(actor.role)) {
+    throw new DomainError('FORBIDDEN', 403, 'تسجيل فروق الإنتاج متاح للمالك أو مسؤول الورشة فقط.');
+  }
+  const kind = String(input?.varianceKind ?? '');
+  if (!['excess_quantity', 'shortage_quantity', 'rework', 'manufacturing_loss'].includes(kind)) {
+    throw new DomainError('VARIANCE_KIND_INVALID', 400, 'نوع فرق الإنتاج غير صالح.');
+  }
+  const qty = Number(input?.quantity);
+  const desc = String(input?.description ?? '').trim();
+  if (!input?.workshopOrderId || !Number.isFinite(qty) || qty <= 0 || desc.length < 2) {
+    throw new DomainError('VARIANCE_INVALID', 400, 'حدد أمر الورشة والكمية ووصف الفرق.');
+  }
+  const cost = actor.role === 'admin' ? BigInt(input.companyCostPiasters ?? 0) : 0n;
+  if (cost < 0n) throw new DomainError('VARIANCE_COST_INVALID', 400, 'التكلفة لا يمكن أن تكون سالبة.');
+  const id = randomUUID();
+  await tx.query(
+    `INSERT INTO workshop_production_variances (id, workshop_order_id, variance_kind, quantity, description, company_cost_piasters, recorded_by, recorded_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,NOW())`,
+    [id, input.workshopOrderId, kind, String(qty), desc, cost.toString(), actor.userId]
+  );
+  return actor.role === 'admin'
+    ? Object.freeze({ status: 'applied', id, varianceKind: kind, companyCostPiasters: cost.toString() })
+    : Object.freeze({ status: 'applied', id, varianceKind: kind });
 }
 
 /**
@@ -319,7 +441,7 @@ export async function getV5WorkflowsOverview(db, principal) {
   const isAdmin = principal.role === 'admin';
   const canOps = isAdmin || principal.role === 'operations';
 
-  const [revaluations, shortages, refunds, attendance, conflicts, corrections, defects, tablePrefs, autosaves] = await Promise.all([
+  const [revaluations, shortages, refunds, attendance, conflicts, corrections, defects, changeOrders, reassignments, variances, tablePrefs, autosaves, catMaterials, catClients, catEmployees, catOrders] = await Promise.all([
     isAdmin ? safeQuery('SELECT id, material_id, offcut_id, original_cost_piasters::text AS original_cost_piasters, previous_value_piasters::text AS previous_value_piasters, revalued_value_piasters::text AS revalued_value_piasters, delta_piasters::text AS delta_piasters, last_purchase_price_piasters::text AS last_purchase_price_piasters, revalued_at FROM inventory_revaluation_history ORDER BY revalued_at DESC LIMIT 50') : Promise.resolve([]),
     canOps ? safeQuery(isAdmin
       ? 'SELECT id, workshop_order_id, material_id, shortage_quantity::text AS shortage_quantity, cost_status, estimated_cost_piasters::text AS estimated_cost_piasters, status, recorded_at FROM material_shortages ORDER BY recorded_at DESC LIMIT 50'
@@ -331,8 +453,25 @@ export async function getV5WorkflowsOverview(db, principal) {
     canOps ? safeQuery(isAdmin
       ? 'SELECT id, workshop_order_id, case_kind, product_label, affected_quantity::text AS affected_quantity, reason, decision, company_cost_piasters::text AS company_cost_piasters, status, created_at FROM workshop_defect_cases ORDER BY created_at DESC LIMIT 50'
       : 'SELECT id, workshop_order_id, case_kind, product_label, affected_quantity::text AS affected_quantity, reason, decision, status, created_at FROM workshop_defect_cases ORDER BY created_at DESC LIMIT 50') : Promise.resolve([]),
+    canOps ? safeQuery(isAdmin
+      ? 'SELECT id, workshop_order_id, title, description, price_delta_piasters::text AS price_delta_piasters, cost_delta_piasters::text AS cost_delta_piasters, status, requested_at, decision_note FROM workshop_change_orders ORDER BY requested_at DESC LIMIT 50'
+      : 'SELECT id, workshop_order_id, title, description, status, requested_at, decision_note FROM workshop_change_orders ORDER BY requested_at DESC LIMIT 50') : Promise.resolve([]),
+    canOps ? safeQuery('SELECT id, workshop_order_id, from_employee_id, to_employee_id, reason, reassigned_at FROM workshop_worker_reassignments ORDER BY reassigned_at DESC LIMIT 50') : Promise.resolve([]),
+    canOps ? safeQuery(isAdmin
+      ? 'SELECT id, workshop_order_id, variance_kind, quantity::text AS quantity, description, company_cost_piasters::text AS company_cost_piasters, recorded_at FROM workshop_production_variances ORDER BY recorded_at DESC LIMIT 50'
+      : 'SELECT id, workshop_order_id, variance_kind, quantity::text AS quantity, description, recorded_at FROM workshop_production_variances ORDER BY recorded_at DESC LIMIT 50') : Promise.resolve([]),
     safeQuery('SELECT table_key, columns_json, updated_at FROM user_table_preferences WHERE user_id=$1', [principal.userId]),
-    isAdmin ? safeQuery('SELECT draft_key, payload_json, updated_at FROM quotation_draft_autosaves WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 20', [principal.userId]) : Promise.resolve([])
+    isAdmin ? safeQuery('SELECT draft_key, payload_json, version, updated_at FROM quotation_draft_autosaves WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 20', [principal.userId]) : Promise.resolve([]),
+    canOps ? safeQuery(isAdmin
+      ? `SELECT m.id, m.code, m.name, m.unit, m.width::text AS width, m.length::text AS length, m.thickness::text AS thickness,
+                COALESCE((SELECT p.price_piasters::text FROM material_prices p WHERE p.material_id = m.id AND p.price_kind = 'reference' AND p.effective_to IS NULL ORDER BY p.effective_from DESC LIMIT 1), '0') AS reference_unit_price_piasters,
+                COALESCE((SELECT p.price_piasters::text FROM material_prices p WHERE p.material_id = m.id AND p.price_kind = 'actual' AND p.effective_to IS NULL ORDER BY p.effective_from DESC LIMIT 1), '0') AS actual_unit_cost_piasters
+         FROM materials m WHERE m.status = 'active' ORDER BY m.name ASC LIMIT 200`
+      : `SELECT m.id, m.code, m.name, m.unit, m.width::text AS width, m.length::text AS length, m.thickness::text AS thickness
+         FROM materials m WHERE m.status = 'active' ORDER BY m.name ASC LIMIT 200`) : Promise.resolve([]),
+    isAdmin ? safeQuery("SELECT id, client_code, name, phone FROM clients WHERE deleted_at IS NULL AND status = 'active' ORDER BY name ASC LIMIT 200") : Promise.resolve([]),
+    canOps ? safeQuery("SELECT id, employee_code, full_name, status FROM employees WHERE status = 'active' ORDER BY full_name ASC LIMIT 200") : Promise.resolve([]),
+    canOps ? safeQuery('SELECT id, display_number, status FROM workshop_orders ORDER BY approved_at DESC LIMIT 200') : Promise.resolve([])
   ]);
 
   return Object.freeze({
@@ -344,7 +483,16 @@ export async function getV5WorkflowsOverview(db, principal) {
     attendanceConflicts: conflicts,
     salaryCorrections: corrections,
     defectCases: defects,
+    changeOrders,
+    reassignments,
+    variances,
     tablePreferences: tablePrefs,
-    quotationAutosaves: autosaves
+    quotationAutosaves: autosaves,
+    catalogs: Object.freeze({
+      materials: catMaterials,
+      clients: catClients,
+      employees: catEmployees,
+      workshopOrders: catOrders
+    })
   });
 }

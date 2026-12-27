@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { calculateSheetQuote } from './sheet-quote-pricing.mjs';
-import { assertLowMarginApproval, calculateUnifiedQuote } from './unified-pricing-engine.mjs';
+import { assertConsistentQuoteCalculation, assertLowMarginApproval, calculateUnifiedQuote } from './unified-pricing-engine.mjs';
 import { collectSalesPayment, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -94,6 +94,8 @@ export async function createQuickQuotation(tx, actor, request) {
   let unifiedCalculation = null;
   if (request?.unifiedPricing !== undefined) {
     unifiedCalculation = calculateUnifiedQuote(request.unifiedPricing);
+    // Reject stale or mismatched totals before saving
+    assertConsistentQuoteCalculation(unifiedCalculation, request.expectedTotals);
     // D050 / FIX-014: Authoritative server guard for margin < 25%
     assertLowMarginApproval(unifiedCalculation, actor, request.lowMarginApproval);
   }
