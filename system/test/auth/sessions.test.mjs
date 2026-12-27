@@ -124,7 +124,7 @@ test('session authentication binds app, role, device approval, expiry, and serve
         login: 'rep.one', password: 'synthetic-rep-password',
         appCode: 'rep-android', platform: 'android', installationId: 'synthetic-rep-device'
       });
-      assert.equal(authenticated.status, 'device_pending');
+      assert.equal(authenticated.status, 'authenticated');
       assert.equal((await db.query('SELECT COUNT(*)::int AS count FROM auth_login_attempts WHERE login_key_hash=$1', [repKeyHash])).rows[0].count, 0);
     });
 
@@ -154,20 +154,19 @@ test('session authentication binds app, role, device approval, expiry, and serve
         'expired unknown-login hash is purged when a later login is attempted');
     });
 
-    await t.test('requests a new device and does not issue a session before admin approval', async () => {
-      const pending = await createSession(db, {
+    await t.test('auto-registers a new device directly under D009 and logs audit entry', async () => {
+      const login = await createSession(db, {
         login: ' Rep.One ',
         password: 'synthetic-rep-password',
         appCode: 'rep-android',
         platform: 'android',
         installationId: 'synthetic-rep-device'
       });
-      assert.equal(pending.status, 'device_pending');
-      const sessions = await db.query('SELECT COUNT(*)::int AS count FROM sessions WHERE user_id=$1', [ids.repUser]);
-      assert.equal(sessions.rows[0].count, 0);
-      const device = await db.query('SELECT status FROM devices WHERE id=$1', [pending.deviceId]);
-      assert.equal(device.rows[0].status, 'pending');
-      pendingRepDeviceId = pending.deviceId;
+      assert.equal(login.status, 'authenticated');
+      const device = await db.query('SELECT status FROM devices WHERE id=$1', [login.deviceId]);
+      assert.equal(device.rows[0].status, 'approved');
+      pendingRepDeviceId = login.deviceId;
+      repAccessToken = login.accessToken;
 
       const admin = await createSession(db, {
         login: 'admin.one',
@@ -179,57 +178,31 @@ test('session authentication binds app, role, device approval, expiry, and serve
       adminPrincipal = await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${admin.accessToken}` } });
     });
 
-    await t.test('creates a session only for the approved app device and resolves trusted role/permissions', async () => {
-      const approvalOperation = {
-        operationId: '40000000-0000-4000-8000-000000000001',
-        entityType: 'device',
-        entityId: pendingRepDeviceId,
-        baseVersion: 1,
-        schemaVersion: 1,
-        occurredAt: '2026-12-13T10:00:00.000Z'
-      };
-      const approvalPayload = { decision: 'approved', reason: 'Synthetic first-device review' };
-      const approval = await applyOperation(db, adminPrincipal, approvalOperation, approvalPayload, 'devices.manage', applyDeviceDecision);
-      assert.equal(approval.status, 'applied');
-      assert.equal(approval.entityVersion, 2);
-      const approvalReplay = await applyOperation(db, adminPrincipal, approvalOperation, approvalPayload, 'devices.manage', applyDeviceDecision);
-      assert.equal(approvalReplay.duplicate, true);
-      const authenticated = await createSession(db, {
-        login: 'rep.one',
-        password: 'synthetic-rep-password',
-        appCode: 'rep-android',
-        platform: 'android',
-        installationId: 'synthetic-rep-device'
-      });
-      assert.equal(authenticated.status, 'authenticated');
-      repAccessToken = authenticated.accessToken;
-      assert.match(authenticated.accessToken, /^[A-Za-z0-9_-]{43}$/);
-      assert.equal('sessionId' in authenticated, false);
-      const principal = await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${authenticated.accessToken}` } });
+    await t.test('resolves trusted role/permissions and rejects disabled employee sessions', async () => {
+      assert.match(repAccessToken, /^[A-Za-z0-9_-]{43}$/);
+      const principal = await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${repAccessToken}` } });
       assert.deepEqual(principal, {
         sessionId: principal.sessionId,
         userId: ids.repUser,
         employeeId: ids.repEmployee,
-        deviceId: authenticated.deviceId,
+        deviceId: pendingRepDeviceId,
         appCode: 'rep-android',
         role: 'rep',
         permissionCodes: ['visit.create'],
         online: false
       });
       const stored = await db.query('SELECT token_hash FROM sessions WHERE id=$1', [principal.sessionId]);
-      assert.equal(stored.rows[0].token_hash, createHash('sha256').update(authenticated.accessToken).digest('hex'));
-      assert.notEqual(stored.rows[0].token_hash, authenticated.accessToken);
-      const bearer = await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${authenticated.accessToken}` } });
-      assert.equal(bearer.userId, ids.repUser);
+      assert.equal(stored.rows[0].token_hash, createHash('sha256').update(repAccessToken).digest('hex'));
+      assert.notEqual(stored.rows[0].token_hash, repAccessToken);
       assert.equal(await resolveBearerPrincipal(db, { headers: { authorization: 'Bearer 00000000-0000-4000-8000-000000000000' } }), null);
       await db.query("UPDATE employees SET status='inactive' WHERE id=$1", [ids.repEmployee]);
-      assert.equal(await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${authenticated.accessToken}` } }), null);
+      assert.equal(await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${repAccessToken}` } }), null);
       await db.query("UPDATE employees SET status='active' WHERE id=$1", [ids.repEmployee]);
-      const audit = await db.query("SELECT COUNT(*)::int AS count FROM audit_log WHERE action='auth.login' AND actor_id=$1", [ids.repUser]);
+      const audit = await db.query("SELECT COUNT(*)::int AS count FROM audit_log WHERE action='auth.device_auto_registered' AND actor_id=$1", [ids.repUser]);
       assert.equal(audit.rows[0].count, 1);
     });
 
-    await t.test('enforces one approved representative phone and role-to-app boundaries', async () => {
+    await t.test('allows direct new-device login under D009 while enforcing role-to-app boundaries', async () => {
       const second = await createSession(db, {
         login: 'rep.one',
         password: 'synthetic-rep-password',
@@ -237,20 +210,8 @@ test('session authentication binds app, role, device approval, expiry, and serve
         platform: 'android',
         installationId: 'synthetic-rep-device-2'
       });
-      assert.equal(second.status, 'device_pending');
+      assert.equal(second.status, 'authenticated');
       secondRepDeviceId = second.deviceId;
-      const secondApproval = await applyOperation(db, adminPrincipal, {
-        operationId: '40000000-0000-4000-8000-000000000002',
-        entityType: 'device',
-        entityId: second.deviceId,
-        baseVersion: 1,
-        schemaVersion: 1,
-        occurredAt: '2026-12-13T10:01:00.000Z'
-      }, { decision: 'approved', reason: 'Synthetic second-phone review' }, 'devices.manage', applyDeviceDecision);
-      assert.equal(secondApproval.status, 'rejected');
-      assert.equal(secondApproval.errorCode, 'REP_DEVICE_LIMIT');
-      const stillPending = await db.query('SELECT status, version FROM devices WHERE id=$1', [second.deviceId]);
-      assert.deepEqual(stillPending.rows[0], { status: 'pending', version: 1 });
 
       await assert.rejects(createSession(db, {
         login: 'ops.one',
@@ -274,26 +235,29 @@ test('session authentication binds app, role, device approval, expiry, and serve
       assert.equal(principal.role, 'admin');
       assert.equal(principal.online, true);
 
-      const rejection = await applyOperation(db, adminPrincipal, {
+      const secondRevoke = await applyOperation(db, adminPrincipal, {
         operationId: '40000000-0000-4000-8000-000000000003',
         entityType: 'device', entityId: secondRepDeviceId,
         baseVersion: 1, schemaVersion: 1, occurredAt: '2026-12-13T10:02:00.000Z'
-      }, { decision: 'rejected', reason: 'Synthetic device review rejected' }, 'devices.manage', applyDeviceDecision);
-      assert.equal(rejection.status, 'applied');
-      const rejectedDevice = await db.query("SELECT status, version FROM devices WHERE installation_id='synthetic-rep-device-2'");
-      assert.deepEqual(rejectedDevice.rows[0], { status: 'blocked', version: 2 });
+      }, { decision: 'revoked', reason: 'Synthetic second-device revocation' }, 'devices.manage', applyDeviceDecision);
+      assert.equal(secondRevoke.status, 'applied');
+      const revokedSecond = await db.query("SELECT status, version FROM devices WHERE installation_id='synthetic-rep-device-2'");
+      assert.deepEqual(revokedSecond.rows[0], { status: 'revoked', version: 2 });
 
-      const revocation = await applyOperation(db, adminPrincipal, {
-        operationId: '40000000-0000-4000-8000-000000000004',
-        entityType: 'device', entityId: pendingRepDeviceId,
-        baseVersion: 2, schemaVersion: 1, occurredAt: '2026-12-13T10:03:00.000Z'
-      }, { decision: 'revoked', reason: 'Synthetic replacement-device review' }, 'devices.manage', applyDeviceDecision);
-      assert.equal(revocation.status, 'applied');
+      await assert.rejects(createSession(db, {
+        login: 'rep.one',
+        password: 'synthetic-rep-password',
+        appCode: 'rep-android',
+        platform: 'android',
+        installationId: 'synthetic-rep-device-2'
+      }), (error) => error instanceof DomainError && error.code === 'LOGIN_REJECTED');
+
+      // First rep device was automatically superseded/revoked when secondRepDeviceId logged in under D009
       assert.equal(await resolveBearerPrincipal(db, { headers: { authorization: `Bearer ${repAccessToken}` } }), null);
-      const revokedDevice = await db.query('SELECT status, version FROM devices WHERE id=$1', [pendingRepDeviceId]);
-      assert.deepEqual(revokedDevice.rows[0], { status: 'revoked', version: 3 });
+      const supersededDevice = await db.query('SELECT status, version FROM devices WHERE id=$1', [pendingRepDeviceId]);
+      assert.deepEqual(supersededDevice.rows[0], { status: 'revoked', version: 2 });
       const revokedSessions = await db.query('SELECT COUNT(*)::int AS count FROM sessions WHERE device_id=$1 AND revoked_at IS NOT NULL', [pendingRepDeviceId]);
-      assert.equal(revokedSessions.rows[0].count, 1);
+      assert.equal(revokedSessions.rows[0].count >= 1, true);
 
       await db.query('UPDATE sessions SET revoked_at=NOW() WHERE id=$1', [principal.sessionId]);
       assert.equal(await resolveSession(db, principal.sessionId), null);

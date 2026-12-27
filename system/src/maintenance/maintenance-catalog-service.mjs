@@ -50,33 +50,9 @@ async function runInTx(db, callback) {
 
 export async function ensureMaintenanceCatalogSchema(db) {
   if (!db || typeof db.query !== 'function') throw new TypeError('database adapter requires query()');
+  // Schema DDL lives strictly in versioned migrations (003-maintenance-catalog-and-folders.sql, FIX-028).
+  // Seed default catalog rows idempotently only.
   await runInTx(db, async (tx) => {
-    await tx.query(`
-      ALTER TABLE reasons
-        ADD COLUMN IF NOT EXISTS action_meaning TEXT CHECK (action_meaning IN ('observation', 'assessment', 'required_work', 'executed_work', 'blocker')),
-        ADD COLUMN IF NOT EXISTS is_countable BOOLEAN NOT NULL DEFAULT FALSE,
-        ADD COLUMN IF NOT EXISTS default_unit TEXT CHECK (default_unit IN ('piece', 'set'))
-    `);
-    await tx.query(`
-      ALTER TABLE visit_reasons
-        ADD COLUMN IF NOT EXISTS part_label TEXT CHECK (char_length(part_label) <= 200),
-        ADD COLUMN IF NOT EXISTS detail_note TEXT,
-        ADD COLUMN IF NOT EXISTS quantity NUMERIC(12,2) CHECK (quantity > 0),
-        ADD COLUMN IF NOT EXISTS unit_snapshot TEXT,
-        ADD COLUMN IF NOT EXISTS quantity_justification TEXT
-    `);
-    await tx.query(`
-      ALTER TABLE card_reasons
-        ADD COLUMN IF NOT EXISTS part_label TEXT CHECK (char_length(part_label) <= 200),
-        ADD COLUMN IF NOT EXISTS detail_note TEXT,
-        ADD COLUMN IF NOT EXISTS quantity NUMERIC(12,2) CHECK (quantity > 0),
-        ADD COLUMN IF NOT EXISTS unit_snapshot TEXT,
-        ADD COLUMN IF NOT EXISTS quantity_justification TEXT
-    `);
-    await tx.query(`
-      ALTER TABLE file_links
-        ADD COLUMN IF NOT EXISTS rotation_angle INTEGER NOT NULL DEFAULT 0 CHECK (rotation_angle IN (0, 90, 180, 270))
-    `);
     for (const cat of DEFAULT_REASON_CATEGORIES) {
       await tx.query(
         `INSERT INTO reason_categories (id, code, label, status) VALUES ($1, $2, $3, 'active') ON CONFLICT (code) DO NOTHING`,

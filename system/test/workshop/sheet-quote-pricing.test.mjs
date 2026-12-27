@@ -14,7 +14,10 @@ test('five of ten pieces charge half a sheet, with separate actual cost', () => 
   assert.equal(result.price.materialRefPiasters, '50000');
   assert.equal(result.price.materialActualPiasters, '45000');
   assert.equal(result.price.suppliesPiasters, '2500');
-  assert.equal(result.unitPricePiasters, 31500);
+  // Pre-round 157,500 (1,575 EGP) rounds UP once to 158,000 (1,580 EGP per D011/D012)
+  assert.equal(result.netPiasters, '158000');
+  assert.equal(result.roundingAdjustmentPiasters, '500');
+  assert.equal(result.unitPricePiasters, 31600);
 });
 
 test('multiple materials and inclusive 85 percent threshold', () => {
@@ -26,7 +29,9 @@ test('multiple materials and inclusive 85 percent threshold', () => {
   assert.equal(result.grids[0].materialChargePiasters, '100000');
   assert.equal(result.grids[1].pulledSheets, 4);
   assert.equal(result.price.lines.find((line) => line.key === 'overhead').billedPiasters, '10000');
-  assert.equal(BigInt(result.totalPiasters), BigInt(result.unitPricePiasters) * 17n);
+  // D011/D012: exact quote-level net preserved (no unit-ceiling +1 piaster drift / FIX-008)
+  assert.equal(result.netPiasters, result.totalPiasters);
+  assert.equal(result.totalPiasters, '1400000');
 });
 
 test('invalid dimensions and fractional part counts are rejected', () => {

@@ -125,8 +125,75 @@ export function applyPayrollPayment(payroll, payments, payment) {
   const remaining = payroll.cashDuePiasters - paidBefore;
   if (remaining < 0) throw new DomainError('PAYROLL_PAYMENT_TOTAL_INVALID', 409, 'إجمالي دفعات الأجر عدى صافي المستحق.');
   if (payment.amountPiasters > remaining) throw new DomainError('PAYROLL_PAYMENT_EXCEEDS_BALANCE', 409, 'الدفعة أكبر من الرصيد المتبقي للأجر.');
+  // D037: Full net salary disbursement only unless caller explicitly opts into legacy partial mode.
+  if (payment.requireFullPayment !== false && payment.amountPiasters !== remaining) {
+    throw new DomainError('PAYROLL_PARTIAL_PAYMENT_FORBIDDEN', 409, 'صرف صافي الراتب لازم يكون كاملًا بدون دفعات جزئية.');
+  }
   if (payment.amountPiasters > payment.treasuryAvailablePiasters) throw new DomainError('TREASURY_INSUFFICIENT', 409, 'رصيد الخزنة لا يغطي الدفعة كاملة.');
   const nextPayments = Object.freeze([...payments, Object.freeze({ operationId: payment.operationId, amountPiasters: payment.amountPiasters })]);
   const paidAfter = paidBefore + payment.amountPiasters;
   return Object.freeze({ status: paidAfter === payroll.cashDuePiasters ? 'paid' : 'partial', duplicate: false, payments: nextPayments });
+}
+
+/**
+ * D033 & D040: Actual time-value late deduction.
+ * Day = monthlySalary / 30; Hour = day / dailyWorkingHours; Minute = hour / 60.
+ * Deducts ONLY minutes exceeding the applicable grace period.
+ */
+export function calculateLateDeductionPiasters({
+  monthlySalaryPiasters,
+  dailyWorkingHours = 8,
+  lateMinutes = 0,
+  graceMinutes = 0
+} = {}) {
+  assertNonNegativeInteger(monthlySalaryPiasters, 'monthlySalaryPiasters', { positive: true });
+  assertNonNegativeInteger(dailyWorkingHours, 'dailyWorkingHours', { positive: true, max: 24 });
+  assertNonNegativeInteger(lateMinutes, 'lateMinutes', { max: 1440 });
+  assertNonNegativeInteger(graceMinutes, 'graceMinutes', { max: 480 });
+  const chargeableMinutes = Math.max(0, lateMinutes - graceMinutes);
+  if (chargeableMinutes === 0) {
+    return Object.freeze({ chargeableMinutes: 0, deductionPiasters: 0 });
+  }
+  const denom = 30 * dailyWorkingHours * 60;
+  const deductionPiasters = roundRatio(BigInt(monthlySalaryPiasters) * BigInt(chargeableMinutes), denom);
+  return Object.freeze({ chargeableMinutes, deductionPiasters });
+}
+
+/**
+ * D039 & D043: Payroll approval gate.
+ * - Blocks approval if deductions + advance installments exceed earned salary.
+ * - Allows approved zero-net settlement without generating a cash voucher.
+ */
+export function evaluatePayrollApprovalGate({
+  earnedPiasters,
+  totalDeductionsPiasters = 0,
+  scheduledAdvanceInstallmentsPiasters = 0
+} = {}) {
+  assertNonNegativeInteger(earnedPiasters, 'earnedPiasters');
+  assertNonNegativeInteger(totalDeductionsPiasters, 'totalDeductionsPiasters');
+  assertNonNegativeInteger(scheduledAdvanceInstallmentsPiasters, 'scheduledAdvanceInstallmentsPiasters');
+  const totalObligations = BigInt(totalDeductionsPiasters) + BigInt(scheduledAdvanceInstallmentsPiasters);
+  const net = BigInt(earnedPiasters) - totalObligations;
+  if (net < 0n) {
+    return Object.freeze({
+      allowed: false,
+      status: 'blocked_excess_deductions',
+      cashVoucherRequired: false,
+      netDuePiasters: net.toString()
+    });
+  }
+  if (net === 0n) {
+    return Object.freeze({
+      allowed: true,
+      status: 'settled_no_cash',
+      cashVoucherRequired: false,
+      netDuePiasters: '0'
+    });
+  }
+  return Object.freeze({
+    allowed: true,
+    status: 'approved_payable',
+    cashVoucherRequired: true,
+    netDuePiasters: net.toString()
+  });
 }

@@ -1,0 +1,21 @@
+# MADAR V3 — Known Issues (`FIX-001–036`)
+
+- **FIX-001 / FIX-002:** `overview-query.test.mjs` and `live-demo-e2e.test.mjs` open `madar_v3_demo` → fixing in Phase 01 with in-memory PGlite.
+- **FIX-003 / FIX-004:** Preview simulated success & missing rejected-op checks → fixing in Phase 01.
+- **FIX-005 / FIX-006:** Overpayment & negative treasury guards → verifying concurrently in Phases 01/09.
+- **FIX-007 / FIX-008:** Unit-level ceiling rounding & float `1.05` in `sheet-quote-pricing.mjs` → fixing in Phase 06.
+- **FIX-009 / FIX-010 / FIX-011 / FIX-012:** Overlapping pricing engines, single-product restriction, hardcoded 100/50 caps → consolidating in Phase 06.
+- **FIX-013 / FIX-014:** Authoritative deposit exemption & `<25%` margin approval with reason → enforcing in Phases 06/07.
+- **FIX-015 / FIX-016:** Invoice source labeling & duplicate doc numbering → fixing in Phases 01/07.
+- **FIX-017:** Debt aging based on `due_date` instead of actual delivery → fixing in Phase 09 (`D018`).
+- **FIX-018–025:** Workshop supervisor/worker split, start-only issue, shortages, quality photo, rework, returns → Phase 08.
+- **FIX-026:** CIB maintenance cycle setup → Phase 10.
+- **FIX-027:** Workshop target sales separation → Phase 11 (`D052`).
+- **FIX-028 / FIX-029:** Runtime DDL in `maintenance-catalog-service.mjs` & `trip-folder-service.mjs`, table count drift (159 in design SQL + 2 migrations) → Phase 02.
+- **FIX-030:** `device-approval.mjs` conflicts with `D009` direct login → Phase 02.
+- **FIX-031:** Paid payroll post-disbursement correction, partial pay (`D037`), excess deduction block (`D039`), zero-net (`D043`) → Phase 12A.
+- **FIX-032:** Recurring expense obligations & partial settlements → Phase 09.
+- **FIX-033:** Isolated offline/recovery verification → Phase 13.
+- **FIX-034:** Native `.cdr` interpretation → **BLOCKED** (manual fallback retained).
+- **FIX-035:** Untested UI controls → Phase 14.
+- **FIX-036:** Policy reconciliation (`D007` open months vs `ACCOUNTING_PERIOD_CLOSED` in 9 services, `D004/005/021`, `D009`, `D037/039/043`).

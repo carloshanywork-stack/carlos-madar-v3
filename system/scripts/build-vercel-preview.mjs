@@ -38,6 +38,7 @@ for (const font of await readdir(resolve(web, 'assets/fonts'))) {
 // 2. Copy REAL pure calculation engines (zero duplication, browser-safe ES modules)
 await copyFile(resolve(src, 'core/api-errors.mjs'), resolve(output, 'assets/policy/core/api-errors.mjs'));
 await copyFile(resolve(src, 'workshop/owner-policy-v2.mjs'), resolve(output, 'assets/policy/workshop/owner-policy-v2.mjs'));
+await copyFile(resolve(src, 'workshop/unified-pricing-engine.mjs'), resolve(output, 'assets/policy/workshop/unified-pricing-engine.mjs'));
 await copyFile(resolve(src, 'workshop/sheet-quote-pricing.mjs'), resolve(output, 'assets/policy/workshop/sheet-quote-pricing.mjs'));
 
 // 3. Inject Preview Mode stylesheet + banner + localStorage-backed shim into index.html
@@ -472,6 +473,7 @@ function applySyncOp(op, profile) {
     const inv = {
       id: invId, client_id: q.client_id || db.clients[0].id, client_name: q.client_name,
       quotation_id: q.id, quotation_number: q.display_number, work_order_id: woId,
+      source: 'workshop_quote',
       document_number: docNum,
       status: deposit === 0 ? 'issued' : (deposit >= invoiceTotal ? 'paid' : 'partially_paid'),
       total_piasters: invoiceTotal, paid_piasters: deposit,
@@ -497,11 +499,22 @@ function applySyncOp(op, profile) {
   if (cmd === 'sales.payment.collect') {
     if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'التحصيل للمالك فقط.' };
     const amt = Number(payload.amountPiasters || 0);
-    if (amt <= 0) throw { code: 'SALES_AMOUNT_INVALID', status: 400, message: 'المبلغ لازم يكون أكبر من صفر.' };
-    for (const alloc of (payload.allocations || [])) {
+    if (!Number.isSafeInteger(amt) || amt <= 0) throw { code: 'SALES_AMOUNT_INVALID', status: 400, message: 'المبلغ لازم يكون أكبر من صفر.' };
+    const allocations = Array.isArray(payload.allocations) ? payload.allocations : [];
+    if (allocations.length === 0) throw { code: 'SALES_ALLOCATION_REQUIRED', status: 400, message: 'اختيار الفواتير المخصصة يدويًا مطلوب.' };
+    let allocSum = 0;
+    const targets = [];
+    for (const alloc of allocations) {
       const inv = db.invoices.find((i) => i.id === alloc.invoiceId);
-      if (!inv) continue;
-      const a = Math.min(Number(alloc.amountPiasters || 0), Number(inv.remaining_piasters || 0));
+      const a = Number(alloc.amountPiasters || 0);
+      if (!inv) throw { code: 'SALES_INVOICE_NOT_FOUND', status: 404, message: 'إحدى الفواتير المحددة غير موجودة.' };
+      if (!Number.isSafeInteger(a) || a <= 0) throw { code: 'SALES_AMOUNT_INVALID', status: 400, message: 'مبلغ التخصيص غير صالح.' };
+      if (a > Number(inv.remaining_piasters || 0)) throw { code: 'SALES_OVERPAYMENT_FORBIDDEN', status: 409, message: 'لا يُسمح بتحصيل أكبر من المتبقي على الفاتورة.' };
+      allocSum += a;
+      targets.push({ inv, a });
+    }
+    if (allocSum !== amt) throw { code: 'SALES_ALLOCATION_MISMATCH', status: 400, message: 'مجموع التخصيصات لازم يساوي مبلغ السند.' };
+    for (const { inv, a } of targets) {
       inv.paid_piasters += a;
       inv.remaining_piasters = Math.max(0, inv.total_piasters - inv.paid_piasters);
       inv.status = inv.remaining_piasters === 0 ? 'paid' : 'partially_paid';
@@ -567,7 +580,7 @@ function applySyncOp(op, profile) {
     const o = db.workshopOrders.find((x) => x.id === op.entityId);
     if (!o) throw { code: 'WORKSHOP_ORDER_NOT_FOUND', status: 404, message: 'الأمر غير موجود.' };
     const started = ['in_progress', 'quality_review', 'ready'].includes(o.status);
-    const inv = db.invoices.find((i) => i.document_number && o.display_number.endsWith(i.document_number.slice(-3)));
+    const inv = db.invoices.find((i) => i.work_order_id === o.id || (o.invoice_id && i.id === o.invoice_id));
     const paid = Number(inv?.paid_piasters || 0);
     const remaining = Number(inv?.remaining_piasters || 0);
     let refunded = 0, retained = 0, waived = 0;
@@ -610,7 +623,13 @@ function applySyncOp(op, profile) {
 
   if (cmd === 'treasury.receipt.create' || cmd === 'treasury.expense.create') {
     if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'حركات الخزنة للمالك فقط.' };
-    db.treasuryEntries.unshift({ id: uuid(), direction: cmd === 'treasury.receipt.create' ? 'in' : 'out', kind: cmd === 'treasury.receipt.create' ? 'receipt' : 'expense', amount_piasters: Number(payload.amountPiasters || 0), status: 'posted', occurred_at: now, description: payload.description || 'حركة تجريبية' });
+    const amt = Number(payload.amountPiasters || 0);
+    if (!Number.isSafeInteger(amt) || amt <= 0) throw { code: 'FINANCE_AMOUNT_INVALID', status: 400, message: 'المبلغ لازم يكون أكبر من صفر.' };
+    if (cmd === 'treasury.expense.create') {
+      const available = db.treasuryEntries.filter((e) => e.status === 'posted').reduce((s, e) => s + (e.direction === 'in' ? Number(e.amount_piasters) : -Number(e.amount_piasters)), 0);
+      if (amt > available) throw { code: 'TREASURY_INSUFFICIENT', status: 409, message: 'رصيد الخزنة غير كافٍ للصرف.' };
+    }
+    db.treasuryEntries.unshift({ id: uuid(), direction: cmd === 'treasury.receipt.create' ? 'in' : 'out', kind: cmd === 'treasury.receipt.create' ? 'receipt' : 'expense', amount_piasters: amt, status: 'posted', occurred_at: now, description: payload.description || 'حركة تجريبية' });
     saveState(db);
     return { status: 'applied', entityVersion: 1 };
   }
@@ -623,7 +642,7 @@ function applySyncOp(op, profile) {
     return { status: 'applied', entityVersion: 1 };
   }
 
-  return { status: 'applied', simulated: true, entityVersion: 1 };
+  throw { code: 'PREVIEW_UNSUPPORTED_OPERATION', status: 501, message: 'هذه العملية غير مدعومة في وضع المعاينة الثابتة.' };
 }
 
 async function route(url, method = 'GET', rawBody = null) {
@@ -1011,7 +1030,7 @@ async function route(url, method = 'GET', rawBody = null) {
     return json({ results });
   }
 
-  return json({});
+  return errJson('PREVIEW_ENDPOINT_UNAVAILABLE', 'هذا المسار غير متاح في وضع المعاينة الثابتة.', 501);
 }
 
 function sitesCoords(i) {

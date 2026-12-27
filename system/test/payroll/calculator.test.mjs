@@ -54,26 +54,31 @@ test('payroll calculator matches the approved piaster examples and halts ambiguo
   assert.throws(() => calculatePayroll({ ...base, monthlySalaryPiasters: -1 }), (error) => error instanceof DomainError && error.code === 'PAYROLL_INPUT_INVALID');
 });
 
-test('payroll payments stay within the cash due and treasury and replay once per operation id', () => {
+test('payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id', () => {
   const payroll = calculatePayroll(base);
+  // D037: default rejects partial salary payment
+  assert.throws(() => applyPayrollPayment(payroll, [], {
+    operationId: '50000000-0000-4000-8000-000000000099', amountPiasters: 200000, treasuryAvailablePiasters: 250000
+  }), (error) => error instanceof DomainError && error.code === 'PAYROLL_PARTIAL_PAYMENT_FORBIDDEN');
+
   let payments = [];
-  let result = applyPayrollPayment(payroll, payments, { operationId: '50000000-0000-4000-8000-000000000001', amountPiasters: 200000, treasuryAvailablePiasters: 250000 });
+  let result = applyPayrollPayment(payroll, payments, { operationId: '50000000-0000-4000-8000-000000000001', amountPiasters: 200000, treasuryAvailablePiasters: 250000, requireFullPayment: false });
   assert.equal(result.status, 'partial');
   payments = result.payments;
-  const duplicate = applyPayrollPayment(payroll, payments, { operationId: '50000000-0000-4000-8000-000000000001', amountPiasters: 200000, treasuryAvailablePiasters: 0 });
+  const duplicate = applyPayrollPayment(payroll, payments, { operationId: '50000000-0000-4000-8000-000000000001', amountPiasters: 200000, treasuryAvailablePiasters: 0, requireFullPayment: false });
   assert.equal(duplicate.duplicate, true);
   assert.throws(() => applyPayrollPayment(payroll, payments, {
-    operationId: '50000000-0000-4000-8000-000000000001', amountPiasters: 210000, treasuryAvailablePiasters: 250000
+    operationId: '50000000-0000-4000-8000-000000000001', amountPiasters: 210000, treasuryAvailablePiasters: 250000, requireFullPayment: false
   }), (error) => error instanceof DomainError && error.code === 'PAYROLL_PAYMENT_ID_REUSED');
 
-  result = applyPayrollPayment(payroll, payments, { operationId: '50000000-0000-4000-8000-000000000002', amountPiasters: 150000, treasuryAvailablePiasters: 150000 });
+  result = applyPayrollPayment(payroll, payments, { operationId: '50000000-0000-4000-8000-000000000002', amountPiasters: 150000, treasuryAvailablePiasters: 150000, requireFullPayment: false });
   payments = result.payments;
   result = applyPayrollPayment(payroll, payments, { operationId: '50000000-0000-4000-8000-000000000003', amountPiasters: 250000, treasuryAvailablePiasters: 250000 });
   assert.equal(result.status, 'paid');
   assert.equal(result.payments.reduce((sum, payment) => sum + payment.amountPiasters, 0), 600000);
 
   assert.throws(() => applyPayrollPayment(payroll, [], {
-    operationId: '50000000-0000-4000-8000-000000000004', amountPiasters: 260000, treasuryAvailablePiasters: 250000
+    operationId: '50000000-0000-4000-8000-000000000004', amountPiasters: 260000, treasuryAvailablePiasters: 250000, requireFullPayment: false
   }), (error) => error instanceof DomainError && error.code === 'TREASURY_INSUFFICIENT');
   assert.throws(() => applyPayrollPayment(payroll, [], {
     operationId: '50000000-0000-4000-8000-000000000005', amountPiasters: 610001, treasuryAvailablePiasters: 700000

@@ -914,6 +914,42 @@ export async function listOverdueSalesInvoices(db, principal, { limit = 100 } = 
   return Object.freeze({ invoices: Object.freeze(invoices), count: invoices.length, generatedAt: new Date().toISOString() });
 }
 
+/**
+ * D018 / FIX-017: Delivery-based debt aging.
+ * Debt aging starts from actual deliveryDate (NEVER falls back silently to due_date when undelivered).
+ */
+export function computeDeliveryDebtAging(invoices = [], { todayDate, thresholds = [7, 14, 30] } = {}) {
+  const refDate = new Date(`${validDate(todayDate, 'todayDate')}T00:00:00.000Z`);
+  const sorted = [...thresholds].sort((a, b) => a - b);
+  return Object.freeze(invoices.map((inv) => {
+    const remaining = BigInt(inv.remainingPiasters ?? 0);
+    if (remaining <= 0n || !inv.deliveredDate) {
+      return Object.freeze({
+        invoiceId: inv.id,
+        remainingPiasters: remaining.toString(),
+        deliveredDate: inv.deliveredDate ?? null,
+        daysSinceDelivery: null,
+        alertBucket: null,
+        overdue: false
+      });
+    }
+    const deliv = new Date(`${validDate(inv.deliveredDate, 'deliveredDate')}T00:00:00.000Z`);
+    const days = Math.floor((refDate.getTime() - deliv.getTime()) / 86_400_000);
+    let bucket = null;
+    for (const t of sorted) {
+      if (days >= t) bucket = t;
+    }
+    return Object.freeze({
+      invoiceId: inv.id,
+      remainingPiasters: remaining.toString(),
+      deliveredDate: inv.deliveredDate,
+      daysSinceDelivery: Math.max(0, days),
+      alertBucket: bucket,
+      overdue: bucket !== null
+    });
+  }));
+}
+
 export async function generateOverdueSalesReminders(tx, actor, request) {
   requireAutoAdmin(actor);
   assertKeys(request, new Set(), 'SALES_REMINDER_INPUT_INVALID');

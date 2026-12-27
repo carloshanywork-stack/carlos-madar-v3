@@ -6619,7 +6619,11 @@ async function submitV3SyncOperation(command, entityType, entityId, payload, bas
   if (!first || first.error) {
     throw new Error(first?.error?.message || 'تعذر تنفيذ العملية.');
   }
-  return first.response;
+  const response = first.response;
+  if (!response || response.status === 'rejected' || response.status === 'conflict' || response.error || (response.status && response.status !== 'applied')) {
+    throw new Error(response?.error?.message || response?.message || response?.errorCode || 'لم تُقبل العملية من الخادم.');
+  }
+  return response;
 }
 
 function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
@@ -7060,7 +7064,11 @@ async function renderQuotationsConsole(statusFilter = '') {
             ...pricing, materials: undefined, quantity: undefined, overheadBasis: undefined, materialRefPiasters: ref.toString(), materialActualPiasters: actual.toString()
           }) });
           const qty = BigInt(quantity);
-          const unit = (BigInt(price.netSaleBeforeTaxPiasters) + qty - 1n) / qty;
+          // D011 / D012: Match server single quote-level commercial rounding UP (<1k:5, <10k:10, <50k:50, >=50k:100 EGP)
+          const preRoundNet = BigInt(price.netSaleBeforeTaxPiasters);
+          const roundStep = preRoundNet < 100_000n ? 500n : preRoundNet < 1_000_000n ? 1_000n : preRoundNet < 5_000_000n ? 5_000n : 10_000n;
+          const roundedNet = preRoundNet === 0n || preRoundNet % roundStep === 0n ? preRoundNet : preRoundNet + (roundStep - (preRoundNet % roundStep));
+          const unit = (roundedNet + qty / 2n) / qty;
           if (revision !== sheetRevision) throw new Error('تغيرت بيانات الحساب. اضغط احسب مرة أخرى.');
           rows[0].querySelector('[data-field="price"]').value = (Number(unit) / 100).toFixed(2);
           appliedSheetPricing = pricing;
@@ -7068,8 +7076,9 @@ async function renderQuotationsConsole(statusFilter = '') {
           updateTotal();
           sheetResult.innerHTML = '<p>الخامات ' + fmtEgp(ref.toString()) + ' · التشغيل ' + fmtEgp(pricing.overheadPiasters) + ' (' + overheadNote + ')' +
             ' · الربح التقديري ' + fmtEgp(price.estimatedProfitPiasters) + ' · الهامش ' + escapeHtmlSafe(price.marginPercent) +
-            '% · سعر الوحدة قبل الضريبة بعد التقريب ' + fmtEgp(unit.toString()) +
-            ' · الضريبة التقديرية ' + fmtEgp(price.taxPiasters) + ' · الإجمالي قبل تقريب الوحدة ' + fmtEgp(price.grandTotalWithTaxPiasters) + '</p>' +
+            '% · صافي العرض بعد التقريب التجاري ' + fmtEgp(roundedNet.toString()) + ' (فرق التقريب ' + fmtEgp((roundedNet - preRoundNet).toString()) + ')' +
+            ' · متوسط سعر الوحدة ' + fmtEgp(unit.toString()) +
+            ' · الضريبة التقديرية ' + fmtEgp(price.taxPiasters) + ' · الإجمالي التقديري ' + fmtEgp(price.grandTotalWithTaxPiasters) + '</p>' +
             (pricing.overheadBasis ? '<p class="muted">معامل تغطية المستهدفات على إجمالي التكلفة قبل الضريبة ×' +
               (pricing.overheadBasis.monthlyTarget / (pricing.overheadBasis.monthlyTarget - pricing.overheadBasis.monthlyProfit)).toFixed(2) +
               ' عند تحقيق حجم العمل والتكاليف المخطط لهما.</p>' : '') +

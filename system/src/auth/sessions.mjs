@@ -168,7 +168,7 @@ async function appEnabled(db, userId, appCode) {
   return result.rows[0]?.enabled === true;
 }
 
-async function findOrRequestDevice(db, account, request) {
+async function findOrRegisterDevice(db, account, request) {
   const found = await db.query(`
     SELECT id, owner_user_id, status, platform
     FROM devices WHERE app_code=$1 AND installation_id=$2
@@ -180,12 +180,30 @@ async function findOrRequestDevice(db, account, request) {
     return { id: device.id, status: device.status, created: false };
   }
 
+  // D009: Direct login from new devices with username/password without mandatory prior device approval.
+  // For rep-android, atomically supersede any prior active rep phone to preserve the single active field-device index
+  // (devices_one_rep_approved_idx) and prevent conflicting GPS/offline sync from two phones.
+  if (request.appCode === 'rep-android') {
+    const priorRep = await db.query(`
+      UPDATE devices SET status='revoked', version=version+1, revoked_at=NOW()
+      WHERE owner_user_id=$1 AND app_code='rep-android' AND status='approved'
+      RETURNING id
+    `, [account.id]);
+    for (const row of priorRep.rows) {
+      await db.query('UPDATE sessions SET revoked_at=NOW() WHERE device_id=$1 AND revoked_at IS NULL', [row.id]);
+      await db.query('UPDATE offline_leases SET revoked_at=NOW() WHERE device_id=$1 AND revoked_at IS NULL', [row.id]);
+      await db.query(`
+        INSERT INTO audit_log (id, actor_id, device_id, action, entity_type, entity_id, occurred_at, after_data)
+        VALUES ($1, $2, $3, 'auth.rep_device_superseded', 'device', $3, NOW(), $4::jsonb)
+      `, [randomUUID(), account.id, row.id, JSON.stringify({ appCode: 'rep-android', policy: 'D009' })]);
+    }
+  }
   const id = randomUUID();
   await db.query(`
-    INSERT INTO devices (id, owner_user_id, app_code, platform, installation_id, status, created_at)
-    VALUES ($1, $2, $3, $4, $5, 'pending', NOW())
+    INSERT INTO devices (id, owner_user_id, app_code, platform, installation_id, status, approved_at, created_at)
+    VALUES ($1, $2, $3, $4, $5, 'approved', NOW(), NOW())
   `, [id, account.id, request.appCode, request.platform, request.installationId]);
-  return { id, status: 'pending', created: true };
+  return { id, status: 'approved', created: true };
 }
 
 export async function createSession(db, input, { sessionHours = 8 } = {}) {
@@ -228,25 +246,14 @@ export async function createSession(db, input, { sessionHours = 8 } = {}) {
     if (!(await appEnabled(tx, account.id, input.appCode))) throw invalidCredentials();
     const currentAuthorization = await resolveActiveRole(tx, account.id, input.appCode);
     if (!currentAuthorization || currentAuthorization.role !== authorization.role) throw invalidCredentials();
-    const device = await findOrRequestDevice(tx, account, input);
-    if (device.status === 'pending') {
-      if (device.created) {
-        await tx.query(`
-          INSERT INTO audit_log (id, actor_id, device_id, action, entity_type, entity_id, occurred_at, after_data)
-          VALUES ($1, $2, $3, 'auth.device_request', 'device', $3, NOW(), $4::jsonb)
-        `, [randomUUID(), account.id, device.id, JSON.stringify({ appCode: input.appCode, status: 'pending' })]);
-      }
-      await clearFailedLogin(tx, loginKeyHash);
-      return Object.freeze({ status: 'device_pending', deviceId: device.id });
+    const device = await findOrRegisterDevice(tx, account, input);
+    if (device.created) {
+      await tx.query(`
+        INSERT INTO audit_log (id, actor_id, device_id, action, entity_type, entity_id, occurred_at, after_data)
+        VALUES ($1, $2, $3, 'auth.device_auto_registered', 'device', $3, NOW(), $4::jsonb)
+      `, [randomUUID(), account.id, device.id, JSON.stringify({ appCode: input.appCode, status: 'approved', policy: 'D009' })]);
     }
     if (device.status !== 'approved') throw invalidCredentials();
-    if (input.appCode === 'rep-android') {
-      const activeRepDevices = await tx.query(`
-        SELECT COUNT(*)::int AS count FROM devices
-        WHERE owner_user_id=$1 AND app_code='rep-android' AND status='approved'
-      `, [account.id]);
-      if (activeRepDevices.rows[0].count > 1) throw invalidCredentials();
-    }
     const sessionId = randomUUID();
     const accessToken = randomBytes(32).toString('base64url');
     const tokenHash = createHash('sha256').update(accessToken).digest('hex');

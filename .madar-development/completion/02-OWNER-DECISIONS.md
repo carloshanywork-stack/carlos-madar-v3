@@ -1,0 +1,72 @@
+# MADAR V3 — Approved Owner Decisions (`D001–D128`)
+
+Source of truth: `.madar-development/MADAR-V3-STANDALONE-PROMPT-V5.md` (Section: Decision register).
+
+- **D001 (09):** No overpayment allowed; partial payment allowed; no automatic customer credit.
+- **D002 (06):** Optional configurable tax added on top of selling price.
+- **D003 (06):** Smart configurable commercial rounding; preserve cost to the piaster; allow manual override.
+- **D004 (04):** Last purchase price for consumption cost & profitability; selling uses approved reference price.
+- **D005 (04):** Revalue reusable offcuts by last purchase price while keeping original cost & revaluation date.
+- **D006 (12A):** Per-case salary overpayment settlement (future deduction or cash return) preserving original payroll.
+- **D007 (09):** Financial months remain continuously open with full audit history of edits.
+- **D008 (09):** Ready-to-use editable chart of accounts & expense categories.
+- **D009 (02):** Direct login from new devices with username/password; no mandatory prior device approval.
+- **D010 (06):** Show estimated & actual profit plus variance causes per work order.
+- **D011 (06):** Round once on complete quotation total before tax; show rounding adjustment.
+- **D012 (06):** Configurable rounding steps up: `<1000 → 5`, `<10000 → 10`, `<50000 → 50`, `>=50000 → 100`. Exact multiples unchanged.
+- **D013 (08):** Post-approval order change uses linked change order with customer & admin approval preserving original.
+- **D014 (08):** Full-quantity delivery only after quality approval; no partial delivery.
+- **D015 (08):** Manual promised delivery date per order.
+- **D016 (08):** Configurable delivery reminder (default 1 day before) + overdue orders in Command Center.
+- **D017 (08):** Company bears full manufacturing defect repair/replacement cost linked to original order profitability.
+- **D018 (09):** Configurable debt aging alerts at 7, 14, 30 days from actual delivery.
+- **D019 (06):** Discount order: line discounts → quote discount → commercial rounding → tax.
+- **D020 (06):** Fixed EGP or percentage discount allowed at both product and quote levels.
+- **D021 (04):** Freeze order material cost at withdrawal; apply latest purchase price to remaining & future issues.
+- **D022 (09):** Block treasury payout when cash balance is insufficient.
+- **D023 (09):** No personal owner-funding workflow in current scope.
+- **D024 (07):** One-click customer approval confirmation with optional proof, actor, and timestamp.
+- **D025 (08):** Order sorting: urgent first, then nearest promised delivery date.
+- **D026 (08):** Actual profit remains provisional until shortages/expenses reconciled and admin approves final cost.
+- **D027 (06):** Discounts apply to products only; shipping stays separate.
+- **D028 (08):** Post-delivery defect review covers affected pieces only (product, qty, reason, photos, linked order).
+- **D029 (12A):** Propose absence/late deductions; admin reviews, edits, and approves before payroll payment.
+- **D030 (12A):** Manual attendance & Excel import with duplicate prevention.
+- **D031 (12A):** Company-wide schedule with employee/date exceptions.
+- **D032 (12A):** Configurable global grace period with employee overrides.
+- **D033 (12A):** Deduct only late minutes exceeding grace period (with admin review/approval).
+- **D034 (12A):** Fixed full monthly salary regardless of calendar length; absence day = `salary / 30`.
+- **D035 (12A):** Choose paid vs unpaid leave at approval time.
+- **D036 (12A):** Missing check-in/out marks day `needs_review` before any deduction.
+- **D037 (12A):** Full net salary payment only; no partial payments; require sufficient treasury.
+- **D038 (12A):** Advance recovery via full next-payroll deduction or chosen installment months.
+- **D039 (12A):** Block payroll approval if deductions + installments exceed salary.
+- **D040 (12A):** Late deduction at actual time value: `(salary / 30 / dailyHours) * excessMinutes / 60`.
+- **D041 (12A):** Time after shift recorded as proposed overtime for review; admin decides entitlement/amount.
+- **D042 (12A):** Weekly rest days & approved paid leave excluded from absence.
+- **D043 (12A):** Zero-net approved payroll settled without cash voucher (`settled_no_cash`).
+- **D044 (12A):** Conflicting Excel attendance import shown for review; existing record preserved until chosen.
+- **D045 (12A):** Effective-dated salary history; past months corrected via documented adjustment.
+- **D046 (04):** Shortage allowed when executing: record linked shortage, last known cost estimate or `unknown` (never 0).
+- **D047 (04):** Unusable post-execution offcut settled with admin approval; manufacturing error = company loss.
+- **D048 (04):** Physical count variance requires admin approval, reason, and movement log.
+- **D049 (06):** Versioned pricing/rounding/discount rules; drafts refresh with diff, sent quotes frozen.
+- **D050 (06):** Reject discounts > product value; margin `< 25%` requires explicit admin approval + reason.
+- **D051 (06):** Allocate quote discount & rounding adjustment proportionally across eligible products with piaster tie-break.
+- **D052 (11):** Workshop sales target = net issued sales after discounts & rounding, before tax, excluding shipping.
+- **D053 (09):** Monthly report deducts actual fixed expenses once and reconciles against allocated overhead.
+- **D054 (08):** Reopen final cost settlement with documented reason keeping prior & new snapshot; customer price unchanged.
+- **D055 (09):** Editing approved prior-month entry preserves history, versions, and correction impact.
+- **D056 (02):** Archive/deactivate referenced clients, materials, employees instead of hard delete.
+- **D057 (09):** Unmapped accounting entries flagged for review before posting (never auto-guess account).
+- **D058 (06):** Real packaging & offcut settings; missing settings show reviewable estimate, never fake fixture costs.
+- **D059 (08):** Only Admin and Workshop Supervisor may mark orders urgent (with audit log).
+- **D060 (11):** In-app alerts only; outbound client sending is manual by owner.
+- **D061 (07):** Auto-save long quotation drafts, restore latest, isolate per user.
+- **D062 (00):** Agent decides and documents routine technical choices independently.
+- **D063–D072 (03/07):** Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.
+- **D073–D084 (04/05/06):** Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.
+- **D085–D097 (08):** Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.
+- **D098–D108 (09):** Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.
+- **D109–D116 (12A):** Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.
+- **D117–D128 (02/13/11/12B/01/00):** Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.

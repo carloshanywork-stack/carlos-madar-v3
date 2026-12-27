@@ -267,31 +267,11 @@ export async function readTripZip(input) {
 
 export async function ensureMaintenanceV2Schema(db) {
   if (!db || typeof db.query !== 'function') throw new TypeError('database adapter requires query()');
-  const statements = [
-    'ALTER TABLE maintenance_cards ADD COLUMN IF NOT EXISTS public_note TEXT',
-    'ALTER TABLE report_versions DROP CONSTRAINT IF EXISTS report_versions_report_kind_check',
-    "ALTER TABLE report_versions ADD CONSTRAINT report_versions_report_kind_check CHECK (report_kind IN ('pdf', 'powerpoint', 'docx'))",
-    `CREATE TABLE IF NOT EXISTS maintenance_unmatched_folders (
-      id UUID PRIMARY KEY,
-      client_id UUID NOT NULL REFERENCES clients(id),
-      order_id UUID NOT NULL REFERENCES maintenance_orders(id),
-      month TEXT NOT NULL CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
-      folder_name TEXT NOT NULL,
-      normalized_name TEXT NOT NULL,
-      phase TEXT NOT NULL CHECK (phase IN ('before', 'after')),
-      photo_count INTEGER NOT NULL DEFAULT 0 CHECK (photo_count >= 0),
-      status TEXT NOT NULL CHECK (status IN ('pending', 'linked', 'ignored')),
-      linked_card_id UUID REFERENCES maintenance_cards(id),
-      linked_by UUID REFERENCES users(id),
-      linked_at TIMESTAMPTZ,
-      storage_manifest JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(storage_manifest) = 'array'),
-      created_at TIMESTAMPTZ NOT NULL,
-      updated_at TIMESTAMPTZ NOT NULL,
-      version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
-      UNIQUE (order_id, folder_name)
-    )`
-  ];
-  for (const sql of statements) await db.query(sql);
+  // Schema DDL lives strictly in versioned migrations (003-maintenance-catalog-and-folders.sql, FIX-028).
+  const check = await db.query("SELECT to_regclass('public.maintenance_unmatched_folders') AS tbl");
+  if (!check.rows[0]?.tbl) {
+    throw new DomainError('LOCAL_SCHEMA_MIGRATION_REQUIRED', 503, 'مخطط الصيانة محتاج تشغيل الترقية 003-maintenance-catalog-and-folders.sql أولًا.');
+  }
 }
 
 function requireAdmin(principal) {

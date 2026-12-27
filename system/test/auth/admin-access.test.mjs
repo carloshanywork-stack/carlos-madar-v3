@@ -65,14 +65,6 @@ test('admin access provisions role-bound accounts, lists safe device data, and r
     );
     assert.deepEqual(assigned.rows, [{ role: 'rep', app_code: 'rep-android', enabled: true }]);
 
-    const repPending = await createSession(db, {
-      login: 'synthetic.rep', password: 'synthetic-rep-password-123', appCode: 'rep-android',
-      platform: 'android', installationId: 'synthetic-rep-device'
-    });
-    assert.equal(repPending.status, 'device_pending');
-    await db.transaction(async (tx) => applyDeviceDecision(tx, {
-      ...admin, entityId: repPending.deviceId, operationId: '323e4567-e89b-42d3-a456-426614174099'
-    }, { decision: 'approved', reason: 'Synthetic device approval' }));
     const repSession = await createSession(db, {
       login: 'synthetic.rep', password: 'synthetic-rep-password-123', appCode: 'rep-android',
       platform: 'android', installationId: 'synthetic-rep-device'
