@@ -40,7 +40,7 @@ const references=new Map();
 // Passing test titles are observations from the recorded offline runs. They do
 // not by themselves establish full acceptance of a decision or defect.
 const observed=new Map();
-for (const log of ['offline-final-snapshot.log','offline-workshop-final.log','offline-finance-final.log']) {
+for (const log of ['offline-final-integration.log','offline-finance-final.log','offline-workshop-final.log','offline-final-snapshot.log']) {
   let contents;
   try { contents=await readFile(resolve(docs,'evidence',log),'utf8'); }
   catch (error) { if (error.code==='ENOENT') continue; throw error; }
@@ -49,7 +49,7 @@ for (const log of ['offline-final-snapshot.log','offline-workshop-final.log','of
     if (!match) continue;
     for (const id of new Set(match[1].match(/\b(?:D\d{3}|FIX-\d{3})\b/g) ?? [])) {
       const entries=observed.get(id) ?? [];
-      entries.push({log,test:match[1]});
+      if (!entries.some(entry=>entry.test===match[1])) entries.push({log,test:match[1]});
       observed.set(id,entries);
     }
   }

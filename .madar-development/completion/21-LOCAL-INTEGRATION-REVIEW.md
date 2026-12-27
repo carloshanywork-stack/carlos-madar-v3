@@ -48,6 +48,8 @@ rendered control's behavior.
 
 ## Verification records
 
+The latest `evidence/offline-final-integration.log` records 115/115 passing
+across 40 acceptance, workshop, web and finance files after all code changes.
 See `evidence/offline-final-snapshot.log` for the guarded 110-file suite
 (296/296 passed before the final packaging and price-override UI additions),
 and `evidence/offline-workshop-final.log` for the subsequent 40-file
