@@ -1,0 +1,11 @@
+✔ maintenance directory separates same-named areas by client and records machine identity history (6171.4143ms)
+✔ Supervisor Radar enforces admin-only access, Card 05 tenant isolation, overdue attendance, and 8-metric route analysis (6218.4441ms)
+✔ Location correction updates site atomically, approve-all fails atomically on reshoot (409), and Excel exports valid xlsx (3954.3829ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18778.6626

@@ -70,13 +70,13 @@ async function createRadarFixture() {
 
   await db.query("INSERT INTO duty_sessions (id,employee_id,device_id,started_at,status,start_event_id) VALUES ($1,$2,$3,NOW() - INTERVAL '12 hours','open',$4)", [dutyId, repEmpId, repDeviceId, randomUUID()]);
   for (let m = 40; m >= 8; m -= 4) {
-    const ts = new Date(Date.now() - m * 60_000).toISOString();
+    const ts = new Date(Date.parse('2026-12-15T10:00:00Z') - m * 60_000).toISOString();
     await db.query(
       "INSERT INTO gps_points (id,duty_session_id,device_id,event_id,observed_at,latitude,longitude,accuracy_meters,source,created_at) VALUES ($1,$2,$3,$4,$5,30.0100,31.2100,10,'gps',NOW())",
       [randomUUID(), dutyId, repDeviceId, randomUUID(), ts]
     );
   }
-  const tMove = new Date(Date.now() - 4 * 60_000).toISOString();
+  const tMove = '2026-12-15T09:56:00.000Z';
   await db.query(
     "INSERT INTO gps_points (id,duty_session_id,device_id,event_id,observed_at,latitude,longitude,accuracy_meters,source,created_at) VALUES ($1,$2,$3,$4,$5,30.0250,31.2250,15,'gps',NOW())",
     [randomUUID(), dutyId, repDeviceId, randomUUID(), tMove]
@@ -101,7 +101,7 @@ test('Supervisor Radar enforces admin-only access, Card 05 tenant isolation, ove
     assert.equal(overview.maintenanceLocations.length, 1);
     assert.equal(overview.maintenanceLocations[0].machineCode, 'CIB-01');
 
-    const today = overview.businessDate;
+    const today = '2026-12-15'; // Fixed GPS fixture date, independent of the current Cairo day.
     const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
     const route = await getSupervisorRepRoute(db, admin, ids.repEmpId, { from: yesterday, to: today });
     assert.equal(route.days.length, 2);

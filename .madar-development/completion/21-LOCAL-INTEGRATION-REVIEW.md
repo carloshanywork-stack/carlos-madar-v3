@@ -61,6 +61,14 @@ rendered control's behavior.
 
 ## Verification records
 
+`evidence/offline-final-regression-rerun.log` records 303/303 passing across
+110 selected offline test files, with 0 failures and 0 skips. The first run
+passed 301/303. The two fixture failures were corrected by supplying required
+customer phones and migration 002, and by fixing the GPS fixture's Cairo date
+independently of the current clock. The focused rerun passed 3/3 before the
+full selected suite passed. Socket, persistent database, filesystem and
+platform-dependent tests remain excluded as documented below.
+
 `evidence/offline-recovery-final.log` records 15/15 focused recovery, KPI and
 dashboard checks. `evidence/offline-journey-recovery-final.log` records 6/6
 checks including the journey's command-center API and actual snapshot restore.

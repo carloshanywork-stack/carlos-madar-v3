@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T22:12:40.119Z",
+  "generatedAt": "2026-12-27T22:40:52.390Z",
   "note": "ID presence and test references are inventory leads only. Tests may cover a subset or be excluded from the offline run. Consult 20-LOCAL-TAKEOVER-STATUS.md and actual test logs.",
   "decisions": [
     {
@@ -16,7 +16,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows"
         }
       ],
@@ -88,11 +88,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-journey-recovery-final.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment"
         },
         {
-          "log": "offline-recovery-final.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
         }
       ],
@@ -112,7 +112,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-journey-recovery-final.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit"
         }
       ],
@@ -159,7 +159,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -180,7 +180,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
         }
       ],
@@ -201,7 +201,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
         }
       ],
@@ -220,7 +220,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
         }
       ],
@@ -241,11 +241,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
         }
       ],
@@ -265,11 +265,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
         }
       ],
@@ -292,11 +292,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
         }
       ],
@@ -317,7 +317,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         }
       ],
@@ -344,20 +344,20 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
-          "test": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently"
-        },
-        {
-          "log": "offline-recovery-final.log",
-          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
-        },
-        {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-final-regression-rerun.log",
+          "test": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently"
+        },
+        {
+          "log": "offline-final-regression-rerun.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -375,7 +375,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
         }
       ],
@@ -432,7 +432,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
         }
       ],
@@ -466,11 +466,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
         }
       ],
@@ -489,7 +489,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -508,7 +508,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
         }
       ],
@@ -552,7 +552,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files"
         }
       ],
@@ -595,7 +595,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
         }
       ],
@@ -614,7 +614,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
         }
       ],
@@ -662,11 +662,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
         },
         {
-          "log": "offline-final-snapshot.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id"
         }
       ],
@@ -685,7 +685,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -704,7 +704,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
         }
       ],
@@ -723,7 +723,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
         }
       ],
@@ -766,7 +766,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
         }
       ],
@@ -786,7 +786,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         }
       ],
@@ -818,7 +818,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 SCENARIO D inventory revaluation and D046 unknown shortage"
         }
       ],
@@ -837,7 +837,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -880,7 +880,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
         }
       ],
@@ -899,7 +899,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
         }
       ],
@@ -922,20 +922,20 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
-          "test": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)"
-        },
-        {
-          "log": "offline-recovery-final.log",
-          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
-        },
-        {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
+        },
+        {
+          "log": "offline-final-regression-rerun.log",
+          "test": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)"
+        },
+        {
+          "log": "offline-final-regression-rerun.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -954,7 +954,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
         }
       ],
@@ -973,7 +973,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -1043,11 +1043,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
         }
       ],
@@ -1068,7 +1068,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -1115,12 +1115,12 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
-          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+          "log": "offline-final-regression-rerun.log",
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
         },
         {
-          "log": "offline-final-current.log",
-          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+          "log": "offline-final-regression-rerun.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -1140,12 +1140,12 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
-          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+          "log": "offline-final-regression-rerun.log",
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
         },
         {
-          "log": "offline-final-current.log",
-          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+          "log": "offline-final-regression-rerun.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -1167,11 +1167,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
         }
       ],
@@ -1194,11 +1194,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D066: cloning a quotation creates an independent draft with historical or current prices"
         }
       ],
@@ -1219,7 +1219,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
         }
       ],
@@ -1239,7 +1239,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -1261,11 +1261,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -1344,7 +1344,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "D075 compatible fixed-orientation products share a sheet without double charging"
         }
       ],
@@ -1387,7 +1387,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -1454,7 +1454,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -1497,7 +1497,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state"
         }
       ],
@@ -1519,11 +1519,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
         }
       ],
@@ -1545,11 +1545,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
         }
       ],
@@ -1572,11 +1572,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
         }
       ],
@@ -1621,11 +1621,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
         }
       ],
@@ -1656,7 +1656,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
         }
       ],
@@ -1712,7 +1712,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
         }
       ],
@@ -1732,7 +1732,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
         }
       ],
@@ -1764,7 +1764,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
         }
       ],
@@ -1788,16 +1788,16 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
-          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
-        },
-        {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
+        },
+        {
+          "log": "offline-final-regression-rerun.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -1815,7 +1815,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -1834,7 +1834,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
         }
       ],
@@ -1854,7 +1854,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
         }
       ],
@@ -1874,7 +1874,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
         }
       ],
@@ -1918,7 +1918,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
         }
       ],
@@ -1938,7 +1938,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
         }
       ],
@@ -1957,7 +1957,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -1976,7 +1976,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -2019,7 +2019,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -2038,7 +2038,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
         }
       ],
@@ -2122,7 +2122,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs"
         }
       ],
@@ -2144,11 +2144,11 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-recovery-final.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         },
         {
-          "log": "offline-recovery-final.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps"
         }
       ],
@@ -2168,7 +2168,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
         }
       ],
@@ -2188,7 +2188,7 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-final-regression-rerun.log",
           "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
         }
       ],

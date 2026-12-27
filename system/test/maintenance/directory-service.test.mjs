@@ -26,6 +26,7 @@ const userId = '30000000-0000-4000-8000-000000000001';
 async function createTarget() {
   const db = new PGlite();
   for (const file of schemaFiles) await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
+  await db.exec(await readFile(resolve(root, 'db/migrations/002-clients-master.sql'), 'utf8'));
   await db.query(`
     INSERT INTO users (id, login, login_key, password_hash, status, created_at, updated_at)
     VALUES ($1, 'synthetic-directory-admin', 'synthetic-directory-admin', 'test-hash', 'active', NOW(), NOW())
@@ -54,8 +55,8 @@ test('maintenance directory separates same-named areas by client and records mac
       execute(createDirectoryClient, { ...actor(randomUUID()), role: 'rep' }, { clientCode: 'NO-ACCESS', name: 'مندوب غير مصرح' }),
       (error) => error.code === 'FORBIDDEN'
     );
-    await execute(createDirectoryClient, actor(clientAId), { clientCode: 'cib-a', name: 'عميل تجريبي أ' });
-    await execute(createDirectoryClient, actor(clientBId), { clientCode: 'cib-b', name: 'عميل تجريبي ب' });
+    await execute(createDirectoryClient, actor(clientAId), { clientCode: 'cib-a', name: 'عميل تجريبي أ', phone: '01012345678' });
+    await execute(createDirectoryClient, actor(clientBId), { clientCode: 'cib-b', name: 'عميل تجريبي ب', phone: '01112345678' });
 
     const areaAId = randomUUID();
     const areaBId = randomUUID();
