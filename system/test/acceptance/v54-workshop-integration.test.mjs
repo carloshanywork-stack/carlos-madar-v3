@@ -117,6 +117,8 @@ test('Policy activation reprices drafts with history and preserves presented quo
     const saved=await w.db.transaction(tx=>savePricingPolicy(tx,adminActor(w,'pricing_policy',randomUUID()),
       {...policy,defaultMultiplier:'4',reason:'تحديث سياسة التسعير'}));
     assert.equal(saved.details.updated,1);
+    assert.equal(saved.details.notified,1);
+    assert.equal((await w.db.query("SELECT COUNT(*)::int AS n FROM notifications WHERE event_type='quotation.pricing_policy_changed' AND payload->>'quotationId'=$1",[sent])).rows[0].n,1);
     const rows=(await w.db.query(`SELECT q.id,qi.selling_price_piasters::text AS price,s.input_snapshot FROM quotations q
       JOIN quote_versions v ON v.quotation_id=q.id JOIN quote_items qi ON qi.quote_version_id=v.id
       JOIN cost_snapshots s ON s.id=v.selected_cost_snapshot_id WHERE q.id=ANY($1::uuid[])`,[[draft,sent]])).rows;

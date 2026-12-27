@@ -1,4 +1,6 @@
 import { DomainError } from '../core/api-errors.mjs';
+import { normalizeEgyptianPhone } from './client-master-service.mjs';
+import { randomUUID } from 'node:crypto';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -65,6 +67,8 @@ export async function createDirectoryClient(tx, actor, payload) {
   const nameEn = optionalText(payload.nameEn);
   const contactName = optionalText(payload.contactName, 200);
   const phone = optionalText(payload.phone, 64);
+  const normalizedPhone = normalizeEgyptianPhone(phone);
+  if (!normalizedPhone) throw new DomainError('INVALID_CLIENT_PHONE',400,'رقم الموبايل مطلوب بصيغة صحيحة.');
   const email = optionalText(payload.email, 200);
   const address = optionalText(payload.address, 500);
   const notes = optionalText(payload.notes, 2000);
@@ -75,6 +79,12 @@ export async function createDirectoryClient(tx, actor, payload) {
     `, [actor.entityId, clientCode, name, nameAr, nameEn, contactName, phone, email, address, notes]);
   } catch (error) {
     mapUniqueViolation(error, 'CLIENT_CODE_EXISTS', 'كود العميل مستخدم بالفعل.');
+  }
+  try {
+    await tx.query(`INSERT INTO client_phones (id,client_id,raw_phone,normalized_phone,label,is_primary,created_by)
+      VALUES ($1,$2,$3,$4,'أساسي',TRUE,$5)`,[randomUUID(),actor.entityId,phone,normalizedPhone,actor.userId]);
+  } catch (error) {
+    mapUniqueViolation(error,'CLIENT_PHONE_EXISTS','رقم الموبايل مسجل لعميل آخر بالفعل.');
   }
   return Object.freeze({ status: 'applied', entityVersion: 1, entityId: actor.entityId });
 }

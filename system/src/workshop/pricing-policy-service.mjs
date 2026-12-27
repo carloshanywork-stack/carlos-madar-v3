@@ -66,6 +66,16 @@ export async function savePricingPolicy(tx, actor, input) {
     [randomUUID(),actor.userId,actor.deviceId,actor.operationId,draft.quotation_id,JSON.stringify(change)]);
     updated++;
   }
+  const sent=(await tx.query(`SELECT q.id,q.display_number,q.created_by FROM quotations q
+    JOIN quote_versions v ON v.quotation_id=q.id JOIN cost_snapshots s ON s.id=v.selected_cost_snapshot_id
+    WHERE q.status='presented' AND v.status='presented' AND s.input_snapshot ? 'unifiedPricing'
+      AND v.version=(SELECT MAX(x.version) FROM quote_versions x WHERE x.quotation_id=q.id)`)).rows;
+  for (const quote of sent) {
+    await tx.query(`INSERT INTO notifications (id,recipient_user_id,app_code,event_type,payload,created_at,operation_id)
+      VALUES ($1,$2,'web','quotation.pricing_policy_changed',$3::jsonb,NOW(),$4)`,
+    [randomUUID(),quote.created_by ?? actor.userId,JSON.stringify({quotationId:quote.id,
+      displayNumber:quote.display_number,policyVersion:version,pricePreserved:true}),randomUUID()]);
+  }
   // Autosaves may be incomplete. Keep their inputs and mark them for recalculation on restore.
   const autosaves=(await tx.query('SELECT user_id,draft_key,payload_json FROM quotation_draft_autosaves FOR UPDATE')).rows;
   for (const draft of autosaves) {
@@ -83,6 +93,6 @@ export async function savePricingPolicy(tx, actor, input) {
   }
   await tx.query(`INSERT INTO audit_log (id,actor_id,device_id,operation_id,action,entity_type,entity_id,occurred_at,before_data,after_data)
     VALUES ($1,$2,$3,$4,'pricing.policy_activated','pricing_policy',$5,NOW(),$6::jsonb,$7::jsonb)`,
-  [randomUUID(),actor.userId,actor.deviceId,actor.operationId,actor.entityId,JSON.stringify(previous),JSON.stringify({version,config,reason,updated})]);
-  return {status:'applied',entityVersion:version,details:{version,updated}};
+  [randomUUID(),actor.userId,actor.deviceId,actor.operationId,actor.entityId,JSON.stringify(previous),JSON.stringify({version,config,reason,updated,notified:sent.length})]);
+  return {status:'applied',entityVersion:version,details:{version,updated,notified:sent.length}};
 }

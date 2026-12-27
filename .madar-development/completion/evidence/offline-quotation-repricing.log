@@ -1,0 +1,22 @@
+✔ Policy activation reprices drafts with history and preserves presented quotations (6383.7781ms)
+✔ Financial report snapshots remain unchanged after later cash movements (4973.3494ms)
+✔ Starter accounts remain unapproved until reviewed and categories require an expense account (3886.2202ms)
+✔ Material quality holds block allocation, release restores availability and scrap posts company loss (4261.0448ms)
+✔ Final cost approval requires delivery, preserves history and detects later cost changes (3325.771ms)
+✔ Reassigning a service expense changes order costs without a second cash movement (3311.7569ms)
+✔ Recurring obligations preserve prior rates and only move cash when paid (5095.5462ms)
+✔ V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery (3714.6697ms)
+✔ V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits (4545.355ms)
+✔ V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state (4761.1342ms)
+✔ Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders (8220.77ms)
+✔ Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice (4320.511ms)
+✔ Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost (5172.7601ms)
+✔ cash and material custody keeps treasury, inventory, and consumed cost separate across months (5559.1452ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 76158.1146

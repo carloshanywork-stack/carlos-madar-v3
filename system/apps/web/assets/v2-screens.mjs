@@ -761,6 +761,11 @@ export async function renderArchiveEmployeesConsole({ content, apiRequest, updat
 }
 
 export async function renderNotificationsConsole({ content, apiRequest, updateBreadcrumb }) {
+  const notificationLabel = (type) => ({
+    'quotation.material_price_changed':'تغير سعر خامة لعرض مرسل',
+    'quotation.repricing_requires_review':'مسودة تحتاج مراجعة التسعير',
+    'quotation.pricing_policy_changed':'تغيرت سياسة تسعير عرض مرسل'
+  })[type] || type;
   updateBreadcrumb('مركز الإشعارات');
   content.innerHTML = `
     <section class="page-heading"><div><p class="eyebrow">التنبيهات</p><h1 id="page-title">مركز الإشعارات وأحداث التشغيل</h1><p id="page-subtitle">متابعة الإشعارات الداخلية وسجل أحداث التشغيل اللحظية.</p></div>
@@ -773,9 +778,11 @@ export async function renderNotificationsConsole({ content, apiRequest, updateBr
       const data = await apiRequest('/api/v3/v2-screens/notifications');
       body.innerHTML = `
         <section class="table-card"><h3>الإشعارات الداخلية</h3>${renderSimpleTable([
-          { label: 'النوع', key: 'event_type' },
+          { label: 'النوع', render: (r) => escapeHtml(notificationLabel(r.event_type)) },
           { label: 'التطبيق', key: 'app_code' },
-          { label: 'التفاصيل', render: (r) => `<code>${escapeHtml(JSON.stringify(r.payload))}</code>` },
+          { label: 'التفاصيل', render: (r) => r.event_type?.startsWith('quotation.') && r.payload?.displayNumber
+            ? escapeHtml('عرض '+r.payload.displayNumber+(r.payload.pricePreserved?' · السعر المرسل محفوظ':' · راجع المسودة'))
+            : `<code>${escapeHtml(JSON.stringify(r.payload))}</code>` },
           { label: 'الوقت', render: (r) => escapeHtml(formatDateTime(r.created_at)) },
           { label: 'القراءة', render: (r) => r.read_at ? escapeHtml(formatDateTime(r.read_at)) : `<button type="button" class="button button-quiet mark-read" data-id="${escapeHtml(r.id)}">تحديد كمقروء</button>` }
         ], data.notifications, 'لا توجد إشعارات حالياً.')}</section>

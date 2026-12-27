@@ -1036,6 +1036,7 @@ export async function listQuotationsOverview(db, principal, { status = '', limit
            cs.input_snapshot->'unifiedPricing' AS unified_pricing,
            cs.input_snapshot->'lowMarginApproval' AS low_margin_approval,
            cs.input_snapshot->'policyChange' AS policy_change,
+           cs.input_snapshot->'materialPriceChange' AS material_price_change,
            CASE WHEN cs.input_snapshot ? 'unifiedPricing' THEN cs.input_snapshot->'calculation' END AS unified_calculation,
            wo.id AS work_order_id, wo.display_number AS work_order_number, wo.status AS work_order_status,
            inv.id AS invoice_id, inv.document_number AS invoice_number, inv.status AS invoice_status

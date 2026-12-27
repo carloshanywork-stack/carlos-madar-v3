@@ -3740,7 +3740,7 @@ async function openCreateDialog() {
     fields.push(labelField('الاسم بالعربي', 'nameAr', { placeholder: 'اختياري' }));
     fields.push(labelField('الاسم بالإنجليزي', 'nameEn', { placeholder: 'اختياري' }));
     fields.push(labelField('جهة الاتصال', 'contactName', { placeholder: 'اختياري' }));
-    fields.push(labelField('الهاتف', 'phone', { placeholder: 'اختياري' }));
+    fields.push(labelField('الموبايل', 'phone', { required: true, placeholder: '010...' }));
     fields.push(labelField('البريد الإلكتروني', 'email', { type: 'email', placeholder: 'اختياري' }));
     fields.push(labelField('العنوان', 'address', { placeholder: 'اختياري', full: true }));
     fields.push(labelField('ملاحظات', 'notes', { placeholder: 'اختياري', full: true }));
@@ -7050,7 +7050,7 @@ async function renderQuotationsConsole(statusFilter = '') {
                 '<td data-col-key="quantity">' + escapeHtmlSafe(r.quantity ?? '—') + '</td>' +
                 '<td data-col-key="total">' + fmtEgp(r.line_total_piasters) + '</td>' +
                 '<td data-col-key="validUntil">' + escapeHtmlSafe(r.valid_until ? String(r.valid_until).slice(0, 10) : '—') + '</td>' +
-                '<td data-col-key="status"><span class="badge' + (r.status === 'rejected' ? ' is-danger' : r.status === 'draft' ? ' is-warning' : '') + '">' + escapeHtmlSafe(statusLabel) + '</span>' + (r.rejection_reason ? '<div class="muted">' + escapeHtmlSafe(r.rejection_reason) + '</div>' : '') + (r.status === 'draft' && r.policy_change ? '<div class="muted">تغير التسعير من ' + fmtEgp(r.policy_change.oldTotalPiasters) + ' إلى ' + fmtEgp(r.policy_change.newTotalPiasters) + '</div>' : '') + '</td>' +
+                '<td data-col-key="status"><span class="badge' + (r.status === 'rejected' ? ' is-danger' : r.status === 'draft' ? ' is-warning' : '') + '">' + escapeHtmlSafe(statusLabel) + '</span>' + (r.rejection_reason ? '<div class="muted">' + escapeHtmlSafe(r.rejection_reason) + '</div>' : '') + (r.status === 'draft' && r.policy_change ? '<div class="muted">تغير التسعير من ' + fmtEgp(r.policy_change.oldTotalPiasters) + ' إلى ' + fmtEgp(r.policy_change.newTotalPiasters) + '</div>' : '') + (r.status === 'draft' && r.material_price_change ? '<div class="muted">تغير سعر الخامة · إجمالي العرض من ' + fmtEgp(r.material_price_change.oldTotalPiasters) + ' إلى ' + fmtEgp(r.material_price_change.newTotalPiasters) + '</div>' : '') + '</td>' +
                 '<td data-col-key="workOrder">' + escapeHtmlSafe(r.work_order_number ?? '—') + '</td>' +
                 '<td data-col-key="document">' + (r.status === 'draft'
                   ? '<button type="button" class="button button-quiet" data-qt-present="' + escapeHtmlSafe(r.id) + '"' + (r.client_id ? '' : ' disabled title="اختر العميل أولًا"') + '>تقديم + PDF</button>'

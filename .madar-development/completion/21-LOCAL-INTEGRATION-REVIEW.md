@@ -46,10 +46,22 @@ rendered control's behavior.
   applies to all periods and changes are audited. Unclassified lines are shown
   explicitly. Order allocation uses invoiced orders in the selected period.
 
+- The workshop journey now creates a customer, adds a phone and branch, and
+  checks the unified profile after collection. The directory creation path also
+  enforces normalized unique phones.
+- Reference-price changes recalculate eligible drafts using new snapshots.
+  Presented quotes keep their price and generate owner notifications. Pricing
+  policy changes also notify owners of presented quotes. Invalid draft
+  recalculations generate a review notification.
+
 ## Verification records
 
-The latest `evidence/offline-final-integration.log` records 115/115 passing
-across 40 acceptance, workshop, web and finance files after all code changes.
+The latest `evidence/offline-final-current.log` records 120/120 passing
+across 42 acceptance, workshop, web, finance, API and customer files.
+The earlier `evidence/offline-final-integration.log` records 115/115 passing
+across 40 acceptance, workshop, web and finance files before the final customer
+and quotation repricing changes. `evidence/offline-quotation-repricing.log`
+records 14/14 focused tests after those changes.
 See `evidence/offline-final-snapshot.log` for the guarded 110-file suite
 (296/296 passed before the final packaging and price-override UI additions),
 and `evidence/offline-workshop-final.log` for the subsequent 40-file

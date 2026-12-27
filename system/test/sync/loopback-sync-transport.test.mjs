@@ -154,7 +154,7 @@ test('encrypted local queue worker sends through authenticated V3 HTTP loopback 
         operationId, entityType: 'client', entityId: randomUUID(), baseVersion: null,
         schemaVersion: 1, occurredAt: new Date().toISOString()
       },
-      payload: { clientCode: 'QUEUE-SYNC-01', name: 'Synthetic Queue Client' }
+      payload: { clientCode: 'QUEUE-SYNC-01', name: 'Synthetic Queue Client', phone:'01012345678' }
     };
     await enqueueOperation(repository, { userId: loggedIn.userId, deviceId: loggedIn.deviceId }, draft, { connectivity: 'offline', now: 1000 });
     const worker = await syncReadyOperations(repository, {

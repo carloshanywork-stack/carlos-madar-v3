@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
+import { repriceQuotationsForMaterial } from '../workshop/quotation-material-repricing.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -577,7 +578,8 @@ export async function setReferenceMaterialPrice(db, actor, request) {
     await recordAudit(tx, actor, 'inventory.reference_price.set', 'material_price', actor.entityId, {
       materialId, materialCode: material.code, pricePiasters: pricePiasters.toString(), unit, reason
     });
-    return Object.freeze({ status: 'applied', duplicate: false, materialId, pricePiasters: pricePiasters.toString(), entityVersion: 1 });
+    const quotations=await repriceQuotationsForMaterial(tx,actor,materialId,pricePiasters);
+    return Object.freeze({ status: 'applied', duplicate: false, materialId, pricePiasters: pricePiasters.toString(), quotations, entityVersion: 1 });
   });
 }
 

@@ -263,6 +263,27 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     return result.response.details;
   };
   try {
+    const createClient=await callApi(f.handler,'POST','/api/v3/clients/quick',f.adminToken,
+      {name:'Synthetic journey customer',phone:'01012345678'});
+    assert.equal(createClient.statusCode,201,createClient.body);
+    const clientId=JSON.parse(createClient.body).id;
+    assert.ok(clientId);
+    const phone=await callApi(f.handler,'POST','/api/v3/clients/'+clientId+'/phones',f.adminToken,
+      {phone:'01112345678',label:'Contact'});
+    const branch=await callApi(f.handler,'POST','/api/v3/clients/'+clientId+'/branches',f.adminToken,
+      {label:'Branch',address:'Cairo'});
+    assert.equal(phone.statusCode,201,phone.body);
+    assert.equal(branch.statusCode,201,branch.body);
+    const duplicateId=randomUUID();
+    const duplicate=(await f.dispatch(f.adminPrincipal,[op('directory.client.create','client',duplicateId,
+      {clientCode:'DUP-JOURNEY',name:'Duplicate',phone:'+20 10 1234 5678'})])).results[0];
+    assert.equal(duplicate.response?.status,'rejected',JSON.stringify(duplicate));
+    assert.equal((await f.pg.query('SELECT id FROM clients WHERE id=$1',[duplicateId])).rows.length,0);
+    const directoryId=randomUUID();
+    await run(f.adminPrincipal,'directory.client.create','client',directoryId,
+      {clientCode:'DIR-JOURNEY',name:'Directory customer',phone:'01212345678'});
+    const primary=(await f.pg.query('SELECT normalized_phone,is_primary FROM client_phones WHERE client_id=$1',[directoryId])).rows[0];
+    assert.deepEqual(primary,{normalized_phone:'201212345678',is_primary:true});
     const materialId = randomUUID(), purchaseId = randomUUID(), quoteId = randomUUID();
     await f.pg.query("INSERT INTO materials (id,code,name,unit,status,created_at,updated_at) VALUES ($1,'AC-TEST','Acrylic','sheet','active',NOW(),NOW())", [materialId]);
     for (const [key, type] of [['workshop_materials_unallocated','asset'],['workshop_material_consumption','expense']]) {
@@ -274,7 +295,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     await run(f.adminPrincipal,'workshop.material-purchase.create','workshop_material_purchase',purchaseId,{
       materialId,quantity:'2',unit:'sheet',totalPiasters:'200000',purchaseDate:date,paidFrom:'treasury',reason:'Synthetic purchase'
     });
-    await exerciseQuotationUi({materialId,clientId:f.clientId,quoteId,
+    await exerciseQuotationUi({materialId,clientId,quoteId,
       apiRequest:async (path,options)=>{
         const response=await callApi(f.handler,'POST',path,f.adminToken,JSON.parse(options.body));
         assert.equal(response.statusCode,200,response.body);
@@ -287,7 +308,31 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
         return result.response;
       }
     });
+    const quoteSnapshot=async()=> (await f.pg.query(`SELECT q.status,qv.selected_cost_snapshot_id,s.input_snapshot,s.total_cost_piasters::text AS cost
+      FROM quotations q JOIN quote_versions qv ON qv.quotation_id=q.id
+      JOIN cost_snapshots s ON s.id=qv.selected_cost_snapshot_id WHERE q.id=$1`,[quoteId])).rows[0];
+    const beforePrice=await quoteSnapshot();
+    await run(f.adminPrincipal,'inventory.reference-price.set','material_price',randomUUID(),{
+      materialId,unit:'sheet',pricePiasters:120000,reason:'Updated reference'
+    });
+    const afterPrice=await quoteSnapshot();
+    assert.notEqual(afterPrice.selected_cost_snapshot_id,beforePrice.selected_cost_snapshot_id);
+    assert.equal(afterPrice.input_snapshot.unifiedPricing.products[0].materials[0].referenceUnitPricePiasters,'120000');
+    assert.notEqual(afterPrice.input_snapshot.calculation.netSaleBeforeTaxPiasters,beforePrice.input_snapshot.calculation.netSaleBeforeTaxPiasters);
+    const listed=await callApi(f.handler,'GET','/api/v3/sales/quotations',f.adminToken);
+    assert.equal(listed.statusCode,200,listed.body);
+    const listedQuote=JSON.parse(listed.body).quotations.find(q=>q.id===quoteId);
+    assert.equal(listedQuote.material_price_change.newTotalPiasters,afterPrice.input_snapshot.calculation.netSaleBeforeTaxPiasters);
     await run(f.adminPrincipal,'quotation.present','quotation',quoteId,{quotationId:quoteId});
+    await run(f.adminPrincipal,'inventory.reference-price.set','material_price',randomUUID(),{
+      materialId,unit:'sheet',pricePiasters:130000,reason:'Second reference update'
+    });
+    const presented=await quoteSnapshot();
+    assert.equal(presented.selected_cost_snapshot_id,afterPrice.selected_cost_snapshot_id);
+    const notice=(await f.pg.query(`SELECT payload FROM notifications WHERE event_type='quotation.material_price_changed'
+      AND payload->>'quotationId'=$1`,[quoteId])).rows;
+    assert.equal(notice.length,1);
+    assert.equal(notice[0].payload.pricePreserved,true);
     const converted = await run(f.adminPrincipal,'quotation.approve','quotation',quoteId,{
       quotationId:quoteId,approvalDate:date,depositAmountPiasters:10000,stageNames:['cut'],responsibleEmployeeId:f.workerEmpId
     });
@@ -334,7 +379,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal(invoice.status,'partially_paid');
     const remaining = Number(invoice.total)-10000;
     await run(f.adminPrincipal,'sales.payment.collect','payment',randomUUID(),{
-      clientId:f.clientId,receivedDate:date,amountPiasters:remaining,allocations:[{invoiceId,amountPiasters:remaining}]
+      clientId,receivedDate:date,amountPiasters:remaining,allocations:[{invoiceId,amountPiasters:remaining}]
     });
     const comparison=async()=>(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:orderId})).orders[0];
     const provisional=await comparison();
@@ -359,6 +404,12 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       (SELECT COUNT(*)::int FROM workshop_material_issues WHERE workshop_order_id=$2 AND status='reconciled') AS reconciled,
       (SELECT COALESCE(SUM(a.amount_piasters),0)::text FROM payment_allocations a WHERE a.invoice_id=$1) AS paid`,[invoiceId,orderId])).rows[0];
     assert.deepEqual(totals,{invoice_status:'paid',order_status:'delivered',approvals:1,reconciled:1,paid:invoice.total});
+    const profile=await callApi(f.handler,'GET','/api/v3/clients/'+clientId+'/profile',f.adminToken);
+    assert.equal(profile.statusCode,200,profile.body);
+    const customer=JSON.parse(profile.body);
+    assert.equal(customer.phones.length,2);
+    assert.equal(customer.branches.length,1);
+    assert.equal(Number(customer.finance.outstandingPiasters),0);
     const cash=(await f.pg.query(`SELECT SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END)::text AS balance
       FROM treasury_entries WHERE status='posted'`)).rows[0].balance;
     assert.equal(BigInt(cash),BigInt(invoice.total)); // opening cash funded the purchase
