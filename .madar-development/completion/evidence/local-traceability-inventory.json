@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T22:40:52.390Z",
+  "generatedAt": "2026-12-27T22:52:29.907Z",
   "note": "ID presence and test references are inventory leads only. Tests may cover a subset or be excluded from the offline run. Consult 20-LOCAL-TAKEOVER-STATUS.md and actual test logs.",
   "decisions": [
     {

@@ -27,6 +27,11 @@ rendered control's behavior.
   reconciliation, quality image byte integrity and download authorization,
   delivery, collection, cash balance and final profitability. The image scanner
   outcome is synthetic.
+- The journey uses acrylic and MDF, line and quote discounts, optional tax,
+  a separately capitalized reusable offcut and recorded scrap. It checks
+  pre-quality delivery rejection, delivery-based debt aging, receipt replay,
+  invoice and customer statement totals, and the exclusion of tax from profit.
+  After quote submission, workflow actions use the in-process dispatcher.
 - Final cost approval stores separately reviewed overhead and shipping costs.
   Before approval these components are estimates. A reopened order is excluded
   from the historical overhead sample. New estimates use approved order
@@ -68,6 +73,9 @@ customer phones and migration 002, and by fixing the GPS fixture's Cairo date
 independently of the current clock. The focused rerun passed 3/3 before the
 full selected suite passed. Socket, persistent database, filesystem and
 platform-dependent tests remain excluded as documented below.
+The expanded scenario A fixture was subsequently verified in
+`evidence/offline-workshop-scenario-a.log` (1/1). The 303-test run preceded
+these additional fixture assertions.
 
 `evidence/offline-recovery-final.log` records 15/15 focused recovery, KPI and
 dashboard checks. `evidence/offline-journey-recovery-final.log` records 6/6

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T22:11:12.106Z",
+  "generatedAt": "2026-12-27T22:51:25.477Z",
   "totalDiscovered": 641,
   "effectObserved": 7,
   "failed": 0,
@@ -1290,7 +1290,7 @@
           "actual": "Toggle workshop visibility, aria-expanded and session state",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-command-center-controls.log",
-          "artifactSha256": "d2439f9bac150c4b695e6803c2c979261a016b421a073b6781a2ad71411671f2"
+          "artifactSha256": "f372fc5340a07cc35a39ca3198142f37e78731242ee7bf1760099afba8e88b18"
         }
       ]
     },
@@ -1447,7 +1447,7 @@
           "actual": "Request layout activation or reset and refresh the dashboard",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-command-center-controls.log",
-          "artifactSha256": "d2439f9bac150c4b695e6803c2c979261a016b421a073b6781a2ad71411671f2"
+          "artifactSha256": "f372fc5340a07cc35a39ca3198142f37e78731242ee7bf1760099afba8e88b18"
         }
       ]
     },
@@ -1472,7 +1472,7 @@
           "actual": "Open customization with device scope and refresh callback",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-command-center-controls.log",
-          "artifactSha256": "d2439f9bac150c4b695e6803c2c979261a016b421a073b6781a2ad71411671f2"
+          "artifactSha256": "f372fc5340a07cc35a39ca3198142f37e78731242ee7bf1760099afba8e88b18"
         }
       ]
     },
@@ -2960,7 +2960,7 @@
           "actual": "Append a product row with quantity one",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quote-controls.log",
-          "artifactSha256": "0982ad2f5424c5b0ae10c865927496b62f8c363ac16edd48975305b9863eb92b"
+          "artifactSha256": "24c8bbe88cdb93ac8dfcce26ae0c7dde57522edc5f2f8343dffd183b597838b8"
         }
       ]
     },
@@ -2985,7 +2985,7 @@
           "actual": "Toggle the material panel and load active sheets once",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quote-controls.log",
-          "artifactSha256": "0982ad2f5424c5b0ae10c865927496b62f8c363ac16edd48975305b9863eb92b"
+          "artifactSha256": "24c8bbe88cdb93ac8dfcce26ae0c7dde57522edc5f2f8343dffd183b597838b8"
         }
       ]
     },
@@ -3021,7 +3021,7 @@
           "actual": "Append a material row and invalidate the calculation",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quote-controls.log",
-          "artifactSha256": "0982ad2f5424c5b0ae10c865927496b62f8c363ac16edd48975305b9863eb92b"
+          "artifactSha256": "24c8bbe88cdb93ac8dfcce26ae0c7dde57522edc5f2f8343dffd183b597838b8"
         }
       ]
     },
@@ -3277,7 +3277,7 @@
           "actual": "In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "ca96bfa8026e0a83eab83b728a7af313be965911b1a3559502025d66f02de742"
+          "artifactSha256": "d80eea248d28765627a79283cd2d194658c35c6418d093041874194b1f5c5fe7"
         }
       ]
     },

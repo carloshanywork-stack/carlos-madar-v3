@@ -284,18 +284,21 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       {clientCode:'DIR-JOURNEY',name:'Directory customer',phone:'01212345678'});
     const primary=(await f.pg.query('SELECT normalized_phone,is_primary FROM client_phones WHERE client_id=$1',[directoryId])).rows[0];
     assert.deepEqual(primary,{normalized_phone:'201212345678',is_primary:true});
-    const materialId = randomUUID(), purchaseId = randomUUID(), quoteId = randomUUID();
-    await f.pg.query("INSERT INTO materials (id,code,name,unit,status,created_at,updated_at) VALUES ($1,'AC-TEST','Acrylic','sheet','active',NOW(),NOW())", [materialId]);
-    for (const [key, type] of [['workshop_materials_unallocated','asset'],['workshop_material_consumption','expense']]) {
+    const materialId = randomUUID(), secondMaterialId=randomUUID(), purchaseId = randomUUID(), secondPurchaseId=randomUUID(), quoteId = randomUUID();
+    await f.pg.query("INSERT INTO materials (id,code,name,unit,status,created_at,updated_at) VALUES ($1,'AC-TEST','Acrylic','sheet','active',NOW(),NOW()),($2,'MDF-TEST','MDF','sheet','active',NOW(),NOW())", [materialId,secondMaterialId]);
+    for (const [key, type] of [['workshop_materials_unallocated','asset'],['workshop_material_consumption','expense'],['inventory_materials','asset']]) {
       const accountId = randomUUID();
       await f.pg.query("INSERT INTO accounts (id,code,name,account_type,active,created_at) VALUES ($1,$2,$2,$3,TRUE,NOW())", [accountId,key,type]);
       await f.pg.query("INSERT INTO account_mappings (id,mapping_key,account_id,approved,updated_at) VALUES ($1,$2,$3,TRUE,NOW())", [randomUUID(),key,accountId]);
     }
-    await f.pg.query("INSERT INTO treasury_entries (id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,status) VALUES ($1,'in','opening',200000,'test',$2,$3,NOW(),'posted')", [randomUUID(),randomUUID(),randomUUID()]);
+    await f.pg.query("INSERT INTO treasury_entries (id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,status) VALUES ($1,'in','opening',400000,'test',$2,$3,NOW(),'posted')", [randomUUID(),randomUUID(),randomUUID()]);
     await run(f.adminPrincipal,'workshop.material-purchase.create','workshop_material_purchase',purchaseId,{
       materialId,quantity:'2',unit:'sheet',totalPiasters:'200000',purchaseDate:date,paidFrom:'treasury',reason:'Synthetic purchase'
     });
-    await exerciseQuotationUi({materialId,clientId,quoteId,
+    await run(f.adminPrincipal,'workshop.material-purchase.create','workshop_material_purchase',secondPurchaseId,{
+      materialId:secondMaterialId,quantity:'2',unit:'sheet',totalPiasters:'200000',purchaseDate:date,paidFrom:'treasury',reason:'Synthetic MDF purchase'
+    });
+    await exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,
       apiRequest:async (path,options)=>{
         const response=await callApi(f.handler,'POST',path,f.adminToken,JSON.parse(options.body));
         assert.equal(response.statusCode,200,response.body);
@@ -312,6 +315,13 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       FROM quotations q JOIN quote_versions qv ON qv.quotation_id=q.id
       JOIN cost_snapshots s ON s.id=qv.selected_cost_snapshot_id WHERE q.id=$1`,[quoteId])).rows[0];
     const beforePrice=await quoteSnapshot();
+    const initialCalculation=beforePrice.input_snapshot.calculation;
+    assert.equal(initialCalculation.products.length,2);
+    assert.ok(BigInt(initialCalculation.products[0].packagingPiasters)>0n);
+    assert.ok(BigInt(initialCalculation.products[0].overheadPiasters)>0n);
+    assert.ok(BigInt(initialCalculation.products[0].lineDiscountPiasters)>0n);
+    assert.ok(BigInt(initialCalculation.quoteDiscountPiasters)>0n);
+    assert.ok(BigInt(initialCalculation.taxPiasters)>0n);
     await run(f.adminPrincipal,'inventory.reference-price.set','material_price',randomUUID(),{
       materialId,unit:'sheet',pricePiasters:120000,reason:'Updated reference'
     });
@@ -338,16 +348,37 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     });
     const orderId = converted.workOrderId, invoiceId = converted.invoiceId;
     assert.ok(orderId && invoiceId);
+    const deniedFinance=await callApi(f.handler,'GET','/api/v3/sales/invoices',f.workerToken);
+    assert.equal(deniedFinance.statusCode,403);
     await run(f.workerPrincipal,'workshop.order.accept','workshop_order',orderId,{workOrderId:orderId});
     await run(f.workerPrincipal,'workshop.order.start','workshop_order',orderId,{workOrderId:orderId});
-    const issue = (await f.pg.query("SELECT id,planned_quantity::text AS quantity FROM workshop_material_issues WHERE workshop_order_id=$1",[orderId])).rows[0];
-    assert.ok(issue);
-    await run(f.adminPrincipal,'workshop.material-cost.allocate','workshop_material_cost_allocation',randomUUID(),{
-      purchaseId,workshopOrderId:orderId,quantity:issue.quantity,allocationDate:date,reason:'Synthetic actual consumption'
-    });
-    await run(f.adminPrincipal,'workshop.material-issue.reconcile','workshop_material_issue',issue.id,{
-      consumed:issue.quantity,scrap:'0',returned:'0',offcutIds:[],reason:'Synthetic reconciliation'
-    });
+    const issues = (await f.pg.query("SELECT id,material_id,planned_quantity::text AS quantity FROM workshop_material_issues WHERE workshop_order_id=$1",[orderId])).rows;
+    assert.equal(issues.length,2);
+    const purchases=new Map([[materialId,purchaseId],[secondMaterialId,secondPurchaseId]]);
+    const warehouseId=randomUUID(),offcutId=randomUUID();
+    await f.pg.query("INSERT INTO warehouses (id,code,name,kind,active) VALUES ($1,'JOURNEY-OFFCUTS','Offcuts','offcuts',TRUE)",[warehouseId]);
+    for (const issue of issues) {
+      const purchase=purchases.get(issue.material_id);
+      assert.ok(purchase);
+      const hasRemainder=issue.material_id===materialId;
+      const planned=Number(issue.quantity);
+      const scrap=hasRemainder ? 0.05 : 0, remainder=hasRemainder ? 0.1 : 0;
+      assert.ok(planned>scrap+remainder);
+      if (hasRemainder) {
+        await run(f.adminPrincipal,'inventory.offcut.create','offcut',offcutId,{
+          materialId,warehouseId,widthMm:'1000',lengthMm:'100',bookValuePiasters:'10000',
+          sourcePurchaseId:purchase,sourceQuantity:'0.1',workshopOrderId:orderId,reason:'Reusable acrylic remainder'
+        });
+      }
+      await run(f.adminPrincipal,'workshop.material-cost.allocate','workshop_material_cost_allocation',randomUUID(),{
+        purchaseId:purchase,workshopOrderId:orderId,quantity:(planned-remainder).toFixed(4),allocationDate:date,reason:'Synthetic actual consumption and loss'
+      });
+      await run(f.adminPrincipal,'workshop.material-issue.reconcile','workshop_material_issue',issue.id,{
+        consumed:(planned-remainder-scrap).toFixed(4),scrap:String(scrap),returned:'0',offcutIds:hasRemainder ? [offcutId] : [],reason:'Synthetic reconciliation'
+      });
+    }
+    const offcut=(await f.pg.query('SELECT origin_id,book_value_piasters::text AS value FROM offcuts WHERE id=$1',[offcutId])).rows[0];
+    assert.deepEqual(offcut,{origin_id:orderId,value:'10000'});
     await run(f.workerPrincipal,'workshop.stage.start','workshop_order',orderId,{stageName:'cut'});
     await run(f.workerPrincipal,'workshop.stage.complete','workshop_order',orderId,{stageName:'cut'});
     await run(f.workerPrincipal,'workshop.order.complete','workshop_order',orderId,{});
@@ -369,18 +400,44 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     await assert.rejects(() => createFileDownloadTransfer(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId}), e=>e.code==='FILE_SCAN_PENDING');
     // The physical scanner is outside this offline test; simulate its accepted result.
     await f.pg.query("UPDATE files SET scan_state='accepted' WHERE id=$1",[file.fileId]);
+    const premature=(await f.dispatch(f.adminPrincipal,[op('workshop.delivery.confirm','workshop_order',orderId,
+      {deliveredQuantity:'4',customerAccepted:true})])).results[0];
+    assert.equal(premature.response?.status,'rejected',JSON.stringify(premature));
     const download = await createFileDownloadTransfer(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId});
     assert.equal((await getFileDownloadTransfer(f.pg,f.adminPrincipal,download.transferId,'workshop_order',orderId)).state,'pending');
     const chunk = await readFileDownloadChunk(f.pg,f.adminPrincipal,store,download.transferId,'workshop_order',orderId,0);
     assert.deepEqual(chunk.bytes,bytes);
     await run(f.adminPrincipal,'workshop.quality.decide','workshop_order',orderId,{decision:'approved',photoFileId:file.fileId,reason:'Image checked'});
     await run(f.adminPrincipal,'workshop.delivery.confirm','workshop_order',orderId,{deliveredQuantity:'4',customerAccepted:true});
-    const invoice = (await f.pg.query("SELECT total_piasters::text AS total,status FROM invoices WHERE id=$1",[invoiceId])).rows[0];
+    const invoice = (await f.pg.query("SELECT total_piasters::text AS total,tax_piasters::text AS tax,status FROM invoices WHERE id=$1",[invoiceId])).rows[0];
     assert.equal(invoice.status,'partially_paid');
     const remaining = Number(invoice.total)-10000;
-    await run(f.adminPrincipal,'sales.payment.collect','payment',randomUUID(),{
+    const fresh=await callApi(f.handler,'GET','/api/v3/sales/overdue',f.adminToken);
+    assert.equal(JSON.parse(fresh.body).invoices.some(row=>row.id===invoiceId),false);
+    // Advance the synthetic delivery date to exercise aging without waiting.
+    const deliveryDate=(await f.pg.query(`UPDATE deliveries SET delivered_at=(
+      (date_trunc('day',NOW() AT TIME ZONE 'Africa/Cairo') - INTERVAL '8 days' + INTERVAL '12 hours')
+      AT TIME ZONE 'Africa/Cairo') WHERE workshop_order_id=$1
+      RETURNING (delivered_at AT TIME ZONE 'Africa/Cairo')::date::text AS day`,[orderId])).rows[0].day;
+    const overdue=await callApi(f.handler,'GET','/api/v3/sales/overdue',f.adminToken);
+    assert.equal(overdue.statusCode,200,overdue.body);
+    const aging=JSON.parse(overdue.body).invoices.find(row=>row.id===invoiceId);
+    assert.equal(aging?.deliveredDate,deliveryDate);
+    assert.equal(aging.daysSinceDelivery,8);
+    assert.equal(aging.remainingPiasters,remaining);
+    const receiptOperation=op('sales.payment.collect','payment',randomUUID(),{
       clientId,receivedDate:date,amountPiasters:remaining,allocations:[{invoiceId,amountPiasters:remaining}]
     });
+    const collected=(await f.dispatch(f.adminPrincipal,[receiptOperation])).results[0];
+    assert.equal(collected.response?.status,'applied',JSON.stringify(collected));
+    const retried=(await f.dispatch(f.adminPrincipal,[receiptOperation])).results[0];
+    assert.equal(retried.response?.duplicate,true,JSON.stringify(retried));
+    const statement=await callApi(f.handler,'GET','/api/v3/sales/customers/'+clientId+'/statement',f.adminToken);
+    assert.equal(statement.statusCode,200,statement.body);
+    assert.equal(JSON.parse(statement.body).balancePiasters,0);
+    const document=await callApi(f.handler,'GET','/api/v3/sales/invoices/'+invoiceId+'/document',f.adminToken);
+    assert.equal(document.statusCode,200,document.body);
+    assert.equal(JSON.parse(document.body).totalPiasters,Number(invoice.total));
     const comparison=async()=>(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:orderId})).orders[0];
     const provisional=await comparison();
     assert.equal(provisional.profitState,'provisional');
@@ -396,14 +453,14 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal(final.profitState,'final');
     assert.equal(final.allocatedOverheadPiasters,'12345');
     assert.equal(BigInt(final.actualTotalCostPiasters),BigInt(final.postedDirectCostPiasters)+12345n);
-    assert.equal(BigInt(final.actualProfitPiasters),BigInt(invoice.total)-BigInt(final.actualTotalCostPiasters));
+    assert.equal(BigInt(final.actualProfitPiasters),BigInt(invoice.total)-BigInt(invoice.tax)-BigInt(final.actualTotalCostPiasters));
     const totals = (await f.pg.query(`SELECT
       (SELECT status FROM invoices WHERE id=$1) AS invoice_status,
       (SELECT status FROM workshop_orders WHERE id=$2) AS order_status,
       (SELECT COUNT(*)::int FROM workshop_cost_approvals WHERE workshop_order_id=$2 AND action='finalized') AS approvals,
       (SELECT COUNT(*)::int FROM workshop_material_issues WHERE workshop_order_id=$2 AND status='reconciled') AS reconciled,
       (SELECT COALESCE(SUM(a.amount_piasters),0)::text FROM payment_allocations a WHERE a.invoice_id=$1) AS paid`,[invoiceId,orderId])).rows[0];
-    assert.deepEqual(totals,{invoice_status:'paid',order_status:'delivered',approvals:1,reconciled:1,paid:invoice.total});
+    assert.deepEqual(totals,{invoice_status:'paid',order_status:'delivered',approvals:1,reconciled:2,paid:invoice.total});
     const profile=await callApi(f.handler,'GET','/api/v3/clients/'+clientId+'/profile',f.adminToken);
     assert.equal(profile.statusCode,200,profile.body);
     const customer=JSON.parse(profile.body);

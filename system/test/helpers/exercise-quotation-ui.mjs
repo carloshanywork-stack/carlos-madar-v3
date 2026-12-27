@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 // Exercise the shipped calculation and submit handlers against an injected API.
 // This is a DOM event harness, not browser rendering or visual acceptance.
-export async function exerciseQuotationUi({materialId,clientId,quoteId,apiRequest,submitOperation}) {
+export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation}) {
   const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
   const clickStart=source.indexOf("form.querySelector('#qt-sheet-calculate').addEventListener");
   const clickEnd=source.indexOf('const updateTotal =',clickStart);
@@ -20,8 +20,8 @@ export async function exerciseQuotationUi({materialId,clientId,quoteId,apiReques
   const error={hidden:true};
   const form={...select({
     '#qt-sheet-calculate':{addEventListener:(name,fn)=>{events[name]=fn;}},
-    '#qt-share-sheets':field('',true),'#qt-sheet-mult':field('3'),'#qt-sheet-tax':field('0'),
-    '#qt-discount-kind':field('percent'),'#qt-discount-value':field('0'),
+    '#qt-share-sheets':field('',true),'#qt-sheet-mult':field('3'),'#qt-sheet-tax':field('14'),
+    '#qt-discount-kind':field('percent'),'#qt-discount-value':field('2'),
     '#qt-sheet-overhead-pass':field('',false),'#qt-monthly-cost':field('500000'),
     '#qt-monthly-target':field('1500000'),'#qt-monthly-profit':field('500000'),
     '#qt-margin-approval':field('',false),'#qt-margin-reason':field(''),
@@ -31,22 +31,31 @@ export async function exerciseQuotationUi({materialId,clientId,quoteId,apiReques
     dataset:{productKey:key},...select({
       '[data-field="desc"]':field(description),'[data-field="qty"]':field('2'),
       '[data-field="price"]':field(''),'[data-field="discount-kind"]':field('amount'),
-      '[data-field="discount-value"]':field('0'),'[data-field="multiplier"]':field(''),
+      '[data-field="discount-value"]':field('1'),'[data-field="multiplier"]':field(''),
       '[data-field="service-cost"]':field('0'),
+      '[data-field="pack-lengthMm"]':field('200'),'[data-field="pack-widthMm"]':field('100'),
+      '[data-field="pack-heightMm"]':field('20'),
       '[data-field="external-cost"]':field(''),'[data-field="external-charge"]':field(''),
       '[data-field="sale-override"]':field(''),'[data-field="sale-reason"]':field('')
     })
   }));
   const materials=[['a','500','500'],['b','250','500']].map(([key,w,l])=>select({
-    '[data-sheet-product]':field(key),'[data-sheet-material]':field(materialId),'[data-sheet-owned]':field('',false),
+    '[data-sheet-product]':field(key),'[data-sheet-material]':field(key==='a' ? materialId : secondMaterialId),'[data-sheet-owned]':field('',false),
     ...Object.fromEntries(Object.entries({sheetWidthMm:'1000',sheetLengthMm:'1000',partWidthMm:w,partLengthMm:l,
       partsPerProduct:'1',marginMm:'0',kerfMm:'0',reference:'1000',actual:'1000'})
       .map(([key,value])=>['[data-sheet-field="'+key+'"]',field(value)]))
   }));
   const backdrop={removed:false,remove(){this.removed=true;}};
+  const roll={dataset:{packRoll:'bubble'},...select({'[data-roll-enabled]':field('',true),
+    ...Object.fromEntries(Object.entries({price:'100',usableLengthMm:'10000',usableWidthMm:'300',overlapMm:'0',
+      layers:'1',seamAllowanceMm:'0',endCoverageMm:'0'}).map(([key,value])=>['[data-roll-field="'+key+'"]',field(value)]))})};
+  const panel={hidden:false,...select({'#qt-auto-packaging':field('',true),
+    '[data-parcel-max="lengthMm"]':field('300'),'[data-parcel-max="widthMm"]':field('150'),
+    '[data-parcel-max="heightMm"]':field('60'),'[data-sheet-cost="overheadPiasters"]':field('')}),
+    querySelectorAll:selector=>selector==='[data-pack-roll]' ? [roll] : []};
   class FormData { get(key) { return {clientId,displayNumber:'Q-UI-INTEGRATION',validUntil:''}[key]; } }
   const context={form,itemsHost:{querySelectorAll:()=>products},sheetRows:{querySelectorAll:()=>materials},
-    sheetPanel:{hidden:false,querySelectorAll:()=>[],querySelector:()=>field('')},sheetResult:{},
+    sheetPanel:panel,sheetResult:{},
     sheetRevision:0,appliedSheetPricing:null,appliedSheetUnitPrice:null,appliedSheetTotals:null,
     apiRequest,submitV3SyncOperation:submitOperation,backdrop,FormData,crypto:{randomUUID:()=>quoteId},
     updateTotal:()=>{},renderQuotationsConsole:async()=>{},statusFilter:'',fmtEgp:String,escapeHtmlSafe:String};
