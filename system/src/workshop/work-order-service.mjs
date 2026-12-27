@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { assertFullQuantityDelivery } from '../core/v54-policy-enforcement.mjs';
 import { cancelSalesInvoice, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -11,6 +12,24 @@ function cairoToday() {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(new Date());
+}
+
+function parseScaledQuantity(value) {
+  const raw = typeof value === 'number' ? String(value) : String(value ?? '').trim();
+  if (!/^-?\d{1,14}(?:\.\d{1,4})?$/.test(raw)) return null;
+  const negative = raw.startsWith('-');
+  const unsigned = negative ? raw.slice(1) : raw;
+  const [whole, fraction = ''] = unsigned.split('.');
+  const scaled = BigInt(whole) * 10000n + BigInt((fraction + '0000').slice(0, 4));
+  return negative ? -scaled : scaled;
+}
+
+function formatScaledQuantity(scaled) {
+  const negative = scaled < 0n;
+  const absolute = negative ? -scaled : scaled;
+  const whole = absolute / 10000n;
+  const fraction = (absolute % 10000n).toString().padStart(4, '0');
+  return `${negative ? '-' : ''}${whole}.${fraction}`;
 }
 
 function validApprovalDate(value, field = 'invoiceDate') {
@@ -462,9 +481,35 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     if (!fileRow) throw new DomainError('WORKSHOP_QUALITY_PHOTO_NOT_FOUND', 404, 'صورة الجودة المحددة مش موجودة أو مرفوضة.');
     evidenceFileId = fileRow.id;
   }
-  const orderResult = await tx.query("SELECT id,status,responsible_employee_id FROM workshop_orders WHERE id=$1 FOR UPDATE", [actor.entityId]);
+  const orderResult = await tx.query(
+    "SELECT id,status,responsible_employee_id,approved_quote_version_id,accepted_scope FROM workshop_orders WHERE id=$1 FOR UPDATE",
+    [actor.entityId]
+  );
   const order = orderResult.rows[0];
   if (!order || order.status !== 'ready') throw new DomainError('WORKSHOP_ORDER_NOT_READY', 409, 'أمر الورشة لازم يكون جاهز قبل التسليم.');
+  const quantityInfo = (await tx.query(`
+    SELECT COALESCE((SELECT SUM(qi.quantity) FROM quote_items qi WHERE qi.quote_version_id=$1), 0)::text AS ordered,
+           COALESCE((SELECT SUM(wco.quantity_delta) FROM workshop_change_orders wco
+                     WHERE wco.workshop_order_id=$2 AND wco.status='approved'), 0)::text AS approved_delta
+  `, [order.approved_quote_version_id, actor.entityId])).rows[0];
+  let orderedScaled = parseScaledQuantity(quantityInfo?.ordered) ?? 0n;
+  if (orderedScaled <= 0n) {
+    orderedScaled = parseScaledQuantity(order.accepted_scope?.quantity) ?? 0n;
+  }
+  if (orderedScaled <= 0n) {
+    throw new DomainError('WORKSHOP_ORDER_QUANTITY_REQUIRED', 409, 'كمية الطلب غير محددة؛ راجع عرض السعر المعتمد قبل التسليم.');
+  }
+  const approvedDeltaScaled = parseScaledQuantity(quantityInfo?.approved_delta) ?? 0n;
+  const requiredScaled = orderedScaled + approvedDeltaScaled;
+  if (requiredScaled <= 0n) {
+    throw new DomainError('WORKSHOP_ORDER_QUANTITY_INVALID', 409, 'تعديلات الطلب المعتمدة جعلت الكمية المطلوبة غير موجبة.');
+  }
+  const requiredQuantity = formatScaledQuantity(requiredScaled);
+  const deliveryCheck = assertFullQuantityDelivery({
+    orderedQuantity: Number(requiredQuantity),
+    deliveredQuantity: Number(quantity),
+    approvedAdjustedQuantity: Number(requiredQuantity)
+  });
   if (request.requireQualityPhoto === true && !evidenceFileId) {
     const linked = await tx.query(`
       SELECT 1 FROM file_links l JOIN files f ON f.id=l.file_id
@@ -482,10 +527,18 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
   const updated = await tx.query("UPDATE workshop_orders SET status='delivered',version=version+1 WHERE id=$1 AND status='ready' RETURNING version", [actor.entityId]);
   if (!updated.rows[0]) throw new DomainError('WORKSHOP_ORDER_STATE_CHANGED', 409, 'حالة أمر الورشة اتغيرت.');
   await audit(tx, actor, 'workshop.order.delivered', {
-    deliveryId, deliveredQuantity: quantity, customerAccepted: request.customerAccepted,
+    deliveryId, deliveredQuantity: quantity, requiredQuantity,
+    excessQuantity: deliveryCheck.excessQuantity,
+    orderedQuantity: formatScaledQuantity(orderedScaled),
+    approvedQuantityAdjustment: formatScaledQuantity(approvedDeltaScaled),
+    customerAccepted: request.customerAccepted,
     evidenceFileId, paymentRecordedSeparately: true
   }, 'delivery');
-  return Object.freeze({ status: 'applied', deliveryId, evidenceFileId, entityVersion: Number(updated.rows[0].version) });
+  return Object.freeze({
+    status: 'applied', deliveryId, evidenceFileId,
+    requiredQuantity, excessQuantity: deliveryCheck.excessQuantity,
+    entityVersion: Number(updated.rows[0].version)
+  });
 }
 
 /**

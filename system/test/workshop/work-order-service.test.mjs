@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import {
   acceptWorkshopOrder,
   completeWorkshopOrder,
@@ -27,6 +28,7 @@ const schemaFiles = [
 async function createTarget() {
   const db = new PGlite();
   for (const file of schemaFiles) await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
+  await applyPendingSqlMigrations(db);
   const userId = randomUUID(); const deviceId = randomUUID(); const employeeId = randomUUID();
   const quoteId = randomUUID(); const quoteVersionId = randomUUID(); const orderId = randomUUID();
   await db.query(`INSERT INTO departments (id, code, name, created_at, updated_at) VALUES ($1,'WORKSHOP','Workshop',NOW(),NOW())`, [randomUUID()]);

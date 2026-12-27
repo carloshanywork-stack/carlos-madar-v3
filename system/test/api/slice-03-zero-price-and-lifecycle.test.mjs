@@ -10,6 +10,7 @@ import { createV3ApiIntegrations } from '../../apps/api/integrations.mjs';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 
 const env = {
   MADAR_V3_MODE: 'local-test',
@@ -63,6 +64,7 @@ async function setupWorkshopFixture() {
   for (const file of schemaFiles) {
     await pg.exec(await readFile(resolve(process.cwd(), 'db/design', file), 'utf8'));
   }
+  await applyPendingSqlMigrations(pg);
   await seedSystemAuthorization(pg);
 
   const deptId = '31000000-0000-4000-8000-000000000001';

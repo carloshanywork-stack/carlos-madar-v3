@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 
 const systemRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schemaFiles = [
@@ -18,8 +19,7 @@ export async function createSyntheticDemoDatabase() {
   for (const file of schemaFiles) {
     await pg.exec(await readFile(resolve(systemRoot, 'db/design', file), 'utf8'));
   }
-  await pg.exec(await readFile(resolve(systemRoot, 'db/migrations/001-command-center.sql'), 'utf8'));
-  await pg.exec(await readFile(resolve(systemRoot, 'db/migrations/002-clients-master.sql'), 'utf8'));
+  await applyPendingSqlMigrations(pg);
 
   const runTx = async (cb) => {
     await pg.query('BEGIN');

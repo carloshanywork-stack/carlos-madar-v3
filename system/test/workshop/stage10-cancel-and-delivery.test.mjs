@@ -17,6 +17,7 @@ import {
   approveQuotationAndConvert
 } from '../../src/workshop/quotation-approval-service.mjs';
 import { collectSalesPayment } from '../../src/finance/sales-invoice-service.mjs';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schemaFiles = [
@@ -38,6 +39,7 @@ async function seedWorld() {
   for (const file of schemaFiles) {
     await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
   }
+  await applyPendingSqlMigrations(db);
   const userId = randomUUID();
   const deviceId = randomUUID();
   const empId = randomUUID();

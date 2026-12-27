@@ -671,11 +671,23 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         <label><span>أمر الورشة</span><select name="workshopOrderId" class="input" required>${orderOptions()}</select></label>
         <label><span>عنوان التغيير</span><input name="title" class="input" required placeholder="مثال: تعديل مقاس أو إضافة إضاءة"></label>
         <label><span>وصف التغيير</span><input name="description" class="input" minlength="3" required></label>
+        <label><span>فرق الكمية (اختياري)</span><input name="quantityDelta" class="input" type="number" step="0.0001" value="0"></label>
         ${isAdmin ? '<label><span>فرق سعر البيع (ج.م)</span><input name="priceDeltaEgp" class="input" type="number" step="0.01" value="0"></label><label><span>فرق التكلفة (ج.م)</span><input name="costDeltaEgp" class="input" type="number" step="0.01" value="0"></label>' : ''}
         <button type="submit" class="button button-primary">تسجيل أمر التغيير</button>
       </form>
-      <table class="data-table"><thead><tr><th>أمر الورشة</th><th>العنوان</th><th>الحالة</th>${isAdmin ? '<th>فرق السعر</th><th>القرار</th>' : ''}</tr></thead>
-      <tbody>${changeOrders.length ? changeOrders.map((c) => `<tr><td>${esc(lookupLabel(orders, c.workshop_order_id, (o) => o.display_number))}</td><td>${esc(c.title)}</td><td>${esc(c.status)}</td>${isAdmin ? `<td>${fmtEgp(c.price_delta_piasters)}</td><td>${c.status === 'pending' ? `<button type="button" class="button button-quiet" data-co-dec="${esc(c.id)}:approved">اعتماد</button> <button type="button" class="button button-quiet" data-co-dec="${esc(c.id)}:rejected">رفض</button>` : 'محسوم'}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${isAdmin ? 5 : 3}">لا توجد أوامر تغيير مسجلة.</td></tr>`}</tbody></table>
+      <table class="data-table"><thead><tr><th>أمر الورشة</th><th>العنوان</th><th>فرق الكمية</th><th>الحالة</th><th>موافقة العميل</th>${isAdmin ? '<th>فرق السعر</th>' : ''}<th>القرار</th></tr></thead>
+      <tbody>${changeOrders.length ? changeOrders.map((c) => {
+        const coStatusLabel = { pending: 'قيد الاعتماد', approved: 'معتمد', rejected: 'مرفوض' };
+        const custLabel = { pending: 'بانتظار موافقة العميل', approved: 'وافق العميل', rejected: 'رفض العميل' };
+        const customerPending = c.status === 'pending' && (c.customer_approval_status || 'pending') === 'pending';
+        const canAdminApprove = c.status === 'pending' && c.customer_approval_status === 'approved';
+        const actions = c.status !== 'pending' ? 'محسوم' : [
+          customerPending ? `<button type="button" class="button button-quiet" data-co-customer="${esc(c.id)}:approved">موافقة العميل</button> <button type="button" class="button button-quiet" data-co-customer="${esc(c.id)}:rejected">رفض العميل</button>` : '',
+          isAdmin ? `${canAdminApprove ? `<button type="button" class="button button-quiet" data-co-dec="${esc(c.id)}:approved">اعتماد وتنفيذ</button> ` : ''}<button type="button" class="button button-quiet" data-co-dec="${esc(c.id)}:rejected">رفض</button>` : ''
+        ].filter(Boolean).join(' ');
+        const qtyDelta = Number(c.quantity_delta || 0);
+        return `<tr><td>${esc(lookupLabel(orders, c.workshop_order_id, (o) => o.display_number))}</td><td>${esc(c.title)}</td><td>${qtyDelta ? esc(String(qtyDelta)) : '—'}</td><td>${esc(coStatusLabel[c.status] || c.status)}</td><td>${esc(custLabel[c.customer_approval_status] || '—')}</td>${isAdmin ? `<td>${fmtEgp(c.price_delta_piasters)}</td>` : ''}<td>${actions}</td></tr>`;
+      }).join('') : `<tr><td colspan="${isAdmin ? 7 : 6}">لا توجد أوامر تغيير مسجلة.</td></tr>`}</tbody></table>
 
       <form id="v5-reassign-form" class="form-grid v5-subsection">
         <h3>سجل إعادة إسناد الفنيين</h3>
@@ -709,18 +721,29 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           workshopOrderId: f.workshopOrderId.value,
           title: f.title.value.trim(),
           description: f.description.value.trim(),
+          quantityDelta: Number(f.quantityDelta?.value || 0),
           ...(isAdmin ? { priceDeltaPiasters: Math.round((Number(f.priceDeltaEgp?.value) || 0) * 100), costDeltaPiasters: Math.round((Number(f.costDeltaEgp?.value) || 0) * 100) } : {})
         });
-        notify('تم تسجيل أمر التغيير.');
+        notify('تم تسجيل أمر التغيير بانتظار موافقة العميل ثم الاعتماد.');
         await loadOverview(); renderChangesTab();
       } catch (e) { notify(`تعذر التسجيل: ${e.message}`); }
+    });
+    bodyEl.querySelectorAll('[data-co-customer]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const [changeOrderId, decision] = btn.dataset.coCustomer.split(':');
+        try {
+          await submitOp('workshop.change-order.customer-decision', 'workshop_change_order', changeOrderId, { changeOrderId, decision });
+          notify(decision === 'approved' ? 'تم تسجيل موافقة العميل.' : 'تم تسجيل رفض العميل وإلغاء التعديل.');
+          await loadOverview(); renderChangesTab();
+        } catch (e) { notify(`خطأ: ${e.message}`); }
+      });
     });
     bodyEl.querySelectorAll('[data-co-dec]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const [changeOrderId, decision] = btn.dataset.coDec.split(':');
         try {
           await submitOp('workshop.change-order.decide', 'workshop_change_order', changeOrderId, { changeOrderId, decision });
-          notify(decision === 'approved' ? 'تم اعتماد أمر التغيير.' : 'تم رفض أمر التغيير.');
+          notify(decision === 'approved' ? 'تم اعتماد أمر التغيير وتحديث الكمية المطلوبة.' : 'تم رفض أمر التغيير.');
           await loadOverview(); renderChangesTab();
         } catch (e) { notify(`خطأ: ${e.message}`); }
       });

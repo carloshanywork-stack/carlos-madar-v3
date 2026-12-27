@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureLocalV3Schema } from './local-schema-bootstrap.mjs';
+import { applyPendingSqlMigrations } from './sql-migrations.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SCHEMA_FILES = Object.freeze([
@@ -59,6 +60,7 @@ export async function openLocalV3Database({ databaseName, env = process.env } = 
     try {
       await verifyLocalConnection(client, dbName);
       await ensureLocalV3Schema(client, await readSchemaSources());
+      await applyPendingSqlMigrations(client);
     } finally {
       client.release();
     }

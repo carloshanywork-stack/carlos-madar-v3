@@ -13,6 +13,7 @@ import {
   getV5WorkflowsOverview,
   recordProductionVariance,
   recordWorkerReassignment,
+  recordWorkshopChangeOrderCustomerDecision,
   saveQuotationAutosave
 } from '../../src/finance/v5-persistence-service.mjs';
 
@@ -133,14 +134,24 @@ test('Migration 005: true autosave conflict/retry/isolation, change orders, reas
   const woId = (await pg.query('SELECT id FROM workshop_orders LIMIT 1')).rows[0].id;
   const workerEmpId = (await pg.query('SELECT employee_id FROM users WHERE id=$1', [meta.workerUserId])).rows[0].employee_id;
 
-  const co = await createWorkshopChangeOrder(pg, admin1, { workshopOrderId: woId, title: 'إضافة إضاءة', description: 'إضافة شريط LED أبيض', priceDeltaPiasters: 50000, costDeltaPiasters: 20000 });
+  const co = await createWorkshopChangeOrder(pg, admin1, { workshopOrderId: woId, title: 'إضافة إضاءة', description: 'إضافة شريط LED أبيض', priceDeltaPiasters: 50000, costDeltaPiasters: 20000, quantityDelta: 1 });
   assert.equal(co.state, 'pending');
+  assert.equal(co.customerApprovalStatus, 'pending');
   await assert.rejects(() => decideWorkshopChangeOrder(pg, ops, { changeOrderId: co.id, decision: 'approved' }), (e) => e.status === 403);
-  const coDec = await decideWorkshopChangeOrder(pg, admin1, { changeOrderId: co.id, decision: 'approved', note: 'موافقة العميل' });
+  await assert.rejects(
+    () => decideWorkshopChangeOrder(pg, admin1, { changeOrderId: co.id, decision: 'approved', note: 'قبل موافقة العميل' }),
+    (e) => e.code === 'CHANGE_ORDER_CUSTOMER_APPROVAL_REQUIRED' && e.status === 409
+  );
+  const coCustomer = await recordWorkshopChangeOrderCustomerDecision(pg, ops, { changeOrderId: co.id, decision: 'approved', note: 'موافقة العميل' });
+  assert.equal(coCustomer.customerDecision, 'approved');
+  const coDec = await decideWorkshopChangeOrder(pg, admin1, { changeOrderId: co.id, decision: 'approved', note: 'اعتماد الإدارة' });
   assert.equal(coDec.decision, 'approved');
+  assert.equal(Number(coDec.resultingRequiredQuantity), 1);
 
   const re = await recordWorkerReassignment(pg, ops, { workshopOrderId: woId, fromEmployeeId: null, toEmployeeId: workerEmpId, reason: 'ضغط عمل في الخط الأول' });
   assert.equal(re.status, 'applied');
+  const reassignedWorkerId = (await pg.query('SELECT responsible_employee_id FROM workshop_orders WHERE id=$1', [woId])).rows[0].responsible_employee_id;
+  assert.equal(reassignedWorkerId, workerEmpId);
 
   const va = await recordProductionVariance(pg, admin1, { workshopOrderId: woId, varianceKind: 'rework', quantity: 2, description: 'إعادة قص بسبب خطأ تثبيت', companyCostPiasters: 15000 });
   assert.equal(va.companyCostPiasters, '15000');

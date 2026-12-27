@@ -219,8 +219,33 @@ export async function getQuotationAutosave(db, principal, draftKey) {
     : null;
 }
 
+function normalizeQuantityDelta(value) {
+  if (value === undefined || value === null || value === '') return '0.0000';
+  const num = typeof value === 'number' ? value : Number(String(value).trim());
+  if (!Number.isFinite(num)) {
+    throw new DomainError('CHANGE_ORDER_QUANTITY_INVALID', 400, 'فرق كمية أمر التغيير غير صالح.');
+  }
+  const scaled = Math.round(num * 10_000);
+  if (!Number.isSafeInteger(scaled) || Math.abs(scaled) > 9_999_999_999_999_999) {
+    throw new DomainError('CHANGE_ORDER_QUANTITY_INVALID', 400, 'فرق كمية أمر التغيير خارج الحدود.');
+  }
+  return (scaled / 10_000).toFixed(4);
+}
+
+async function orderedQuantityForOrder(tx, workshopOrderId) {
+  const row = (await tx.query(`
+    SELECT COALESCE(SUM(qi.quantity), 0)::text AS ordered
+    FROM workshop_orders wo
+    JOIN quote_items qi ON qi.quote_version_id = wo.approved_quote_version_id
+    WHERE wo.id = $1
+  `, [workshopOrderId])).rows[0];
+  return Number(row?.ordered ?? 0);
+}
+
 /**
- * Workshop change order (scope/price/cost adjustment linked to original work order).
+ * D013 / D094: Workshop change order (scope/price/cost/quantity adjustment linked to
+ * the original work order). Customer approval and admin approval are both required
+ * before the change is applied; the original agreement remains intact.
  */
 export async function createWorkshopChangeOrder(tx, actor, input) {
   requireUser(actor);
@@ -232,15 +257,85 @@ export async function createWorkshopChangeOrder(tx, actor, input) {
   if (!input?.workshopOrderId || !title || description.length < 3) {
     throw new DomainError('CHANGE_ORDER_INVALID', 400, 'أمر الورشة وعنوان ووصف التغيير مطلوبة.');
   }
+  const order = (await tx.query(
+    "SELECT id, status FROM workshop_orders WHERE id=$1 FOR SHARE",
+    [input.workshopOrderId]
+  )).rows[0];
+  if (!order) throw new DomainError('CHANGE_ORDER_ORDER_NOT_FOUND', 404, 'أمر الورشة غير موجود.');
+  if (order.status === 'cancelled') {
+    throw new DomainError('CHANGE_ORDER_ORDER_CLOSED', 409, 'لا يمكن تسجيل أمر تغيير على أمر ورشة ملغي.');
+  }
   const priceDelta = actor.role === 'admin' ? BigInt(input.priceDeltaPiasters ?? 0) : 0n;
   const costDelta = actor.role === 'admin' ? BigInt(input.costDeltaPiasters ?? 0) : 0n;
+  const quantityDelta = normalizeQuantityDelta(input.quantityDelta);
   const id = randomUUID();
   await tx.query(
-    `INSERT INTO workshop_change_orders (id, workshop_order_id, title, description, price_delta_piasters, cost_delta_piasters, status, requested_by, requested_at)
-     VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,NOW())`,
-    [id, input.workshopOrderId, title, description, priceDelta.toString(), costDelta.toString(), actor.userId]
+    `INSERT INTO workshop_change_orders
+       (id, workshop_order_id, title, description, price_delta_piasters, cost_delta_piasters,
+        quantity_delta, customer_approval_status, status, requested_by, requested_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,'pending','pending',$8,NOW())`,
+    [id, input.workshopOrderId, title, description, priceDelta.toString(), costDelta.toString(), quantityDelta, actor.userId]
   );
-  return Object.freeze({ status: 'applied', id, workshopOrderId: input.workshopOrderId, state: 'pending' });
+  return Object.freeze({
+    status: 'applied', id, workshopOrderId: input.workshopOrderId, state: 'pending',
+    quantityDelta, customerApprovalStatus: 'pending'
+  });
+}
+
+/**
+ * D013 / D094: Record explicit customer approval (or rejection) of a change order.
+ * A change order cannot be approved by admin before the customer decision exists.
+ */
+export async function recordWorkshopChangeOrderCustomerDecision(tx, actor, input) {
+  requireUser(actor);
+  if (!['admin', 'operations'].includes(actor.role)) {
+    throw new DomainError('FORBIDDEN', 403, 'تسجيل موافقة العميل غير متاح لهذا الحساب.');
+  }
+  const decision = String(input?.decision ?? '');
+  if (!['approved', 'rejected'].includes(decision)) {
+    throw new DomainError('CHANGE_ORDER_CUSTOMER_DECISION_INVALID', 400, 'قرار العميل غير صالح.');
+  }
+  const note = String(input?.note ?? '').trim();
+  if (!input?.changeOrderId) {
+    throw new DomainError('CHANGE_ORDER_INVALID', 400, 'أمر التغيير مطلوب.');
+  }
+  const current = (await tx.query(
+    `SELECT id, status, customer_approval_status FROM workshop_change_orders WHERE id=$1 FOR UPDATE`,
+    [input.changeOrderId]
+  )).rows[0];
+  if (!current || current.status !== 'pending') {
+    throw new DomainError('CHANGE_ORDER_UNAVAILABLE', 409, 'أمر التغيير غير موجود أو تم حسمه بالفعل.');
+  }
+  if (current.customer_approval_status !== 'pending') {
+    throw new DomainError('CHANGE_ORDER_CUSTOMER_ALREADY_DECIDED', 409, 'تم تسجيل قرار العميل بالفعل.');
+  }
+  if (decision === 'rejected') {
+    await tx.query(
+      `UPDATE workshop_change_orders
+       SET customer_approval_status='rejected', customer_approval_note=$2, customer_approved_by=$3,
+           customer_approved_at=NOW(), status='rejected', decided_by=$3, decided_at=NOW(), decision_note=$2
+       WHERE id=$1`,
+      [input.changeOrderId, note || null, actor.userId]
+    );
+  } else {
+    await tx.query(
+      `UPDATE workshop_change_orders
+       SET customer_approval_status='approved', customer_approval_note=$2,
+           customer_approved_by=$3, customer_approved_at=NOW()
+       WHERE id=$1`,
+      [input.changeOrderId, note || null, actor.userId]
+    );
+  }
+  await tx.query(
+    `INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
+     VALUES ($1,$2,$3,'workshop.change_order_customer_decided','workshop_change_order',$4,NOW(),$5::jsonb)`,
+    [randomUUID(), actor.userId, actor.operationId || randomUUID(), input.changeOrderId,
+      JSON.stringify({ decision, note, recordedBy: actor.userId })]
+  );
+  return Object.freeze({
+    status: 'applied', id: input.changeOrderId, customerDecision: decision,
+    state: decision === 'rejected' ? 'rejected' : 'pending'
+  });
 }
 
 export async function decideWorkshopChangeOrder(tx, actor, input) {
@@ -250,22 +345,71 @@ export async function decideWorkshopChangeOrder(tx, actor, input) {
     throw new DomainError('CHANGE_ORDER_DECISION_INVALID', 400, 'قرار أمر التغيير غير صالح.');
   }
   const note = String(input?.note ?? '').trim();
+  if (!input?.changeOrderId) {
+    throw new DomainError('CHANGE_ORDER_INVALID', 400, 'أمر التغيير مطلوب.');
+  }
+  const current = (await tx.query(
+    `SELECT id, workshop_order_id, status, customer_approval_status,
+            quantity_delta::text AS quantity_delta
+     FROM workshop_change_orders WHERE id=$1 FOR UPDATE`,
+    [input.changeOrderId]
+  )).rows[0];
+  if (!current || current.status !== 'pending') {
+    throw new DomainError('CHANGE_ORDER_UNAVAILABLE', 409, 'أمر التغيير غير موجود أو تم حسمه بالفعل.');
+  }
+  if (decision === 'approved' && current.customer_approval_status !== 'approved') {
+    throw new DomainError('CHANGE_ORDER_CUSTOMER_APPROVAL_REQUIRED', 409,
+      'لا يمكن اعتماد أمر التغيير وتنفيذه قبل تسجيل موافقة العميل.');
+  }
+  let resultingQuantity = null;
+  if (decision === 'approved') {
+    const baseQuantity = await orderedQuantityForOrder(tx, current.workshop_order_id);
+    const priorApproved = (await tx.query(
+      `SELECT COALESCE(SUM(quantity_delta), 0)::text AS delta
+       FROM workshop_change_orders
+       WHERE workshop_order_id=$1 AND status='approved' AND id<>$2`,
+      [current.workshop_order_id, input.changeOrderId]
+    )).rows[0];
+    resultingQuantity = baseQuantity + Number(priorApproved?.delta ?? 0) + Number(current.quantity_delta);
+    if (!Number.isFinite(resultingQuantity) || resultingQuantity <= 0) {
+      throw new DomainError('CHANGE_ORDER_QUANTITY_INVALID', 409,
+        'أمر التغيير يجعل كمية الطلب غير موجبة؛ راجع الكمية قبل الاعتماد.');
+    }
+  }
   const updated = await tx.query(
-    `UPDATE workshop_change_orders SET status=$2, decision_note=$3, decided_by=$4, decided_at=NOW()
-     WHERE id=$1 AND status='pending' RETURNING id, workshop_order_id, price_delta_piasters::text AS price_delta`,
+    `UPDATE workshop_change_orders
+     SET status=$2, decision_note=$3, decided_by=$4, decided_at=NOW()
+     WHERE id=$1 AND status='pending'
+     RETURNING id, workshop_order_id, price_delta_piasters::text AS price_delta,
+               cost_delta_piasters::text AS cost_delta, quantity_delta::text AS quantity_delta`,
     [input.changeOrderId, decision, note || null, actor.userId]
   );
   if (!updated.rows[0]) throw new DomainError('CHANGE_ORDER_UNAVAILABLE', 409, 'أمر التغيير غير موجود أو تم حسمه بالفعل.');
+  const applied = updated.rows[0];
   await tx.query(
     `INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
      VALUES ($1,$2,$3,'workshop.change_order_decided','workshop_change_order',$4,NOW(),$5::jsonb)`,
-    [randomUUID(), actor.userId, actor.operationId || randomUUID(), input.changeOrderId, JSON.stringify({ decision, note, priceDeltaPiasters: updated.rows[0].price_delta })]
+    [randomUUID(), actor.userId, actor.operationId || randomUUID(), input.changeOrderId, JSON.stringify({
+      decision, note,
+      priceDeltaPiasters: applied.price_delta,
+      costDeltaPiasters: applied.cost_delta,
+      quantityDelta: applied.quantity_delta,
+      resultingRequiredQuantity: resultingQuantity,
+      customerApprovalStatus: current.customer_approval_status
+    })]
   );
-  return Object.freeze({ status: 'applied', id: input.changeOrderId, decision });
+  return Object.freeze({
+    status: 'applied', id: input.changeOrderId, decision,
+    quantityDelta: applied.quantity_delta,
+    resultingRequiredQuantity: resultingQuantity
+  });
 }
 
 /**
- * Immutable worker reassignment history linked to a workshop order.
+ * D086: Reassign the responsible worker on an order after work has started.
+ * Validates the target employee and current assignment, logs immutable history
+ * with previous/new worker and reason, pauses any running session for the old
+ * worker, and updates the live responsible_employee_id on the order.
  */
 export async function recordWorkerReassignment(tx, actor, input) {
   requireUser(actor);
@@ -276,13 +420,62 @@ export async function recordWorkerReassignment(tx, actor, input) {
   if (!input?.workshopOrderId || !input?.toEmployeeId || reason.length < 3) {
     throw new DomainError('REASSIGN_INVALID', 400, 'اختر أمر الورشة والفني الجديد واذكر السبب.');
   }
+  const order = (await tx.query(
+    `SELECT id, status, responsible_employee_id, version
+     FROM workshop_orders WHERE id=$1 FOR UPDATE`,
+    [input.workshopOrderId]
+  )).rows[0];
+  if (!order) throw new DomainError('REASSIGN_ORDER_NOT_FOUND', 404, 'أمر الورشة غير موجود.');
+  if (['delivered', 'cancelled'].includes(order.status)) {
+    throw new DomainError('REASSIGN_ORDER_CLOSED', 409, 'لا يمكن تغيير العامل بعد تسليم الأمر أو إلغائه.');
+  }
+  if (input.fromEmployeeId && order.responsible_employee_id
+      && input.fromEmployeeId !== order.responsible_employee_id) {
+    throw new DomainError('REASSIGN_STALE_WORKER', 409, 'العامل الحالي على الأمر تغيّر؛ حدّث الصفحة قبل إعادة الإسناد.');
+  }
+  const target = (await tx.query(
+    "SELECT id FROM employees WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR SHARE",
+    [input.toEmployeeId]
+  )).rows[0];
+  if (!target) throw new DomainError('REASSIGN_WORKER_INACTIVE', 409, 'الفني الجديد غير موجود أو غير نشط.');
+  const fromEmployeeId = order.responsible_employee_id ?? input.fromEmployeeId ?? null;
+  if (fromEmployeeId === input.toEmployeeId) {
+    throw new DomainError('REASSIGN_SAME_WORKER', 409, 'الفني الجديد هو نفس العامل المسؤول بالفعل.');
+  }
   const id = randomUUID();
   await tx.query(
-    `INSERT INTO workshop_worker_reassignments (id, workshop_order_id, from_employee_id, to_employee_id, reason, reassigned_by, reassigned_at)
+    `INSERT INTO workshop_worker_reassignments
+       (id, workshop_order_id, from_employee_id, to_employee_id, reason, reassigned_by, reassigned_at)
      VALUES ($1,$2,$3,$4,$5,$6,NOW())`,
-    [id, input.workshopOrderId, input.fromEmployeeId || null, input.toEmployeeId, reason, actor.userId]
+    [id, input.workshopOrderId, fromEmployeeId, input.toEmployeeId, reason, actor.userId]
   );
-  return Object.freeze({ status: 'applied', id, workshopOrderId: input.workshopOrderId, toEmployeeId: input.toEmployeeId });
+  await tx.query(
+    `UPDATE work_sessions SET status='paused', ended_at=NOW()
+     WHERE workshop_order_id=$1 AND status='running'`,
+    [input.workshopOrderId]
+  );
+  const nextStatus = order.status === 'approved' ? 'queued' : order.status;
+  const updated = await tx.query(
+    `UPDATE workshop_orders
+     SET responsible_employee_id=$2, status=$3, version=version+1
+     WHERE id=$1
+     RETURNING version`,
+    [input.workshopOrderId, input.toEmployeeId, nextStatus]
+  );
+  await tx.query(
+    `INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
+     VALUES ($1,$2,$3,'workshop.worker.reassigned','workshop_order',$4,NOW(),$5::jsonb)`,
+    [randomUUID(), actor.userId, actor.operationId || randomUUID(), input.workshopOrderId,
+      JSON.stringify({
+        reassignmentId: id, fromEmployeeId, toEmployeeId: input.toEmployeeId,
+        reason, entityVersion: Number(updated.rows[0]?.version ?? 1)
+      })]
+  );
+  return Object.freeze({
+    status: 'applied', id, workshopOrderId: input.workshopOrderId,
+    fromEmployeeId, toEmployeeId: input.toEmployeeId,
+    entityVersion: Number(updated.rows[0]?.version ?? 1)
+  });
 }
 
 /**
@@ -454,8 +647,8 @@ export async function getV5WorkflowsOverview(db, principal) {
       ? 'SELECT id, workshop_order_id, case_kind, product_label, affected_quantity::text AS affected_quantity, reason, decision, company_cost_piasters::text AS company_cost_piasters, status, created_at FROM workshop_defect_cases ORDER BY created_at DESC LIMIT 50'
       : 'SELECT id, workshop_order_id, case_kind, product_label, affected_quantity::text AS affected_quantity, reason, decision, status, created_at FROM workshop_defect_cases ORDER BY created_at DESC LIMIT 50') : Promise.resolve([]),
     canOps ? safeQuery(isAdmin
-      ? 'SELECT id, workshop_order_id, title, description, price_delta_piasters::text AS price_delta_piasters, cost_delta_piasters::text AS cost_delta_piasters, status, requested_at, decision_note FROM workshop_change_orders ORDER BY requested_at DESC LIMIT 50'
-      : 'SELECT id, workshop_order_id, title, description, status, requested_at, decision_note FROM workshop_change_orders ORDER BY requested_at DESC LIMIT 50') : Promise.resolve([]),
+      ? 'SELECT id, workshop_order_id, title, description, quantity_delta::text AS quantity_delta, price_delta_piasters::text AS price_delta_piasters, cost_delta_piasters::text AS cost_delta_piasters, status, customer_approval_status, customer_approval_note, requested_at, decision_note FROM workshop_change_orders ORDER BY requested_at DESC LIMIT 50'
+      : 'SELECT id, workshop_order_id, title, description, quantity_delta::text AS quantity_delta, status, customer_approval_status, customer_approval_note, requested_at, decision_note FROM workshop_change_orders ORDER BY requested_at DESC LIMIT 50') : Promise.resolve([]),
     canOps ? safeQuery('SELECT id, workshop_order_id, from_employee_id, to_employee_id, reason, reassigned_at FROM workshop_worker_reassignments ORDER BY reassigned_at DESC LIMIT 50') : Promise.resolve([]),
     canOps ? safeQuery(isAdmin
       ? 'SELECT id, workshop_order_id, variance_kind, quantity::text AS quantity, description, company_cost_piasters::text AS company_cost_piasters, recorded_at FROM workshop_production_variances ORDER BY recorded_at DESC LIMIT 50'
