@@ -1243,12 +1243,14 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <label><span>النوع</span><select name="accountType" class="input">
       ${[['asset','أصول'],['liability','التزامات'],['equity','حقوق ملكية'],['revenue','إيرادات'],['expense','مصروفات']].map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
       <label><span>الحساب الأب</span><select name="parentId" class="input"><option value="">بدون</option>${accounts.map((a) => `<option value="${esc(a.id)}">${esc(a.code)} · ${esc(a.name)}</option>`).join('')}</select></label>
+      <label><span>تصنيف حساب المصروف لكل الفترات</span><select name="fixedClass" class="input"><option value="">غير مصنف</option><option value="fixed">ثابت</option><option value="variable">متغير</option></select></label>
       <label><input name="active" type="checkbox" checked> نشط</label><button class="button button-primary">حفظ الحساب</button></form>
       <form id="category-save" class="form-grid"><h3>بنود المصروفات</h3>
       <label><span>بند موجود</span><select name="categoryId" class="input"><option value="">بند جديد</option>${categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
       <label><span>الكود</span><input name="code" class="input" required></label>
       <label><span>الاسم</span><input name="entryName" class="input" required></label>
       <label><span>حساب المصروف</span><select name="accountId" class="input" required>${accountOptions((a) => a.active && a.account_type === 'expense')}</select></label>
+      <label><span>تصنيف المصروف لكل الفترات</span><select name="fixedClass" class="input"><option value="">حسب الحساب / غير مصنف</option><option value="fixed">ثابت</option><option value="variable">متغير</option></select></label>
       <label><input name="active" type="checkbox" checked> نشط</label><button class="button button-primary">حفظ البند</button></form>
       <form id="mapping-save" class="form-grid"><h3>اعتماد ربط الحسابات</h3>
       <label><span>نوع الحركة</span><select name="mappingKey" class="input" required><option value="">اختر</option>${mappings.map((m) => `<option value="${esc(m.mapping_key)}">${esc(m.mapping_key)} · ${m.approved ? 'معتمد' : 'للمراجعة'}</option>`).join('')}</select></label>
@@ -1267,21 +1269,25 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       const a = accounts.find((x) => x.id === af.accountId.value);
       af.code.value = a?.code || ''; af.entryName.value = a?.name || ''; af.accountType.value = a?.account_type || 'asset';
       af.parentId.value = a?.parent_id || ''; af.active.checked = a?.active ?? true;
+      af.fixedClass.value = a?.is_fixed_expense == null ? '' : a.is_fixed_expense ? 'fixed' : 'variable';
       af.code.readOnly = Boolean(a); af.accountType.disabled = Boolean(a);
     });
     cf.categoryId.addEventListener('change', () => {
       const c = categories.find((x) => x.id === cf.categoryId.value);
       cf.code.value = c?.code || ''; cf.entryName.value = c?.name || ''; cf.accountId.value = c?.account_id || '';
       cf.active.checked = c?.active ?? true; cf.code.readOnly = Boolean(c);
+      cf.fixedClass.value = c?.is_fixed == null ? '' : c.is_fixed ? 'fixed' : 'variable';
     });
     mf.mappingKey.addEventListener('change', () => {
       const m = mappings.find((x) => x.mapping_key === mf.mappingKey.value);
       mf.accountId.value = m?.account_id || ''; mf.approved.checked = m?.approved ?? false;
     });
     bind('#account-save', (f) => ({id:f.accountId.value,payload:{kind:'account',id:f.accountId.value || undefined,
-      code:f.code.value,name:f.entryName.value,accountType:f.accountType.value,parentId:f.parentId.value || null,active:f.active.checked}}));
+      code:f.code.value,name:f.entryName.value,accountType:f.accountType.value,parentId:f.parentId.value || null,active:f.active.checked,
+      isFixedExpense:f.accountType.value!=='expense' || f.fixedClass.value==='' ? null : f.fixedClass.value==='fixed'}}));
     bind('#category-save', (f) => ({id:f.categoryId.value,payload:{kind:'category',id:f.categoryId.value || undefined,
-      code:f.code.value,name:f.entryName.value,accountId:f.accountId.value,active:f.active.checked}}));
+      code:f.code.value,name:f.entryName.value,accountId:f.accountId.value,active:f.active.checked,
+      isFixed:f.fixedClass.value === '' ? null : f.fixedClass.value === 'fixed'}}));
     bind('#mapping-save', (f) => ({id:f.accountId.value,payload:{kind:'mapping',mappingKey:f.mappingKey.value,
       accountId:f.accountId.value,approved:f.approved.checked}}));
     bodyEl.querySelector('#accounts-init').addEventListener('click', async () => {

@@ -5922,15 +5922,21 @@ async function renderTreasuryConsole() {
               '<article class="v3-kpi-card"><span class="v3-kpi-label">صافي الربح</span><strong class="v3-kpi-value">' + fmtEgp(pnl.netProfitPiasters) + '</strong></article>' +
               '<article class="v3-kpi-card"><span class="v3-kpi-label">هامش الربح / الزيادة على التكلفة</span><strong class="v3-kpi-value">' + percent(pnl.profitMarginPercent) + ' / ' + percent(pnl.markupOnCostPercent) + '</strong></article>' +
             '</div>' +
+            '<h4>تسوية التشغيل والمصروفات</h4><p>مصروف ثابت مصنف ' + fmtEgp(report.overheadReconciliation?.classifiedFixedExpensePiasters) +
+              ' · تحميل الأوامر المعتمد ' + fmtEgp(report.overheadReconciliation?.approvedOrderAllocationPiasters) +
+              ' · فرق الثابت عن التحميل ' + fmtEgp(report.overheadReconciliation?.fixedLessAllocationPiasters) + '</p>' +
+            '<p class="muted">المصروف غير المصنف ' + fmtEgp(report.overheadReconciliation?.unclassifiedExpensePiasters) +
+              ' · عدد القيود غير المصنفة ' + escapeHtmlSafe(report.overheadReconciliation?.unclassifiedLineCount ?? 0) +
+              '. يتأثر التقرير بتصنيف البنود لكل الفترات. صافي الشركة يخصم المصروفات المرحلة مرة واحدة.</p>' +
             '<h4>حركة الخزنة (نقد فعلي)</h4><p>وارد ' + fmtEgp(treasury.inflowPiasters) + ' — منصرف ' + fmtEgp(treasury.outflowPiasters) + ' — الصافي ' + fmtEgp(treasury.netMovementPiasters) + '</p>' +
             '<h4>المستحقات (فواتير البيع وتخصيصات التحصيل)</h4><p>فواتير ' + fmtEgp(receivables.invoicedPiasters) + ' — مخصص للتحصيل ' + fmtEgp(receivables.allocatedPiasters) + ' — متبقي ' + fmtEgp(receivables.remainingPiasters) + ' — رصيد دائن للعميل ' + fmtEgp(receivables.customerCreditPiasters) + '</p>' +
             '<h4>ربحية الأقسام قبل/بعد التوزيع الإداري</h4>' +
             '<div class="table-wrap"><table class="data-table"><thead><tr><th>المركز</th><th>الإيراد</th><th>التكلفة شاملة الأجور</th><th>توزيع إداري</th><th>الربح قبل</th><th>الربح بعد</th><th>الهامش قبل/بعد</th></tr></thead><tbody>' +
               (centers.length ? centers.map((row) => '<tr><td>' + escapeHtmlSafe(row.name) + '</td><td>' + fmtEgp(row.revenuePiasters) + '</td><td>' + fmtEgp(row.expensePiasters) + '</td><td>' + fmtEgp(row.allocatedAdminPiasters) + '</td><td>' + fmtEgp(row.profitBeforeAdminPiasters) + '</td><td>' + fmtEgp(row.profitAfterAdminPiasters) + '</td><td>' + percent(row.profitMarginPercent) + ' / ' + percent(row.profitMarginAfterAdminPercent) + '</td></tr>').join('') : '<tr><td colspan="7">لا توجد مراكز تكلفة نشطة.</td></tr>') +
             '</tbody></table></div>' +
-            '<h4>الربح المباشر لأوامر الورشة</h4>' +
-            '<div class="table-wrap"><table class="data-table"><thead><tr><th>الأمر</th><th>الحالة</th><th>إيراد الفواتير المرتبطة</th><th>تكلفة خامة/إضافية مرحلة ومعتمدة</th><th>الربح المباشر</th><th>الهامش</th></tr></thead><tbody>' +
-              (orders.length ? orders.map((row) => '<tr><td>' + escapeHtmlSafe(row.displayNumber) + '</td><td>' + escapeHtmlSafe(row.status) + '</td><td>' + fmtEgp(row.revenuePiasters) + '</td><td>' + fmtEgp(row.directCostPiasters) + '</td><td>' + fmtEgp(row.directProfitPiasters) + '</td><td>' + percent(row.profitMarginPercent) + '</td></tr>').join('') : '<tr><td colspan="6">لا توجد أوامر ذات تكاليف مباشرة مرحلة أو فواتير مرتبطة ضمن الفترة.</td></tr>') +
+            '<h4>ربحية أوامر الورشة</h4>' +
+            '<div class="table-wrap"><table class="data-table"><thead><tr><th>الأمر</th><th>الحالة</th><th>إيراد الفواتير قبل الضريبة</th><th>تكلفة خامة/إضافية</th><th>الربح المباشر</th><th>تشغيل معتمد</th><th>ربح بعد التسوية المعتمدة</th><th>الهامش المباشر</th></tr></thead><tbody>' +
+              (orders.length ? orders.map((row) => '<tr><td>' + escapeHtmlSafe(row.displayNumber) + '</td><td>' + escapeHtmlSafe(row.status) + '</td><td>' + fmtEgp(row.revenuePiasters) + '</td><td>' + fmtEgp(row.directCostPiasters) + '</td><td>' + fmtEgp(row.directProfitPiasters) + '</td><td>' + (row.allocatedOverheadPiasters == null ? 'لم يعتمد' : fmtEgp(row.allocatedOverheadPiasters)) + '</td><td>' + (row.profitAfterAllocationPiasters == null ? 'لم يعتمد' : fmtEgp(row.profitAfterAllocationPiasters)) + '</td><td>' + percent(row.profitMarginPercent) + '</td></tr>').join('') : '<tr><td colspan="8">لا توجد أوامر ذات تكاليف مباشرة مرحلة أو فواتير مرتبطة ضمن الفترة.</td></tr>') +
             '</tbody></table></div>';
           box.querySelector('#finance-save-snapshot').addEventListener('click',()=>openSimpleActionDialog({
             title:'حفظ نسخة التقرير الحالية',submitLabel:'حفظ النسخة',fields:[{name:'reason',label:'سبب الحفظ'}],

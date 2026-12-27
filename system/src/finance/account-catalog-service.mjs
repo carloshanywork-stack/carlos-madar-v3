@@ -41,7 +41,8 @@ export async function saveAccountCatalogEntry(tx,actor,input) {
     const accountId = id(input.id ?? actor.entityId), label = name(input.name);
     const code = String(input.code ?? '').trim(), type = input.accountType;
     const parent = input.parentId ? id(input.parentId) : null;
-    if (!/^[a-zA-Z0-9_-]{1,32}$/.test(code) || !TYPES.has(type) || typeof input.active !== 'boolean' || parent === accountId) invalid();
+    if (!/^[a-zA-Z0-9_-]{1,32}$/.test(code) || !TYPES.has(type) || typeof input.active !== 'boolean' || parent === accountId
+      || (input.isFixedExpense != null && (typeof input.isFixedExpense !== 'boolean' || type!=='expense'))) invalid();
     const old = (await tx.query('SELECT * FROM accounts WHERE id=$1 FOR UPDATE',[accountId])).rows[0] ?? null;
     if (old && (old.code !== code || old.account_type !== type)) invalid();
     if (parent) {
@@ -57,19 +58,21 @@ export async function saveAccountCatalogEntry(tx,actor,input) {
       const child = (await tx.query('SELECT id FROM accounts WHERE parent_id=$1 AND active=TRUE LIMIT 1',[accountId])).rows[0];
       if (used || child) throw new DomainError('ACCOUNT_IN_USE',409,'فك الربط المعتمد أو عطل الحسابات الفرعية أولًا.');
     }
-    if (old) await tx.query('UPDATE accounts SET name=$2,parent_id=$3,active=$4 WHERE id=$1',[accountId,label,parent,input.active]);
+    const isFixedExpense=type==='expense' ? (input.isFixedExpense===undefined ? old?.is_fixed_expense ?? null : input.isFixedExpense) : null;
+    if (old) await tx.query('UPDATE accounts SET name=$2,parent_id=$3,active=$4,is_fixed_expense=$5 WHERE id=$1',[accountId,label,parent,input.active,isFixedExpense]);
     else {
       if (await duplicateCode(tx,'accounts',code)) throw new DomainError('ACCOUNT_CODE_EXISTS',409,'كود الحساب موجود بالفعل.');
-      await tx.query('INSERT INTO accounts (id,code,name,account_type,parent_id,active,created_at) VALUES ($1,$2,$3,$4,$5,$6,NOW())',
-        [accountId,code,label,type,parent,input.active]);
+      await tx.query('INSERT INTO accounts (id,code,name,account_type,parent_id,active,is_fixed_expense,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,NOW())',
+        [accountId,code,label,type,parent,input.active,isFixedExpense]);
     }
-    await audit(tx,actor,'account',accountId,old,{code,name:label,accountType:type,parentId:parent,active:input.active});
+    await audit(tx,actor,'account',accountId,old,{code,name:label,accountType:type,parentId:parent,active:input.active,isFixedExpense});
     return {status:'applied',entityVersion:1,id:accountId};
   }
   if (kind === 'category') {
     const categoryId = id(input.id ?? actor.entityId), label = name(input.name), code = String(input.code ?? '').trim();
     const accountId = id(input.accountId);
-    if (!/^[a-zA-Z0-9_-]{1,32}$/.test(code) || typeof input.active !== 'boolean') invalid();
+    if (!/^[a-zA-Z0-9_-]{1,32}$/.test(code) || typeof input.active !== 'boolean'
+      || (input.isFixed !== undefined && input.isFixed !== null && typeof input.isFixed !== 'boolean')) invalid();
     const account = (await tx.query("SELECT id FROM accounts WHERE id=$1 AND account_type='expense' AND active=TRUE FOR SHARE",[accountId])).rows[0];
     if (!account) throw new DomainError('EXPENSE_ACCOUNT_REQUIRED',409,'اختار حساب مصروف نشط.');
     const old = (await tx.query('SELECT * FROM expense_categories WHERE id=$1 FOR UPDATE',[categoryId])).rows[0] ?? null;
@@ -77,11 +80,12 @@ export async function saveAccountCatalogEntry(tx,actor,input) {
     const normalized = label.toLocaleLowerCase('ar');
     const duplicate = (await tx.query('SELECT id FROM expense_categories WHERE (code=$1 OR normalized_name=$2) AND id<>$3',[code,normalized,categoryId])).rows[0];
     if (duplicate) throw new DomainError('CATEGORY_EXISTS',409,'بند المصروف أو كوده موجود.');
-    if (old) await tx.query('UPDATE expense_categories SET name=$2,normalized_name=$3,account_id=$4,active=$5,updated_at=NOW() WHERE id=$1',
-      [categoryId,label,normalized,accountId,input.active]);
-    else await tx.query('INSERT INTO expense_categories (id,code,name,normalized_name,account_id,active,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,NOW(),NOW())',
-      [categoryId,code,label,normalized,accountId,input.active]);
-    await audit(tx,actor,'expense_category',categoryId,old,{code,name:label,accountId,active:input.active});
+    const isFixed=input.isFixed===undefined ? (old?.is_fixed ?? null) : input.isFixed;
+    if (old) await tx.query('UPDATE expense_categories SET name=$2,normalized_name=$3,account_id=$4,active=$5,is_fixed=$6,updated_at=NOW() WHERE id=$1',
+      [categoryId,label,normalized,accountId,input.active,isFixed]);
+    else await tx.query('INSERT INTO expense_categories (id,code,name,normalized_name,account_id,active,is_fixed,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,NOW(),NOW())',
+      [categoryId,code,label,normalized,accountId,input.active,isFixed]);
+    await audit(tx,actor,'expense_category',categoryId,old,{code,name:label,accountId,active:input.active,isFixed});
     return {status:'applied',entityVersion:1,id:categoryId};
   }
   const key = input.mappingKey, accountId = id(input.accountId);

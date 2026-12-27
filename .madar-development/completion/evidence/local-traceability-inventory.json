@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T21:19:55.334Z",
+  "generatedAt": "2026-12-27T21:38:38.964Z",
   "note": "ID presence and test references are inventory leads only. Tests may cover a subset or be excluded from the offline run. Consult 20-LOCAL-TAKEOVER-STATUS.md and actual test logs.",
   "decisions": [
     {
@@ -14,6 +14,16 @@
         "test/finance/sales-invoice-service.test.mjs:101",
         "test/finance/sales-invoice-service.test.mjs:141"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -25,6 +35,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -36,6 +47,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -49,6 +61,7 @@
       "explicitTestReferences": [
         "test/acceptance/v5-persistence-e2e.test.mjs:36"
       ],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -60,6 +73,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -76,6 +90,24 @@
         "test/acceptance/v53-review-fixes.test.mjs:197",
         "test/acceptance/v53-review-fixes.test.mjs:216"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -90,6 +122,16 @@
         "test/acceptance/phase13-sync-and-recovery.test.mjs:12",
         "test/acceptance/phase13-sync-and-recovery.test.mjs:21"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -101,6 +143,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -116,6 +159,7 @@
         "test/auth/sessions.test.mjs:205",
         "test/auth/sessions.test.mjs:255"
       ],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -128,6 +172,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -144,6 +198,16 @@
         "test/workshop/sheet-quote-pricing.test.mjs:17",
         "test/workshop/sheet-quote-pricing.test.mjs:32"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -159,6 +223,16 @@
         "test/workshop/sheet-quote-pricing.test.mjs:17",
         "test/workshop/sheet-quote-pricing.test.mjs:32"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -170,7 +244,17 @@
         "grouped": false
       },
       "explicitTestReferences": [
-        "test/acceptance/v54-workshop-integration.test.mjs:417"
+        "test/acceptance/v54-workshop-integration.test.mjs:424"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -185,7 +269,25 @@
       "explicitTestReferences": [
         "test/acceptance/v54-all-partial-decisions.test.mjs:27",
         "test/acceptance/v54-all-partial-decisions.test.mjs:28",
-        "test/acceptance/v54-workshop-integration.test.mjs:356"
+        "test/acceptance/v54-workshop-integration.test.mjs:363"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -200,6 +302,24 @@
       "explicitTestReferences": [
         "test/acceptance/v54-all-partial-decisions.test.mjs:27",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:117"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -218,6 +338,24 @@
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:180",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:204"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -232,6 +370,16 @@
         "test/acceptance/v5-persistence-e2e.test.mjs:101",
         "test/acceptance/v53-full-integration.test.mjs:79",
         "test/acceptance/v53-full-integration.test.mjs:138"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -254,6 +402,40 @@
         "test/acceptance/v53-review-fixes.test.mjs:42",
         "test/acceptance/v53-review-fixes.test.mjs:77"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -267,6 +449,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:33"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -278,6 +470,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -289,6 +482,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -300,6 +494,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -315,6 +510,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:58",
         "test/acceptance/v54-all-partial-decisions.test.mjs:60"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -326,6 +531,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -342,6 +548,24 @@
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:169"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -354,6 +578,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -368,6 +602,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:33"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -379,6 +623,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -390,6 +635,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -404,6 +650,16 @@
         "test/acceptance/v5-persistence-e2e.test.mjs:72",
         "test/acceptance/v53-batch2-features.test.mjs:64"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -415,6 +671,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -426,6 +683,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -438,6 +696,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -452,6 +720,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:195"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -463,6 +741,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -476,6 +755,7 @@
       "explicitTestReferences": [
         "test/acceptance/phase13-sync-and-recovery.test.mjs:54"
       ],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -492,6 +772,20 @@
         "test/payroll/calculator.test.mjs:57",
         "test/payroll/calculator.test.mjs:59"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -504,6 +798,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -518,6 +822,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:195"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -531,6 +845,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:195"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -542,6 +866,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -553,6 +878,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -565,6 +891,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -580,6 +916,16 @@
         "test/acceptance/v53-full-integration.test.mjs:79",
         "test/acceptance/v53-full-integration.test.mjs:124"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -591,6 +937,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -605,6 +952,16 @@
         "test/acceptance/v5-persistence-e2e.test.mjs:49",
         "test/acceptance/v5-policy-acceptance.test.mjs:172"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 SCENARIO D inventory revaluation and D046 unknown shortage"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 SCENARIO D inventory revaluation and D046 unknown shortage"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -618,6 +975,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -629,6 +996,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -640,6 +1008,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -653,6 +1022,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:81"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -665,6 +1044,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:33"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -683,6 +1072,40 @@
         "test/acceptance/v53-full-integration.test.mjs:62",
         "test/acceptance/v53-review-fixes.test.mjs:42"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -697,6 +1120,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:57",
         "test/acceptance/v54-all-partial-decisions.test.mjs:62"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -710,6 +1143,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -721,6 +1164,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -732,6 +1176,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -743,6 +1188,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -754,6 +1200,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -770,6 +1217,24 @@
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:139"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -785,6 +1250,16 @@
         "test/acceptance/v54-remaining-33-decisions.test.mjs:61",
         "test/acceptance/v54-remaining-33-decisions.test.mjs:63"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -798,6 +1273,7 @@
       "explicitTestReferences": [
         "test/acceptance/v5-persistence-e2e.test.mjs:110"
       ],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -809,6 +1285,7 @@
         "grouped": false
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -824,6 +1301,24 @@
         "test/acceptance/v53-review-fixes.test.mjs:197",
         "test/acceptance/v53-review-fixes.test.mjs:224"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -838,6 +1333,24 @@
         "test/acceptance/v53-batch2-features.test.mjs:95",
         "test/acceptance/v53-review-fixes.test.mjs:197",
         "test/acceptance/v53-review-fixes.test.mjs:224"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -856,6 +1369,24 @@
         "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:97",
         "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:122"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -873,6 +1404,24 @@
         "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:245",
         "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:268"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D066: cloning a quotation creates an independent draft with historical or current prices"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D066: cloning a quotation creates an independent draft with historical or current prices"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -888,6 +1437,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:109",
         "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:158"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -901,6 +1460,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:131",
         "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -918,6 +1487,24 @@
         "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:194",
         "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -929,6 +1516,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -940,6 +1528,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -951,6 +1540,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -962,6 +1552,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -973,6 +1564,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -986,6 +1578,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-policy-acceptance.test.mjs:21"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "D075 compatible fixed-orientation products share a sheet without double charging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "D075 compatible fixed-orientation products share a sheet without double charging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -997,6 +1599,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1008,6 +1611,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1021,6 +1625,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1032,6 +1646,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1043,6 +1658,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1054,6 +1670,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1065,6 +1682,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1078,6 +1696,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1089,6 +1717,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1100,6 +1729,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1111,7 +1741,17 @@
         "grouped": true
       },
       "explicitTestReferences": [
-        "test/acceptance/v54-workshop-integration.test.mjs:482"
+        "test/acceptance/v54-workshop-integration.test.mjs:489"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1129,6 +1769,24 @@
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:269",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:289"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1144,6 +1802,24 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:50",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:269",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:332"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1162,6 +1838,24 @@
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:180",
         "test/acceptance/v54-scheduling-hold-integration.test.mjs:221"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1173,6 +1867,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1184,6 +1879,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1197,7 +1893,25 @@
       "explicitTestReferences": [
         "test/acceptance/v54-all-partial-decisions.test.mjs:27",
         "test/acceptance/v54-all-partial-decisions.test.mjs:28",
-        "test/acceptance/v54-workshop-integration.test.mjs:356"
+        "test/acceptance/v54-workshop-integration.test.mjs:363"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1210,6 +1924,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1221,7 +1936,17 @@
         "grouped": true
       },
       "explicitTestReferences": [
-        "test/acceptance/v54-workshop-integration.test.mjs:417"
+        "test/acceptance/v54-workshop-integration.test.mjs:424"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1234,6 +1959,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1245,6 +1971,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1256,6 +1983,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1269,6 +1997,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-all-partial-decisions.test.mjs:57",
         "test/acceptance/v54-all-partial-decisions.test.mjs:73"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1284,6 +2022,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:57",
         "test/acceptance/v54-all-partial-decisions.test.mjs:73"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1295,6 +2043,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1308,6 +2057,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-all-partial-decisions.test.mjs:57",
         "test/acceptance/v54-all-partial-decisions.test.mjs:78"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1327,6 +2086,32 @@
         "test/acceptance/v53-full-integration.test.mjs:107",
         "test/acceptance/v53-full-integration.test.mjs:109"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1340,6 +2125,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1352,6 +2147,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1367,6 +2172,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:57",
         "test/acceptance/v54-all-partial-decisions.test.mjs:84"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1381,6 +2196,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:57",
         "test/acceptance/v54-all-partial-decisions.test.mjs:88"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1392,6 +2217,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1403,6 +2229,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1416,6 +2243,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-all-partial-decisions.test.mjs:93",
         "test/acceptance/v54-all-partial-decisions.test.mjs:94"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1431,6 +2268,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:93",
         "test/acceptance/v54-all-partial-decisions.test.mjs:97"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1443,6 +2290,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1457,6 +2314,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1468,6 +2335,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1479,6 +2347,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1491,6 +2360,16 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1505,6 +2384,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1516,6 +2405,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1527,6 +2417,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1540,6 +2431,7 @@
       "explicitTestReferences": [
         "test/acceptance/phase13-sync-and-recovery.test.mjs:103"
       ],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1553,6 +2445,7 @@
       "explicitTestReferences": [
         "test/acceptance/phase13-sync-and-recovery.test.mjs:103"
       ],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1564,6 +2457,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1577,6 +2471,16 @@
       "explicitTestReferences": [
         "test/acceptance/v5-persistence-e2e.test.mjs:110",
         "test/acceptance/v53-batch2-features.test.mjs:126"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1594,6 +2498,24 @@
         "test/acceptance/v53-full-integration.test.mjs:147",
         "test/acceptance/v53-review-fixes.test.mjs:117"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        },
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1607,6 +2529,16 @@
       "explicitTestReferences": [
         "test/acceptance/v54-all-partial-decisions.test.mjs:93",
         "test/acceptance/v54-all-partial-decisions.test.mjs:101"
+      ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        }
       ],
       "acceptance": "REQUIRES_REVIEW"
     },
@@ -1622,6 +2554,16 @@
         "test/acceptance/v54-all-partial-decisions.test.mjs:93",
         "test/acceptance/v54-all-partial-decisions.test.mjs:101"
       ],
+      "observedPassingTests": [
+        {
+          "log": "offline-final-snapshot.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        },
+        {
+          "log": "offline-workshop-final.log",
+          "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+        }
+      ],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1633,6 +2575,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1644,6 +2587,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1655,6 +2599,7 @@
         "grouped": true
       },
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     }
   ],
@@ -1663,42 +2608,49 @@
       "id": "FIX-001",
       "historicalMatrixRow": "| FIX-001 | See V5 | VERIFIED LOCALLY — `overview-query.test.mjs` & `live-demo-e2e.test.mjs` use in-memory PGlite | Shared persistent demo database usage in automated tests. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-002",
       "historicalMatrixRow": "| FIX-002 | See V5 | VERIFIED LOCALLY — Zero connection to `madar_v3_demo` | overview-query.test.mjs and live-demo-e2e.test.mjs relying on madar_v3_demo. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-003",
       "historicalMatrixRow": "| FIX-003 | See V5 | VERIFIED LOCALLY — Preview returns 501 instead of simulated success | Preview operations returning simulated success for unsupported commands. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-004",
       "historicalMatrixRow": "| FIX-004 | See V5 | VERIFIED LOCALLY — `submitV3SyncOperation` throws on any non-`applied` status | Missing frontend checks for rejected operation outcomes. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-005",
       "historicalMatrixRow": "| FIX-005 | See V5 | VERIFIED LOCALLY — `D001` enforced in `collectSalesPayment` (`SALES_OVERPAYMENT_FORBIDDEN`) | Payment collection exceeding outstanding invoice balances. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-006",
       "historicalMatrixRow": "| FIX-006 | See V5 | VERIFIED LOCALLY — Treasury insufficient guard enforced in server & preview | Treasury disbursement above available cash. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-007",
       "historicalMatrixRow": "| FIX-007 | See V5 | PARTIAL — BigInt quote-level parity fixed; PDF/print full parity audit remaining | Inconsistent quotation, PDF, invoice and tax totals. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
@@ -1707,174 +2659,203 @@
       "explicitTestReferences": [
         "test/workshop/sheet-quote-pricing.test.mjs:32"
       ],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-009",
       "historicalMatrixRow": "| FIX-009 | See V5 | PARTIAL — `unified-pricing-engine.mjs` added; legacy deprecation remaining | Legacy and new pricing policy conflicts. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-010",
       "historicalMatrixRow": "| FIX-010 | See V5 | PARTIAL — Both `sheetPricing` and `unifiedPricing` persisted in `cost_snapshots` | Incompatibility between sheetPricing and pricingInput snapshots. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-011",
       "historicalMatrixRow": "| FIX-011 | See V5 | VERIFIED LOCALLY — `unifiedPricing` backend + `v5-workflows.mjs` multi-product/multi-material UI builder wired | Multi-material calculations restricted to one quotation product. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-012",
       "historicalMatrixRow": "| FIX-012 | See V5 | VERIFIED LOCALLY — Hardcoded 100-material & 50-item caps removed | Hardcoded or unexplained material limits. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-013",
       "historicalMatrixRow": "| FIX-013 | See V5 | VERIFIED IN ISOLATED BROWSER — Deposit exemption reason enforced when deposit=0 | Missing authoritative deposit exemption enforcement. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-014",
       "historicalMatrixRow": "| FIX-014 | See V5 | VERIFIED LOCALLY — `assertLowMarginApproval` enforced inside `quotation-approval-service.mjs` | Missing recorded low-margin approval. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-015",
       "historicalMatrixRow": "| FIX-015 | See V5 | VERIFIED IN ISOLATED BROWSER — `source: workshop_quote` & `work_order_id` linking fixed | Incorrect invoice and workshop-order linkage in the preview. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-016",
       "historicalMatrixRow": "| FIX-016 | See V5 | VERIFIED LOCALLY — Unique sequences & `operation_id` replay guard | Duplicate document numbers and concurrent submission risks. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-017",
       "historicalMatrixRow": "| FIX-017 | See V5 | VERIFIED LOCALLY — `deliveries.delivered_at` + `computeDeliveryDebtAging` integrated with configurable `decision_rules` (`debt_aging_days`) | Incorrect debt aging based only on due_date. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-018",
       "historicalMatrixRow": "| FIX-018 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Workshop assignment requiring Administrator access. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-019",
       "historicalMatrixRow": "| FIX-019 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Supervisor responsibility mixed with worker assignment. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-020",
       "historicalMatrixRow": "| FIX-020 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Manufacturing receipt incorrectly triggering execution state. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-021",
       "historicalMatrixRow": "| FIX-021 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete automatic material withdrawal. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-022",
       "historicalMatrixRow": "| FIX-022 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete material reconciliation and shortage settlement. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-023",
       "historicalMatrixRow": "| FIX-023 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Optional quality evidence bypass. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-024",
       "historicalMatrixRow": "| FIX-024 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing independent quality-review and rework lifecycle. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-025",
       "historicalMatrixRow": "| FIX-025 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete linked post-delivery return workflow. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-026",
       "historicalMatrixRow": "| FIX-026 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete maintenance creation interface. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-027",
       "historicalMatrixRow": "| FIX-027 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing separation between workshop target performance and unrelated sales. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-028",
       "historicalMatrixRow": "| FIX-028 | See V5 | VERIFIED LOCALLY — Migration `003` created; runtime DDL removed from maintenance services | Runtime schema modification inside business services. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-029",
       "historicalMatrixRow": "| FIX-029 | See V5 | VERIFIED LOCALLY — 159 `CREATE TABLE` in `db/design/*.sql` + migrations `001–004` | Inconsistent schema definition sources and table inventories. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-030",
       "historicalMatrixRow": "| FIX-030 | See V5 | VERIFIED LOCALLY — `D009` direct login + rep device superseding + revocation verified | Inconsistent role, application and session permission enforcement. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-031",
       "historicalMatrixRow": "| FIX-031 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete paid-payroll correction workflows. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-032",
       "historicalMatrixRow": "| FIX-032 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete recurring obligations and partial expense settlements. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-033",
       "historicalMatrixRow": "| FIX-033 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete isolated offline and recovery verification. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-034",
       "historicalMatrixRow": "| FIX-034 | See V5 | BLOCKED — Native `.cdr` binary parsing unverified; manual fallback retained | Incomplete native CDR interpretation. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-035",
       "historicalMatrixRow": "| FIX-035 | See V5 | IN PROGRESS — 478 live controls discovered; full interaction sweep remaining | Remaining untested screens, actions and business effects. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "FIX-036",
       "historicalMatrixRow": "| FIX-036 | See V5 | PARTIAL — `D001`, `D004/005/021`, `D007`, `D009`, `D018`, `D037/039/043`, `D052`, `D102` reconciled | Historical assumptions conflicting with the owner's latest decisions. |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     }
   ],
@@ -1883,48 +2864,56 @@
       "id": "A",
       "historicalMatrixRow": "| A — Complete Workshop Journey | PARTIAL | Core engines & quote/cancel verified; full single-script browser E2E pending |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "B",
       "historicalMatrixRow": "| B — Cancellation (before & after start) | VERIFIED LOCALLY | `stage10-cancel-and-delivery.test.mjs` + `D102` unpaid refund obligation wired |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "C",
       "historicalMatrixRow": "| C — Fundamental Financial Integrity | VERIFIED LOCALLY | `D001` overpayment blocked, invoice!=cash, treasury balance guard verified |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "D",
       "historicalMatrixRow": "| D — Inventory Revaluation | VERIFIED LOCALLY | `persistInventoryRevaluation` writes `inventory_revaluation_history` (500 frozen / 700 revalued / +200) |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "E",
       "historicalMatrixRow": "| E — Payroll | VERIFIED LOCALLY (DB + API + UI) | `calculator.mjs` + `attendance-service.mjs` + offline `.xlsx` (`jszip`) + `D006` salary corrections wired |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "F",
       "historicalMatrixRow": "| F — Maintenance | PARTIAL / PHYSICAL DEVICE BLOCKED | CIB cycle verified locally; physical device/GPS pending |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "G",
       "historicalMatrixRow": "| G — Role Privacy | VERIFIED LOCALLY | `rbac-privacy-audit.test.mjs` + `recordMaterialShortage` + `createDefectReviewCase` redaction |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     },
     {
       "id": "H",
       "historicalMatrixRow": "| H — UI Acceptance | IN PROGRESS | 490 live control constructors discovered / 0 inline styles; static audit passed; full browser sweep pending |",
       "explicitTestReferences": [],
+      "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
     }
   ],

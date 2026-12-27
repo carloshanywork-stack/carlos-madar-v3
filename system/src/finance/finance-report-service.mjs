@@ -73,6 +73,21 @@ export async function getFinanceProfitabilityReport(db, principal, filters = {})
   `, range);
   const revenue = integer(pAndL.rows.find((row) => row.account_type === 'revenue')?.net_piasters);
   const expense = -integer(pAndL.rows.find((row) => row.account_type === 'expense')?.net_piasters);
+  // Category classification is explicit and applies to all reporting periods.
+  // Other posted expense lines remain visible as unclassified until mapped.
+  const classification=(await db.query(`
+    SELECT COALESCE(SUM(CASE WHEN COALESCE(c.is_fixed,a.is_fixed_expense) IS TRUE THEN jl.debit_piasters-jl.credit_piasters ELSE 0 END),0)::text AS fixed,
+      COALESCE(SUM(CASE WHEN COALESCE(c.is_fixed,a.is_fixed_expense) IS FALSE THEN jl.debit_piasters-jl.credit_piasters ELSE 0 END),0)::text AS variable,
+      COALESCE(SUM(CASE WHEN COALESCE(c.is_fixed,a.is_fixed_expense) IS NULL THEN jl.debit_piasters-jl.credit_piasters ELSE 0 END),0)::text AS unclassified,
+      COUNT(*) FILTER (WHERE COALESCE(c.is_fixed,a.is_fixed_expense) IS NULL AND jl.debit_piasters<>jl.credit_piasters)::text AS unclassified_lines
+    FROM journal_entries je JOIN accounting_periods ap ON ap.id=je.period_id
+    JOIN journal_lines jl ON jl.journal_entry_id=je.id
+    JOIN accounts a ON a.id=jl.account_id AND a.account_type='expense'
+    LEFT JOIN expenses e ON je.source_type='operating_expense' AND je.source_id=e.id
+    LEFT JOIN expense_categories c ON c.id=e.category_id
+    WHERE je.status='posted' AND ap.status IN ('open','closed') AND je.occurred_at::date >= $1::date
+      AND je.occurred_at::date < ($2::date + INTERVAL '1 month')
+  `,range)).rows[0];
   const receivables = await db.query(`
     WITH collected AS (
       SELECT pa.invoice_id,SUM(pa.amount_piasters)::bigint AS paid
@@ -168,7 +183,7 @@ export async function getFinanceProfitabilityReport(db, principal, filters = {})
       SELECT COALESCE(v.snapshot->'linkage'->>'workOrderId', v.snapshot->>'workOrderId') AS order_id,
         SUM(CASE WHEN i.status='cancelled'
           THEN COALESCE((v.snapshot->'cancellation'->>'retainedPiasters')::bigint,0)
-          ELSE i.total_piasters END)::bigint AS revenue
+          ELSE i.total_piasters-i.tax_piasters END)::bigint AS revenue
       FROM invoices i
       JOIN LATERAL (
         SELECT snapshot FROM invoice_versions
@@ -179,27 +194,37 @@ export async function getFinanceProfitabilityReport(db, principal, filters = {})
       GROUP BY 1
     )
     SELECT wo.id, wo.display_number, wo.status,
-      COALESCE(s.revenue,0)::text AS revenue, COALESCE(c.cost,0)::text AS direct_cost
+      COALESCE(s.revenue,0)::text AS revenue, COALESCE(c.cost,0)::text AS direct_cost,
+      approval.action AS cost_action, approval.allocated_overhead_piasters::text AS allocated_overhead,
+      approval.shipping_cost_piasters::text AS shipping_cost, approval.cost_piasters::text AS approved_cost
     FROM workshop_orders wo
     LEFT JOIN sales s ON s.order_id=wo.id::text
     LEFT JOIN order_costs c ON c.workshop_order_id=wo.id
+    LEFT JOIN LATERAL (SELECT action,cost_piasters,allocated_overhead_piasters,shipping_cost_piasters
+      FROM workshop_cost_approvals WHERE workshop_order_id=wo.id ORDER BY sequence_number DESC LIMIT 1) approval ON TRUE
     WHERE wo.status <> 'cancelled' ${orderWhere}
-      AND (s.order_id IS NOT NULL OR c.workshop_order_id IS NOT NULL)
+      AND s.order_id IS NOT NULL
     ORDER BY wo.display_number
   `, orderParams);
   const orderProfitability = orders.rows.map((row) => {
     const sales = integer(row.revenue);
     const directCost = integer(row.direct_cost);
     const profit = sales - directCost;
+    const overhead=row.cost_action==='finalized' && row.allocated_overhead!=null ? integer(row.allocated_overhead) : null;
+    const shipping=row.cost_action==='finalized' && row.shipping_cost!=null ? integer(row.shipping_cost) : null;
     return {
       workshopOrderId: row.id, displayNumber: row.display_number, status: row.status,
       revenuePiasters: sales, directCostPiasters: directCost, directProfitPiasters: profit,
+      allocatedOverheadPiasters:overhead, approvedShippingCostPiasters:shipping,
+      profitAfterAllocationPiasters:overhead===null || shipping===null ? null : sales-integer(row.approved_cost),
       profitMarginPercent: ratio(profit, sales), markupOnCostPercent: ratio(profit, directCost)
     };
   });
   const receivableRow = receivables.rows[0] ?? {};
   const invoiced = integer(receivableRow.invoiced);
   const allocated = integer(receivableRow.allocated);
+  const allocatedOverhead=orderProfitability.reduce((sum,row)=>sum+(row.allocatedOverheadPiasters ?? 0),0);
+  const fixedActual=integer(classification?.fixed);
   return Object.freeze({
     period: { fromMonth: fromMonth ?? null, toMonth: toMonth ?? null },
     profitAndLoss: {
@@ -214,6 +239,14 @@ export async function getFinanceProfitabilityReport(db, principal, filters = {})
       customerCreditPiasters: integer(receivableRow.customer_credit)
     },
     costCenters,
+    overheadReconciliation:{classifiedFixedExpensePiasters:fixedActual,
+      classifiedVariableExpensePiasters:integer(classification?.variable),
+      unclassifiedExpensePiasters:integer(classification?.unclassified),
+      unclassifiedLineCount:integer(classification?.unclassified_lines),
+      approvedOrderAllocationPiasters:allocatedOverhead,
+      fixedLessAllocationPiasters:fixedActual-allocatedOverhead,
+      companyNetProfitPiasters:revenue-expense,
+      allocationScope:workshopOrderId ? 'filtered-order' : 'period-invoiced-orders'},
     orderProfitability
   });
 }

@@ -1,4 +1,4 @@
-✔ Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost (16487.0877ms)
+✔ Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost (10528.2178ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -6,4 +6,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 20001.67
+ℹ duration_ms 15082.9168

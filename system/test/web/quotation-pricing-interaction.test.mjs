@@ -130,3 +130,30 @@ test('automatic packaging submits actual roll settings and parcel limits',async(
   assert.equal(sent.products[0].packagingPlan.unit.heightMm,20);
   assert.equal(sent.products[0].packagingPiasters,undefined);
 });
+
+test('sheet toggle loads active materials once and add buttons append their rows',async()=>{
+  const begin=source.indexOf("form.querySelector('#qt-sheet-toggle').addEventListener");
+  const end=source.indexOf('const onSheetInput =',begin);
+  assert.ok(begin>=0 && end>begin);
+  const events={}; let loads=0, invalidations=0; const added=[];
+  const sheetPanel={hidden:true}, sheetRows={children:[]};
+  const context={form:fields({
+    '#qt-sheet-toggle':{addEventListener:(_,fn)=>events.toggle=fn},
+    '#qt-sheet-add':{addEventListener:(_,fn)=>events.add=fn}
+  }),sheetPanel,sheetRows,itemsHost:{querySelectorAll:()=>[]},sheetResult:{},
+    state:{inventoryOverview:{references:{materials:[{id:'a',unit:'sheet',status:'active'},
+      {id:'b',unit:'sheet',status:'inactive'},{id:'c',unit:'roll',status:'active'}]}}},
+    ensureInventoryLoaded:async()=>{loads++;},addSheetRow:m=>{added.push(m);sheetRows.children.push({});},
+    invalidateSheet:()=>{invalidations++;}};
+  runInNewContext(source.slice(begin,end),context);
+  await events.toggle();
+  assert.equal(sheetPanel.hidden,false); assert.equal(loads,1);
+  assert.equal(added[0].length,1); assert.equal(added[0][0].id,'a');
+  events.add(); assert.equal(added.length,2); assert.equal(invalidations,1);
+  await events.toggle(); await events.toggle(); assert.equal(loads,1);
+  const line=source.match(/form\.querySelector\('#qt-add-item'\)\.addEventListener\('click', \(\) => addItemRow\(\{ quantity: '1' \}\)\);/);
+  assert.ok(line); let add,quantity;
+  runInNewContext(line[0],{form:fields({'#qt-add-item':{addEventListener:(_,fn)=>add=fn}}),
+    addItemRow:row=>quantity=row.quantity});
+  add(); assert.equal(quantity,'1');
+});

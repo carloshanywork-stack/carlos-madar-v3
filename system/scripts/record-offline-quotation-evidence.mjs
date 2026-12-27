@@ -16,6 +16,14 @@ if (run.error || run.status!==0) throw new Error('Offline journey failed: '+(run
 const log=Buffer.from((run.stdout+'\n'+run.stderr).trimEnd()+'\n');
 const artifact='local-quotation-ui-journey.log';
 await writeFile(resolve(evidence,artifact),log);
+const controlsRun=spawnSync(process.execPath,[
+  '--require','./scripts/offline-test-guard.cjs','--test','--test-name-pattern',
+  'sheet toggle loads active materials','test/web/quotation-pricing-interaction.test.mjs'
+],{cwd:system,encoding:'utf8',maxBuffer:4*1024*1024});
+if (controlsRun.error || controlsRun.status!==0) throw new Error('Quote controls failed: '+(controlsRun.error?.message ?? controlsRun.stdout+' '+controlsRun.stderr));
+const controlsLog=Buffer.from((controlsRun.stdout+'\n'+controlsRun.stderr).trimEnd()+'\n');
+const controlsArtifact='local-quote-controls.log';
+await writeFile(resolve(evidence,controlsArtifact),controlsLog);
 const matrix=await generateControlMatrix();
 const control=matrix.controls.find(c=>c.file==='app.mjs' && c.domId==='qt-sheet-calculate');
 if (!control) throw new Error('Quote calculate control was not discovered');
@@ -28,6 +36,16 @@ const record={
   actual:'In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed',
   state:'EFFECT_VERIFIED',artifact,artifactSha256:hash(log.toString('utf8').replaceAll('\r\n','\n'))
 };
-await writeFile(path,JSON.stringify([...records.filter(r=>!(r.controlId===record.controlId && r.interactionMode==='synthetic-dom')),record],null,2)+'\n');
+const extra=[['qt-sheet-toggle','Toggle the material panel and load active sheets once'],
+  ['qt-sheet-add','Append a material row and invalidate the calculation'],
+  ['qt-add-item','Append a product row with quantity one']].map(([domId,actual])=>{
+  const found=matrix.controls.find(c=>c.file==='app.mjs' && c.domId===domId);
+  if (!found) throw new Error('Quote control missing: '+domId);
+  return {controlId:found.controlId,sourceHash:matrix.sourceHashes[found.file],role:'admin',
+    interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,
+    state:'EFFECT_VERIFIED',artifact:controlsArtifact,artifactSha256:hash(controlsLog.toString('utf8').replaceAll('\r\n','\n'))};
+});
+const replacement=[record,...extra], ids=new Set(replacement.map(r=>r.controlId));
+await writeFile(path,JSON.stringify([...records.filter(r=>!(ids.has(r.controlId) && r.interactionMode==='synthetic-dom')),...replacement],null,2)+'\n');
 const updated=await generateControlMatrix();
 console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

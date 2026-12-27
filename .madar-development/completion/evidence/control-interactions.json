@@ -61,7 +61,7 @@
   },
   {
     "controlId": "CTRL-db54f8a08fbc3290",
-    "sourceHash": "294bcf293618ee6e75a742c0394ce16d15542057e1c043c5e93b106ebad4aa30",
+    "sourceHash": "d4ddbb7823dbd133598cafd3f5adc0ceece8c67d5b75154a99c233a378a7dba6",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -70,6 +70,45 @@
     "actual": "In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "a0cc70752b6abd3231caee54a7c2c09310a161d20cf35a1a06de06da88db047a"
+    "artifactSha256": "79ea031509f242af2eca72624b665d61d7cb6adfc07481b64f9104d1acbafd42"
+  },
+  {
+    "controlId": "CTRL-5a09b493ab1aca22",
+    "sourceHash": "d4ddbb7823dbd133598cafd3f5adc0ceece8c67d5b75154a99c233a378a7dba6",
+    "role": "admin",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Toggle the material panel and load active sheets once",
+    "actual": "Toggle the material panel and load active sheets once",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-quote-controls.log",
+    "artifactSha256": "c485b825cf2686fd1071782612c0cb966bf6104e86862b5e500d5d12c8659816"
+  },
+  {
+    "controlId": "CTRL-b92edd8c3c094a7e",
+    "sourceHash": "d4ddbb7823dbd133598cafd3f5adc0ceece8c67d5b75154a99c233a378a7dba6",
+    "role": "admin",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Append a material row and invalidate the calculation",
+    "actual": "Append a material row and invalidate the calculation",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-quote-controls.log",
+    "artifactSha256": "c485b825cf2686fd1071782612c0cb966bf6104e86862b5e500d5d12c8659816"
+  },
+  {
+    "controlId": "CTRL-8f86dfc0afb943cc",
+    "sourceHash": "d4ddbb7823dbd133598cafd3f5adc0ceece8c67d5b75154a99c233a378a7dba6",
+    "role": "admin",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Append a product row with quantity one",
+    "actual": "Append a product row with quantity one",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-quote-controls.log",
+    "artifactSha256": "c485b825cf2686fd1071782612c0cb966bf6104e86862b5e500d5d12c8659816"
   }
 ]

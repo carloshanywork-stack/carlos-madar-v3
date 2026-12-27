@@ -164,8 +164,15 @@ test('Starter accounts remain unapproved until reviewed and categories require a
       {kind:'mapping',mappingKey:'treasury_cash',accountId:mapping.account_id,approved:true})), e => e.code === 'ACCOUNT_TYPE_MISMATCH');
     const category = randomUUID();
     await w.db.transaction((tx) => saveAccountCatalogEntry(tx,{...actor,entityId:category,operationId:randomUUID()},
-      {kind:'category',code:'RENT',name:'إيجار',accountId:mapping.account_id,active:true}));
-    assert.equal((await w.db.query('SELECT account_id FROM expense_categories WHERE id=$1',[category])).rows[0].account_id,mapping.account_id);
+      {kind:'category',code:'RENT',name:'إيجار',accountId:mapping.account_id,active:true,isFixed:true}));
+    const savedCategory=(await w.db.query('SELECT account_id,is_fixed FROM expense_categories WHERE id=$1',[category])).rows[0];
+    assert.equal(savedCategory.account_id,mapping.account_id);
+    assert.equal(savedCategory.is_fixed,true);
+    const expenseAccount=(await w.db.query('SELECT * FROM accounts WHERE id=$1',[mapping.account_id])).rows[0];
+    await w.db.transaction(tx=>saveAccountCatalogEntry(tx,{...actor,operationId:randomUUID()},
+      {kind:'account',id:expenseAccount.id,code:expenseAccount.code,name:expenseAccount.name,
+        accountType:'expense',parentId:expenseAccount.parent_id,active:true,isFixedExpense:true}));
+    assert.equal((await w.db.query('SELECT is_fixed_expense FROM accounts WHERE id=$1',[expenseAccount.id])).rows[0].is_fixed_expense,true);
   } finally { await w.db.close(); }
 });
 

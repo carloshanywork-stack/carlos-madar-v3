@@ -37,6 +37,23 @@ async function testFiles(dir) {
   return files;
 }
 const references=new Map();
+// Passing test titles are observations from the recorded offline runs. They do
+// not by themselves establish full acceptance of a decision or defect.
+const observed=new Map();
+for (const log of ['offline-final-snapshot.log','offline-workshop-final.log','offline-finance-final.log']) {
+  let contents;
+  try { contents=await readFile(resolve(docs,'evidence',log),'utf8'); }
+  catch (error) { if (error.code==='ENOENT') continue; throw error; }
+  for (const line of contents.split(/\r?\n/)) {
+    const match=line.match(/^✔ (.*?) \([\d.]+ms\)$/);
+    if (!match) continue;
+    for (const id of new Set(match[1].match(/\b(?:D\d{3}|FIX-\d{3})\b/g) ?? [])) {
+      const entries=observed.get(id) ?? [];
+      entries.push({log,test:match[1]});
+      observed.set(id,entries);
+    }
+  }
+}
 for (const path of (await testFiles(resolve(system,'test'))).sort()) {
   const lines=(await readFile(path,'utf8')).split(/\r?\n/);
   for (const [index,line] of lines.entries()) {
@@ -51,6 +68,7 @@ const rows = matches => matches.map(m=>({
   id:m[1], historicalMatrixRow:m[0],
   ...(ownerEntries.has(m[1]) ? {ownerDecision:ownerEntries.get(m[1])} : {}),
   explicitTestReferences:references.get(m[1]) ?? [],
+  observedPassingTests:observed.get(m[1]) ?? [],
   acceptance:'REQUIRES_REVIEW'
 }));
 const report={

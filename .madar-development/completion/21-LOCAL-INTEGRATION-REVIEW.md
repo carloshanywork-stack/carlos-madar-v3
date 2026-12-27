@@ -40,20 +40,31 @@ rendered control's behavior.
   identical units within specified parcel limits. It preserves the roll breakdown.
   Fixed-orientation stacking is conservative; missing manual costs are flagged.
 
+- Monthly reporting separates approved order overhead from posted company
+  expenses. Administrators can classify accounts and expense categories as
+  fixed or variable. Category classification takes precedence. Classification
+  applies to all periods and changes are audited. Unclassified lines are shown
+  explicitly. Order allocation uses invoiced orders in the selected period.
+
 ## Verification records
 
 See `evidence/offline-final-snapshot.log` for the guarded 110-file suite
 (296/296 passed before the final packaging and price-override UI additions),
 and `evidence/offline-workshop-final.log` for the subsequent 40-file
-acceptance, workshop, web and finance suite (114/114 passed). See also
+acceptance, workshop, web and finance suite (114/114 passed before the final reporting changes).
+`evidence/offline-finance-final.log` records the subsequent focused reporting and
+account-catalog checks (2/2 passed). See also
 `evidence/local-quotation-ui-journey.log` for the end-to-end offline journey,
 and `evidence/control-matrix-live.json` for evidence-scoped control discovery.
+Four of 641 discovered controls have current synthetic DOM effect observations.
+The three local row/toggle observations are in `evidence/local-quote-controls.log`.
 Run `node --require ./scripts/offline-test-guard.cjs scripts/record-offline-quotation-evidence.mjs`
 from `system/` to reproduce the recorded quotation control observation.
 
 `evidence/local-traceability-inventory.json` enumerates all 128 decisions,
 36 defects, eight scenarios and 16 phases, with 12A/12B under phase 12.
-Explicit test references are discovery leads. Each item remains marked
+Explicit test references and passing test titles are discovery leads, including
+earlier snapshots. Each item remains marked
 `REQUIRES_REVIEW` until its complete acceptance evidence is established.
 Regenerate with `node scripts/audit-local-traceability.mjs` from `system/`.
 
@@ -64,8 +75,9 @@ Regenerate with `node scripts/audit-local-traceability.mjs` from `system/`.
   handlers do not establish full browser acceptance.
 - A complete individual acceptance review of every decision and defect remains
   open. The inventory is a traceability aid, not a completion certificate.
-- Monthly company fixed-expense classification and reconciliation against
-  order-level overhead allocations require a complete verified reporting flow.
+- Fixed-expense classification must be reviewed by the administrator.
+  Unclassified ledger lines prevent a complete fixed-expense reconciliation.
+  Classification changes apply to historical reports as well.
 - Native CDR parsing, physical Android/GPS checks, historical V2 migration,
   accounting/legal review and live deployment remain outside this scope.
 - Some inventory tests require sockets, persistent databases, native scanners,

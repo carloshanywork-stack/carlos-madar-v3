@@ -671,8 +671,8 @@ export async function getV5WorkflowsOverview(db, principal) {
   return Object.freeze({
     role: principal.role,
     pricingPolicy: isAdmin ? await getPricingPolicy(db).catch(() => null) : null,
-    accountCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_type,parent_id,active FROM accounts ORDER BY code') : [],
-    expenseCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_id,active FROM expense_categories ORDER BY code') : [],
+    accountCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_type,parent_id,active,is_fixed_expense FROM accounts ORDER BY code') : [],
+    expenseCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_id,active,is_fixed FROM expense_categories ORDER BY code') : [],
     accountMappings: isAdmin ? await safeQuery('SELECT mapping_key,account_id,approved FROM account_mappings ORDER BY mapping_key') : [],
     materialQualityReviews: canOps ? await safeQuery(`SELECT id,purchase_id,offcut_id,quantity::text AS quantity,
       observations,reason,status,reported_at,decision_reason FROM material_quality_reviews ORDER BY reported_at DESC LIMIT 100`) : [],

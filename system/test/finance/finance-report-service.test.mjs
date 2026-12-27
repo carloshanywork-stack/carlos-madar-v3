@@ -18,6 +18,9 @@ test('financial report separates posted P&L, treasury movement, and invoice rece
   const pg = new PGlite();
   try {
     for (const file of files) await pg.exec(await readFile(resolve('db/design', file), 'utf8'));
+    for (const file of ['008-workshop-cost-approvals.sql','017-workshop-approved-cost-components.sql','018-expense-fixed-classification.sql']) {
+      await pg.exec(await readFile(resolve('db/migrations',file),'utf8'));
+    }
     await pg.query("INSERT INTO departments (id,code,name,created_at,updated_at) VALUES ($1,'OPS','ورشة',NOW(),NOW())", [id(2)]);
     await pg.query("INSERT INTO cost_centers (id,code,name,department_id,active) VALUES ($1,'WORKSHOP','الورشة',$2,TRUE)", [id(3), id(2)]);
     await pg.query("INSERT INTO accounting_periods (id,month,status,created_at) VALUES ($1,'2026-12','open',NOW())", [id(4)]);
@@ -67,6 +70,16 @@ test('financial report separates posted P&L, treasury movement, and invoice rece
       VALUES ($1,'in','receipt',40000,'test',$2,$3,'2026-12-08T10:00:00Z',$4,'posted'),
              ($5,'out','expense',20000,'test',$6,$7,'2026-12-09T10:00:00Z',$4,'posted')`,
     [id(37),id(31),id(38),null,id(39),id(40),id(41)]);
+    await pg.query(`INSERT INTO expense_categories (id,code,name,normalized_name,account_id,is_fixed,created_at,updated_at)
+      VALUES ($1,'RENT','إيجار','إيجار',$2,TRUE,NOW(),NOW())`,[id(60),id(6)]);
+    await pg.query(`INSERT INTO expenses (id,treasury_entry_id,category_id,description,amount_piasters,spent_at,operation_id)
+      VALUES ($1,$2,$3,'إيجار',30000,'2026-12-05T10:00:00Z',$4)`,[id(61),id(39),id(60),id(62)]);
+    await pg.query("UPDATE journal_entries SET source_type='operating_expense',source_id=$2 WHERE id=$1",[id(14),id(61)]);
+    await pg.query(`INSERT INTO users (id,login,login_key,password_hash,status,created_at,updated_at)
+      VALUES ($1,'report-admin','report-admin','synthetic','active',NOW(),NOW())`,[id(1)]);
+    await pg.query(`INSERT INTO workshop_cost_approvals
+      (id,workshop_order_id,action,revenue_piasters,cost_piasters,reason,actor_id,operation_id,allocated_overhead_piasters,shipping_cost_piasters)
+      VALUES ($1,$2,'finalized',60000,12000,'review',$3,$4,9000,3000)`,[id(63),id(52),id(1),id(64)]);
 
     const report = await getFinanceProfitabilityReport(pg, admin, { fromMonth: '2026-12', toMonth: '2026-12' });
     assert.deepEqual(report.profitAndLoss, {
@@ -83,6 +96,18 @@ test('financial report separates posted P&L, treasury movement, and invoice rece
     assert.equal(report.costCenters[0].markupOnCostPercent, 233.33);
     const cancelledOrder = report.orderProfitability.find((row) => row.workshopOrderId === id(52));
     assert.equal(cancelledOrder.revenuePiasters, 60000);
+    assert.equal(cancelledOrder.allocatedOverheadPiasters,9000);
+    assert.equal(cancelledOrder.profitAfterAllocationPiasters,48000);
+    assert.equal(report.overheadReconciliation.classifiedFixedExpensePiasters,30000);
+    assert.equal(report.overheadReconciliation.approvedOrderAllocationPiasters,9000);
+    assert.equal(report.overheadReconciliation.fixedLessAllocationPiasters,21000);
+    await pg.query('UPDATE expense_categories SET is_fixed=NULL WHERE id=$1',[id(60)]);
+    await pg.query('UPDATE accounts SET is_fixed_expense=TRUE WHERE id=$1',[id(6)]);
+    const byAccount=await getFinanceProfitabilityReport(pg,admin,{fromMonth:'2026-12',toMonth:'2026-12'});
+    assert.equal(byAccount.overheadReconciliation.classifiedFixedExpensePiasters,30000);
+    await pg.query('UPDATE expense_categories SET is_fixed=FALSE WHERE id=$1',[id(60)]);
+    const byCategory=await getFinanceProfitabilityReport(pg,admin,{fromMonth:'2026-12',toMonth:'2026-12'});
+    assert.equal(byCategory.overheadReconciliation.classifiedVariableExpensePiasters,30000);
 
     await assert.rejects(
       getFinanceProfitabilityReport(pg, { ...admin, permissionCodes: ['payroll.manage'] }),
