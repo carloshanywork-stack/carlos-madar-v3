@@ -24,7 +24,8 @@ const WEB_ASSETS = Object.freeze({
   '/assets/navigation.mjs': ['apps/web/assets/navigation.mjs', 'text/javascript; charset=utf-8'],
   '/assets/supervisor-map.mjs': ['apps/web/assets/supervisor-map.mjs', 'text/javascript; charset=utf-8'],
   '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8'],
-  '/assets/erp-panels.mjs': ['apps/web/assets/erp-panels.mjs', 'text/javascript; charset=utf-8']
+  '/assets/erp-panels.mjs': ['apps/web/assets/erp-panels.mjs', 'text/javascript; charset=utf-8'],
+  '/assets/v5-workflows.mjs': ['apps/web/assets/v5-workflows.mjs', 'text/javascript; charset=utf-8']
 });
 
 const WEB_FONT_ROUTE_RE = /^\/assets\/fonts\/([a-z0-9-]+\.woff2)$/;
@@ -330,6 +331,20 @@ export function createApiHandler(env = process.env, integrations = {}) {
       }
       return;
     }
+    if (request.method === 'GET' && request.url === '/api/v3/v5/overview') {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function' || typeof integrations.getV5WorkflowsOverview !== 'function') {
+          throw new DomainError('V5_NOT_CONFIGURED', 503, 'وحدة سير عمل V5 غير متاحة في بيئة V3 دي.');
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        sendJson(response, 200, await integrations.getV5WorkflowsOverview(principal));
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
     if (request.method === 'GET' && request.url.startsWith('/api/v3/search')) {
       try {
         if (typeof integrations.resolvePrincipal !== 'function' || typeof integrations.globalSearch !== 'function') {
@@ -521,7 +536,8 @@ export function createApiHandler(env = process.env, integrations = {}) {
         const deviceScope = url.searchParams.get('deviceScope') || undefined;
         if (request.method === 'GET' && url.pathname === '/api/v3/dashboard/command-center') {
           if (typeof integrations.getCommandCenterSummary !== 'function') throw new DomainError('DASHBOARD_NOT_CONFIGURED', 503, 'مركز القيادة مش متاح.');
-          sendJson(response, 200, await integrations.getCommandCenterSummary(principal, { deviceScope }));
+          const month = url.searchParams.get('month') || undefined;
+          sendJson(response, 200, await integrations.getCommandCenterSummary(principal, { deviceScope, month }));
         } else if (request.method === 'GET' && url.pathname === '/api/v3/dashboard/layouts') {
           sendJson(response, 200, await integrations.listDashboardLayouts(principal, { deviceScope }));
         } else if (request.method === 'POST' && url.pathname === '/api/v3/dashboard/layouts') {
@@ -580,6 +596,12 @@ export function createApiHandler(env = process.env, integrations = {}) {
         } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/branches$/i.test(url.pathname)) {
           const clientId = url.pathname.split('/')[4];
           sendJson(response, 201, await integrations.addClientBranch(principal, clientId, await readJsonBody(request)));
+        } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/merge$/i.test(url.pathname)) {
+          if (typeof integrations.mergeClients !== 'function') {
+            throw new DomainError('CLIENTS_NOT_CONFIGURED', 503, 'خدمة دمج العملاء مش متاحة في بيئة V3 دي.');
+          }
+          const targetClientId = url.pathname.split('/')[4];
+          sendJson(response, 200, await integrations.mergeClients(principal, targetClientId, await readJsonBody(request)));
         } else {
           throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
         }

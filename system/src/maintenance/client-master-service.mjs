@@ -347,3 +347,91 @@ export async function reviewDuplicateLegacyPhones(db, principal) {
   }
   return Object.freeze({ duplicates, totalGroups: duplicates.length, autoMergeAllowed: false });
 }
+
+/**
+ * D063 / D064: Explicit administrator-authorized merge of two duplicate clients.
+ * Preserves all historical documents, phones, branches, invoices, payments,
+ * quotations, maintenance cycles, and records an immutable audit trail entry.
+ * Soft-deletes the source duplicate client (never hard-deletes).
+ */
+export async function mergeClients(db, principal, targetClientId, input = {}) {
+  assertClientManager(principal);
+  await ensureClientMasterSchema(db);
+  const sourceClientId = typeof input.sourceClientId === 'string' ? input.sourceClientId.trim() : '';
+  const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+  if (!UUID_RE.test(targetClientId ?? '') || !UUID_RE.test(sourceClientId)) {
+    throw new DomainError('INVALID_CLIENT_ID', 400, 'معرّفات العملاء المطلوب دمجها غير صالحة.');
+  }
+  if (targetClientId === sourceClientId) {
+    throw new DomainError('CLIENT_MERGE_SAME', 400, 'لا يمكن دمج العميل مع نفسه.');
+  }
+  if (reason.length < 3 || reason.length > 500) {
+    throw new DomainError('CLIENT_MERGE_REASON_REQUIRED', 400, 'سبب دمج العميلين مطلوب (3 أحرف على الأقل).');
+  }
+
+  return db.transaction(async (tx) => {
+    const orderedIds = [targetClientId, sourceClientId].sort();
+    const locked = await tx.query(
+      `SELECT id, client_code, name, phone, deleted_at, version FROM clients WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
+      [orderedIds]
+    );
+    const target = locked.rows.find((r) => r.id === targetClientId);
+    const source = locked.rows.find((r) => r.id === sourceClientId);
+    if (!target || target.deleted_at) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل الأساسي غير موجود أو محذوف.');
+    if (!source || source.deleted_at) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل المكرر غير موجود أو تم دمجه بالفعل.');
+
+    // Transfer related records without deleting history
+    const counts = {};
+    const transfer = async (table, col = 'client_id', extraSet = '') => {
+      const reg = await tx.query(
+        `SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2 LIMIT 1`,
+        [table, col]
+      );
+      if (!reg.rows[0]) { counts[table] = 0; return; }
+      const res = await tx.query(
+        `UPDATE ${table} SET ${col} = $1${extraSet} WHERE ${col} = $2`,
+        [targetClientId, sourceClientId]
+      );
+      counts[table] = res.rowCount ?? 0;
+    };
+
+    await transfer('client_phones', 'client_id', ', is_primary = FALSE');
+    await transfer('client_branches');
+    await transfer('quotations');
+    await transfer('invoices');
+    await transfer('payments');
+    await transfer('maintenance_cycles');
+    await transfer('areas');
+    await transfer('machines');
+    await transfer('refund_obligations');
+
+    const mergeNote = `تم دمج العميل المكرر ${source.client_code} (${source.name}) بواسطة ${principal.login || principal.userId}: ${reason}`;
+    await tx.query(
+      `UPDATE clients SET version = version + 1, updated_at = NOW(), notes = CASE WHEN COALESCE(notes,'') = '' THEN $2 ELSE notes || E'\n' || $2 END WHERE id = $1`,
+      [targetClientId, mergeNote]
+    );
+    await tx.query(
+      `UPDATE clients SET status = 'inactive', deleted_at = NOW(), version = version + 1, updated_at = NOW(), notes = CASE WHEN COALESCE(notes,'') = '' THEN $2 ELSE notes || E'\n' || $2 END WHERE id = $1`,
+      [sourceClientId, `تم الدمج داخل العميل ${target.client_code} (${targetClientId}): ${reason}`]
+    );
+
+    const opId = input.operationId && UUID_RE.test(input.operationId) ? input.operationId : randomUUID();
+    await tx.query(
+      `INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, before_data, after_data)
+       VALUES ($1,$2,$3,'client.merged','client',$4,NOW(),$5::jsonb,$6::jsonb)`,
+      [
+        randomUUID(), principal.userId, opId, targetClientId,
+        JSON.stringify({ sourceClientId, sourceCode: source.client_code, sourcePhone: source.phone }),
+        JSON.stringify({ targetClientId, targetCode: target.client_code, reason, transferred: counts })
+      ]
+    );
+
+    return Object.freeze({
+      status: 'merged',
+      targetClientId,
+      sourceClientId,
+      reason,
+      transferred: Object.freeze(counts)
+    });
+  });
+}

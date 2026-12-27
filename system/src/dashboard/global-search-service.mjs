@@ -48,10 +48,28 @@ export async function executeGlobalSearch(db, principal, rawQuery, { limit = 15 
     }
   }
 
-  if (principal.role === 'admin' || principal.role === 'rep') {
+  if (principal.role === 'admin') {
     const machines = await db.query(
       `SELECT id, code, name_ar FROM machines WHERE deleted_at IS NULL AND (code ILIKE $1 ESCAPE '\\' OR COALESCE(name_ar,'') ILIKE $1 ESCAPE '\\') LIMIT $2`,
       [pattern, safeLimit]
+    );
+    for (const r of machines.rows) {
+      results.push(Object.freeze({ entityType: 'machine', id: r.id, label: `${r.code} ${r.name_ar ?? ''}`.trim() }));
+    }
+  } else if (principal.role === 'rep' && principal.employeeId) {
+    // D123 / SCENARIO G: Representatives ONLY see machines actively assigned to them.
+    const machines = await db.query(
+      `SELECT DISTINCT m.id, m.code, m.name_ar
+       FROM machines m
+       JOIN maintenance_cards mc ON mc.machine_id = m.id AND mc.deleted_at IS NULL
+       JOIN order_assignments oa ON oa.order_id = mc.order_id
+         AND oa.employee_id = $1
+         AND oa.unassigned_at IS NULL
+         AND oa.status IN ('assigned', 'accepted')
+       WHERE m.deleted_at IS NULL
+         AND (m.code ILIKE $2 ESCAPE '\\' OR COALESCE(m.name_ar,'') ILIKE $2 ESCAPE '\\')
+       LIMIT $3`,
+      [principal.employeeId, pattern, safeLimit]
     );
     for (const r of machines.rows) {
       results.push(Object.freeze({ entityType: 'machine', id: r.id, label: `${r.code} ${r.name_ar ?? ''}`.trim() }));

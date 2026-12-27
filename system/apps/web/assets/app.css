@@ -1294,3 +1294,87 @@ tbody tr:hover { background: var(--surface-2); }
   background: var(--brand-wash);
   font-size: 12px;
 }
+
+/* V5.3 Integrated Workflows & Global Search Dropdown (Zero inline styles) */
+.v5-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.v5-tabs .is-active {
+  background: var(--brand);
+  color: #ffffff;
+  border-color: var(--brand);
+}
+.v5-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.v5-product-card {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.v5-mat-row {
+  display: grid;
+  grid-template-columns: auto repeat(7, minmax(0, 1fr)) auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+.v5-subsection {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 900px) {
+  .v5-mat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.global-search-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  inset-inline-end: 0;
+  z-index: 60;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 26px rgba(0, 34, 51, 0.16);
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+}
+.global-search-dropdown[hidden] { display: none; }
+.search-hit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+}
+.search-hit:hover,
+.search-hit:focus-visible {
+  background: var(--brand-wash);
+}
+#topbar-search-form {
+  position: relative;
+}

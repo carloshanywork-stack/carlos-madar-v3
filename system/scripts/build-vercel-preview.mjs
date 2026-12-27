@@ -22,6 +22,7 @@ const webAssets = [
   'assets/supervisor-map.mjs',
   'assets/v2-screens.mjs',
   'assets/erp-panels.mjs',
+  'assets/v5-workflows.mjs',
   'assets/preview-mode.css',
   'assets/favicon.svg'
 ];
@@ -643,6 +644,111 @@ function applySyncOp(op, profile) {
     return { status: 'applied', entityVersion: 1 };
   }
 
+  // V5.3 persistent workflow commands (isolated browser state, no fake success for unknown ops)
+  db.v5 = db.v5 || { revaluations: [], shortages: [], refundObligations: [], attendanceRecords: [], attendanceConflicts: [], salaryCorrections: [], defectCases: [], tablePreferences: [], quotationAutosaves: [] };
+  if (cmd === 'inventory.revaluation.record') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'إعادة التقييم متاحة للأدمن فقط.' };
+    const off = (payload.remainingOffcuts || [])[0] || { originalCostPiasters: 0, currentValuePiasters: 0, fractionNumerator: 1, fractionDenominator: 1 };
+    const newVal = Math.round(Number(payload.newLastPurchasePricePiasters || 0) * Number(off.fractionNumerator || 1) / Math.max(1, Number(off.fractionDenominator || 1)));
+    const prevVal = Number(off.currentValuePiasters || 0);
+    db.v5.revaluations.unshift({ id: uuid(), material_id: payload.materialId, offcut_id: off.offcutId || null, original_cost_piasters: String(off.originalCostPiasters || 0), previous_value_piasters: String(prevVal), revalued_value_piasters: String(newVal), delta_piasters: String(newVal - prevVal), last_purchase_price_piasters: String(payload.newLastPurchasePricePiasters || 0), revalued_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'workshop.shortage.record') {
+    if (!['admin', 'operations'].includes(profile.role)) throw { code: 'FORBIDDEN', status: 403, message: 'غير مصرح.' };
+    const hasCost = payload.latestKnownUnitCostPiasters !== null && payload.latestKnownUnitCostPiasters !== undefined && payload.latestKnownUnitCostPiasters !== '';
+    db.v5.shortages.unshift({ id: op.entityId || uuid(), workshop_order_id: payload.workshopOrderId || null, material_id: payload.materialId, shortage_quantity: String(payload.shortageQuantity || '0'), cost_status: hasCost ? 'estimated_last_known' : 'unknown', estimated_cost_piasters: hasCost ? String(Math.round(Number(payload.latestKnownUnitCostPiasters) * Number(payload.shortageQuantity || 1))) : null, status: 'open', recorded_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'finance.refund-obligation.create') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
+    db.v5.refundObligations.unshift({ id: op.entityId || uuid(), invoice_id: payload.invoiceId || null, workshop_order_id: payload.workshopOrderId || null, amount_piasters: String(payload.amountPiasters || '0'), paid_piasters: '0', status: 'pending', reason: payload.reason || 'رد مستحق', created_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'finance.refund-obligation.settle') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
+    const ob = db.v5.refundObligations.find((r) => r.id === payload.obligationId);
+    if (!ob || ob.status !== 'pending') throw { code: 'REFUND_OBLIGATION_UNAVAILABLE', status: 409, message: 'التزام الرد غير متاح أو تمت تسويته.' };
+    const pay = Number(payload.amountPiasters || 0);
+    const rem = Number(ob.amount_piasters) - Number(ob.paid_piasters);
+    if (pay <= 0 || pay > rem) throw { code: 'REFUND_AMOUNT_INVALID', status: 400, message: 'مبلغ الصرف يتجاوز المستحق.' };
+    const fin = computeFinanceSummary();
+    if (pay > fin.treasuryNetPiasters) throw { code: 'TREASURY_INSUFFICIENT', status: 409, message: 'رصيد الخزنة لا يكفي.' };
+    db.treasury.unshift({ id: uuid(), direction: 'out', kind: 'refund_obligation_payout', amount_piasters: pay, status: 'posted', occurred_at: now, description: 'صرف التزام رد أموال' });
+    ob.paid_piasters = String(Number(ob.paid_piasters) + pay);
+    if (Number(ob.paid_piasters) >= Number(ob.amount_piasters)) ob.status = 'settled';
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'payroll.attendance.import') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    for (const r of rows) {
+      const existing = db.v5.attendanceRecords.find((x) => x.employee_id === r.employeeId && x.work_date === r.workDate);
+      if (existing) {
+        if (existing.check_in !== r.checkIn || existing.check_out !== r.checkOut) {
+          db.v5.attendanceConflicts.unshift({ id: uuid(), employee_id: r.employeeId, work_date: r.workDate, existing_check_in: existing.check_in, existing_check_out: existing.check_out, imported_check_in: r.checkIn, imported_check_out: r.checkOut, status: 'pending_review', created_at: now });
+        }
+      } else {
+        db.v5.attendanceRecords.unshift({ id: uuid(), employee_id: r.employeeId, work_date: r.workDate, check_in: r.checkIn, check_out: r.checkOut, day_status: r.checkIn ? 'present' : 'absent', proposed_absence_piasters: '0', proposed_late_piasters: '0', proposed_overtime_minutes: 0 });
+      }
+    }
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'payroll.attendance.conflict.resolve') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
+    const c = db.v5.attendanceConflicts.find((x) => x.id === payload.conflictId);
+    if (!c || c.status !== 'pending_review') throw { code: 'ATTENDANCE_CONFLICT_UNAVAILABLE', status: 409, message: 'التعارض غير متاح.' };
+    if (payload.resolution === 'accepted_imported') {
+      const rec = db.v5.attendanceRecords.find((x) => x.employee_id === c.employee_id && x.work_date === c.work_date);
+      if (rec) { rec.check_in = c.imported_check_in; rec.check_out = c.imported_check_out; }
+    }
+    c.status = payload.resolution;
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'payroll.salary-correction.record') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
+    const amt = Number(payload.amountPiasters || 0);
+    if (amt <= 0) throw { code: 'CORRECTION_AMOUNT_INVALID', status: 400, message: 'المبلغ يجب أن يكون موجبًا.' };
+    db.v5.salaryCorrections.unshift({ id: op.entityId || uuid(), employee_id: payload.employeeId, adjustment_date: payload.adjustmentDate || today, amount_piasters: String(amt), reason: '[' + (payload.direction === 'debit' ? 'خصم تصحيحي' : 'مستحق تصحيحي') + '] ' + (payload.reason || ''), created_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'workshop.defect-case.create') {
+    if (!['admin', 'operations'].includes(profile.role)) throw { code: 'FORBIDDEN', status: 403, message: 'غير مصرح.' };
+    db.v5.defectCases.unshift({ id: op.entityId || uuid(), workshop_order_id: payload.workshopOrderId, case_kind: payload.caseKind || 'post_delivery_complaint', product_label: payload.productLabel, affected_quantity: String(payload.affectedQuantity || 1), reason: payload.reason || '', decision: null, company_cost_piasters: '0', status: 'open', created_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'workshop.defect-case.decide') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
+    const dc = db.v5.defectCases.find((x) => x.id === payload.caseId);
+    if (!dc || dc.status !== 'open') throw { code: 'DEFECT_CASE_UNAVAILABLE', status: 409, message: 'الحالة غير متاحة.' };
+    dc.decision = payload.decision || 'repair';
+    dc.company_cost_piasters = String(payload.companyCostPiasters || 0);
+    dc.status = 'decided';
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'ui.table-pref.save') {
+    db.v5.tablePreferences = db.v5.tablePreferences.filter((p) => !(p.user_id === profile.userId && p.table_key === payload.tableKey));
+    db.v5.tablePreferences.push({ user_id: profile.userId, table_key: payload.tableKey, columns_json: payload.columns || [], updated_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+  if (cmd === 'quotation.draft.autosave') {
+    if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'متاح للأدمن فقط.' };
+    db.v5.quotationAutosaves = db.v5.quotationAutosaves.filter((d) => !(d.user_id === profile.userId && d.draft_key === payload.draftKey));
+    db.v5.quotationAutosaves.unshift({ user_id: profile.userId, draft_key: payload.draftKey, payload_json: payload.payload || {}, updated_at: now });
+    saveState(db);
+    return { status: 'applied', entityVersion: 1 };
+  }
+
   throw { code: 'PREVIEW_UNSUPPORTED_OPERATION', status: 501, message: 'هذه العملية غير مدعومة في وضع المعاينة الثابتة.' };
 }
 
@@ -680,6 +786,41 @@ async function route(url, method = 'GET', rawBody = null) {
     if (denied) return denied;
     try { return json(calculateUnifiedQuote(body)); } catch (e) { return errJson(e.code || 'PRICING_INPUT_INVALID', e.message, e.status || 400); }
   }
+  if (path === '/api/v3/v5/overview' && method === 'GET') {
+    const v5 = db.v5 || { revaluations: [], shortages: [], refundObligations: [], attendanceRecords: [], attendanceConflicts: [], salaryCorrections: [], defectCases: [], tablePreferences: [], quotationAutosaves: [] };
+    const isAdmin = profile.role === 'admin';
+    const canOps = isAdmin || profile.role === 'operations';
+    return json({
+      role: profile.role,
+      revaluations: isAdmin ? v5.revaluations : [],
+      shortages: canOps ? v5.shortages.map((s) => isAdmin ? s : { id: s.id, workshop_order_id: s.workshop_order_id, material_id: s.material_id, shortage_quantity: s.shortage_quantity, cost_status: s.cost_status, status: s.status, recorded_at: s.recorded_at }) : [],
+      refundObligations: isAdmin ? v5.refundObligations : [],
+      attendanceRecords: isAdmin ? v5.attendanceRecords : [],
+      attendanceConflicts: isAdmin ? v5.attendanceConflicts : [],
+      salaryCorrections: isAdmin ? v5.salaryCorrections : [],
+      defectCases: canOps ? v5.defectCases.map((d) => isAdmin ? d : { id: d.id, workshop_order_id: d.workshop_order_id, case_kind: d.case_kind, product_label: d.product_label, affected_quantity: d.affected_quantity, reason: d.reason, decision: d.decision, status: d.status, created_at: d.created_at }) : [],
+      tablePreferences: (v5.tablePreferences || []).filter((p) => p.user_id === profile.userId),
+      quotationAutosaves: isAdmin ? (v5.quotationAutosaves || []).filter((d) => d.user_id === profile.userId) : []
+    });
+  }
+  if (/^\/api\/v3\/clients\/[^/]+\/merge$/.test(path) && method === 'POST') {
+    const denied = requireAdminRole(profile, 'دمج العملاء متاح للمالك فقط.');
+    if (denied) return denied;
+    const targetId = path.split('/')[4];
+    const sourceId = String(body?.sourceClientId || '').trim();
+    const reason = String(body?.reason || '').trim();
+    if (!targetId || !sourceId || targetId === sourceId || reason.length < 3) return errJson('CLIENT_MERGE_INVALID', 'بيانات دمج العميلين غير صالحة.', 400);
+    const target = db.clients.find((c) => c.id === targetId && c.status !== 'inactive');
+    const source = db.clients.find((c) => c.id === sourceId && c.status !== 'inactive');
+    if (!target || !source) return errJson('CLIENT_NOT_FOUND', 'أحد العميلين غير موجود.', 404);
+    target.phones = [...(target.phones || []), ...(source.phones || [])];
+    target.branches = [...(target.branches || []), ...(source.branches || [])];
+    db.quotations.forEach((qt) => { if (qt.client_id === sourceId) { qt.client_id = targetId; qt.client_name = target.name; } });
+    db.invoices.forEach((inv) => { if (inv.client_id === sourceId) { inv.client_id = targetId; inv.client_name = target.name; } });
+    source.status = 'inactive';
+    saveState(db);
+    return json({ status: 'merged', targetClientId: targetId, sourceClientId: sourceId, reason });
+  }
   if (path === '/api/v3/search') {
     const qText = String(q.get('q') || '').trim().toLowerCase();
     if (!qText) return json({ query: '', results: [] });
@@ -691,10 +832,18 @@ async function route(url, method = 'GET', rawBody = null) {
     }
     if (profile.role === 'admin') {
       for (const c of db.clients) {
-        if (String(c.name || '').toLowerCase().includes(qText) || String(c.code || '').toLowerCase().includes(qText)) out.push({ entityType: 'client', id: c.id, label: (c.code || '') + ' — ' + c.name });
+        if (c.status !== 'inactive' && (String(c.name || '').toLowerCase().includes(qText) || String(c.code || '').toLowerCase().includes(qText))) out.push({ entityType: 'client', id: c.id, label: (c.code || '') + ' — ' + c.name });
       }
       for (const i of db.invoices) {
         if (String(i.document_number || '').toLowerCase().includes(qText)) out.push({ entityType: 'invoice', id: i.id, label: i.document_number, status: i.status, totalPiasters: String(i.total_piasters) });
+      }
+      for (const m of db.machines) {
+        if (String(m.code || '').toLowerCase().includes(qText) || String(m.nameAr || '').toLowerCase().includes(qText)) out.push({ entityType: 'machine', id: m.id, label: (m.code || '') + ' ' + (m.nameAr || '') });
+      }
+    } else if (profile.role === 'rep') {
+      const assignedIds = new Set(Array.isArray(profile.assignedMachineIds) ? profile.assignedMachineIds : []);
+      for (const m of db.machines) {
+        if (assignedIds.has(m.id) && (String(m.code || '').toLowerCase().includes(qText) || String(m.nameAr || '').toLowerCase().includes(qText))) out.push({ entityType: 'machine', id: m.id, label: (m.code || '') + ' ' + (m.nameAr || '') });
       }
     }
     return json({ query: qText, results: out.slice(0, 20) });
@@ -710,6 +859,18 @@ async function route(url, method = 'GET', rawBody = null) {
     const denied = requireAdminRole(profile, 'مركز القيادة والقرارات متاح للمالك فقط.');
     if (denied) return denied;
     const fin = computeFinanceSummary();
+    const selectedMonth = q.get('month') || db.meta.month;
+    const workshopNetSales = db.invoices.filter((i) => i.status !== 'cancelled' && i.status !== 'reversed').reduce((s, i) => s + Number(i.total_piasters || 0), 0);
+    fin.selectedMonth = selectedMonth;
+    fin.debtAlertThresholds = [7, 14, 30];
+    fin.workshopTargetKpi = {
+      month: selectedMonth,
+      netWorkshopSalesPiasters: String(workshopNetSales),
+      taxExcludedPiasters: '0',
+      shippingExcludedPiasters: '0',
+      targetPiasters: '150000000',
+      achievementPercent: Number(((workshopNetSales / 150000000) * 100).toFixed(2))
+    };
     const wkCounts = {
       queued: db.workshopOrders.filter((o) => o.status === 'queued' || o.status === 'approved').length,
       inProgress: db.workshopOrders.filter((o) => o.status === 'in_progress').length,

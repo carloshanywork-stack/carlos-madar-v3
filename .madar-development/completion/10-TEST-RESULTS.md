@@ -23,6 +23,10 @@
 - **V5.3 Socket-Free Verification (zero `.listen()`, zero TCP sockets):**
   - `test/acceptance/v53-full-integration.test.mjs` → **3/3 PASS** (`D018` reminders, `D052` Cairo month boundary, dispatcher registry wiring, `D102` settle, `D044` conflict resolve, `D017` defect decide, `D123` search)
   - `test/acceptance/in-process-api-v5.test.mjs` → **1/1 PASS** (`PassThrough` stream mock over real `createApiServer`, `POST /api/v3/pricing/calculate-unified` `200`/`403`, `GET /api/v3/search` RBAC)
-  - `npm run check:syntax` → **247 local modules PASS**
+  - `test/acceptance/v53-review-fixes.test.mjs` → **3/3 PASS** (Finding 1 `D052` Cairo month filtering inside `command-center-service.mjs`, Finding 2 `D018` configurable `decision_rules` `debt_aging_days` without hardcoded 7 days, Finding 3 `D123` two-rep assigned-machine isolation, `D063/D064` `mergeClients` + `POST /api/v3/clients/:id/merge`, `D006` `recordSalaryCorrection`, `GET /api/v3/v5/overview` RBAC & cost redaction, `parseAttendanceCsv`)
+  - `test/dashboard/command-center.test.mjs` + `test/api/web-assets.test.mjs` → **9/9 PASS** (confirms `app.mjs` imports `/assets/v5-workflows.mjs` and server serves it with restrictive headers)
+  - `node scripts/build-vercel-preview.mjs` → **PASS** (`system/.artifacts/vercel-preview` rebuilt cleanly with `assets/v5-workflows.mjs`, `GET /api/v3/v5/overview`, `POST /api/v3/clients/:id/merge`, 11 V5 sync ops, zero fake-success fallback)
+  - `npm run check:syntax` → **249 local modules PASS**
+  - `npm run verify:boundaries` → **PASS** (3 blocked paths, 3 blocked endpoints)
   - Exact ID equality & uniqueness: **128/128** decisions, **36/36** defects, **8/8** scenarios (`unique=true`, `exactEqual=true`)
   - 5 socket/Postgres tests audited statically & **NOT executed under V5.3**: `live-demo-e2e`, `owned-loopback-server`, `cloud-buffer-drain`, `loopback-sync-transport`, `local-runtime-bootstrap`.

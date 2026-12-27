@@ -274,3 +274,77 @@ export async function decideDefectReviewCase(tx, actor, { caseId, decision, comp
   if (!updated.rows[0]) throw new DomainError('DEFECT_CASE_UNAVAILABLE', 409, 'الحالة غير موجودة أو محسومة بالفعل.');
   return Object.freeze({ status: 'applied', caseId, decision, companyCostPiasters: cost.toString(), workshopOrderId: updated.rows[0].workshop_order_id });
 }
+
+/**
+ * D006: Record a post-payment salary correction in payroll_adjustments (immutable audit entry).
+ * Never mutates already-posted salary payments directly.
+ */
+export async function recordSalaryCorrection(tx, actor, input) {
+  requireAdmin(actor, 'تسجيل تصحيح الراتب بعد الصرف متاح للأدمن فقط.');
+  const employeeId = typeof input.employeeId === 'string' ? input.employeeId.trim() : '';
+  const direction = input.direction === 'debit' ? 'debit' : 'credit';
+  const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+  const adjustmentDate = typeof input.adjustmentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.adjustmentDate)
+    ? input.adjustmentDate
+    : new Date().toISOString().slice(0, 10);
+  if (!employeeId) throw new DomainError('CORRECTION_EMPLOYEE_REQUIRED', 400, 'معرّف الموظف مطلوب.');
+  if (reason.length < 3) throw new DomainError('CORRECTION_REASON_REQUIRED', 400, 'سبب التصحيح المالي مطلوب (3 أحرف على الأقل).');
+  const amt = BigInt(input.amountPiasters ?? 0);
+  if (amt <= 0n) throw new DomainError('CORRECTION_AMOUNT_INVALID', 400, 'مبلغ التصحيح يجب أن يكون موجبًا.');
+  const id = randomUUID();
+  const opId = actor.operationId || randomUUID();
+  const fullReason = `[${direction === 'debit' ? 'خصم تصحيحي' : 'مستحق تصحيحي'}] ${reason}`;
+  await tx.query(
+    `INSERT INTO payroll_adjustments (id, employee_id, adjustment_date, kind, amount_piasters, reason, operation_id, created_by, created_at)
+     VALUES ($1,$2,$3,'correction',$4,$5,$6,$7,NOW())`,
+    [id, employeeId, adjustmentDate, amt.toString(), fullReason, opId, actor.userId]
+  );
+  await tx.query(
+    `INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
+     VALUES ($1,$2,$3,'payroll.salary_correction_recorded','payroll_adjustment',$4,NOW(),$5::jsonb)`,
+    [randomUUID(), actor.userId, opId, id, JSON.stringify({ employeeId, direction, amountPiasters: amt.toString(), adjustmentDate, reason })]
+  );
+  return Object.freeze({ status: 'applied', id, employeeId, direction, amountPiasters: amt.toString(), adjustmentDate });
+}
+
+/**
+ * Role-scoped read overview for V5 persistent workflows.
+ * Strictly redacts financial/payroll/revaluation/refund records from non-admin roles.
+ */
+export async function getV5WorkflowsOverview(db, principal) {
+  requireUser(principal);
+  const safeQuery = async (sql, params = []) => {
+    try { return (await db.query(sql, params)).rows; } catch { return []; }
+  };
+  const isAdmin = principal.role === 'admin';
+  const canOps = isAdmin || principal.role === 'operations';
+
+  const [revaluations, shortages, refunds, attendance, conflicts, corrections, defects, tablePrefs, autosaves] = await Promise.all([
+    isAdmin ? safeQuery('SELECT id, material_id, offcut_id, original_cost_piasters::text AS original_cost_piasters, previous_value_piasters::text AS previous_value_piasters, revalued_value_piasters::text AS revalued_value_piasters, delta_piasters::text AS delta_piasters, last_purchase_price_piasters::text AS last_purchase_price_piasters, revalued_at FROM inventory_revaluation_history ORDER BY revalued_at DESC LIMIT 50') : Promise.resolve([]),
+    canOps ? safeQuery(isAdmin
+      ? 'SELECT id, workshop_order_id, material_id, shortage_quantity::text AS shortage_quantity, cost_status, estimated_cost_piasters::text AS estimated_cost_piasters, status, recorded_at FROM material_shortages ORDER BY recorded_at DESC LIMIT 50'
+      : 'SELECT id, workshop_order_id, material_id, shortage_quantity::text AS shortage_quantity, cost_status, status, recorded_at FROM material_shortages ORDER BY recorded_at DESC LIMIT 50') : Promise.resolve([]),
+    isAdmin ? safeQuery('SELECT id, invoice_id, workshop_order_id, amount_piasters::text AS amount_piasters, paid_piasters::text AS paid_piasters, status, reason, created_at FROM refund_obligations ORDER BY created_at DESC LIMIT 50') : Promise.resolve([]),
+    isAdmin ? safeQuery('SELECT id, employee_id, work_date::text AS work_date, check_in, check_out, day_status, proposed_absence_piasters::text AS proposed_absence_piasters, proposed_late_piasters::text AS proposed_late_piasters, proposed_overtime_minutes FROM attendance_records ORDER BY work_date DESC LIMIT 100') : Promise.resolve([]),
+    isAdmin ? safeQuery('SELECT id, employee_id, work_date::text AS work_date, existing_check_in, existing_check_out, imported_check_in, imported_check_out, status, created_at FROM attendance_import_conflicts ORDER BY created_at DESC LIMIT 50') : Promise.resolve([]),
+    isAdmin ? safeQuery("SELECT id, employee_id, adjustment_date::text AS adjustment_date, amount_piasters::text AS amount_piasters, reason, created_at FROM payroll_adjustments WHERE kind = 'correction' ORDER BY created_at DESC LIMIT 50") : Promise.resolve([]),
+    canOps ? safeQuery(isAdmin
+      ? 'SELECT id, workshop_order_id, case_kind, product_label, affected_quantity::text AS affected_quantity, reason, decision, company_cost_piasters::text AS company_cost_piasters, status, created_at FROM workshop_defect_cases ORDER BY created_at DESC LIMIT 50'
+      : 'SELECT id, workshop_order_id, case_kind, product_label, affected_quantity::text AS affected_quantity, reason, decision, status, created_at FROM workshop_defect_cases ORDER BY created_at DESC LIMIT 50') : Promise.resolve([]),
+    safeQuery('SELECT table_key, columns_json, updated_at FROM user_table_preferences WHERE user_id=$1', [principal.userId]),
+    isAdmin ? safeQuery('SELECT draft_key, payload_json, updated_at FROM quotation_draft_autosaves WHERE user_id=$1 ORDER BY updated_at DESC LIMIT 20', [principal.userId]) : Promise.resolve([])
+  ]);
+
+  return Object.freeze({
+    role: principal.role,
+    revaluations,
+    shortages,
+    refundObligations: refunds,
+    attendanceRecords: attendance,
+    attendanceConflicts: conflicts,
+    salaryCorrections: corrections,
+    defectCases: defects,
+    tablePreferences: tablePrefs,
+    quotationAutosaves: autosaves
+  });
+}

@@ -22,6 +22,10 @@ import {
   appendOpsErpPanels
 } from './erp-panels.mjs';
 import {
+  renderV5WorkflowsPanel,
+  attachGlobalSearchResults
+} from './v5-workflows.mjs';
+import {
   FORBIDDEN_SECTION_MESSAGE,
   LEGACY_SECTION_MAP,
   SESSION_EXPIRED_MESSAGE,
@@ -676,15 +680,20 @@ function bindTopbarSearch() {
     }
   });
   form?.addEventListener('submit', (event) => {
-    event.preventDefault();
     const pageSearch = findPageSearchInput();
-    if (pageSearch) {
+    if (pageSearch && input.value.trim() && document.activeElement !== input) {
+      event.preventDefault();
       pageSearch.focus();
-      return;
     }
-    const value = input.value.trim();
-    if (value && state.profile?.role === 'admin' && getAllowedHubs().some((hub) => hub.id === 'directory')) {
-      void openResolvedSection('clients', { search: value });
+  });
+  attachGlobalSearchResults(form, input, {
+    apiRequest,
+    onSelectResult: (entityType) => {
+      if (entityType === 'workshop_order') void openResolvedSection('workshop');
+      else if (entityType === 'client') void openResolvedSection('clients');
+      else if (entityType === 'invoice') void openResolvedSection('invoices');
+      else if (entityType === 'quotation') void openResolvedSection('quotations');
+      else if (entityType === 'machine') void openResolvedSection('machines');
     }
   });
 }
@@ -854,6 +863,15 @@ function renderActiveSectionSafely() {
     if (state.section === 'cut-templates') return renderCutTemplatesConsole(v2Ctx);
     if (state.section === 'maintenance-detail') return renderMaintenanceOrderDetailConsole({ ...v2Ctx, orderId: state.selectedOrderDetailId });
     if (state.section === 'maintenance-catalog') return renderMaintenanceCatalogConsole(v2Ctx);
+    if (state.section === 'v5-workflows') {
+      updateBreadcrumb(['الورشة والإنتاج', 'مسارات V5 المتكاملة']);
+      return renderV5WorkflowsPanel(content, {
+        apiRequest,
+        submitOp: submitV3SyncOperation,
+        profile: state.profile,
+        onNotify: (msg) => showToast(msg, false)
+      });
+    }
     return buildFilters();
   };
   Promise.resolve().then(run).catch((error) => {
@@ -991,7 +1009,8 @@ function getAllowedHubs(profile = state.profile) {
       tabs: [
         { id: 'workshop', label: 'أوامر الشغل', allowed: true },
         { id: 'cut-templates', label: 'قوالب القص (DXF)', allowed: true },
-        { id: 'technician', label: 'مساحة الفني', allowed: true }
+        { id: 'technician', label: 'مساحة الفني', allowed: true },
+        { id: 'v5-workflows', label: 'مسارات V5 المتكاملة', allowed: true }
       ]
     },
     {
@@ -5091,13 +5110,19 @@ async function renderOverviewConsole() {
               <button type="button" class="cc-kpi-link" data-cc-go="invoices" data-cc-filter="issued">
                 <span class="cc-kpi-label">المديونيات المتبقية</span>
                 <strong class="cc-kpi-value">${fmtEgp(fin.receivablesPiasters)}</strong>
-                <span class="cc-kpi-sub">متأخر: ${escapeHtmlSafe(fin.overdueCount)} (${fmtEgp(fin.overduePiasters)})</span>
+                <span class="cc-kpi-sub">متأخر: ${escapeHtmlSafe(fin.overdueCount)} (${fmtEgp(fin.overduePiasters)})${Array.isArray(fin.debtAlertThresholds) && fin.debtAlertThresholds.length ? ` · عتبات: ${escapeHtmlSafe(fin.debtAlertThresholds.join('/'))}ي` : ''}</span>
               </button>
               <button type="button" class="cc-kpi-link" data-cc-go="treasury">
                 <span class="cc-kpi-label">صافي الخزنة</span>
                 <strong class="cc-kpi-value">${fmtEgp(fin.treasuryNetPiasters)}</strong>
                 <span class="cc-kpi-sub">وارد ${fmtEgp(fin.treasuryInPiasters)} · منصرف ${fmtEgp(fin.treasuryOutPiasters)}</span>
               </button>
+              ${fin.workshopTargetKpi ? `
+              <button type="button" class="cc-kpi-link" data-cc-go="v5-workflows">
+                <span class="cc-kpi-label">صافي مبيعات الورشة (${escapeHtmlSafe(fin.selectedMonth || '')} — D052)</span>
+                <strong class="cc-kpi-value">${fmtEgp(fin.workshopTargetKpi.netWorkshopSalesPiasters)}</strong>
+                <span class="cc-kpi-sub">استبعاد شحن/ضريبة (${fmtEgp(fin.workshopTargetKpi.taxExcludedPiasters)}) · التحقق ${escapeHtmlSafe(fin.workshopTargetKpi.achievementPercent ?? 0)}%</span>
+              </button>` : ''}
             </div>` : unavailableBlock('المالية', finSrc)}
         </section>`;
       }

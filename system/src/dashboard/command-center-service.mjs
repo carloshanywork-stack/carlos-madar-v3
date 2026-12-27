@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DomainError } from '../core/api-errors.mjs';
+import { cairoBusinessMonth, computeWorkshopTargetKpi } from './workshop-target-kpi.mjs';
+import { computeDeliveryDebtAging } from '../finance/sales-invoice-service.mjs';
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 const migrationPath = resolve(moduleDir, '../../db/migrations/001-command-center.sql');
@@ -410,7 +412,7 @@ async function readSafeSource(label, fn) {
   }
 }
 
-export async function getCommandCenterSummary(db, principal, { deviceScope } = {}) {
+export async function getCommandCenterSummary(db, principal, { deviceScope, month = null, debtAlertThresholds = null } = {}) {
   assertAdmin(principal);
   await ensureCommandCenterSchema(db);
   const canFinance = hasPerm(principal, 'finance.manage') || hasPerm(principal, 'users.manage');
@@ -421,60 +423,169 @@ export async function getCommandCenterSummary(db, principal, { deviceScope } = {
 
   const [financeSrc, workshopSrc, maintenanceSrc, decisionsSrc, layoutsSrc] = await Promise.all([
     canFinance ? readSafeSource('المالية', async () => {
-      const fin = await db.query(`
+      const todayRes = await db.query("SELECT (NOW() AT TIME ZONE 'Africa/Cairo')::date::text AS today");
+      const todayDate = todayRes.rows[0]?.today || new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date());
+      const selectedMonth = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(month))
+        ? String(month)
+        : cairoBusinessMonth(todayDate);
+
+      // D018: Read configurable debt aging thresholds from decision_rules if present, else explicit param, else [7,14,30]
+      let thresholds = Array.isArray(debtAlertThresholds) && debtAlertThresholds.length > 0
+        ? debtAlertThresholds.map(Number).filter((n) => Number.isSafeInteger(n) && n > 0).sort((a, b) => a - b)
+        : null;
+      if (!thresholds || thresholds.length === 0) {
+        const ruleRes = await db.query(
+          `SELECT threshold_value
+           FROM decision_rules
+           WHERE rule_key = 'debt_aging_days' AND active = TRUE
+           ORDER BY specificity DESC, priority DESC, updated_at DESC
+           LIMIT 1`
+        );
+        const rawVal = ruleRes.rows[0]?.threshold_value;
+        const rawDays = Array.isArray(rawVal) ? rawVal : rawVal?.days;
+        thresholds = Array.isArray(rawDays) && rawDays.length > 0
+          ? rawDays.map(Number).filter((n) => Number.isSafeInteger(n) && n > 0).sort((a, b) => a - b)
+          : [7, 14, 30];
+      }
+
+      const invRowsRes = await db.query(`
         WITH latest_snap AS (
           SELECT DISTINCT ON (iv.invoice_id) iv.invoice_id, iv.snapshot
           FROM invoice_versions iv
           ORDER BY iv.invoice_id, iv.version DESC
-        ),
-        active_inv AS (
-          SELECT i.id, i.total_piasters, i.subtotal_piasters, i.discount_piasters, i.tax_piasters, i.status, i.due_date,
-                 NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '') AS work_order_id,
-                 (SELECT MAX(d.delivered_at) FROM deliveries d
-                  WHERE d.workshop_order_id = NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '')::uuid) AS delivered_at,
-                 COALESCE((
-                   SELECT SUM(pa.amount_piasters)::bigint
-                   FROM payment_allocations pa
-                   JOIN payments p ON p.id = pa.payment_id AND p.status = 'posted'
-                   WHERE pa.invoice_id = i.id
-                 ), 0)::bigint AS paid_piasters
-          FROM invoices i
-          LEFT JOIN latest_snap ls ON ls.invoice_id = i.id
-          WHERE i.deleted_at IS NULL AND i.status NOT IN ('cancelled', 'reversed')
         )
-        SELECT
-          (SELECT COUNT(*)::int FROM active_inv) AS invoice_count,
-          (SELECT COALESCE(SUM(total_piasters), 0)::bigint FROM active_inv) AS invoice_total_piasters,
-          (SELECT COALESCE(SUM(paid_piasters), 0)::bigint FROM active_inv) AS invoice_paid_piasters,
-          (SELECT COALESCE(SUM(GREATEST(0, subtotal_piasters - discount_piasters)), 0)::bigint FROM active_inv WHERE work_order_id IS NOT NULL) AS workshop_net_billed_sales_piasters,
-          (SELECT COALESCE(SUM(tax_piasters), 0)::bigint FROM active_inv) AS tax_excluded_piasters,
-          (SELECT COALESCE(SUM(GREATEST(0, total_piasters - paid_piasters)), 0)::bigint FROM active_inv) AS receivables_piasters,
-          (SELECT COUNT(*)::int FROM active_inv WHERE total_piasters > paid_piasters AND (
-            (delivered_at IS NOT NULL AND (delivered_at AT TIME ZONE 'Africa/Cairo')::date <= (NOW() AT TIME ZONE 'Africa/Cairo')::date - 7)
-            OR (work_order_id IS NULL AND delivered_at IS NULL AND due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date)
-          )) AS overdue_count,
-          (SELECT COALESCE(SUM(GREATEST(0, total_piasters - paid_piasters)), 0)::bigint FROM active_inv WHERE total_piasters > paid_piasters AND (
-            (delivered_at IS NOT NULL AND (delivered_at AT TIME ZONE 'Africa/Cairo')::date <= (NOW() AT TIME ZONE 'Africa/Cairo')::date - 7)
-            OR (work_order_id IS NULL AND delivered_at IS NULL AND due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date)
-          )) AS overdue_piasters,
-          (SELECT COUNT(*)::int FROM invoices WHERE deleted_at IS NULL AND status IN ('cancelled', 'reversed')) AS cancelled_count,
-          (SELECT COALESCE(SUM(amount_piasters), 0)::bigint FROM treasury_entries WHERE status = 'posted' AND direction = 'in') AS treasury_in_piasters,
-          (SELECT COALESCE(SUM(amount_piasters), 0)::bigint FROM treasury_entries WHERE status = 'posted' AND direction = 'out') AS treasury_out_piasters
+        SELECT i.id, i.status, i.total_piasters::text AS total_piasters,
+               i.subtotal_piasters::text AS subtotal_piasters,
+               i.discount_piasters::text AS discount_piasters,
+               i.tax_piasters::text AS tax_piasters,
+               i.due_date::text AS due_date,
+               i.created_at::text AS created_at,
+               ls.snapshot,
+               NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '') AS work_order_id,
+               (SELECT MAX(d.delivered_at) FROM deliveries d
+                WHERE d.workshop_order_id = CASE
+                  WHEN NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                  THEN NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '')::uuid
+                  ELSE NULL
+                END) AS delivered_at,
+               COALESCE((
+                 SELECT SUM(pa.amount_piasters)::bigint
+                 FROM payment_allocations pa
+                 JOIN payments p ON p.id = pa.payment_id AND p.status = 'posted'
+                 WHERE pa.invoice_id = i.id
+               ), 0)::text AS paid_piasters
+        FROM invoices i
+        LEFT JOIN latest_snap ls ON ls.invoice_id = i.id
+        WHERE i.deleted_at IS NULL
       `);
-      const r = fin.rows[0] ?? {};
-      const tIn = Number(r.treasury_in_piasters ?? 0);
-      const tOut = Number(r.treasury_out_piasters ?? 0);
+
+      let invoiceCount = 0;
+      let invoiceTotal = 0n;
+      let invoicePaid = 0n;
+      let receivables = 0n;
+      let cancelledCount = 0;
+      let overdueCount = 0;
+      let overduePiasters = 0n;
+      const kpiDocuments = [];
+      const deliveredWorkshopForAging = [];
+
+      for (const row of invRowsRes.rows) {
+        const total = BigInt(row.total_piasters ?? '0');
+        const paid = BigInt(row.paid_piasters ?? '0');
+        const subtotal = BigInt(row.subtotal_piasters ?? '0');
+        const discount = BigInt(row.discount_piasters ?? '0');
+        const tax = BigInt(row.tax_piasters ?? '0');
+        const shipping = BigInt(row.snapshot?.shippingCollectedPiasters ?? row.snapshot?.shippingPiasters ?? '0');
+        const netProducts = subtotal - discount - shipping > 0n ? subtotal - discount - shipping : 0n;
+        const isWorkshop = Boolean(row.work_order_id);
+
+        if (row.status === 'cancelled' || row.status === 'reversed') {
+          cancelledCount += 1;
+          if (isWorkshop) {
+            kpiDocuments.push({
+              activity: 'workshop',
+              kind: 'cancellation_adjustment',
+              issuedAt: row.created_at,
+              netProductsPiasters: netProducts.toString(),
+              shippingPiasters: shipping.toString(),
+              taxPiasters: tax.toString()
+            });
+          }
+          continue;
+        }
+
+        invoiceCount += 1;
+        invoiceTotal += total;
+        invoicePaid += paid;
+        const remaining = total > paid ? total - paid : 0n;
+        receivables += remaining;
+
+        kpiDocuments.push({
+          activity: isWorkshop ? 'workshop' : 'direct',
+          kind: 'invoice',
+          issuedAt: row.created_at,
+          netProductsPiasters: netProducts.toString(),
+          shippingPiasters: shipping.toString(),
+          taxPiasters: tax.toString()
+        });
+
+        if (remaining > 0n) {
+          if (row.delivered_at) {
+            deliveredWorkshopForAging.push({
+              id: row.id,
+              remainingPiasters: remaining.toString(),
+              deliveredDate: new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+              }).format(new Date(row.delivered_at))
+            });
+          } else if (!isWorkshop && row.due_date && row.due_date < todayDate) {
+            overdueCount += 1;
+            overduePiasters += remaining;
+          }
+        }
+      }
+
+      // D018: Use shared computeDeliveryDebtAging with configurable thresholds (NO hardcoded 7 days!)
+      const agingResults = computeDeliveryDebtAging(deliveredWorkshopForAging, { todayDate, thresholds });
+      for (const a of agingResults) {
+        if (a.overdue) {
+          overdueCount += 1;
+          overduePiasters += BigInt(a.remainingPiasters);
+        }
+      }
+
+      // D052: Consume shared computeWorkshopTargetKpi with selected Cairo business month!
+      const workshopTargetKpi = computeWorkshopTargetKpi({
+        documents: kpiDocuments,
+        collectionsPiasters: invoicePaid.toString(),
+        month: selectedMonth
+      });
+
+      const treasuryRes = await db.query(`
+        SELECT
+          COALESCE(SUM(CASE WHEN direction = 'in' THEN amount_piasters ELSE 0 END), 0)::text AS t_in,
+          COALESCE(SUM(CASE WHEN direction = 'out' THEN amount_piasters ELSE 0 END), 0)::text AS t_out
+        FROM treasury_entries WHERE status = 'posted'
+      `);
+      const tIn = Number(treasuryRes.rows[0]?.t_in ?? 0);
+      const tOut = Number(treasuryRes.rows[0]?.t_out ?? 0);
+
       return {
-        invoiceCount: Number(r.invoice_count ?? 0),
-        invoiceTotalPiasters: Number(r.invoice_total_piasters ?? 0),
-        invoicePaidPiasters: Number(r.invoice_paid_piasters ?? 0),
-        workshopNetBilledSalesPiasters: Number(r.workshop_net_billed_sales_piasters ?? 0),
-        taxExcludedPiasters: Number(r.tax_excluded_piasters ?? 0),
-        collectionsPiasters: Number(r.invoice_paid_piasters ?? 0),
-        receivablesPiasters: Number(r.receivables_piasters ?? 0),
-        overdueCount: Number(r.overdue_count ?? 0),
-        overduePiasters: Number(r.overdue_piasters ?? 0),
-        cancelledCount: Number(r.cancelled_count ?? 0),
+        selectedMonth,
+        debtAlertThresholds: thresholds,
+        invoiceCount,
+        invoiceTotalPiasters: Number(invoiceTotal),
+        invoicePaidPiasters: Number(invoicePaid),
+        workshopNetBilledSalesPiasters: Number(workshopTargetKpi.netWorkshopSalesPiasters),
+        taxExcludedPiasters: Number(workshopTargetKpi.taxExcludedPiasters),
+        collectionsPiasters: Number(invoicePaid),
+        workshopTargetKpi,
+        receivablesPiasters: Number(receivables),
+        overdueCount,
+        overduePiasters: Number(overduePiasters),
+        cancelledCount,
         treasuryInPiasters: tIn,
         treasuryOutPiasters: tOut,
         treasuryNetPiasters: tIn - tOut
@@ -604,14 +715,17 @@ export async function getCommandCenterSummary(db, principal, { deviceScope } = {
 
   const attention = [...(decisionsSrc.data?.items ?? [])];
   if (financeSrc.status === 'ok' && financeSrc.data.overdueCount > 0) {
+    const thresholdText = Array.isArray(financeSrc.data.debtAlertThresholds) && financeSrc.data.debtAlertThresholds.length
+      ? `${financeSrc.data.debtAlertThresholds.join(' / ')} يوم من التسليم المؤكد`
+      : 'عتبات أعمار الديون المفعّلة';
     attention.push({
       id: 'overdue-invoices',
       kind: 'metric_alert',
       severity: 'warning',
       source: 'المبيعات والفواتير',
       title: `${financeSrc.data.overdueCount} فاتورة متأخرة السداد`,
-      reason: 'تجاوزت تاريخ الاستحقاق مع وجود رصيد متبقٍ',
-      limit: 'تاريخ الاستحقاق < اليوم',
+      reason: 'تجاوزت عتبة التحصيل المعتمدة بعد تأكيد التسليم',
+      limit: thresholdText,
       value: financeSrc.data.overduePiasters,
       valueType: 'money',
       impact: 'تؤثر على السيولة والتحصيل',

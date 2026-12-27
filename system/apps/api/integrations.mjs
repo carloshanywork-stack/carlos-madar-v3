@@ -91,12 +91,14 @@ import {
   addClientBranch,
   addClientPhone,
   getClientUnifiedProfile,
+  mergeClients,
   quickCreateClient,
   reviewDuplicateLegacyPhones
 } from '../../src/maintenance/client-master-service.mjs';
 import { calculateExactSheetGrid, calculateWorkshopPriceV2, compareCuttingPlansV2 } from '../../src/workshop/owner-policy-v2.mjs';
 import { calculateUnifiedQuote } from '../../src/workshop/unified-pricing-engine.mjs';
 import { executeGlobalSearch } from '../../src/dashboard/global-search-service.mjs';
+import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
 import { getDashboardOverview, getTreasuryOverview, listSalesInvoicesOverview, listWorkshopExtraCosts, listWorkshopOrdersAdmin } from '../../src/dashboard/overview-query-service.mjs';
 import {
   activateDashboardLayout,
@@ -418,11 +420,13 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
       return calculateUnifiedQuote(input);
     },
     globalSearch: (principal, query, options) => executeGlobalSearch(db, principal, query, options),
+    getV5WorkflowsOverview: (principal) => getV5WorkflowsOverview(db, principal),
     getDashboardOverview: (principal) => getDashboardOverview(db, principal),
     quickCreateClient: (principal, input) => quickCreateClient(db, principal, input),
     addClientPhone: (principal, clientId, input) => addClientPhone(db, principal, clientId, input),
     addClientBranch: (principal, clientId, input) => addClientBranch(db, principal, clientId, input),
     getClientUnifiedProfile: (principal, clientId) => getClientUnifiedProfile(db, principal, clientId),
+    mergeClients: (principal, targetClientId, input) => mergeClients(db, principal, targetClientId, input),
     reviewDuplicateLegacyPhones: (principal) => reviewDuplicateLegacyPhones(db, principal),
     getCommandCenterSummary: (principal, options) => getCommandCenterSummary(db, principal, options),
     listDashboardLayouts: (principal, options) => listDashboardLayouts(db, principal, options),
