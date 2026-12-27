@@ -74,6 +74,10 @@ test('V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 
   assert.equal(dec.netWorkshopSalesPiasters, '200000');
   assert.equal(dec.maintenanceRevenueExcludedPiasters, '999000');
   assert.equal(dec.otherMonthsExcluded, 1);
+  assert.equal(computeWorkshopTargetKpi({ documents: [
+    { activity: 'direct', kind: 'invoice', netProductsPiasters: 90000 },
+    { activity: 'workshop', kind: 'invoice', netProductsPiasters: 10000 }
+  ] }).netWorkshopSalesPiasters, '10000');
 });
 
 test('V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search', async () => {

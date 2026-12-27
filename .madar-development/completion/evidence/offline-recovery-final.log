@@ -1,0 +1,23 @@
+✔ D007 continuous open accounting periods auto-open missing and reopen closed months with audit (8239.1498ms)
+✔ V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment (22.3069ms)
+✔ Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores (4818.8473ms)
+✔ V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently (6267.9168ms)
+✔ V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo) (643.4906ms)
+✔ V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search (3995.9713ms)
+✔ V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds (7335.874ms)
+✔ V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps (5331.542ms)
+✔ V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser (4181.9216ms)
+✔ V5.4 Mandatory Financial Acceptance: 10,000 products + 300 shipping (non-taxable, cost 200) + 14% tax = 11,700 total, 3,000 deposit, 8,700 balance across EVERY layer (7773.3847ms)
+✔ V5.4 Rounding reconciliation: 1,000 EGP divided across 3 units stays EXACTLY 1,000.00 EGP (never 999.99 EGP) (4224.9235ms)
+✔ resolveEffectiveRule applies most specific scope and rejects equal-priority ties (1.5977ms)
+✔ command center layouts persist per user and device without cross-account leakage (4471.3797ms)
+✔ non-admin operations role is denied command center and sees only workshop counters in overview (3528.6806ms)
+✔ command center reconciles invoice creation, partial collection, and cancellation (3824.5014ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 81362.4311

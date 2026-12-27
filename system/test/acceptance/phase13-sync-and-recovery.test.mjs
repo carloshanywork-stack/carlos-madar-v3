@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
 import { createSyntheticDemoDatabase } from '../helpers/synthetic-demo-db.mjs';
 import { ensureOpenAccountingPeriod } from '../../src/finance/open-period.mjs';
 import {
@@ -82,38 +83,40 @@ test('V5 attendance import deduplication, conflict preservation, day evaluation 
 
 test('Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores', async () => {
   const src = await createSyntheticDemoDatabase();
-  const dst = await createSyntheticDemoDatabase();
+  let dst;
   try {
-    const tables = ['clients', 'machines', 'invoices', 'payments', 'payment_allocations', 'treasury_entries', 'workshop_orders'];
+    const opId = randomUUID();
+    const replayInsert = `INSERT INTO treasury_entries (id, direction, kind, amount_piasters, source_type, source_id, operation_id, occurred_at, posted_by, status)
+       VALUES ($1,'in','receipt',5000,'synthetic_replay',$2,$3,NOW(),$4,'posted')`;
+    await src.pg.query(replayInsert, [randomUUID(), randomUUID(), opId, src.meta.adminUserId]);
+    const snapshot = await src.pg.dumpDataDir('none');
+    assert.ok(snapshot.size > 0);
+    dst = new PGlite({ loadDataDir: snapshot });
+    const tables = ['clients', 'machines', 'invoices', 'invoice_versions', 'payments', 'payment_allocations',
+      'treasury_entries', 'workshop_orders', 'journal_entries', 'journal_lines', 'materials'];
     const srcDigest = createHash('sha256');
     const dstDigest = createHash('sha256');
     for (const table of tables) {
-      const a = (await src.pg.query(`SELECT COUNT(*)::int AS c FROM ${table}`)).rows[0].c;
-      const b = (await dst.pg.query(`SELECT COUNT(*)::int AS c FROM ${table}`)).rows[0].c;
-      assert.equal(a, b, `Row count mismatch for ${table}`);
-      srcDigest.update(`${table}:${a};`);
-      dstDigest.update(`${table}:${b};`);
+      const rowsSql = `SELECT to_jsonb(t)::text AS row FROM ${table} t ORDER BY to_jsonb(t)::text`;
+      const a = (await src.pg.query(rowsSql)).rows;
+      const b = (await dst.query(rowsSql)).rows;
+      assert.deepEqual(b, a, `Restored rows differ for ${table}`);
+      srcDigest.update(`${table}:${JSON.stringify(a)};`);
+      dstDigest.update(`${table}:${JSON.stringify(b)};`);
     }
     const sumTreasury = async (db) => (await db.query(
       "SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS bal FROM treasury_entries WHERE status='posted'"
     )).rows[0].bal;
-    assert.equal(await sumTreasury(src.pg), await sumTreasury(dst.pg));
+    assert.equal(await sumTreasury(src.pg), await sumTreasury(dst));
     assert.equal(srcDigest.digest('hex'), dstDigest.digest('hex'));
 
     // Idempotent replay & optimistic concurrency guard check (D119/D120)
-    const opId = randomUUID();
-    await src.pg.query(
-      `INSERT INTO treasury_entries (id, direction, kind, amount_piasters, source_type, source_id, operation_id, occurred_at, posted_by, status)
-       VALUES ($1,'in','receipt',5000,'synthetic_replay',$2,$3,NOW(),$4,'posted')`,
-      [randomUUID(), randomUUID(), opId, src.meta.adminUserId]
-    );
-    await assert.rejects(src.pg.query(
-      `INSERT INTO treasury_entries (id, direction, kind, amount_piasters, source_type, source_id, operation_id, occurred_at, posted_by, status)
-       VALUES ($1,'in','receipt',5000,'synthetic_replay',$2,$3,NOW(),$4,'posted')`,
-      [randomUUID(), randomUUID(), opId, src.meta.adminUserId]
-    ), (err) => err.code === '23505'); // UNIQUE operation_id prevents double posting
+    await assert.rejects(dst.query(replayInsert, [randomUUID(), randomUUID(), opId, src.meta.adminUserId]),
+      (err) => err.code === '23505'); // UNIQUE operation_id survives restoration
+    await dst.query(replayInsert, [randomUUID(), randomUUID(), randomUUID(), src.meta.adminUserId]);
+    assert.notEqual(await sumTreasury(src.pg), await sumTreasury(dst), 'Restored store is independent');
   } finally {
     await src.adapter.end();
-    await dst.adapter.end();
+    if (dst) await dst.close();
   }
 });

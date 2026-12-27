@@ -413,6 +413,15 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const cash=(await f.pg.query(`SELECT SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END)::text AS balance
       FROM treasury_entries WHERE status='posted'`)).rows[0].balance;
     assert.equal(BigInt(cash),BigInt(invoice.total)); // opening cash funded the purchase
+    const dashboard=await callApi(f.handler,'GET','/api/v3/dashboard/command-center?month=2026-12',f.adminToken);
+    assert.equal(dashboard.statusCode,200,dashboard.body);
+    const finance=JSON.parse(dashboard.body).sources.finance;
+    assert.equal(finance.status,'ok',finance.error ?? '');
+    const issuedKpi=(await f.pg.query(`SELECT snapshot->>'workshopSalesKpiPiasters' AS value
+      FROM invoice_versions WHERE invoice_id=$1 ORDER BY version DESC LIMIT 1`,[invoiceId])).rows[0].value;
+    assert.equal(finance.data.workshopTargetKpi.netWorkshopSalesPiasters,issuedKpi);
+    const previous=await callApi(f.handler,'GET','/api/v3/dashboard/command-center?month=2026-11',f.adminToken);
+    assert.equal(JSON.parse(previous.body).sources.finance.data.workshopTargetKpi.netWorkshopSalesPiasters,'0');
     const smartInput={products:[{description:'Service',quantity:1,serviceCostPiasters:10000}],
       overheadBasis:{method:'historical-or-monthly',monthlyFixedExpensePiasters:50000000,
         monthlySalesTargetPiasters:150000000,monthlyProfitTargetPiasters:50000000,

@@ -45,7 +45,26 @@ const extra=[['qt-sheet-toggle','Toggle the material panel and load active sheet
     interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,
     state:'EFFECT_VERIFIED',artifact:controlsArtifact,artifactSha256:hash(controlsLog.toString('utf8').replaceAll('\r\n','\n'))};
 });
-const replacement=[record,...extra], ids=new Set(replacement.map(r=>r.controlId));
+const dashboardRun=spawnSync(process.execPath,[
+  '--require','./scripts/offline-test-guard.cjs','--test','test/web/command-center-interaction.test.mjs'
+],{cwd:system,encoding:'utf8',maxBuffer:4*1024*1024});
+if (dashboardRun.error || dashboardRun.status!==0) throw new Error('Dashboard controls failed: '+(dashboardRun.error?.message ?? dashboardRun.stdout+' '+dashboardRun.stderr));
+const dashboardLog=Buffer.from((dashboardRun.stdout+'\n'+dashboardRun.stderr).trimEnd()+'\n');
+const dashboardArtifact='local-command-center-controls.log';
+await writeFile(resolve(evidence,dashboardArtifact),dashboardLog);
+const dashboardRecords=[
+  ['cc-workshop-toggle','Toggle workshop visibility, aria-expanded and session state'],
+  ['cc-layout-select','Request layout activation or reset and refresh the dashboard'],
+  ['cc-layout-customize','Open customization with device scope and refresh callback']
+].map(([domId,actual])=>{
+  const found=matrix.controls.find(c=>c.file==='app.mjs' && c.domId===domId);
+  if (!found) throw new Error('Dashboard control missing: '+domId);
+  return {controlId:found.controlId,sourceHash:matrix.sourceHashes[found.file],role:'admin',
+    interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,
+    state:'EFFECT_VERIFIED',artifact:dashboardArtifact,
+    artifactSha256:hash(dashboardLog.toString('utf8').replaceAll('\r\n','\n'))};
+});
+const replacement=[record,...extra,...dashboardRecords], ids=new Set(replacement.map(r=>r.controlId));
 await writeFile(path,JSON.stringify([...records.filter(r=>!(ids.has(r.controlId) && r.interactionMode==='synthetic-dom')),...replacement],null,2)+'\n');
 const updated=await generateControlMatrix();
 console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

@@ -462,7 +462,7 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
                i.discount_piasters::text AS discount_piasters,
                i.tax_piasters::text AS tax_piasters,
                i.due_date::text AS due_date,
-               i.created_at::text AS created_at,
+               COALESCE(i.issued_at, i.created_at)::text AS issued_at,
                ls.snapshot,
                NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '') AS work_order_id,
                (SELECT MAX(d.delivered_at) FROM deliveries d
@@ -505,10 +505,16 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
         if (row.status === 'cancelled' || row.status === 'reversed') {
           cancelledCount += 1;
           if (isWorkshop) {
+            // Keep the original issue and its reversal in their respective business months.
+            const original = {
+              activity: 'workshop', kind: 'invoice', issuedAt: row.issued_at,
+              netProductsPiasters: netProducts.toString(), shippingPiasters: shipping.toString(), taxPiasters: tax.toString()
+            };
+            kpiDocuments.push(original);
             kpiDocuments.push({
               activity: 'workshop',
               kind: 'cancellation_adjustment',
-              issuedAt: row.created_at,
+              issuedAt: row.snapshot?.cancellation?.cancellationDate ?? row.issued_at,
               netProductsPiasters: netProducts.toString(),
               shippingPiasters: shipping.toString(),
               taxPiasters: tax.toString()
@@ -526,7 +532,7 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
         kpiDocuments.push({
           activity: isWorkshop ? 'workshop' : 'direct',
           kind: 'invoice',
-          issuedAt: row.created_at,
+          issuedAt: row.issued_at,
           netProductsPiasters: netProducts.toString(),
           shippingPiasters: shipping.toString(),
           taxPiasters: tax.toString()

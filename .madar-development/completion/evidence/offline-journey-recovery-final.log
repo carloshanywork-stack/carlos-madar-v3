@@ -1,0 +1,14 @@
+✔ D007 continuous open accounting periods auto-open missing and reopen closed months with audit (7435.1707ms)
+✔ V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment (20.3892ms)
+✔ Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores (4860.7375ms)
+✔ Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders (8033.7481ms)
+✔ Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice (6464.8245ms)
+✔ Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost (5052.0208ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38065.3463

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T22:01:44.124Z",
+  "generatedAt": "2026-12-27T22:12:40.119Z",
   "note": "ID presence and test references are inventory leads only. Tests may cover a subset or be excluded from the offline run. Consult 20-LOCAL-TAKEOVER-STATUS.md and actual test logs.",
   "decisions": [
     {
@@ -81,18 +81,18 @@
         "grouped": false
       },
       "explicitTestReferences": [
-        "test/acceptance/phase13-sync-and-recovery.test.mjs:34",
-        "test/acceptance/phase13-sync-and-recovery.test.mjs:70",
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:35",
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:71",
         "test/acceptance/v53-review-fixes.test.mjs:197",
         "test/acceptance/v53-review-fixes.test.mjs:216"
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-journey-recovery-final.log",
           "test": "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-recovery-final.log",
           "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
         }
       ],
@@ -107,12 +107,12 @@
         "grouped": false
       },
       "explicitTestReferences": [
-        "test/acceptance/phase13-sync-and-recovery.test.mjs:12",
-        "test/acceptance/phase13-sync-and-recovery.test.mjs:21"
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:13",
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:22"
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-journey-recovery-final.log",
           "test": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit"
         }
       ],
@@ -312,12 +312,12 @@
       },
       "explicitTestReferences": [
         "test/acceptance/v5-persistence-e2e.test.mjs:101",
-        "test/acceptance/v53-full-integration.test.mjs:79",
-        "test/acceptance/v53-full-integration.test.mjs:138"
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:142"
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-recovery-final.log",
           "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         }
       ],
@@ -344,20 +344,20 @@
       ],
       "observedPassingTests": [
         {
+          "log": "offline-recovery-final.log",
+          "test": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently"
+        },
+        {
+          "log": "offline-recovery-final.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+        },
+        {
           "log": "offline-final-current.log",
           "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
         },
         {
           "log": "offline-final-current.log",
           "test": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
-        },
-        {
-          "log": "offline-final-current.log",
-          "test": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently"
-        },
-        {
-          "log": "offline-final-current.log",
-          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -641,7 +641,7 @@
         "grouped": false
       },
       "explicitTestReferences": [
-        "test/acceptance/phase13-sync-and-recovery.test.mjs:54"
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:55"
       ],
       "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
@@ -781,12 +781,12 @@
         "grouped": false
       },
       "explicitTestReferences": [
-        "test/acceptance/v53-full-integration.test.mjs:79",
-        "test/acceptance/v53-full-integration.test.mjs:124"
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:128"
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-recovery-final.log",
           "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         }
       ],
@@ -922,20 +922,20 @@
       ],
       "observedPassingTests": [
         {
+          "log": "offline-recovery-final.log",
+          "test": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)"
+        },
+        {
+          "log": "offline-recovery-final.log",
+          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+        },
+        {
           "log": "offline-final-current.log",
           "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
         },
         {
           "log": "offline-final-current.log",
           "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
-        },
-        {
-          "log": "offline-final-current.log",
-          "test": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)"
-        },
-        {
-          "log": "offline-final-current.log",
-          "test": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -1115,12 +1115,12 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
-          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+          "log": "offline-recovery-final.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
         },
         {
           "log": "offline-final-current.log",
-          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -1140,12 +1140,12 @@
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
-          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
+          "log": "offline-recovery-final.log",
+          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
         },
         {
           "log": "offline-final-current.log",
-          "test": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+          "test": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -1782,11 +1782,15 @@
         "test/acceptance/v5-persistence-e2e.test.mjs:22",
         "test/acceptance/v5-persistence-e2e.test.mjs:61",
         "test/acceptance/v5-policy-acceptance.test.mjs:239",
-        "test/acceptance/v53-full-integration.test.mjs:79",
-        "test/acceptance/v53-full-integration.test.mjs:107",
-        "test/acceptance/v53-full-integration.test.mjs:109"
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:111",
+        "test/acceptance/v53-full-integration.test.mjs:113"
       ],
       "observedPassingTests": [
+        {
+          "log": "offline-recovery-final.log",
+          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+        },
         {
           "log": "offline-final-current.log",
           "test": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging"
@@ -1794,10 +1798,6 @@
         {
           "log": "offline-final-current.log",
           "test": "V5 D102 refund obligation and D052 workshop KPI target separation"
-        },
-        {
-          "log": "offline-final-current.log",
-          "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         }
       ],
       "acceptance": "REQUIRES_REVIEW"
@@ -2077,7 +2077,7 @@
         "grouped": true
       },
       "explicitTestReferences": [
-        "test/acceptance/phase13-sync-and-recovery.test.mjs:103"
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:113"
       ],
       "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
@@ -2091,7 +2091,7 @@
         "grouped": true
       },
       "explicitTestReferences": [
-        "test/acceptance/phase13-sync-and-recovery.test.mjs:103"
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:113"
       ],
       "observedPassingTests": [],
       "acceptance": "REQUIRES_REVIEW"
@@ -2138,17 +2138,17 @@
       },
       "explicitTestReferences": [
         "test/acceptance/in-process-api-v5.test.mjs:100",
-        "test/acceptance/v53-full-integration.test.mjs:79",
-        "test/acceptance/v53-full-integration.test.mjs:147",
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:151",
         "test/acceptance/v53-review-fixes.test.mjs:117"
       ],
       "observedPassingTests": [
         {
-          "log": "offline-final-current.log",
+          "log": "offline-recovery-final.log",
           "test": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
         },
         {
-          "log": "offline-final-current.log",
+          "log": "offline-recovery-final.log",
           "test": "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps"
         }
       ],

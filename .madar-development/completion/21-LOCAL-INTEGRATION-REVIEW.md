@@ -53,10 +53,19 @@ rendered control's behavior.
   Presented quotes keep their price and generate owner notifications. Pricing
   policy changes also notify owners of presented quotes. Invalid draft
   recalculations generate a review notification.
+- Recovery now restores an actual in-memory PGlite snapshot and compares full
+  rows, journal data and treasury balances. Replay protection is checked after
+  restoration. This does not verify interrupted file transfers or device sync.
+- Workshop KPI excludes direct sales and records invoice cancellation in its
+  own business month. The offline journey checks the command-center API.
 
 ## Verification records
 
-The latest `evidence/offline-final-current.log` records 120/120 passing
+`evidence/offline-recovery-final.log` records 15/15 focused recovery, KPI and
+dashboard checks. `evidence/offline-journey-recovery-final.log` records 6/6
+checks including the journey's command-center API and actual snapshot restore.
+`evidence/local-command-center-controls.log` records 3 synthetic DOM tests.
+`evidence/offline-final-current.log` records 120/120 passing
 across 42 acceptance, workshop, web, finance, API and customer files.
 The earlier `evidence/offline-final-integration.log` records 115/115 passing
 across 40 acceptance, workshop, web and finance files before the final customer
@@ -70,10 +79,10 @@ acceptance, workshop, web and finance suite (114/114 passed before the final rep
 account-catalog checks (2/2 passed). See also
 `evidence/local-quotation-ui-journey.log` for the end-to-end offline journey,
 and `evidence/control-matrix-live.json` for evidence-scoped control discovery.
-Four of 641 discovered controls have current synthetic DOM effect observations.
+Seven of 641 discovered controls have current synthetic DOM effect observations.
 The three local row/toggle observations are in `evidence/local-quote-controls.log`.
 Run `node --require ./scripts/offline-test-guard.cjs scripts/record-offline-quotation-evidence.mjs`
-from `system/` to reproduce the recorded quotation control observation.
+from `system/` to reproduce the recorded quotation and command-center observations.
 
 `evidence/local-traceability-inventory.json` enumerates all 128 decisions,
 36 defects, eight scenarios and 16 phases, with 12A/12B under phase 12.

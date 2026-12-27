@@ -70,7 +70,7 @@
     "actual": "In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "a991c9a40e83be15a697031a61ddca21219dc83bd8d303f41c01670d017923b2"
+    "artifactSha256": "ca96bfa8026e0a83eab83b728a7af313be965911b1a3559502025d66f02de742"
   },
   {
     "controlId": "CTRL-5a09b493ab1aca22",
@@ -83,7 +83,7 @@
     "actual": "Toggle the material panel and load active sheets once",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "5cc29578b77bdbe69576eb405bb5728afe3c167f5562d510992f8420f251ba16"
+    "artifactSha256": "0982ad2f5424c5b0ae10c865927496b62f8c363ac16edd48975305b9863eb92b"
   },
   {
     "controlId": "CTRL-b92edd8c3c094a7e",
@@ -96,7 +96,7 @@
     "actual": "Append a material row and invalidate the calculation",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "5cc29578b77bdbe69576eb405bb5728afe3c167f5562d510992f8420f251ba16"
+    "artifactSha256": "0982ad2f5424c5b0ae10c865927496b62f8c363ac16edd48975305b9863eb92b"
   },
   {
     "controlId": "CTRL-8f86dfc0afb943cc",
@@ -109,6 +109,45 @@
     "actual": "Append a product row with quantity one",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "5cc29578b77bdbe69576eb405bb5728afe3c167f5562d510992f8420f251ba16"
+    "artifactSha256": "0982ad2f5424c5b0ae10c865927496b62f8c363ac16edd48975305b9863eb92b"
+  },
+  {
+    "controlId": "CTRL-482869bc53468227",
+    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "role": "admin",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Toggle workshop visibility, aria-expanded and session state",
+    "actual": "Toggle workshop visibility, aria-expanded and session state",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-command-center-controls.log",
+    "artifactSha256": "d2439f9bac150c4b695e6803c2c979261a016b421a073b6781a2ad71411671f2"
+  },
+  {
+    "controlId": "CTRL-4844dd538210f112",
+    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "role": "admin",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Request layout activation or reset and refresh the dashboard",
+    "actual": "Request layout activation or reset and refresh the dashboard",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-command-center-controls.log",
+    "artifactSha256": "d2439f9bac150c4b695e6803c2c979261a016b421a073b6781a2ad71411671f2"
+  },
+  {
+    "controlId": "CTRL-ebc6e5e4947eab41",
+    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "role": "admin",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Open customization with device scope and refresh callback",
+    "actual": "Open customization with device scope and refresh callback",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-command-center-controls.log",
+    "artifactSha256": "d2439f9bac150c4b695e6803c2c979261a016b421a073b6781a2ad71411671f2"
   }
 ]

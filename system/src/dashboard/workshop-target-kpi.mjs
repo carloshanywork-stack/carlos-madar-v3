@@ -55,6 +55,7 @@ export function computeWorkshopTargetKpi({
       maintenanceRevenueExcluded += toBigIntSigned(doc.netProductsPiasters ?? 0, 'doc.netProductsPiasters');
       continue;
     }
+    if (doc.activity && doc.activity !== 'workshop') continue;
     const sign = doc.kind === 'cancellation_adjustment' || doc.kind === 'credit_return' ? -1n : 1n;
     netWorkshopSales += sign * toBigIntSigned(doc.netProductsPiasters ?? 0, 'doc.netProductsPiasters');
     shippingRevenueExcluded += sign * toBigIntSigned(doc.shippingPiasters ?? 0, 'doc.shippingPiasters');

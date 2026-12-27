@@ -79,10 +79,10 @@ test('V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month 
   await pg.query(`INSERT INTO invoices (id, document_number, kind, client_id, status, currency, subtotal_piasters, discount_piasters, tax_piasters, total_piasters, due_date, created_at, created_by) VALUES ($1,'INV-NOV-UNDELIV','sales',$2,'issued','EGP',50000,0,0,50000,CURRENT_DATE - 60,'2026-11-15T10:00:00Z',$3)`, [invB, clientIds[0], adminUserId]);
   await pg.query(`INSERT INTO invoice_versions (id, invoice_id, version, reason, snapshot, changed_at, changed_by) VALUES ($1,$2,1,'initial',$3::jsonb,'2026-11-15T10:00:00Z',$4)`, [randomUUID(), invB, JSON.stringify({ workOrderId: woUndelivered, shippingCollectedPiasters: '0' }), adminUserId]);
 
-  // Invoice C: Cancelled workshop order in 2026-12 -> reduces December net workshop sales
+  // Invoice C: issued in November, cancelled in December.
   const invC = randomUUID();
-  await pg.query(`INSERT INTO invoices (id, document_number, kind, client_id, status, currency, subtotal_piasters, discount_piasters, tax_piasters, total_piasters, due_date, created_at, created_by) VALUES ($1,'INV-DEC-CANCEL','sales',$2,'cancelled','EGP',25000,0,0,25000,CURRENT_DATE,'2026-12-05T10:00:00Z',$3)`, [invC, clientIds[0], adminUserId]);
-  await pg.query(`INSERT INTO invoice_versions (id, invoice_id, version, reason, snapshot, changed_at, changed_by) VALUES ($1,$2,1,'initial',$3::jsonb,'2026-12-05T10:00:00Z',$4)`, [randomUUID(), invC, JSON.stringify({ workOrderId: woUndelivered, shippingCollectedPiasters: '0' }), adminUserId]);
+  await pg.query(`INSERT INTO invoices (id, document_number, kind, client_id, status, currency, subtotal_piasters, discount_piasters, tax_piasters, total_piasters, due_date, created_at, created_by) VALUES ($1,'INV-DEC-CANCEL','sales',$2,'cancelled','EGP',25000,0,0,25000,CURRENT_DATE,'2026-11-20T10:00:00Z',$3)`, [invC, clientIds[0], adminUserId]);
+  await pg.query(`INSERT INTO invoice_versions (id, invoice_id, version, reason, snapshot, changed_at, changed_by) VALUES ($1,$2,1,'initial',$3::jsonb,'2026-12-05T10:00:00Z',$4)`, [randomUUID(), invC, JSON.stringify({ workOrderId: woUndelivered, shippingCollectedPiasters: '0', cancellation: { cancellationDate: '2026-12-05' } }), adminUserId]);
 
   // Configure DB decision_rules debt_aging_days = [15, 30] (actual column names: threshold_value, active, scope_level)
   await pg.query(
@@ -101,9 +101,9 @@ test('V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month 
   assert.equal(sumDecRule.sources.finance.data.workshopTargetKpi.netWorkshopSalesPiasters, '75000');
   assert.equal(sumDecRule.sources.finance.data.workshopTargetKpi.taxExcludedPiasters, '14000');
 
-  // November Cairo net workshop sales = ONLY 50,000 (invB); invA shifted to December by Cairo timezone!
+  // November includes invB and the original issue of invC; invA falls in December in Cairo.
   const sumNov = await getCommandCenterSummary(pg, admin, { month: '2026-11' });
-  assert.equal(sumNov.sources.finance.data.workshopTargetKpi.netWorkshopSalesPiasters, '50000');
+  assert.equal(sumNov.sources.finance.data.workshopTargetKpi.netWorkshopSalesPiasters, '75000');
 
   // Explicit threshold override [5, 10] makes 12-day-delivered invA overdue (134,000), while undelivered invB stays NOT overdue!
   const sumTight = await getCommandCenterSummary(pg, admin, { month: '2026-12', debtAlertThresholds: [5, 10] });
