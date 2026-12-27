@@ -1,0 +1,584 @@
+TAP version 13
+# Subtest: V5.3 socket-free in-process API serves health, overview, invoices, treasury, workshop & enforces 401/403
+ok 1 - V5.3 socket-free in-process API serves health, overview, invoices, treasury, workshop & enforces 401/403
+  ---
+  duration_ms: 13872.7612
+  type: 'test'
+  ...
+# Subtest: D007 continuous open accounting periods auto-open missing and reopen closed months with audit
+ok 2 - D007 continuous open accounting periods auto-open missing and reopen closed months with audit
+  ---
+  duration_ms: 14906.5538
+  type: 'test'
+  ...
+# Subtest: V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment
+ok 3 - V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment
+  ---
+  duration_ms: 25.6026
+  type: 'test'
+  ...
+# Subtest: Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores
+ok 4 - Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores
+  ---
+  duration_ms: 25858.5766
+  type: 'test'
+  ...
+# Subtest: V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging
+not ok 5 - V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging
+  ---
+  duration_ms: 14759.4525
+  type: 'test'
+  location: 'C:\\Users\\Carlos.wok\\Desktop\\carlos-madar-v3\\system\\test\\acceptance\\v5-persistence-e2e.test.mjs:22:1'
+  failureType: 'testCodeFailure'
+  error: 'column "version" does not exist'
+  code: '42703'
+  name: 'error'
+  stack: |-
+    de.Oe (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-7O2IVZZB.js:1:18305)
+    de.et (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-7O2IVZZB.js:1:15690)
+    de.parse (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-7O2IVZZB.js:1:14364)
+    z.Ie (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-PURHYGXJ.js:5:1761)
+    file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-PURHYGXJ.js:5:1153
+    wasm://wasm/0241bbbe:wasm-function[11422]:0x565b8b
+    wasm://wasm/0241bbbe:wasm-function[3764]:0x22c9dc
+    wasm://wasm/0241bbbe:wasm-function[3805]:0x233356
+    wasm://wasm/0241bbbe:wasm-function[3815]:0x23358b
+    wasm://wasm/0241bbbe:wasm-function[10408]:0x5137a4
+  ...
+# Subtest: V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture
+ok 6 - V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture
+  ---
+  duration_ms: 13.6071
+  type: 'test'
+  ...
+# Subtest: V5 D012 commercial rounding boundaries & D050 low-margin approval guard
+ok 7 - V5 D012 commercial rounding boundaries & D050 low-margin approval guard
+  ---
+  duration_ms: 3.3676
+  type: 'test'
+  ...
+# Subtest: V5 Phase 05 cutting examples (1/5/8/9/10/15/25/30) and exact 85% boundary (17/20)
+ok 8 - V5 Phase 05 cutting examples (1/5/8/9/10/15/25/30) and exact 85% boundary (17/20)
+  ---
+  duration_ms: 8.6772
+  type: 'test'
+  ...
+# Subtest: V5 SCENARIO D inventory revaluation and D046 unknown shortage
+ok 9 - V5 SCENARIO D inventory revaluation and D046 unknown shortage
+  ---
+  duration_ms: 3.9113
+  type: 'test'
+  ...
+# Subtest: V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging
+ok 10 - V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging
+  ---
+  duration_ms: 6.0544
+  type: 'test'
+  ...
+# Subtest: V5 D102 refund obligation and D052 workshop KPI target separation
+ok 11 - V5 D102 refund obligation and D052 workshop KPI target separation
+  ---
+  duration_ms: 6.337
+  type: 'test'
+  ...
+# Subtest: D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files
+ok 12 - D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files
+  ---
+  duration_ms: 101.1756
+  type: 'test'
+  ...
+# Subtest: D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API
+ok 13 - D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API
+  ---
+  duration_ms: 18332.0909
+  type: 'test'
+  ...
+# Subtest: D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs
+ok 14 - D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs
+  ---
+  duration_ms: 116.8773
+  type: 'test'
+  ...
+# Subtest: V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently
+ok 15 - V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently
+  ---
+  duration_ms: 12681.0994
+  type: 'test'
+  ...
+# Subtest: V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)
+ok 16 - V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)
+  ---
+  duration_ms: 2611.2588
+  type: 'test'
+  ...
+# Subtest: V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search
+ok 17 - V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search
+  ---
+  duration_ms: 13228.1583
+  type: 'test'
+  ...
+# Subtest: Shipping profitability: 300 EGP charge vs 200 EGP actual cost = 100 EGP contribution outside discounts & workshop KPI
+ok 18 - Shipping profitability: 300 EGP charge vs 200 EGP actual cost = 100 EGP contribution outside discounts & workshop KPI
+  ---
+  duration_ms: 12.2784
+  type: 'test'
+  ...
+# Subtest: Stale quotation calculations rejected across quantity, material, dimensions, discount, shipping, and tax edits
+ok 19 - Stale quotation calculations rejected across quantity, material, dimensions, discount, shipping, and tax edits
+  ---
+  duration_ms: 8.146
+  type: 'test'
+  ...
+# Subtest: Migration 005: true autosave conflict/retry/isolation, change orders, reassignment history, variances, and real catalogs
+ok 20 - Migration 005: true autosave conflict/retry/isolation, change orders, reassignment history, variances, and real catalogs
+  ---
+  duration_ms: 13109.4286
+  type: 'test'
+  ...
+# Subtest: UX cleanup audit: v5-workflows.mjs contains zero technical codes, zero UUID labels, zero hardcoded demo materials, zero inline styles
+ok 21 - UX cleanup audit: v5-workflows.mjs contains zero technical codes, zero UUID labels, zero hardcoded demo materials, zero inline styles
+  ---
+  duration_ms: 42.7275
+  type: 'test'
+  ...
+# Subtest: V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds
+ok 22 - V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds
+  ---
+  duration_ms: 10722.9411
+  type: 'test'
+  ...
+# Subtest: V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps
+ok 23 - V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps
+  ---
+  duration_ms: 12547.0978
+  type: 'test'
+  ...
+# Subtest: V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser
+ok 24 - V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser
+  ---
+  duration_ms: 31204.0752
+  type: 'test'
+  ...
+# Subtest: admin access APIs authenticate, validate filters, and delegate safe account and device operations
+ok 25 - admin access APIs authenticate, validate filters, and delegate safe account and device operations
+  ---
+  duration_ms: 194.7813
+  type: 'test'
+  ...
+# Subtest: admin diagnostic APIs delegate scoped filters, manual imports, and status decisions
+ok 26 - admin diagnostic APIs delegate scoped filters, manual imports, and status decisions
+  ---
+  duration_ms: 78.2576
+  type: 'test'
+  ...
+# Subtest: admin diagnostic APIs reject bad filters, unauthenticated callers, and unsupported routes
+ok 27 - admin diagnostic APIs reject bad filters, unauthenticated callers, and unsupported routes
+  ---
+  duration_ms: 18.7376
+  type: 'test'
+  ...
+# Subtest: emergency API authenticates, records an approved peer heartbeat, and returns a read-only reconciliation plan
+ok 28 - emergency API authenticates, records an approved peer heartbeat, and returns a read-only reconciliation plan
+  ---
+  duration_ms: 100.7393
+  type: 'test'
+  ...
+# Subtest: emergency reconciliation integration requires management permission and does not trust caller role/approval
+ok 29 - emergency reconciliation integration requires management permission and does not trust caller role/approval
+  ---
+  duration_ms: 10.4559
+  type: 'test'
+  ...
+# Subtest: admin release APIs delegate scoped filters, creation, and status decisions
+ok 30 - admin release APIs delegate scoped filters, creation, and status decisions
+  ---
+  duration_ms: 79.6263
+  type: 'test'
+  ...
+# Subtest: admin release APIs reject bad filters, unauthenticated callers, and unsupported routes
+ok 31 - admin release APIs reject bad filters, unauthenticated callers, and unsupported routes
+  ---
+  duration_ms: 5.0766
+  type: 'test'
+  ...
+# Subtest: admin approval APIs authenticate, validate filters, and delegate decisions
+ok 32 - admin approval APIs authenticate, validate filters, and delegate decisions
+  ---
+  duration_ms: 52.4808
+  type: 'test'
+  ...
+# Subtest: rep maintenance work API authenticates and delegates only supported paging filters
+ok 33 - rep maintenance work API authenticates and delegates only supported paging filters
+  ---
+  duration_ms: 334.0784
+  type: 'test'
+  ...
+# Subtest: rep maintenance work API reports missing integration and requires authentication
+ok 34 - rep maintenance work API reports missing integration and requires authentication
+  ---
+  duration_ms: 36.6269
+  type: 'test'
+  ...
+# Subtest: admin audit listing validates filters, pages by a stable cursor, and bounds large before/after values
+ok 35 - admin audit listing validates filters, pages by a stable cursor, and bounds large before/after values
+  ---
+  duration_ms: 34.8076
+  type: 'test'
+  ...
+# Subtest: audit listing is restricted to online-capable admins with the server permission
+ok 36 - audit listing is restricted to online-capable admins with the server permission
+  ---
+  duration_ms: 1.4533
+  type: 'test'
+  ...
+# Subtest: admin audit API authenticates, delegates filters, and rejects duplicate query parameters
+ok 37 - admin audit API authenticates, delegates filters, and rejects duplicate query parameters
+  ---
+  duration_ms: 90.9411
+  type: 'test'
+  ...
+# Subtest: login source rate limit uses the socket peer, ignores forwarded headers, and leaves other sources independent
+ok 38 - login source rate limit uses the socket peer, ignores forwarded headers, and leaves other sources independent
+  ---
+  duration_ms: 101.6328
+  type: 'test'
+  ...
+# Subtest: trusted proxy IP parsing and rightmost-untrusted X-Forwarded-For resolution
+ok 39 - trusted proxy IP parsing and rightmost-untrusted X-Forwarded-For resolution
+  ---
+  duration_ms: 31.9651
+  type: 'test'
+  ...
+# Subtest: trusted proxy gives each forwarded client its own source bucket without locking other users
+ok 40 - trusted proxy gives each forwarded client its own source bucket without locking other users
+  ---
+  duration_ms: 52.5153
+  type: 'test'
+  ...
+# Subtest: per-account bucket blocks the same login across different sources after 20 failures
+ok 41 - per-account bucket blocks the same login across different sources after 20 failures
+  ---
+  duration_ms: 74.1734
+  type: 'test'
+  ...
+# Subtest: device approval code endpoint applies the same source rate limit
+ok 42 - device approval code endpoint applies the same source rate limit
+  ---
+  duration_ms: 59.7334
+  type: 'test'
+  ...
+# Subtest: admin conflict APIs authenticate, validate paging filters, and delegate one decision
+ok 43 - admin conflict APIs authenticate, validate paging filters, and delegate one decision
+  ---
+  duration_ms: 101.8476
+  type: 'test'
+  ...
+# Subtest: cut plan API returns an authenticated review-only rectangle proposal and SVG
+ok 44 - cut plan API returns an authenticated review-only rectangle proposal and SVG
+  ---
+  duration_ms: 344.0246
+  type: 'test'
+  ...
+# Subtest: cut plan API requires a V3 admin session and workshop permission
+ok 45 - cut plan API requires a V3 admin session and workshop permission
+  ---
+  duration_ms: 31.0105
+  type: 'test'
+  ...
+# Subtest: device approval code resolves with local-test default only outside production
+ok 46 - device approval code resolves with local-test default only outside production
+  ---
+  duration_ms: 4.3545
+  type: 'test'
+  ...
+# Subtest: device approval code comparison is hash based and handles differing lengths
+ok 47 - device approval code comparison is hash based and handles differing lengths
+  ---
+  duration_ms: 1.6346
+  type: 'test'
+  ...
+# Subtest: approve-by-code fails closed with 503 in production when the approval code is missing or weak
+ok 48 - approve-by-code fails closed with 503 in production when the approval code is missing or weak
+  ---
+  duration_ms: 51.0285
+  type: 'test'
+  ...
+# Subtest: approve-by-code rejects a wrong code with 403 in production and never queries the database
+ok 49 - approve-by-code rejects a wrong code with 403 in production and never queries the database
+  ---
+  duration_ms: 3.5006
+  type: 'test'
+  ...
+# Subtest: approve-by-code approves an allowed pending device with the local-test default code
+ok 50 - approve-by-code approves an allowed pending device with the local-test default code
+  ---
+  duration_ms: 26951.7591
+  type: 'test'
+  ...
+# Subtest: approve-by-code refuses to approve a web device for a rep user even with the correct code
+ok 51 - approve-by-code refuses to approve a web device for a rep user even with the correct code
+  ---
+  duration_ms: 16540.5795
+  type: 'test'
+  ...
+# Subtest: maintenance directory API authenticates, delegates filters, and rejects bad query shapes
+ok 52 - maintenance directory API authenticates, delegates filters, and rejects bad query shapes
+  ---
+  duration_ms: 94.3352
+  type: 'test'
+  ...
+# Subtest: file transfer API validates sessions, JSON metadata, binary chunks and resume offsets
+ok 53 - file transfer API validates sessions, JSON metadata, binary chunks and resume offsets
+  ---
+  duration_ms: 157.9597
+  type: 'test'
+  ...
+# Subtest: admin unlinked-file preview route accepts only a bounded limit and returns a read-only preview
+ok 54 - admin unlinked-file preview route accepts only a bounded limit and returns a read-only preview
+  ---
+  duration_ms: 5.0869
+  type: 'test'
+  ...
+# Subtest: admin orphan blob routes strictly page inventory and require empty explicit quarantine or restore commands
+ok 55 - admin orphan blob routes strictly page inventory and require empty explicit quarantine or restore commands
+  ---
+  duration_ms: 31.1089
+  type: 'test'
+  ...
+# Subtest: admin file-content review routes page pending files and reject unapproved review inputs
+ok 56 - admin file-content review routes page pending files and reject unapproved review inputs
+  ---
+  duration_ms: 18.8709
+  type: 'test'
+  ...
+# Subtest: GPS playback endpoint authenticates and rejects unknown or repeated filters
+ok 57 - GPS playback endpoint authenticates and rejects unknown or repeated filters
+  ---
+  duration_ms: 65.9049
+  type: 'test'
+  ...
+# Subtest: machine history API authenticates, validates paging filters, and delegates the UUID path
+ok 58 - machine history API authenticates, validates paging filters, and delegates the UUID path
+  ---
+  duration_ms: 123.5023
+  type: 'test'
+  ...
+# Subtest: maintenance cycle API authenticates and strictly validates cycle creation and area publication requests
+ok 59 - maintenance cycle API authenticates and strictly validates cycle creation and area publication requests
+  ---
+  duration_ms: 87.901
+  type: 'test'
+  ...
+# Subtest: cycle integrations enforce maintenance.manage before deriving trusted service actor permissions
+ok 60 - cycle integrations enforce maintenance.manage before deriving trusted service actor permissions
+  ---
+  duration_ms: 18.8074
+  type: 'test'
+  ...
+# Subtest: maintenance report API authenticates, creates idempotent drafts, lists versions and reads one version
+ok 61 - maintenance report API authenticates, creates idempotent drafts, lists versions and reads one version
+  ---
+  duration_ms: 433.7657
+  type: 'test'
+  ...
+# Subtest: offcut candidate endpoint validates filters and delegates an authenticated request
+ok 62 - offcut candidate endpoint validates filters and delegates an authenticated request
+  ---
+  duration_ms: 91.8227
+  type: 'test'
+  ...
+# Subtest: offcut candidate endpoint requires an authenticated finance administrator
+ok 63 - offcut candidate endpoint requires an authenticated finance administrator
+  ---
+  duration_ms: 3.0493
+  type: 'test'
+  ...
+# Subtest: operation receipt lookup is bound to both authenticated user and device
+ok 64 - operation receipt lookup is bound to both authenticated user and device
+  ---
+  duration_ms: 14.0799
+  type: 'test'
+  ...
+# Subtest: operation receipt endpoint authenticates, validates the ID, and returns only the projected receipt
+ok 65 - operation receipt endpoint authenticates, validates the ID, and returns only the projected receipt
+  ---
+  duration_ms: 73.1295
+  type: 'test'
+  ...
+# Subtest: pricing calculation endpoint authenticates the admin and returns exact piaster snapshots
+ok 66 - pricing calculation endpoint authenticates the admin and returns exact piaster snapshots
+  ---
+  duration_ms: 89.6733
+  type: 'test'
+  ...
+# Subtest: pricing calculation endpoint denies unauthenticated and non-admin callers and rejects route filters
+ok 67 - pricing calculation endpoint denies unauthenticated and non-admin callers and rejects route filters
+  ---
+  duration_ms: 7.9522
+  type: 'test'
+  ...
+# Subtest: packaging estimate endpoint authenticates an admin and rejects unknown paths and duplicate roll types
+ok 68 - packaging estimate endpoint authenticates an admin and rejects unknown paths and duplicate roll types
+  ---
+  duration_ms: 29.4656
+  type: 'test'
+  ...
+# Subtest: saved quote version route and reference preview use authenticated admin integrations
+ok 69 - saved quote version route and reference preview use authenticated admin integrations
+  ---
+  duration_ms: 13.4805
+  type: 'test'
+  ...
+# Subtest: remaining-route proposal API authenticates and accepts exactly one duty session id
+ok 70 - remaining-route proposal API authenticates and accepts exactly one duty session id
+  ---
+  duration_ms: 63.2506
+  type: 'test'
+  ...
+# Subtest: customer sales statement JSON/PDF routes authenticate callers and reject filters
+ok 71 - customer sales statement JSON/PDF routes authenticate callers and reject filters
+  ---
+  duration_ms: 51.0625
+  type: 'test'
+  ...
+# Subtest: overdue invoice route authenticates and validates the bounded result filter
+ok 72 - overdue invoice route authenticates and validates the bounded result filter
+  ---
+  duration_ms: 2.5937
+  type: 'test'
+  ...
+# Subtest: sales invoice document route can retrieve an immutable numbered version and rejects ambiguous version filters
+ok 73 - sales invoice document route can retrieve an immutable numbered version and rejects ambiguous version filters
+  ---
+  duration_ms: 8.6081
+  type: 'test'
+  ...
+# Subtest: Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders
+ok 74 - Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders
+  ---
+  duration_ms: 25482.147
+  type: 'test'
+  ...
+# Subtest: Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice
+ok 75 - Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice
+  ---
+  duration_ms: 16110.2409
+  type: 'test'
+  ...
+# Subtest: sync pull uses the authenticated principal and rejects duplicate or unknown filters
+ok 76 - sync pull uses the authenticated principal and rejects duplicate or unknown filters
+  ---
+  duration_ms: 52.4707
+  type: 'test'
+  ...
+# Subtest: sync pull requires authentication and an explicitly injected integration
+ok 77 - sync pull requires authentication and an explicitly injected integration
+  ---
+  duration_ms: 8.5958
+  type: 'test'
+  ...
+# Subtest: sync push API uses server-resolved identity and returns bounded JSON errors
+ok 78 - sync push API uses server-resolved identity and returns bounded JSON errors
+  ---
+  duration_ms: 52.2575
+  type: 'test'
+  ...
+# Subtest: sync push API rejects non-JSON, malformed JSON, and oversized bodies
+ok 79 - sync push API rejects non-JSON, malformed JSON, and oversized bodies
+  ---
+  duration_ms: 16.4183
+  type: 'test'
+  ...
+# Subtest: auth session routes delegate identity and decisions to the injected auth service
+ok 80 - auth session routes delegate identity and decisions to the injected auth service
+  ---
+  duration_ms: 4.0454
+  type: 'test'
+  ...
+# Subtest: sync secret comparison requires configured secret and tolerates different lengths
+ok 81 - sync secret comparison requires configured secret and tolerates different lengths
+  ---
+  duration_ms: 3.881
+  type: 'test'
+  ...
+# Subtest: JSON content type and payload detection
+ok 82 - JSON content type and payload detection
+  ---
+  duration_ms: 6.8033
+  type: 'test'
+  ...
+# Subtest: non-JSON origin gateway errors are converted to structured ORIGIN_OFFLINE JSON
+ok 83 - non-JSON origin gateway errors are converted to structured ORIGIN_OFFLINE JSON
+  ---
+  duration_ms: 0.981
+  type: 'test'
+  ...
+# Subtest: Vercel proxy module wires the hardened guard helpers
+ok 84 - Vercel proxy module wires the hardened guard helpers
+  ---
+  duration_ms: 33.7146
+  type: 'test'
+  ...
+# Subtest: local API serves the V3 web shell and fixed assets with restrictive headers
+ok 85 - local API serves the V3 web shell and fixed assets with restrictive headers
+  ---
+  duration_ms: 165.8807
+  type: 'test'
+  ...
+# Subtest: local API serves every module the V3 web shell imports
+ok 86 - local API serves every module the V3 web shell imports
+  ---
+  duration_ms: 57.4836
+  type: 'test'
+  ...
+# Subtest: GPS track presentation module is served for the web shell
+ok 87 - GPS track presentation module is served for the web shell
+  ---
+  duration_ms: 2.7008
+  type: 'test'
+  ...
+# Subtest: auth profile endpoint returns only the current session profile projection
+ok 88 - auth profile endpoint returns only the current session profile projection
+  ---
+  duration_ms: 4.7181
+  type: 'test'
+  ...
+# Subtest: first-admin setup API exposes setup status and delegates a one-time local request
+ok 89 - first-admin setup API exposes setup status and delegates a one-time local request
+  ---
+  duration_ms: 11.266
+  type: 'test'
+  ...
+# Subtest: navigation contract gives each role one entry point and denies the field rep web
+ok 90 - navigation contract gives each role one entry point and denies the field rep web
+  ---
+  duration_ms: 8.8727
+  type: 'test'
+  ...
+# Subtest: navigation contract keeps old links and deep-link routes working
+ok 91 - navigation contract keeps old links and deep-link routes working
+  ---
+  duration_ms: 1.7444
+  type: 'test'
+  ...
+# Subtest: web shell keeps the petrol visual contract without inline styles or external assets
+ok 92 - web shell keeps the petrol visual contract without inline styles or external assets
+  ---
+  duration_ms: 51.7946
+  type: 'test'
+  ...
+# Subtest: local API serves deep links as the SPA shell and keeps unknown routes 404
+ok 93 - local API serves deep links as the SPA shell and keeps unknown routes 404
+  ---
+  duration_ms: 55.5295
+  type: 'test'
+  ...
+1..93
+# tests 93
+# suites 0
+# pass 92
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 360786.681

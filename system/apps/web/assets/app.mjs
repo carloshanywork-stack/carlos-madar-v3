@@ -881,9 +881,23 @@ function renderActiveSectionSafely() {
     if (state.section === 'maintenance-detail') return renderMaintenanceOrderDetailConsole({ ...v2Ctx, orderId: state.selectedOrderDetailId });
     if (state.section === 'maintenance-catalog') return renderMaintenanceCatalogConsole(v2Ctx);
     if (state.section === 'v5-workflows') {
-      updateBreadcrumb(['الورشة والإنتاج', 'إدارة التسعير والعمليات']);
+      const tabNames = {
+        pricing: 'منشئ عروض الأسعار',
+        changes: 'أوامر التغيير والفروق',
+        reval: 'إعادة تقييم المخزون',
+        shortages: 'عجز الخامات',
+        refunds: 'مستحقات رد الأموال',
+        attendance: 'الحضور وتصحيحات الرواتب',
+        defects: 'حالات العيوب وفقد الشحن',
+        merge: 'دمج العملاء وسجل الأرقام',
+        prefs: 'تخصيص أعمدة الجداول'
+      };
+      const initTab = state.v5InitialTab || null;
+      state.v5InitialTab = null;
+      updateBreadcrumb(['إدارة التسعير والعمليات', tabNames[initTab] || 'لوحة العمليات']);
       return renderV5WorkflowsPanel(content, {
         apiRequest,
+        initialTab: initTab,
         submitOp: async (...args) => {
           const out = await submitV3SyncOperation(...args);
           if (args[0] === 'ui.table-pref.save') state.tablePrefsCache = null;
@@ -3176,7 +3190,7 @@ function openInventoryDialog(action, record = null) {
     fields.push(labelField('السعر النهائي اليدوي بالجنيه', 'finalPrice', { placeholder: 'اتركه فارغًا لاستخدام المقترح', full: true }));
     fields.push(labelField('وصف بند العرض (اختياري للحساب)', 'quoteDescription', { placeholder: 'مثال: ستاند أكريليك شفاف' }));
     fields.push(labelField('رقم عرض جديد لحفظ مسودة (اختياري)', 'quoteDisplayNumber', { placeholder: 'رقم فريد داخل V3' }));
-    fields.push(labelField('معرّف عرض قديم لإصدار مراجعة (اختياري)', 'quotationId', { placeholder: 'UUID لعرض محفوظ في V3', full: true }));
+    fields.push(labelField('رقم عرض سابق لإصدار مراجعة (اختياري)', 'quotationId', { placeholder: 'رقم مرجعي لعرض محفوظ سابقًا', full: true }));
     fields.push(labelField('قرار السعر المرجعي عند مراجعة عرض قديم', 'referenceDecision', { options: [
       { value: 'keep_current', label: 'الاحتفاظ بالنسخة الحالية' }, { value: 'use_latest_all', label: 'تحديث كل الخامات بالسعر المرجعي الحالي' },
       { value: 'use_latest_selected', label: 'تحديث الخامة المختارة فقط' }, { value: 'manual', label: 'إدخال يدوي موثق' }
@@ -3993,7 +4007,7 @@ function renderMaintenanceCyclesConsole() {
     openSimpleActionDialog({
       title: 'إعادة فتح كارت صيانة', submitLabel: 'إعادة فتح الكارت',
       fields: [
-        { name: 'cardId', label: 'معرّف الكارت (UUID)', type: 'text', placeholder: '00000000-0000-0000-0000-000000000000' },
+        { name: 'cardId', label: 'رقم كارت الصيانة', type: 'text', placeholder: 'أدخل رقم كارت الصيانة المرجعي' },
         { name: 'reason', label: 'سبب إعادة الفتح', type: 'text', placeholder: 'استكمال صور أو مراجعة إضافية' }
       ],
       onSubmit: async (vals) => {
@@ -4070,7 +4084,7 @@ function renderMaintenanceCyclesConsole() {
   const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   async function loadUnmatchedFolders() {
     const orderId = document.querySelector('#trip-order-id')?.value.trim() ?? '';
-    if (!UUID_PATTERN.test(orderId)) throw new Error('أدخل رقم أمر صيانة صحيح (UUID).');
+    if (!UUID_PATTERN.test(orderId)) throw new Error('أدخل رقم أمر صيانة صحيح.');
     setTripStatus('جاري تحميل المجلدات غير المطابقة...');
     const [folderResult, machines] = await Promise.all([
       apiRequest(`/api/v3/maintenance/orders/${encodeURIComponent(orderId)}/unmatched-folders`),
@@ -4087,7 +4101,7 @@ function renderMaintenanceCyclesConsole() {
     const button = event.currentTarget;
     const orderId = document.querySelector('#trip-order-id')?.value.trim() ?? '';
     const file = document.querySelector('#trip-zip-file')?.files?.[0];
-    if (!UUID_PATTERN.test(orderId)) { setTripStatus('أدخل رقم أمر صيانة صحيح (UUID).', true); return; }
+    if (!UUID_PATTERN.test(orderId)) { setTripStatus('أدخل رقم أمر صيانة صحيح.', true); return; }
     if (!file) { setTripStatus('اختر ملف ZIP لأرشيف الرحلة.', true); return; }
     button.disabled = true;
     setTripStatus('جاري رفع أرشيف الرحلة وتحليل الصور...');
@@ -5799,6 +5813,7 @@ async function renderTreasuryConsole() {
         <div class="panel-head">
           <div><p class="eyebrow">الخزنة والدفتر</p><h2>حركة الخزنة والمالية</h2></div>
           <div class="v3-toolbar">
+            <button type="button" class="button button-quiet" id="tr-refund-obligations">مستحقات رد الأموال</button>
             <button type="button" class="button button-primary" id="tr-new-receipt">＋ إيراد نقدي</button>
             <button type="button" class="button button-quiet" id="tr-new-expense">＋ مصروف</button>
             <button type="button" class="button button-quiet" id="tr-transfer">تحويل حساب رئيسي</button>
@@ -5866,6 +5881,7 @@ async function renderTreasuryConsole() {
         }
       });
     });
+    document.querySelector('#tr-refund-obligations')?.addEventListener('click', () => { state.v5InitialTab = 'refunds'; void openResolvedSection('v5-workflows'); });
     document.querySelector('#tr-new-receipt')?.addEventListener('click', () => {
       openSimpleActionDialog({
         title: 'تسجيل إيراد نقدي في الخزنة',
@@ -6010,6 +6026,8 @@ async function renderWorkshopConsole(statusFilter = '') {
               <option value="delivered" ${statusFilter === 'delivered' ? 'selected' : ''}>تم التسليم</option>
             </select>
             <button type="button" class="button button-quiet" id="wk-cut-plan">تخطيط القص (SVG + DXF)</button>
+            <button type="button" class="button button-quiet" id="wk-open-changes">أوامر التغيير والفروق</button>
+            <button type="button" class="button button-quiet" id="wk-open-defects">حالات العيوب</button>
             ${isWorkshopAdmin ? '<button type="button" class="button button-primary" id="wk-new-extra-cost">＋ مصروف إضافي</button>' : ''}
           </div>
         </div>
@@ -6053,6 +6071,8 @@ async function renderWorkshopConsole(statusFilter = '') {
         </table></div>` : ''}
       </section>`;
     document.querySelector('#wk-status-filter')?.addEventListener('change', (e) => renderWorkshopConsole(e.target.value));
+    document.querySelector('#wk-open-changes')?.addEventListener('click', () => { state.v5InitialTab = 'changes'; void openResolvedSection('v5-workflows'); });
+    document.querySelector('#wk-open-defects')?.addEventListener('click', () => { state.v5InitialTab = 'defects'; void openResolvedSection('v5-workflows'); });
     void applySavedTablePrefs('workshop_orders', content.querySelector('[data-pref-table="workshop_orders"]'));
     void appendWorkshopErpPanels(content, erpPanelContext());
     document.querySelector('#wk-new-extra-cost')?.addEventListener('click', () => {
@@ -6234,7 +6254,7 @@ async function renderWorkshopConsole(statusFilter = '') {
             note: 'التسليم منفصل عن التحصيل المالي (يُسمح بالتسليم حتى مع وجود مديونية). صورة الجودة النهائية مطلوبة افتراضيًا قبل الإغلاق.',
             fields: [
               { name: 'deliveredQuantity', label: 'الكمية المسلّمة', type: 'number', value: defaultQty, required: true },
-              { name: 'evidenceFileId', label: 'معرّف صورة الجودة (UUID اختياري إذا مربوطة مسبقًا بالأمر)', type: 'text', placeholder: 'اتركه فارغًا إن كانت الصورة مرفقة بالأمر' },
+              { name: 'evidenceFileId', label: 'مرجع صورة الجودة (اختياري إذا كانت مربوطة بالأمر)', type: 'text', placeholder: 'اتركه فارغًا إن كانت الصورة مرفقة بالأمر' },
               { name: 'customerAccepted', label: 'استلام وقبول العميل / الناقل', type: 'select', options: [{ value: 'true', label: 'نعم — تم الاستلام' }, { value: 'false', label: 'لا — تسليم قيد المراجعة' }] },
               { name: 'requireQualityPhoto', label: 'إلزام وجود صورة جودة نهائية', type: 'select', options: [{ value: 'true', label: 'نعم — إلزامي (سياسة المالك)' }, { value: 'false', label: 'استثناء موثق' }] }
             ],
@@ -6747,6 +6767,7 @@ async function renderQuotationsConsole(statusFilter = '') {
             '<button type="button" class="button button-quiet" id="qt-owner-v2-calc">حاسبة المالك (85% · ×3)</button>' +
             '<button type="button" class="button button-quiet" id="qt-pricing-calc">حاسبة التسعير</button>' +
             '<button type="button" class="button button-quiet" id="qt-packaging-calc">حاسبة التغليف</button>' +
+            '<button type="button" class="button button-quiet" id="qt-open-multi">منشئ متعدد المنتجات</button>' +
             '<button type="button" class="button button-primary" id="qt-new">＋ عرض سعر جديد</button>' +
           '</div>' +
         '</div>' +
@@ -6788,6 +6809,7 @@ async function renderQuotationsConsole(statusFilter = '') {
         '</table></div>' +
       '</section>';
     document.querySelector('#qt-status-filter')?.addEventListener('change', (e) => renderQuotationsConsole(e.target.value));
+    document.querySelector('#qt-open-multi')?.addEventListener('click', () => { state.v5InitialTab = 'pricing'; void openResolvedSection('v5-workflows'); });
     void applySavedTablePrefs('quotations', content.querySelector('[data-pref-table="quotations"]'));
     content.querySelectorAll('[data-qt-sheet-view]').forEach((button) => {
       button.addEventListener('click', async () => {

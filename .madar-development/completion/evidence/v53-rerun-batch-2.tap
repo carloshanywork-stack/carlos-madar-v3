@@ -1,0 +1,527 @@
+TAP version 13
+# Subtest: worker order list authenticates the device and rejects route filters
+ok 1 - worker order list authenticates the device and rejects route filters
+  ---
+  duration_ms: 63.0323
+  type: 'test'
+  ...
+# Subtest: admin access provisions role-bound accounts, lists safe device data, and revokes disabled sessions
+ok 2 - admin access provisions role-bound accounts, lists safe device data, and revokes disabled sessions
+  ---
+  duration_ms: 14537.5466
+  type: 'test'
+  ...
+# Subtest: admin access checks role, permission, and strict filters before reading data
+ok 3 - admin access checks role, permission, and strict filters before reading data
+  ---
+  duration_ms: 5.9038
+  type: 'test'
+  ...
+# Subtest: Card 06: unauthenticated requests to file downloads and exports are rejected with 401
+ok 4 - Card 06: unauthenticated requests to file downloads and exports are rejected with 401
+  ---
+  duration_ms: 49.2459
+  type: 'test'
+  ...
+# Subtest: Card 06: FORBIDDEN errors from export/file services propagate with 403
+ok 5 - Card 06: FORBIDDEN errors from export/file services propagate with 403
+  ---
+  duration_ms: 14.7631
+  type: 'test'
+  ...
+# Subtest: first V3 admin setup is one-time, provisions only the local web device, and supports login
+ok 6 - first V3 admin setup is one-time, provisions only the local web device, and supports login
+  ---
+  duration_ms: 15870.4587
+  type: 'test'
+  ...
+# Subtest: RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep
+ok 7 - RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep
+  ---
+  duration_ms: 19799.5948
+  type: 'test'
+  ...
+# Subtest: session authentication binds app, role, device approval, expiry, and server-side permissions
+    # Subtest: uses salted password hashes and refuses invalid policy inputs
+    ok 1 - uses salted password hashes and refuses invalid policy inputs
+      ---
+      duration_ms: 739.8744
+      type: 'test'
+      ...
+    # Subtest: limits repeated failures and clears the counter after a valid credential
+    ok 2 - limits repeated failures and clears the counter after a valid credential
+      ---
+      duration_ms: 1605.9222
+      type: 'test'
+      ...
+    # Subtest: stores only a hash for an unknown login and does not grow it during the lock window
+    ok 3 - stores only a hash for an unknown login and does not grow it during the lock window
+      ---
+      duration_ms: 882.8063
+      type: 'test'
+      ...
+    # Subtest: auto-registers a new device directly under D009 and logs audit entry
+    ok 4 - auto-registers a new device directly under D009 and logs audit entry
+      ---
+      duration_ms: 361.9556
+      type: 'test'
+      ...
+    # Subtest: resolves trusted role/permissions and rejects disabled employee sessions
+    ok 5 - resolves trusted role/permissions and rejects disabled employee sessions
+      ---
+      duration_ms: 87.8471
+      type: 'test'
+      ...
+    # Subtest: allows direct new-device login under D009 while enforcing role-to-app boundaries
+    ok 6 - allows direct new-device login under D009 while enforcing role-to-app boundaries
+      ---
+      duration_ms: 307.8534
+      type: 'test'
+      ...
+    # Subtest: enforces admin Android online-only and revocation
+    ok 7 - enforces admin Android online-only and revocation
+      ---
+      duration_ms: 553.8589
+      type: 'test'
+      ...
+    1..7
+ok 8 - session authentication binds app, role, device approval, expiry, and server-side permissions
+  ---
+  duration_ms: 18292.7092
+  type: 'test'
+  ...
+# Subtest: resolveEffectiveRule applies most specific scope and rejects equal-priority ties
+ok 9 - resolveEffectiveRule applies most specific scope and rejects equal-priority ties
+  ---
+  duration_ms: 4.4666
+  type: 'test'
+  ...
+# Subtest: command center layouts persist per user and device without cross-account leakage
+ok 10 - command center layouts persist per user and device without cross-account leakage
+  ---
+  duration_ms: 17516.2609
+  type: 'test'
+  ...
+# Subtest: non-admin operations role is denied command center and sees only workshop counters in overview
+ok 11 - non-admin operations role is denied command center and sees only workshop counters in overview
+  ---
+  duration_ms: 11792.7452
+  type: 'test'
+  ...
+# Subtest: command center reconciles invoice creation, partial collection, and cancellation
+ok 12 - command center reconciles invoice creation, partial collection, and cancellation
+  ---
+  duration_ms: 10027.5692
+  type: 'test'
+  ...
+# Subtest: dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset
+ok 13 - dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset
+  ---
+  duration_ms: 18327.0883
+  type: 'test'
+  ...
+# Subtest: Phase 2 V2 screens: serves /assets/v2-screens.mjs and requires auth on all endpoints
+ok 14 - Phase 2 V2 screens: serves /assets/v2-screens.mjs and requires auth on all endpoints
+  ---
+  duration_ms: 69.6788
+  type: 'test'
+  ...
+# Subtest: Phase 2 V2 screens: technician workspace excludes pricing fields
+ok 15 - Phase 2 V2 screens: technician workspace excludes pricing fields
+  ---
+  duration_ms: 1.4837
+  type: 'test'
+  ...
+# Subtest: local schema bootstrap initializes only an empty target, seeds auth, and rejects silent drift
+ok 16 - local schema bootstrap initializes only an empty target, seeds auth, and rejects silent drift
+  ---
+  duration_ms: 10689.8426
+  type: 'test'
+  ...
+# Subtest: local schema bootstrap refuses an untracked non-empty database
+ok 17 - local schema bootstrap refuses an untracked non-empty database
+  ---
+  duration_ms: 6126.7283
+  type: 'test'
+  ...
+# Subtest: local schema v1 to v2 migration only changes report note-selection checks and is repeatable
+ok 18 - local schema v1 to v2 migration only changes report note-selection checks and is repeatable
+  ---
+  duration_ms: 22828.673
+  type: 'test'
+  ...
+# Subtest: PostgreSQL transaction adapter pins every async query to one checked-out client
+ok 19 - PostgreSQL transaction adapter pins every async query to one checked-out client
+  ---
+  duration_ms: 7.0539
+  type: 'test'
+  ...
+# Subtest: PostgreSQL transaction adapter rolls back a failed callback and always releases its client
+ok 20 - PostgreSQL transaction adapter rolls back a failed callback and always releases its client
+  ---
+  duration_ms: 10.2551
+  type: 'test'
+  ...
+# Subtest: PostgreSQL transaction adapter isolates nested transactions with savepoints
+ok 21 - PostgreSQL transaction adapter isolates nested transactions with savepoints
+  ---
+  duration_ms: 3.6147
+  type: 'test'
+  ...
+# Subtest: PostgreSQL adapter requires an injected pool and never creates a connection itself
+ok 22 - PostgreSQL adapter requires an injected pool and never creates a connection itself
+  ---
+  duration_ms: 1.0671
+  type: 'test'
+  ...
+# Subtest: all V3 PostgreSQL design modules run only in memory and enforce declared constraints
+ok 23 - all V3 PostgreSQL design modules run only in memory and enforce declared constraints
+  ---
+  duration_ms: 20702.9726
+  type: 'test'
+  ...
+# Subtest: manual diagnostic import validates the report, redacts again, and is idempotent
+ok 24 - manual diagnostic import validates the report, redacts again, and is idempotent
+  ---
+  duration_ms: 13778.9945
+  type: 'test'
+  ...
+# Subtest: admin status changes require a resolution note, reject stale transitions, and create audit history
+ok 25 - admin status changes require a resolution note, reject stale transitions, and create audit history
+  ---
+  duration_ms: 5646.0994
+  type: 'test'
+  ...
+# Subtest: Android and Windows diagnostics are safely projected and paged; non-admin callers are denied
+ok 26 - Android and Windows diagnostics are safely projected and paged; non-admin callers are denied
+  ---
+  duration_ms: 10978.5129
+  type: 'test'
+  ...
+# Subtest: diagnostic report includes allowlisted device, version, resource, sync and health fields only
+ok 27 - diagnostic report includes allowlisted device, version, resource, sync and health fields only
+  ---
+  duration_ms: 16.6377
+  type: 'test'
+  ...
+# Subtest: free-text details require review and redact credentials, contact details, coordinates, amounts, and paths
+ok 28 - free-text details require review and redact credentials, contact details, coordinates, amounts, and paths
+  ---
+  duration_ms: 16.2208
+  type: 'test'
+  ...
+# Subtest: diagnostic inputs reject unknown fields, screenshots, invalid counts, and free-form history
+ok 29 - diagnostic inputs reject unknown fields, screenshots, invalid counts, and free-form history
+  ---
+  duration_ms: 1.6414
+  type: 'test'
+  ...
+# Subtest: diagnostic export requires a one-time preview and writes only after the user picks a JSON path
+ok 30 - diagnostic export requires a one-time preview and writes only after the user picks a JSON path
+  ---
+  duration_ms: 4.0803
+  type: 'test'
+  ...
+# Subtest: cancelled, invalid, expired, and existing-file exports do not claim a saved report
+ok 31 - cancelled, invalid, expired, and existing-file exports do not claim a saved report
+  ---
+  duration_ms: 2.0298
+  type: 'test'
+  ...
+# Subtest: diagnostic export writes only inside a temporary V3 profile and refuses to overwrite an existing file
+ok 32 - diagnostic export writes only inside a temporary V3 profile and refuses to overwrite an existing file
+  ---
+  duration_ms: 100.3346
+  type: 'test'
+  ...
+# Subtest: offcut barcode generates deterministic CSP-safe SVG with Western digits
+ok 33 - offcut barcode generates deterministic CSP-safe SVG with Western digits
+  ---
+  duration_ms: 950.6682
+  type: 'test'
+  ...
+# Subtest: 1D profile cut planner reuses remnants first and accounts for kerf
+ok 34 - 1D profile cut planner reuses remnants first and accounts for kerf
+  ---
+  duration_ms: 11.158
+  type: 'test'
+  ...
+# Subtest: M3 DB services: stock count, cost comparison, job templates, targets, service expenses, custody, support
+ok 35 - M3 DB services: stock count, cost comparison, job templates, targets, service expenses, custody, support
+  ---
+  duration_ms: 31354.6376
+  type: 'test'
+  ...
+# Subtest: local map tiles support MADAR_MAP_TILES_ROOT, block path traversal, and return null when missing
+ok 36 - local map tiles support MADAR_MAP_TILES_ROOT, block path traversal, and return null when missing
+  ---
+  duration_ms: 189.7836
+  type: 'test'
+  ...
+# Subtest: local file store encrypts, deduplicates, and verifies content inside the V3 data root
+ok 37 - local file store encrypts, deduplicates, and verifies content inside the V3 data root
+  ---
+  duration_ms: 242.2424
+  type: 'test'
+  ...
+# Subtest: local file store refuses invalid keys, escaping roots, and malformed content keys
+ok 38 - local file store refuses invalid keys, escaping roots, and malformed content keys
+  ---
+  duration_ms: 10.0983
+  type: 'test'
+  ...
+# Subtest: encrypted local file store inventories and quarantines orphan blobs with safe restore
+ok 39 - encrypted local file store inventories and quarantines orphan blobs with safe restore
+  ---
+  duration_ms: 309.6727
+  type: 'test'
+  ...
+# Subtest: file metadata index deduplicates encrypted content and keeps unscanned files pending
+ok 40 - file metadata index deduplicates encrypted content and keeps unscanned files pending
+  ---
+  duration_ms: 18879.515
+  type: 'test'
+  ...
+# Subtest: resumable encrypted file transfers verify chunks, idempotency, device ownership and final hash
+ok 41 - resumable encrypted file transfers verify chunks, idempotency, device ownership and final hash
+  ---
+  duration_ms: 21715.7292
+  type: 'test'
+  ...
+# Subtest: admin orphan blob reconciliation rechecks references, audits quarantine, and restores without overwrite
+ok 42 - admin orphan blob reconciliation rechecks references, audits quarantine, and restores without overwrite
+  ---
+  duration_ms: 18240.4219
+  type: 'test'
+  ...
+# Subtest: rep file links follow assigned visits, soft-delete only the link and preview safe restore
+ok 43 - rep file links follow assigned visits, soft-delete only the link and preview safe restore
+  ---
+  duration_ms: 13844.2151
+  type: 'test'
+  ...
+# Subtest: file upload rejects unauthorized users, invalid ranges and mismatched final hashes
+ok 44 - file upload rejects unauthorized users, invalid ranges and mismatched final hashes
+  ---
+  duration_ms: 10647.0685
+  type: 'test'
+  ...
+# Subtest: uploaded file stays blocked through scanner failure, then audited clean review enables linked download
+ok 45 - uploaded file stays blocked through scanner failure, then audited clean review enables linked download
+  ---
+  duration_ms: 26957.0716
+  type: 'test'
+  ...
+# Subtest: file key provider stores only protected bytes and refuses a different Windows user context
+ok 46 - file key provider stores only protected bytes and refuses a different Windows user context
+  ---
+  duration_ms: 92.8267
+  type: 'test'
+  ...
+# Subtest: Windows DPAPI file keys fail closed outside Windows and reject an escaped key path
+ok 47 - Windows DPAPI file keys fail closed outside Windows and reject an escaped key path
+  ---
+  duration_ms: 15.9327
+  type: 'test'
+  ...
+# Subtest: native Windows DPAPI can create and reopen an isolated V3 file key
+ok 48 - native Windows DPAPI can create and reopen an isolated V3 file key
+  ---
+  duration_ms: 4530.1419
+  type: 'test'
+  ...
+# Subtest: custody settlement drafts review partial cash/material returns and post once without closing the account
+ok 49 - custody settlement drafts review partial cash/material returns and post once without closing the account
+  ---
+  duration_ms: 13079.9872
+  type: 'test'
+  ...
+# Subtest: customer statement PDF HTML is Arabic, RTL, includes balances and payment allocation, and escapes user content
+ok 50 - customer statement PDF HTML is Arabic, RTL, includes balances and payment allocation, and escapes user content
+  ---
+  duration_ms: 906.6575
+  type: 'test'
+  ...
+# Subtest: financial report separates posted P&L, treasury movement, and invoice receivables
+ok 51 - financial report separates posted P&L, treasury movement, and invoice receivables
+  ---
+  duration_ms: 12995.6052
+  type: 'test'
+  ...
+# Subtest: cash and material custody keeps treasury, inventory, and consumed cost separate across months
+ok 52 - cash and material custody keeps treasury, inventory, and consumed cost separate across months
+  ---
+  duration_ms: 12086.1873
+  type: 'test'
+  ...
+# Subtest: Master Plan §11: invoice 3,000 EGP with 1,000 + 500 payments leaves 1,500 EGP
+ok 53 - Master Plan §11: invoice 3,000 EGP with 1,000 + 500 payments leaves 1,500 EGP
+  ---
+  duration_ms: 2.3787
+  type: 'test'
+  ...
+# Subtest: Master Plan §11: one receipt of 8,000 EGP across three invoices totaling 12,000 EGP leaves 4,000 EGP
+ok 54 - Master Plan §11: one receipt of 8,000 EGP across three invoices totaling 12,000 EGP leaves 4,000 EGP
+  ---
+  duration_ms: 0.7002
+  type: 'test'
+  ...
+# Subtest: Master Plan §11: work sessions 09:00-10:00 and 10:30-11:00 equal 90 working minutes
+ok 55 - Master Plan §11: work sessions 09:00-10:00 and 10:30-11:00 equal 90 working minutes
+  ---
+  duration_ms: 0.4973
+  type: 'test'
+  ...
+# Subtest: Master Plan §11: extra expense 200 EGP with 80 EGP charged to customer reduces profit by 120 EGP
+ok 56 - Master Plan §11: extra expense 200 EGP with 80 EGP charged to customer reduces profit by 120 EGP
+  ---
+  duration_ms: 0.6721
+  type: 'test'
+  ...
+# Subtest: Master Plan §11: disjoint end-of-year invoice numbering across two Windows devices
+ok 57 - Master Plan §11: disjoint end-of-year invoice numbering across two Windows devices
+  ---
+  duration_ms: 2.1464
+  type: 'test'
+  ...
+# Subtest: offcuts keep dimension and book value, then reserve/release atomically and idempotently
+ok 58 - offcuts keep dimension and book value, then reserve/release atomically and idempotently
+  ---
+  duration_ms: 13129.6801
+  type: 'test'
+  ...
+# Subtest: offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically
+ok 59 - offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically
+  ---
+  duration_ms: 10262.7972
+  type: 'test'
+  ...
+# Subtest: annual invoice number ranges stay disjoint and consumed or cancelled numbers cannot be reused
+ok 60 - annual invoice number ranges stay disjoint and consumed or cancelled numbers cannot be reused
+  ---
+  duration_ms: 13156.3328
+  type: 'test'
+  ...
+# Subtest: sales invoice issue uses reserved Windows number, explicit discount and VAT, and balanced approved mappings
+ok 61 - sales invoice issue uses reserved Windows number, explicit discount and VAT, and balanced approved mappings
+  ---
+  duration_ms: 10104.5129
+  type: 'test'
+  ...
+# Subtest: sales invoice fails closed on missing tax mapping and leaves the reserved number reusable only for this invoice
+ok 62 - sales invoice fails closed on missing tax mapping and leaves the reserved number reusable only for this invoice
+  ---
+  duration_ms: 7886.2414
+  type: 'test'
+  ...
+# Subtest: one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows
+ok 63 - one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows
+  ---
+  duration_ms: 10677.2863
+  type: 'test'
+  ...
+# Subtest: sales invoice and payment reject unsupported clients, wrong app, duplicate allocations, and authority gaps
+ok 64 - sales invoice and payment reject unsupported clients, wrong app, duplicate allocations, and authority gaps
+  ---
+  duration_ms: 7091.3805
+  type: 'test'
+  ...
+# Subtest: invoice cancellation reverses the posted invoice, refunds explicit cash, retains the remainder, and audits the order impact
+ok 65 - invoice cancellation reverses the posted invoice, refunds explicit cash, retains the remainder, and audits the order impact
+  ---
+  duration_ms: 7550.6593
+  type: 'test'
+  ...
+# Subtest: invoice cancellation fails closed for unapproved tax treatment and refunds above collected cash
+ok 66 - invoice cancellation fails closed for unapproved tax treatment and refunds above collected cash
+  ---
+  duration_ms: 8017.4475
+  type: 'test'
+  ...
+# Subtest: overdue reminder generation persists one admin-only local reminder per invoice without sending externally
+ok 67 - overdue reminder generation persists one admin-only local reminder per invoice without sending externally
+  ---
+  duration_ms: 8848.0302
+  type: 'test'
+  ...
+# Subtest: Slice 04: sales.invoice.issue rejects combining discountPiasters and discountRateBps
+ok 68 - Slice 04: sales.invoice.issue rejects combining discountPiasters and discountRateBps
+  ---
+  duration_ms: 9458.4063
+  type: 'test'
+  ...
+# Subtest: Slice 04: additive migration for ETA 2026, WHT 1%/3%, and customer credit ledger preserves existing rows
+ok 69 - Slice 04: additive migration for ETA 2026, WHT 1%/3%, and customer credit ledger preserves existing rows
+  ---
+  duration_ms: 6918.7089
+  type: 'test'
+  ...
+# Subtest: workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once
+ok 70 - workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once
+  ---
+  duration_ms: 8709.3288
+  type: 'test'
+  ...
+# Subtest: assigned maintenance work is paged, actor-scoped, and limited to an explicit safe projection
+ok 71 - assigned maintenance work is paged, actor-scoped, and limited to an explicit safe projection
+  ---
+  duration_ms: 7133.8062
+  type: 'test'
+  ...
+# Subtest: assigned maintenance work rejects wrong role, app, permission, and malformed filters before querying
+ok 72 - assigned maintenance work rejects wrong role, app, permission, and malformed filters before querying
+  ---
+  duration_ms: 4.7586
+  type: 'test'
+  ...
+# Subtest: normalizeEgyptianPhone unifies Egyptian mobile, prefixes, punctuation, and Arabic digits
+ok 73 - normalizeEgyptianPhone unifies Egyptian mobile, prefixes, punctuation, and Arabic digits
+  ---
+  duration_ms: 2.4123
+  type: 'test'
+  ...
+# Subtest: client master enforces unique normalized phones, branches, unified profile, and duplicate review
+ok 74 - client master enforces unique normalized phones, branches, unified profile, and duplicate review
+  ---
+  duration_ms: 11022.8286
+  type: 'test'
+  ...
+# Subtest: maintenance cycles and area publication are CIB-only, idempotent, and month-aware
+ok 75 - maintenance cycles and area publication are CIB-only, idempotent, and month-aware
+  ---
+  duration_ms: 8848.9052
+  type: 'test'
+  ...
+# Subtest: maintenance directory read supports scoped filters, allowlisted fields, and stable keyset pages
+ok 76 - maintenance directory read supports scoped filters, allowlisted fields, and stable keyset pages
+  ---
+  duration_ms: 8460.8588
+  type: 'test'
+  ...
+# Subtest: maintenance directory separates same-named areas by client and records machine identity history
+ok 77 - maintenance directory separates same-named areas by client and records machine identity history
+  ---
+  duration_ms: 6711.2086
+  type: 'test'
+  ...
+# Subtest: duty GPS opens and closes once, accepts delayed points only inside duty, and deduplicates device events
+ok 78 - duty GPS opens and closes once, accepts delayed points only inside duty, and deduplicates device events
+  ---
+  duration_ms: 8929.2205
+  type: 'test'
+  ...
+# Subtest: GPS playback is admin-only, distinguishes gaps from stops, and reports straight-line distance as an estimate
+ok 79 - GPS playback is admin-only, distinguishes gaps from stops, and reports straight-line distance as an estimate
+  ---
+  duration_ms: 7566.0501
+  type: 'test'
+  ...
+1..79
+# tests 86
+# suites 0
+# pass 86
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 618736.5148

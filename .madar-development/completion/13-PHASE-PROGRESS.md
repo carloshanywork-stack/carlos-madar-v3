@@ -1,21 +1,21 @@
-# MADAR V3 — Phase Progress (Honest Separated Readiness States)
+# MADAR V3 — Phase Progress (Honest Separated Readiness States — 2026-12-27)
 
-| Phase | Code Implemented | Verified Locally | Verified in Preview | Physical Device | Owner Accepted | Notes |
-|---|---|---|---|---|---|---|
-| 00 | YES | YES | N/A | N/A | Pending | All 20 `completion/` docs + `evidence/` |
-| 01 | YES | YES | YES (local static) | N/A | Pending | `FIX-001/002/003/004/015` verified |
-| 02 | YES (core) | YES (`D009`, `003`) | N/A | N/A | Pending | Runtime DDL removed (`FIX-028`), `D009` direct login verified |
-| 03 | YES (core + merge) | YES (`mergeClients` + API) | YES (local static) | N/A | Pending | `POST /api/v3/clients/:id/merge` + soft-delete + audit trail verified; phone-history viewer remaining |
-| 04 | YES (core + DB) | YES (engine + persistence) | YES (local static) | N/A | Pending | `inventory_revaluation_history` + `material_shortages` (`estimated_last_known`/`unknown`) wired in API & UI |
-| 05 | PARTIAL | YES (grid/85%) | YES (calc) | N/A | Pending | 1/5/8/9/10/15/25/30 + 17/20 verified; `.cdr` BLOCKED (`FIX-034`) |
-| 06 | YES (engine + quote svc + UI) | YES | YES (local static) | N/A | Pending | Multi-product `unifiedPricing` builder + `D061` autosave & restore wired |
-| 07 | YES (core) | YES | YES (local static) | N/A | Pending | Atomic conversion verified; `v5-workflows` quote submission wired |
-| 08 | PARTIAL | YES (defect cases + cancel) | YES (local static) | N/A | Pending | Defect/carrier loss UI supports `repair`/`replacement`/`refund`/`carrier_claim` + cost; change-order/reassignment UI remaining |
-| 09 | YES (core + `D007`/`D102`) | YES | YES (local static) | N/A | Pending | `open-period.mjs` wired in all 10 sites; `D001`/`D018` (`decision_rules`)/`D102` payout UI verified |
-| 10 | PARTIAL | Existing | YES (CIB cycle) | BLOCKED | Pending | Physical device acceptance separate |
-| 11 | YES (KPI + UI) | YES (`command-center-service`) | YES (local static) | N/A | Pending | `computeWorkshopTargetKpi` (`D052`) Cairo month filtering + KPI card wired |
-| 12A | YES (engines + XLSX/CSV/corrections UI) | YES | YES (local static) | N/A | Pending | Attendance `.xlsx` (`jszip`) + CSV + conflict resolve + `D006` salary corrections wired |
-| 12B | YES (search + prefs bound) | YES (2-rep isolation + 3 tables) | YES (local static) | N/A | Pending | `D123` global search dropdown + `D122` bound to `invoices`/`workshop_orders`/`quotations` |
-| 13 | YES (test suite) | YES (PGlite parity + transfer) | N/A | N/A | Pending | 2-DB restore parity + `operation_id` replay verified; `file-transfer-service` & `local-queue` unit tests exist |
-| 14 | PARTIAL | YES (288/288 + 7/7 + 9/9) | NO (live URL) | BLOCKED | Pending | 485 live controls discovered / 0 inline styles; full control sweep remaining |
-| 15 | YES (local only) | YES | BLOCKED (no Vercel CLI/auth) | N/A | Pending | V5.3 local-only; NO push/deploy performed after `9010944` |
+| Phase | Code Implemented | Verified Locally | Isolated Browser | Vercel | Physical Device | Owner Accepted | Notes |
+|---|---|---|---|---|---|---|---|
+| 00 | YES | YES | N/A | N/A | N/A | Pending | All 20 `completion/` docs + clean UTF-8 TAP `evidence/` |
+| 01 | YES | YES | YES (`verify-preview-workflows`) | N/A | N/A | Pending | `FIX-001/002/003/004/015` verified |
+| 02 | YES (core) | YES (`D009`, Mig `003`) | N/A | N/A | N/A | Pending | Runtime DDL removed (`FIX-028`), `D009` direct login verified |
+| 03 | YES | YES (`mergeClients` + history) | YES (`verify-v53-browser-e2e` + `verify-core-dialogs`) | N/A | N/A | Pending | Client search, dup scan, merge & phone history verified |
+| 04 | YES | YES (`v5-persistence-e2e` w/ Mig `004`+`005`) | YES (reval + shortages selectors) | N/A | N/A | Pending | `material_prices` real catalog wired; cost hidden from `operations` |
+| 05 | PARTIAL | YES (grid/85% + Cut Plan) | YES (`blob:` SVG preview) | N/A | N/A | Pending | Native `.cdr` binary parsing BLOCKED (`FIX-034`) |
+| 06 | YES | YES (`v53-goal-corrections`) | YES (multi-product, 300/200 ship, stale guard) | N/A | N/A | Pending | Real catalog dropdowns, debounced autosave + reload recovery |
+| 07 | YES | YES (atomic conversion + guard) | YES (`verify-preview-workflows` + `verify-v53-browser-e2e`) | N/A | N/A | Pending | `QUOTE_CALC_MISMATCH` (409) rejects stale totals |
+| 08 | YES | YES (Mig `005` + `stage10`) | YES (change orders, reassignment, variances, defects) | N/A | N/A | Pending | Cost fields strictly redacted from `operations` |
+| 09 | YES | YES (`D001`, `D007`, `D018`, `D102`) | YES (Treasury receipt/expense + refunds link) | N/A | N/A | Pending | Zero overpayment; continuous open months; configurable aging |
+| 10 | YES (local) | YES (contracts & tests) | YES (CIB cycle + Supervisor Radar + Catalog) | N/A | BLOCKED | Pending | Physical device/GPS acceptance external |
+| 11 | YES | YES (`command-center-service`) | YES (KPI card + workshop toggle + customizer) | N/A | N/A | Pending | Cairo month filtering; clean Arabic labels (no `D052`) |
+| 12A | YES | YES (offline `.xlsx` + `D006`) | YES (CSV/conflict + salary correction selectors) | N/A | N/A | Pending | `jszip` offline parser (`401/403/200`) |
+| 12B | YES | YES (2-rep `D123` + `D122`) | YES (search dropdown + `invoices` column hiding) | N/A | N/A | Pending | 0 tech codes / 0 UUID labels / 0 inline styles |
+| 13 | YES | YES (PGlite parity + transfer) | N/A | N/A | N/A | Pending | 2-DB parity + `operation_id` replay + `file-transfer` & `local-queue` |
+| 14 | YES (local) | **YES (300/300 UTF-8 TAP, 107/112)** | **YES (38 flows + 33/33 screens)** | NO | BLOCKED | Pending | 5 socket/Postgres tests excluded under V5.3 policy |
+| 15 | YES (local only) | YES | BLOCKED (no Vercel CLI/auth) | NO | N/A | Pending | V5.3 local-only; zero push/deploy performed after `9010944` |

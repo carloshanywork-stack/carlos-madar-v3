@@ -22,10 +22,13 @@ const systemRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging', async () => {
   const { pg, adapter, meta } = await createSyntheticDemoDatabase();
   try {
-    // Apply Migration 004 twice to prove idempotency
+    // Apply Migrations 004 & 005 twice to prove idempotency
     const migSql = await readFile(resolve(systemRoot, 'db/migrations/004-v5-persistence-tables.sql'), 'utf8');
     await pg.exec(migSql);
     await pg.exec(migSql);
+    const mig5Sql = await readFile(resolve(systemRoot, 'db/migrations/005-v53-completion-tables.sql'), 'utf8');
+    await pg.exec(mig5Sql);
+    await pg.exec(mig5Sql);
 
     const admin = { userId: meta.adminUserId, role: 'admin', permissionCodes: ['finance.manage', 'users.manage'], operationId: randomUUID() };
     const ops = { userId: meta.workerUserId, role: 'operations', permissionCodes: ['workshop.production'] };
