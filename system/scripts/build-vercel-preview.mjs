@@ -803,7 +803,7 @@ async function route(url, method = 'GET', rawBody = null) {
       quotationAutosaves: isAdmin ? (v5.quotationAutosaves || []).filter((d) => d.user_id === profile.userId) : []
     });
   }
-  if (/^\/api\/v3\/clients\/[^/]+\/phone-history$/.test(path) && method === 'GET') {
+  if (path.startsWith('/api/v3/clients/') && path.endsWith('/phone-history') && method === 'GET') {
     const denied = requireAdminRole(profile, 'سجل هواتف العميل متاح للمالك فقط.');
     if (denied) return denied;
     const cid = path.split('/')[4];
@@ -811,7 +811,7 @@ async function route(url, method = 'GET', rawBody = null) {
     if (!c) return errJson('CLIENT_NOT_FOUND', 'العميل غير موجود.', 404);
     return json({ client: c, phones: c.phones || [], mergeHistory: c.mergeHistory || [] });
   }
-  if (/^\/api\/v3\/clients\/[^/]+\/merge$/.test(path) && method === 'POST') {
+  if (path.startsWith('/api/v3/clients/') && path.endsWith('/merge') && method === 'POST') {
     const denied = requireAdminRole(profile, 'دمج العملاء متاح للمالك فقط.');
     if (denied) return denied;
     const targetId = path.split('/')[4];

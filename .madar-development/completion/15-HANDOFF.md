@@ -8,13 +8,13 @@
   3. `system/test/sync/cloud-buffer-drain.test.mjs` (`listen(0)`)
   4. `system/test/sync/loopback-sync-transport.test.mjs` (`listen(4174)`)
   5. `system/test/db/local-runtime-bootstrap.test.mjs` (`new Pool` to `127.0.0.1:55432`)
-- **Verified In This V5.3 Run (Latest Batch — `D030` `.xlsx` + `D063/D064` History + `D122` Real Table Binding):**
-  - **D030 (`xlsx-attendance-parser.mjs`):** Pure offline `.xlsx` parser via already-installed `jszip` (`POST /api/v3/payroll/attendance/parse-xlsx` 401/403/200) + file input in `v5-workflows.mjs` Attendance tab.
-  - **D063/D064 (`client-master-service.mjs`):** `listClientPhoneHistory` + `GET /api/v3/clients/:id/phone-history` + duplicate review & phone/merge history UI in `v5-workflows.mjs` Merge tab.
-  - **D122 (`app.mjs` + `v5-workflows.mjs` + `app.css`):** `applyTableColumnPreferences` bound directly to the 3 primary tables (`invoices`, `workshop_orders`, `quotations`) with `data-col-key` attributes, `.is-col-hidden` CSS, and cache invalidation on save.
-  - **Tests:** `v53-batch2-features` (**3/3 PASS**) + `v53-review-fixes` (**3/3 PASS**) + `in-process-api-v5` (**1/1 PASS**) + `v53-full-integration` (**3/3 PASS**) + `command-center` (**4/4 PASS**) + `web-assets` (**5/5 PASS**); `check:syntax` (**251 modules PASS**); `verify:boundaries` (**PASS**); `build-vercel-preview.mjs` (**PASS**).
+- **Verified In This V5.3 Run (Latest Batch — Real Socket-Free Isolated Browser E2E + `preview-shim.mjs` Regex Fix):**
+  - **Real Bug Caught & Fixed (`build-vercel-preview.mjs`):** Unescaped `\/` regexes inside `previewShim` template string crashed browser boot with `SyntaxError: Invalid regular expression flags` on `phone-history` & `merge`; replaced with `path.startsWith(...) && path.endsWith(...)`.
+  - **New Suite (`system/scripts/verify-v53-browser-e2e.mjs`):** **16/16 interactive flows PASS** on headless Edge over intercepted `https://preview.invalid` (**0 sockets, 0 localhost, 0 errors, 0 external requests**), including SPA reload restore (`D061`), `D122` real `invoices` column hiding, `D052` KPI card, `D018` thresholds, `D123` search dropdown, CSV conflict resolve, `D006` salary correction, `D017` defect `replacement` + cost, `D063/D064` dups + phone history, 4 viewports, theme toggle, and 3-role isolation!
+  - **Prior Suite (`system/scripts/verify-preview-workflows.mjs`):** **PASS** (deposit, invoice source, order numbering, manual allocation, maintenance cycle, multi-material quote).
+  - **Tests:** **288/288** earlier isolated suite + **10/10** new V5.3 acceptance tests (`v53-batch2-features` 3/3, `v53-review-fixes` 3/3, `in-process-api-v5` 1/1, `v53-full-integration` 3/3) + `command-center` 4/4 + `web-assets` 5/5; `check:syntax` **251 modules PASS**; `verify:boundaries` **PASS**.
   - **Live Control Inventory:** 7 `.mjs` files / 10,658 lines / **490** control constructors (`273` buttons, `25` forms, `36` selects, `156` inputs incl. `4` file inputs) / **0 inline styles** / **0 hardcoded localhost URLs**.
-- **Exact Remaining Internal Work / Genuine Isolation Limits:**
-  - `verify-preview-workflows.mjs` uses local HTTP serving (check before running under strict V5.3 socket-free policy) — full interactive Playwright sweep of the **490** controls (`FIX-035`) across 3 roles, 2 themes, and 4 widths requires a socket-free route-intercept harness (e.g. `page.route('https://madar-preview.invalid/**')`) OR owner authorization for local preview serving.
+- **Exact Remaining Internal Work (non-blocked local polish):**
+  - Expand `verify-v53-browser-e2e.mjs` over remaining legacy hub screens (Treasury, Purchases, Accounting, Archive, Employees, Health, Settings, Cut Templates, Maintenance Catalog) to increase individually exercised control count (`FIX-035`).
   - Remaining Phase 08 specialized UI forms (change-order / reassignment history / manufacturing-loss sub-screens) & PDF/print visual parity audit.
 - **External Blockers:** Native `.cdr` (`FIX-034`), physical Android devices, live Vercel Preview deployment, legal tax/labor review, historical V2 snapshot, and the 5 socket/Postgres-dependent tests above.
