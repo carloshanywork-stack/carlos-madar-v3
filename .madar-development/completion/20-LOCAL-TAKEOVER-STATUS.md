@@ -59,3 +59,7 @@ socket-free tests with `scripts/offline-test-guard.cjs`, disposable PGlite and
 intercepted browser assets. Do not run the excluded socket/Postgres tests.
 Regenerate `scripts/generate-control-matrix.mjs` after source changes and rerun
 the affected checks. Keep the evidence and decision statuses current.
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

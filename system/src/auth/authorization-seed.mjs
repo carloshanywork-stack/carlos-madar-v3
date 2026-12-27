@@ -27,7 +27,7 @@ const PERMISSIONS = Object.freeze([
 
 const GRANTS = Object.freeze({
   admin: Object.freeze(PERMISSIONS.map(([code]) => code)),
-  operations: Object.freeze(['workshop.production']),
+  operations: Object.freeze(['workshop.production', 'file.upload']),
   rep: Object.freeze(['visit.create', 'maintenance.work.read', 'sync.pull', 'file.upload'])
 });
 

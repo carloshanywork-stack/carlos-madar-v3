@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { calculateSheetQuote } from './sheet-quote-pricing.mjs';
 import { assertConsistentQuoteCalculation, assertLowMarginApproval, calculateUnifiedQuote } from './unified-pricing-engine.mjs';
+import { resolveWorkshopOverheadBasis } from './overhead-basis-service.mjs';
 import { getPricingPolicy, applyPricingPolicy } from './pricing-policy-service.mjs';
 import {
   assertQuotationClientBeforePresent,
@@ -80,8 +81,23 @@ export async function createQuickQuotation(tx, actor, request) {
   let unifiedPricing = request?.unifiedPricing;
   if (request?.unifiedPricing !== undefined) {
     await tx.query("SELECT pg_advisory_xact_lock_shared(hashtext('madar-pricing-policy'))");
-    unifiedPricing = applyPricingPolicy(unifiedPricing, await getPricingPolicy(tx));
+    unifiedPricing = await resolveWorkshopOverheadBasis(tx,applyPricingPolicy(unifiedPricing, await getPricingPolicy(tx)));
     unifiedCalculation = calculateUnifiedQuote(unifiedPricing);
+    // A selected catalog material must survive into the production scope.
+    // Reject stale or malformed IDs instead of silently dropping components.
+    const selectedMaterials = unifiedPricing.products.flatMap(p => p.materials ?? [])
+      .filter(m => m.materialId != null && m.materialId !== '');
+    if (selectedMaterials.some(m => !UUID_RE.test(m.materialId))) {
+      throw new DomainError('QUOTE_MATERIAL_UNAVAILABLE', 409, 'معرّف خامة غير صالح؛ اختار الخامة من الكتالوج.');
+    }
+    const selectedIds = [...new Set(selectedMaterials.map(m => m.materialId))];
+    if (selectedIds.length) {
+      const active = await tx.query("SELECT id,unit FROM materials WHERE id=ANY($1::uuid[]) AND status='active' FOR SHARE", [selectedIds]);
+      if (active.rows.length !== selectedIds.length || selectedMaterials.some(m =>
+        m.sheetWidthMm && active.rows.find(r => r.id === m.materialId)?.unit !== 'sheet')) {
+        throw new DomainError('QUOTE_MATERIAL_UNAVAILABLE', 409, 'خامة من العرض غير نشطة أو وحدتها غير مناسبة.');
+      }
+    }
     // Reject stale or mismatched totals before saving
     assertConsistentQuoteCalculation(unifiedCalculation, request.expectedTotals);
     // D050 / FIX-014: Authoritative server guard for margin < 25%
@@ -201,6 +217,7 @@ export async function createQuickQuotation(tx, actor, request) {
           partWidthMm: mat.partWidthMm ?? null,
           partLengthMm: mat.partLengthMm ?? null,
           partsPerProduct: mat.partsPerProduct ?? 1,
+          customerOwned: mat.customerOwned === true,
           thicknessMm: mat.thicknessMm ?? null
         }), Math.max(0.0001, pulled), mi]);
       }

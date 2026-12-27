@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { seedWorkshopQualityPhoto } from '../helpers/synthetic-workshop-quality.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -11,6 +12,13 @@ import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
 import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
+import { indexEncryptedLocalFile } from '../../src/files/file-metadata-service.mjs';
+import { attachFileLink } from '../../src/files/file-link-service.mjs';
+import { createFileDownloadTransfer, getFileDownloadTransfer, readFileDownloadChunk } from '../../src/files/file-transfer-service.mjs';
+import { createHash } from 'node:crypto';
+import sharp from 'sharp';
+import { exerciseQuotationUi } from '../helpers/exercise-quotation-ui.mjs';
+import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-service.mjs';
 
 const env = {
   MADAR_V3_MODE: 'local-test',
@@ -198,7 +206,10 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
     const accept = await fixture.dispatch(fixture.workerPrincipal, [op('workshop.order.accept', 'workshop_order', workOrderId, { workOrderId }, randomUUID(), 1)]);
     assert.equal(accept.results[0].response?.status, 'applied', JSON.stringify(accept.results[0]));
 
-    const startTimer = await fixture.dispatch(fixture.workerPrincipal, [op('workshop.session.start', 'workshop_order', workOrderId, { workOrderId }, randomUUID(), 2)]);
+    const startOrder=await fixture.dispatch(fixture.workerPrincipal,[op('workshop.order.start','workshop_order',workOrderId,{workOrderId},randomUUID(),2)]);
+    assert.equal(startOrder.results[0].response?.status,'applied',JSON.stringify(startOrder.results[0]));
+
+    const startTimer = await fixture.dispatch(fixture.workerPrincipal, [op('workshop.session.start', 'workshop_order', workOrderId, { workOrderId }, randomUUID(), 3)]);
     assert.equal(startTimer.results[0].response?.status, 'applied', JSON.stringify(startTimer.results[0]));
 
     for (const stageName of ['design', 'cut']) {
@@ -228,6 +239,12 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
     const orderComplete = await fixture.dispatch(fixture.workerPrincipal, [op('workshop.order.complete', 'workshop_order', workOrderId, { workOrderId })]);
     assert.equal(orderComplete.results[0].response?.status, 'applied', JSON.stringify(orderComplete.results[0]));
 
+    const photoFileId = await seedWorkshopQualityPhoto(fixture.pg, workOrderId, fixture.adminPrincipal.userId);
+    const quality = await fixture.dispatch(fixture.adminPrincipal, [op('workshop.quality.decide', 'workshop_order', workOrderId, {
+      decision:'approved', photoFileId, reason:'Synthetic quality passed'
+    })]);
+    assert.equal(quality.results[0].response?.status, 'applied', JSON.stringify(quality.results[0]));
+
     const deliver = await fixture.dispatch(fixture.adminPrincipal, [op('workshop.delivery.confirm', 'workshop_order', workOrderId, {
       deliveredQuantity: '1', customerAccepted: true
     })]);
@@ -235,4 +252,129 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
   } finally {
     await fixture.pg.close();
   }
+});
+
+test('Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost', async () => {
+  const f = await setupWorkshopFixture();
+  const date = '2026-12-15';
+  const run = async (principal, command, type, id, payload) => {
+    const result = (await f.dispatch(principal, [op(command, type, id, payload)])).results[0];
+    assert.equal(result.response?.status, 'applied', JSON.stringify(result));
+    return result.response.details;
+  };
+  try {
+    const materialId = randomUUID(), purchaseId = randomUUID(), quoteId = randomUUID();
+    await f.pg.query("INSERT INTO materials (id,code,name,unit,status,created_at,updated_at) VALUES ($1,'AC-TEST','Acrylic','sheet','active',NOW(),NOW())", [materialId]);
+    for (const [key, type] of [['workshop_materials_unallocated','asset'],['workshop_material_consumption','expense']]) {
+      const accountId = randomUUID();
+      await f.pg.query("INSERT INTO accounts (id,code,name,account_type,active,created_at) VALUES ($1,$2,$2,$3,TRUE,NOW())", [accountId,key,type]);
+      await f.pg.query("INSERT INTO account_mappings (id,mapping_key,account_id,approved,updated_at) VALUES ($1,$2,$3,TRUE,NOW())", [randomUUID(),key,accountId]);
+    }
+    await f.pg.query("INSERT INTO treasury_entries (id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,status) VALUES ($1,'in','opening',200000,'test',$2,$3,NOW(),'posted')", [randomUUID(),randomUUID(),randomUUID()]);
+    await run(f.adminPrincipal,'workshop.material-purchase.create','workshop_material_purchase',purchaseId,{
+      materialId,quantity:'2',unit:'sheet',totalPiasters:'200000',purchaseDate:date,paidFrom:'treasury',reason:'Synthetic purchase'
+    });
+    await exerciseQuotationUi({materialId,clientId:f.clientId,quoteId,
+      apiRequest:async (path,options)=>{
+        const response=await callApi(f.handler,'POST',path,f.adminToken,JSON.parse(options.body));
+        assert.equal(response.statusCode,200,response.body);
+        return JSON.parse(response.body);
+      },
+      submitOperation:async (command,type,id,payload)=>{
+        // Match the JSON boundary between the browser and the API.
+        const result=(await f.dispatch(f.adminPrincipal,[op(command,type,id,JSON.parse(JSON.stringify(payload)))])).results[0];
+        assert.equal(result.response?.status,'applied',JSON.stringify(result));
+        return result.response;
+      }
+    });
+    await run(f.adminPrincipal,'quotation.present','quotation',quoteId,{quotationId:quoteId});
+    const converted = await run(f.adminPrincipal,'quotation.approve','quotation',quoteId,{
+      quotationId:quoteId,approvalDate:date,depositAmountPiasters:10000,stageNames:['cut'],responsibleEmployeeId:f.workerEmpId
+    });
+    const orderId = converted.workOrderId, invoiceId = converted.invoiceId;
+    assert.ok(orderId && invoiceId);
+    await run(f.workerPrincipal,'workshop.order.accept','workshop_order',orderId,{workOrderId:orderId});
+    await run(f.workerPrincipal,'workshop.order.start','workshop_order',orderId,{workOrderId:orderId});
+    const issue = (await f.pg.query("SELECT id,planned_quantity::text AS quantity FROM workshop_material_issues WHERE workshop_order_id=$1",[orderId])).rows[0];
+    assert.ok(issue);
+    await run(f.adminPrincipal,'workshop.material-cost.allocate','workshop_material_cost_allocation',randomUUID(),{
+      purchaseId,workshopOrderId:orderId,quantity:issue.quantity,allocationDate:date,reason:'Synthetic actual consumption'
+    });
+    await run(f.adminPrincipal,'workshop.material-issue.reconcile','workshop_material_issue',issue.id,{
+      consumed:issue.quantity,scrap:'0',returned:'0',offcutIds:[],reason:'Synthetic reconciliation'
+    });
+    await run(f.workerPrincipal,'workshop.stage.start','workshop_order',orderId,{stageName:'cut'});
+    await run(f.workerPrincipal,'workshop.stage.complete','workshop_order',orderId,{stageName:'cut'});
+    await run(f.workerPrincipal,'workshop.order.complete','workshop_order',orderId,{});
+
+    // Real image bytes and link/download authorization, using an in-memory store.
+    const bytes = await sharp({create:{width:4,height:4,channels:3,background:'#334455'}}).png().toBuffer();
+    const blobs = new Map();
+    const store = {
+      async put(data) {
+        const sha256 = createHash('sha256').update(data).digest('hex');
+        const relativeKey = sha256.slice(0,2)+'/'+sha256+'.m3f';
+        blobs.set(relativeKey,Buffer.from(data));
+        return {sha256,relativeKey,byteSize:data.length};
+      },
+      async get(key) { return blobs.get(key); }
+    };
+    const file = await indexEncryptedLocalFile(f.pg,f.adminPrincipal,store,{operationId:randomUUID(),bytes,displayName:'quality.png'});
+    await attachFileLink(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId,role:'quality_final'});
+    await assert.rejects(() => createFileDownloadTransfer(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId}), e=>e.code==='FILE_SCAN_PENDING');
+    // The physical scanner is outside this offline test; simulate its accepted result.
+    await f.pg.query("UPDATE files SET scan_state='accepted' WHERE id=$1",[file.fileId]);
+    const download = await createFileDownloadTransfer(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId});
+    assert.equal((await getFileDownloadTransfer(f.pg,f.adminPrincipal,download.transferId,'workshop_order',orderId)).state,'pending');
+    const chunk = await readFileDownloadChunk(f.pg,f.adminPrincipal,store,download.transferId,'workshop_order',orderId,0);
+    assert.deepEqual(chunk.bytes,bytes);
+    await run(f.adminPrincipal,'workshop.quality.decide','workshop_order',orderId,{decision:'approved',photoFileId:file.fileId,reason:'Image checked'});
+    await run(f.adminPrincipal,'workshop.delivery.confirm','workshop_order',orderId,{deliveredQuantity:'4',customerAccepted:true});
+    const invoice = (await f.pg.query("SELECT total_piasters::text AS total,status FROM invoices WHERE id=$1",[invoiceId])).rows[0];
+    assert.equal(invoice.status,'partially_paid');
+    const remaining = Number(invoice.total)-10000;
+    await run(f.adminPrincipal,'sales.payment.collect','payment',randomUUID(),{
+      clientId:f.clientId,receivedDate:date,amountPiasters:remaining,allocations:[{invoiceId,amountPiasters:remaining}]
+    });
+    const comparison=async()=>(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:orderId})).orders[0];
+    const provisional=await comparison();
+    assert.equal(provisional.profitState,'provisional');
+    assert.ok(BigInt(provisional.estimatedOverheadPiasters)>0n);
+    const missing=(await f.dispatch(f.adminPrincipal,[op('workshop.cost.decide','workshop_order',orderId,{
+      workshopOrderId:orderId,action:'finalized',reason:'Missing allocation'
+    })])).results[0];
+    assert.equal(missing.response?.status,'rejected');
+    await run(f.adminPrincipal,'workshop.cost.decide','workshop_order',orderId,{
+      workshopOrderId:orderId,action:'finalized',reason:'Synthetic final review',allocatedOverheadPiasters:12345,shippingCostPiasters:0
+    });
+    const final=await comparison();
+    assert.equal(final.profitState,'final');
+    assert.equal(final.allocatedOverheadPiasters,'12345');
+    assert.equal(BigInt(final.actualTotalCostPiasters),BigInt(final.postedDirectCostPiasters)+12345n);
+    assert.equal(BigInt(final.actualProfitPiasters),BigInt(invoice.total)-BigInt(final.actualTotalCostPiasters));
+    const totals = (await f.pg.query(`SELECT
+      (SELECT status FROM invoices WHERE id=$1) AS invoice_status,
+      (SELECT status FROM workshop_orders WHERE id=$2) AS order_status,
+      (SELECT COUNT(*)::int FROM workshop_cost_approvals WHERE workshop_order_id=$2 AND action='finalized') AS approvals,
+      (SELECT COUNT(*)::int FROM workshop_material_issues WHERE workshop_order_id=$2 AND status='reconciled') AS reconciled,
+      (SELECT COALESCE(SUM(a.amount_piasters),0)::text FROM payment_allocations a WHERE a.invoice_id=$1) AS paid`,[invoiceId,orderId])).rows[0];
+    assert.deepEqual(totals,{invoice_status:'paid',order_status:'delivered',approvals:1,reconciled:1,paid:invoice.total});
+    const cash=(await f.pg.query(`SELECT SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END)::text AS balance
+      FROM treasury_entries WHERE status='posted'`)).rows[0].balance;
+    assert.equal(BigInt(cash),BigInt(invoice.total)); // opening cash funded the purchase
+    const smartInput={products:[{description:'Service',quantity:1,serviceCostPiasters:10000}],
+      overheadBasis:{method:'historical-or-monthly',monthlyFixedExpensePiasters:50000000,
+        monthlySalesTargetPiasters:150000000,monthlyProfitTargetPiasters:50000000,
+        historicalOverheadPiasters:'99999999',historicalDirectPiasters:'1'}};
+    const smart=async()=>{
+      const response=await callApi(f.handler,'POST','/api/v3/pricing/calculate-unified',f.adminToken,smartInput);
+      assert.equal(response.statusCode,200,response.body);
+      return JSON.parse(response.body);
+    };
+    assert.equal((await smart()).overheadBasisSource,'approved-order-history');
+    await run(f.adminPrincipal,'workshop.cost.decide','workshop_order',orderId,{
+      workshopOrderId:orderId,action:'reopened',reason:'Review allocation'
+    });
+    assert.equal((await smart()).overheadBasisSource,'monthly-budget-estimate');
+  } finally { await f.pg.close(); }
 });

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { approveSyntheticWorkshopQuality } from '../helpers/synthetic-workshop-quality.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -398,6 +399,7 @@ test('V5.4 D014/D092: delivery gate uses quote quantity plus approved change-ord
     );
 
     // Full adjusted quantity succeeds.
+    await approveSyntheticWorkshopQuality(w.db, adminActor(w, 'workshop_order', converted.workOrderId, 'workshop.production'));
     const delivered = await w.db.transaction((tx) => confirmWorkshopDelivery(tx, adminActor(w, 'workshop_order', converted.workOrderId, 'workshop.production'), {
       deliveredQuantity: '3',
       customerAccepted: true
@@ -536,6 +538,7 @@ test('V5.4 D086: reassignment updates responsible worker, pauses running session
     );
     // Closed order rejected after delivery.
     await w.db.query(`UPDATE workshop_orders SET status='ready' WHERE id=$1`, [orderId]);
+    await approveSyntheticWorkshopQuality(w.db, adminActor(w, 'workshop_order', orderId, 'workshop.production'));
     await w.db.transaction((tx) => confirmWorkshopDelivery(tx, adminActor(w, 'workshop_order', orderId, 'workshop.production'), {
       deliveredQuantity: '1',
       customerAccepted: true

@@ -98,6 +98,7 @@ import {
 } from '../../src/maintenance/client-master-service.mjs';
 import { calculateExactSheetGrid, calculateWorkshopPriceV2, compareCuttingPlansV2 } from '../../src/workshop/owner-policy-v2.mjs';
 import { calculateUnifiedQuote } from '../../src/workshop/unified-pricing-engine.mjs';
+import { resolveWorkshopOverheadBasis } from '../../src/workshop/overhead-basis-service.mjs';
 import { getPricingPolicy, applyPricingPolicy } from '../../src/workshop/pricing-policy-service.mjs';
 import { executeGlobalSearch } from '../../src/dashboard/global-search-service.mjs';
 import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
@@ -421,7 +422,7 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
       if (principal?.role !== 'admin' || (!perms.has('finance.manage') && !perms.has('users.manage'))) {
         throw new DomainError('FORBIDDEN', 403, 'محرك التسعير الموحد متاح للمالك والإدارة المالية فقط.');
       }
-      return calculateUnifiedQuote(applyPricingPolicy(input, await getPricingPolicy(db)));
+      return calculateUnifiedQuote(await resolveWorkshopOverheadBasis(db,applyPricingPolicy(input, await getPricingPolicy(db))));
     },
     globalSearch: (principal, query, options) => executeGlobalSearch(db, principal, query, options),
     getV5WorkflowsOverview: (principal) => getV5WorkflowsOverview(db, principal),

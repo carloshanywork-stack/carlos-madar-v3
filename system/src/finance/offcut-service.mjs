@@ -109,7 +109,7 @@ function normalizeOutline(points,width,length) {
 
 export async function createManualOffcut(db, actor, request) {
   requireAdmin(actor); requireAdapter(db);
-  const allowed = new Set(['materialId', 'warehouseId', 'widthMm', 'lengthMm', 'thicknessMm', 'bookValuePiasters', 'quality', 'reason', 'color', 'orientation', 'sourcePurchaseId', 'sourceQuantity','geometry','outlineMm']);
+  const allowed = new Set(['materialId', 'warehouseId', 'widthMm', 'lengthMm', 'thicknessMm', 'bookValuePiasters', 'quality', 'reason', 'color', 'orientation', 'sourcePurchaseId', 'sourceQuantity','geometry','outlineMm','workshopOrderId']);
   if (!request || typeof request !== 'object' || Object.keys(request).some((key) => !allowed.has(key))) {
     throw new DomainError('OFFCUT_INPUT_INVALID', 400, 'بيانات الباقي ناقصة أو فيها حقول غير معروفة.');
   }
@@ -120,6 +120,8 @@ export async function createManualOffcut(db, actor, request) {
   const requestedThickness = request?.thicknessMm == null || request.thicknessMm === '' ? null : dimension(request.thicknessMm, 'thicknessMm');
   const bookValue = money(request?.bookValuePiasters);
   const sourcePurchaseId = request.sourcePurchaseId == null || request.sourcePurchaseId === '' ? null : uuid(request.sourcePurchaseId, 'sourcePurchaseId');
+  const workshopOrderId=request.workshopOrderId ? uuid(request.workshopOrderId,'workshopOrderId') : null;
+  if (workshopOrderId && !sourcePurchaseId) throw new DomainError('OFFCUT_SOURCE_REQUIRED',400,'اربط شراء المصدر بباقي أمر الورشة.');
   const sourceQuantity = request.sourceQuantity == null || request.sourceQuantity === '' ? null : request.sourceQuantity;
   if ((sourcePurchaseId && (typeof sourceQuantity !== 'string' || !/^(0|[1-9]\d{0,13})(?:\.\d{1,4})?$/.test(sourceQuantity)))
       || (!sourcePurchaseId && sourceQuantity !== null)) {
@@ -140,6 +142,7 @@ export async function createManualOffcut(db, actor, request) {
     thickness_mm: requestedThickness === null ? null : formatDimension(requestedThickness),
     book_value_piasters: bookValue.toString(), quality: needsReview ? 'review' : quality, reason, color, orientation,
     source_purchase_id: sourcePurchaseId, source_quantity: sourcePurchaseId ? sourceQuantity : null,
+    ...(workshopOrderId ? {workshop_order_id:workshopOrderId} : {}),
     ...(needsReview ? {geometry,requested_quality:quality,outline_json:JSON.stringify(outline?.points ?? null)} : {}) };
   return db.transaction(async (tx) => {
     const prior = (await tx.query(`
@@ -155,6 +158,12 @@ export async function createManualOffcut(db, actor, request) {
     }
     const material = await tx.query("SELECT id, thickness::text AS thickness FROM materials WHERE id=$1 AND status='active' FOR SHARE", [materialId]);
     if (!material.rows[0]) throw new DomainError('OFFCUT_MATERIAL_INACTIVE', 409, 'الخامة غير نشطة أو مش موجودة.');
+    if (workshopOrderId) {
+      const order=await tx.query(`SELECT wo.id FROM workshop_orders wo JOIN quote_items qi ON qi.quote_version_id=wo.approved_quote_version_id
+        JOIN item_components ic ON ic.quote_item_id=qi.id WHERE wo.id=$1 AND ic.material_id=$2
+        AND wo.status IN ('in_progress','quality_review','ready','delivered','cancelled') LIMIT 1 FOR SHARE OF wo`,[workshopOrderId,materialId]);
+      if (!order.rows[0]) throw new DomainError('OFFCUT_ORDER_MISMATCH',409,'الخامة مش ضمن أمر الورشة المحدد.');
+    }
     const catalogThickness = material.rows[0].thickness === null ? null : dimension(material.rows[0].thickness, 'material.thickness');
     if (catalogThickness !== null && requestedThickness !== null && catalogThickness !== requestedThickness) {
       throw new DomainError('OFFCUT_THICKNESS_MISMATCH', 409, 'السُمك المسجل لا يطابق سُمك الخامة في الكتالوج.');
@@ -170,11 +179,12 @@ export async function createManualOffcut(db, actor, request) {
     await tx.query(`
       INSERT INTO offcuts (id, material_id, origin_type, origin_id, width, length, thickness_mm, shape, remaining_area,
         book_value_piasters, quality, warehouse_id, status, created_at, version, operation_id, created_by, source_purchase_id)
-      VALUES ($1,$2,'manual_import',$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$14,NOW(),1,$3,$12,$13)
+      VALUES ($1,$2,$15,$16,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$14,NOW(),1,$3,$12,$13)
     `, [actor.entityId, materialId, actor.operationId, formatDimension(width), formatDimension(length),
-      thickness === null ? null : formatDimension(thickness), JSON.stringify(shape), area, bookValue.toString(), needsReview ? 'review' : quality, warehouseId, actor.userId, sourcePurchaseId,needsReview ? 'review' : 'available']);
+      thickness === null ? null : formatDimension(thickness), JSON.stringify(shape), area, bookValue.toString(), needsReview ? 'review' : quality, warehouseId, actor.userId, sourcePurchaseId,needsReview ? 'review' : 'available',
+      workshopOrderId ? 'workshop_order' : 'manual_import',workshopOrderId ?? actor.operationId]);
     if (sourcePurchaseId) await allocateWorkshopOffcutCost(tx, { actor, purchaseId: sourcePurchaseId, materialId, offcutId: actor.entityId,
-      sourceQuantity, amountPiasters: bookValue.toString(), reason });
+      sourceQuantity, amountPiasters: bookValue.toString(), reason,workshopOrderId });
     await recordAudit(tx, actor, 'inventory.offcut.create', 'offcut', actor.entityId, { ...expected, dimension_unit: 'mm' });
     return Object.freeze({ status: 'applied', duplicate: false, offcutId: actor.entityId, areaSquareMm: area,
       sourcePurchaseId, bookValuePiasters: bookValue.toString(), entityVersion: 1 });

@@ -25,3 +25,7 @@
   - Physical Android device acceptance & signing.
   - Vercel CLI/auth & GitHub push authorization.
   - Legal tax/labor review & historical V2 migration snapshot.
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

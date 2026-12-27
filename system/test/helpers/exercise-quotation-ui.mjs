@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
+import { readFile } from 'node:fs/promises';
+
+// Exercise the shipped calculation and submit handlers against an injected API.
+// This is a DOM event harness, not browser rendering or visual acceptance.
+export async function exerciseQuotationUi({materialId,clientId,quoteId,apiRequest,submitOperation}) {
+  const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
+  const clickStart=source.indexOf("form.querySelector('#qt-sheet-calculate').addEventListener");
+  const clickEnd=source.indexOf('const updateTotal =',clickStart);
+  const submitStart=source.indexOf("form.addEventListener('submit'",clickEnd);
+  const submitEnd=source.indexOf('\n    };',submitStart);
+  assert.ok(clickStart>=0 && clickEnd>clickStart && submitStart>clickEnd && submitEnd>submitStart);
+  const field=(value='',checked=false)=>({value,checked,dataset:{}});
+  const select=values=>({querySelector(selector) {
+    if (!(selector in values)) throw new Error('Unexpected selector '+selector);
+    return values[selector];
+  }});
+  const events={};
+  const error={hidden:true};
+  const form={...select({
+    '#qt-sheet-calculate':{addEventListener:(name,fn)=>{events[name]=fn;}},
+    '#qt-share-sheets':field('',true),'#qt-sheet-mult':field('3'),'#qt-sheet-tax':field('0'),
+    '#qt-discount-kind':field('percent'),'#qt-discount-value':field('0'),
+    '#qt-sheet-overhead-pass':field('',false),'#qt-monthly-cost':field('500000'),
+    '#qt-monthly-target':field('1500000'),'#qt-monthly-profit':field('500000'),
+    '#qt-margin-approval':field('',false),'#qt-margin-reason':field(''),
+    '[data-role="err"]':error
+  }),addEventListener:(name,fn)=>{events[name]=fn;}};
+  const products=[['a','Frame'],['b','Panel']].map(([key,description])=>({
+    dataset:{productKey:key},...select({
+      '[data-field="desc"]':field(description),'[data-field="qty"]':field('2'),
+      '[data-field="price"]':field(''),'[data-field="discount-kind"]':field('amount'),
+      '[data-field="discount-value"]':field('0'),'[data-field="multiplier"]':field(''),
+      '[data-field="service-cost"]':field('0'),
+      '[data-field="external-cost"]':field(''),'[data-field="external-charge"]':field(''),
+      '[data-field="sale-override"]':field(''),'[data-field="sale-reason"]':field('')
+    })
+  }));
+  const materials=[['a','500','500'],['b','250','500']].map(([key,w,l])=>select({
+    '[data-sheet-product]':field(key),'[data-sheet-material]':field(materialId),'[data-sheet-owned]':field('',false),
+    ...Object.fromEntries(Object.entries({sheetWidthMm:'1000',sheetLengthMm:'1000',partWidthMm:w,partLengthMm:l,
+      partsPerProduct:'1',marginMm:'0',kerfMm:'0',reference:'1000',actual:'1000'})
+      .map(([key,value])=>['[data-sheet-field="'+key+'"]',field(value)]))
+  }));
+  const backdrop={removed:false,remove(){this.removed=true;}};
+  class FormData { get(key) { return {clientId,displayNumber:'Q-UI-INTEGRATION',validUntil:''}[key]; } }
+  const context={form,itemsHost:{querySelectorAll:()=>products},sheetRows:{querySelectorAll:()=>materials},
+    sheetPanel:{hidden:false,querySelectorAll:()=>[],querySelector:()=>field('')},sheetResult:{},
+    sheetRevision:0,appliedSheetPricing:null,appliedSheetUnitPrice:null,appliedSheetTotals:null,
+    apiRequest,submitV3SyncOperation:submitOperation,backdrop,FormData,crypto:{randomUUID:()=>quoteId},
+    updateTotal:()=>{},renderQuotationsConsole:async()=>{},statusFilter:'',fmtEgp:String,escapeHtmlSafe:String};
+  runInNewContext(source.slice(clickStart,clickEnd)+source.slice(submitStart,submitEnd),context);
+  await events.click();
+  assert.ok(context.appliedSheetPricing,context.sheetResult.textContent);
+  await events.submit({preventDefault(){}});
+  assert.equal(backdrop.removed,true,error.textContent);
+}

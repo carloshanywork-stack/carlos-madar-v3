@@ -5,7 +5,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const ROLES = Object.freeze({
   visit: new Set(['before', 'after']),
   maintenance_card: new Set(['before', 'after', 'attachment']),
-  sales_invoice: new Set(['attachment'])
+  sales_invoice: new Set(['attachment']),
+  workshop_order: new Set(['quality_final'])
 });
 
 function requirePermission(principal, permission) {
@@ -53,13 +54,28 @@ function stableJson(value) {
 async function assertEntityAccess(tx, principal, entityType, entityId) {
   validateEntity(entityType, entityId);
   if (principal.role === 'admin') {
-    requirePermission(principal, entityType === 'sales_invoice' ? 'finance.manage' : 'maintenance.manage');
+    requirePermission(principal, entityType === 'workshop_order' ? 'workshop.production'
+      : entityType === 'sales_invoice' ? 'finance.manage' : 'maintenance.manage');
+    if (entityType === 'workshop_order') {
+      requirePermission(principal, 'workshop.production');
+      if (!(await tx.query("SELECT id FROM workshop_orders WHERE id=$1", [entityId])).rows.length) {
+        throw new DomainError('FILE_ENTITY_NOT_FOUND', 404, 'أمر الورشة مش متاح لإرفاق صورة الجودة.');
+      }
+      return;
+    }
     const query = entityType === 'visit'
       ? `SELECT v.id FROM visits v JOIN maintenance_cards c ON c.id=v.card_id WHERE v.id=$1 AND c.deleted_at IS NULL`
       : entityType === 'maintenance_card'
         ? `SELECT c.id FROM maintenance_cards c WHERE c.id=$1 AND c.deleted_at IS NULL`
         : `SELECT i.id FROM invoices i WHERE i.id=$1 AND i.kind='sales' AND i.deleted_at IS NULL`;
     if ((await tx.query(query, [entityId])).rows.length !== 1) throw new DomainError('FILE_ENTITY_NOT_FOUND', 404, 'الكيان المرتبط بالمرفق مش موجود.');
+    return;
+  }
+  if (principal.role === 'operations' && entityType === 'workshop_order') {
+    requirePermission(principal, 'workshop.production');
+    if (!(await tx.query("SELECT id FROM workshop_orders WHERE id=$1", [entityId])).rows.length) {
+      throw new DomainError('FILE_ENTITY_NOT_FOUND', 404, 'أمر الورشة مش متاح لإرفاق صورة الجودة.');
+    }
     return;
   }
   if (principal.role !== 'rep' || !Array.isArray(principal.permissionCodes) || !principal.permissionCodes.includes('visit.create')
@@ -132,6 +148,10 @@ export async function attachFileLink(db, principal, input) {
       return projectLink(await readLink(tx, prior.details.link_id));
     }
     await assertEntityAccess(tx, principal, input.entityType, input.entityId);
+    if (input.entityType==='workshop_order' && !(await tx.query(`SELECT id FROM workshop_orders WHERE id=$1
+      AND status IN ('in_progress','quality_review','ready') FOR SHARE`,[input.entityId])).rows.length) {
+      throw new DomainError('FILE_ENTITY_CLOSED',409,'أمر الورشة مش متاح لإضافة صورة جودة.');
+    }
     const file = await tx.query(`
       SELECT f.id, f.sha256, f.byte_size, f.scan_state
       FROM files f JOIN file_locations l ON l.file_id=f.id AND l.status='verified' AND l.verified_sha256=f.sha256
@@ -216,6 +236,7 @@ function validateLimit(limit) {
 
 async function parentExists(tx, entityType, entityId) {
   if (!Object.hasOwn(ROLES, entityType)) return false;
+  if (entityType === 'workshop_order') return (await tx.query('SELECT 1 FROM workshop_orders WHERE id=$1', [entityId])).rows.length === 1;
   const query = entityType === 'visit'
     ? `SELECT 1 FROM visits v JOIN maintenance_cards c ON c.id=v.card_id WHERE v.id=$1 AND c.deleted_at IS NULL`
     : entityType === 'maintenance_card'

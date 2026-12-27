@@ -1,0 +1,2001 @@
+{
+  "generatedAt": "2026-12-27T21:19:55.334Z",
+  "note": "ID presence and test references are inventory leads only. Tests may cover a subset or be excluded from the offline run. Consult 20-LOCAL-TAKEOVER-STATUS.md and actual test logs.",
+  "decisions": [
+    {
+      "id": "D001",
+      "historicalMatrixRow": "| D001 | 09 | `system/src/finance/sales-invoice-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "No overpayment allowed; partial payment allowed; no automatic customer credit.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/finance/sales-invoice-service.test.mjs:101",
+        "test/finance/sales-invoice-service.test.mjs:141"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D002",
+      "historicalMatrixRow": "| D002 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Optional configurable tax added on top of selling price.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D003",
+      "historicalMatrixRow": "| D003 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Smart configurable commercial rounding; preserve cost to the piaster; allow manual override.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D004",
+      "historicalMatrixRow": "| D004 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04",
+        "text": "Last purchase price for consumption cost & profitability; selling uses approved reference price.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:36"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D005",
+      "historicalMatrixRow": "| D005 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04",
+        "text": "Revalue reusable offcuts by last purchase price while keeping original cost & revaluation date.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D006",
+      "historicalMatrixRow": "| D006 | 12A | `system/src/payroll/attendance-service.mjs; v5-persistence-service.mjs; v5-workflows.mjs` | YES (`payroll_adjustments`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Per-case salary overpayment settlement (future deduction or cash return) preserving original payroll.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:34",
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:70",
+        "test/acceptance/v53-review-fixes.test.mjs:197",
+        "test/acceptance/v53-review-fixes.test.mjs:216"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D007",
+      "historicalMatrixRow": "| D007 | 09 | `system/src/finance/open-period.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Financial months remain continuously open with full audit history of edits.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:12",
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D008",
+      "historicalMatrixRow": "| D008 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Ready-to-use editable chart of accounts & expense categories.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D009",
+      "historicalMatrixRow": "| D009 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "02",
+        "text": "Direct login from new devices with username/password; no mandatory prior device approval.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/auth/sessions.test.mjs:157",
+        "test/auth/sessions.test.mjs:205",
+        "test/auth/sessions.test.mjs:255"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D010",
+      "historicalMatrixRow": "| D010 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Show estimated & actual profit plus variance causes per work order.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D011",
+      "historicalMatrixRow": "| D011 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Round once on complete quotation total before tax; show rounding adjustment.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33",
+        "test/workshop/sheet-quote-pricing.test.mjs:17",
+        "test/workshop/sheet-quote-pricing.test.mjs:32"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D012",
+      "historicalMatrixRow": "| D012 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Configurable rounding steps up: `<1000 → 5`, `<10000 → 10`, `<50000 → 50`, `>=50000 → 100`. Exact multiples unchanged.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:81",
+        "test/workshop/sheet-quote-pricing.test.mjs:17",
+        "test/workshop/sheet-quote-pricing.test.mjs:32"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D013",
+      "historicalMatrixRow": "| D013 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_change_orders`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Post-approval order change uses linked change order with customer & admin approval preserving original.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-workshop-integration.test.mjs:417"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D014",
+      "historicalMatrixRow": "| D014 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Full-quantity delivery only after quality approval; no partial delivery.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:28",
+        "test/acceptance/v54-workshop-integration.test.mjs:356"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D015",
+      "historicalMatrixRow": "| D015 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Manual promised delivery date per order.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D016",
+      "historicalMatrixRow": "| D016 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Configurable delivery reminder (default 1 day before) + overdue orders in Command Center.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:41",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:180",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:204"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D017",
+      "historicalMatrixRow": "| D017 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_defect_cases`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Company bears full manufacturing defect repair/replacement cost linked to original order profitability.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:101",
+        "test/acceptance/v53-full-integration.test.mjs:79",
+        "test/acceptance/v53-full-integration.test.mjs:138"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D018",
+      "historicalMatrixRow": "| D018 | 09 | `system/src/finance/sales-invoice-service.mjs; command-center-service.mjs` | YES (`deliveries` + `decision_rules`) | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (configurable thresholds) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Configurable debt aging alerts at 7, 14, 30 days from actual delivery.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:22",
+        "test/acceptance/v5-persistence-e2e.test.mjs:116",
+        "test/acceptance/v5-persistence-e2e.test.mjs:123",
+        "test/acceptance/v5-persistence-e2e.test.mjs:124",
+        "test/acceptance/v5-policy-acceptance.test.mjs:195",
+        "test/acceptance/v5-policy-acceptance.test.mjs:228",
+        "test/acceptance/v53-full-integration.test.mjs:23",
+        "test/acceptance/v53-review-fixes.test.mjs:42",
+        "test/acceptance/v53-review-fixes.test.mjs:77"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D019",
+      "historicalMatrixRow": "| D019 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Discount order: line discounts → quote discount → commercial rounding → tax.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D020",
+      "historicalMatrixRow": "| D020 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Fixed EGP or percentage discount allowed at both product and quote levels.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D021",
+      "historicalMatrixRow": "| D021 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04",
+        "text": "Freeze order material cost at withdrawal; apply latest purchase price to remaining & future issues.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D022",
+      "historicalMatrixRow": "| D022 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Block treasury payout when cash balance is insufficient.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D023",
+      "historicalMatrixRow": "| D023 | 09 | `system/apps/api/server.mjs` (negative boundary) | N/A | YES (absent) | YES (absent) | YES | YES (verified absent) | NO | NO | N/A | VERIFIED LOCALLY (prohibited flow absent) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "No personal owner-funding workflow in current scope.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:58",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:60"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D024",
+      "historicalMatrixRow": "| D024 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | YES | YES | PARTIAL | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |",
+      "ownerDecision": {
+        "phase": "07",
+        "text": "One-click customer approval confirmation with optional proof, actor, and timestamp.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D025",
+      "historicalMatrixRow": "| D025 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Order sorting: urgent first, then nearest promised delivery date.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:33",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:169"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D026",
+      "historicalMatrixRow": "| D026 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Actual profit remains provisional until shortages/expenses reconciled and admin approves final cost.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D027",
+      "historicalMatrixRow": "| D027 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Discounts apply to products only; shipping stays separate.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D028",
+      "historicalMatrixRow": "| D028 | 08 | `system/src/finance/v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Post-delivery defect review covers affected pieces only (product, qty, reason, photos, linked order).",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D029",
+      "historicalMatrixRow": "| D029 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Propose absence/late deductions; admin reviews, edits, and approves before payroll payment.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D030",
+      "historicalMatrixRow": "| D030 | 12A | `system/src/payroll/xlsx-attendance-parser.mjs; attendance-service.mjs; v5-workflows.mjs` | YES (`attendance_records`) | YES (`parse-xlsx` + sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (offline XLSX + CSV) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Manual attendance & Excel import with duplicate prevention.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:72",
+        "test/acceptance/v53-batch2-features.test.mjs:64"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D031",
+      "historicalMatrixRow": "| D031 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Company-wide schedule with employee/date exceptions.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D032",
+      "historicalMatrixRow": "| D032 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Configurable global grace period with employee overrides.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D033",
+      "historicalMatrixRow": "| D033 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Deduct only late minutes exceeding grace period (with admin review/approval).",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D034",
+      "historicalMatrixRow": "| D034 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Fixed full monthly salary regardless of calendar length; absence day = `salary / 30`.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D035",
+      "historicalMatrixRow": "| D035 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Choose paid vs unpaid leave at approval time.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D036",
+      "historicalMatrixRow": "| D036 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Missing check-in/out marks day `needs_review` before any deduction.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:54"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D037",
+      "historicalMatrixRow": "| D037 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Full net salary payment only; no partial payments; require sufficient treasury.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195",
+        "test/acceptance/v5-policy-acceptance.test.mjs:216",
+        "test/payroll/calculator.test.mjs:57",
+        "test/payroll/calculator.test.mjs:59"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D038",
+      "historicalMatrixRow": "| D038 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Advance recovery via full next-payroll deduction or chosen installment months.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D039",
+      "historicalMatrixRow": "| D039 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Block payroll approval if deductions + installments exceed salary.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D040",
+      "historicalMatrixRow": "| D040 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Late deduction at actual time value: `(salary / 30 / dailyHours) * excessMinutes / 60`.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D041",
+      "historicalMatrixRow": "| D041 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Time after shift recorded as proposed overtime for review; admin decides entitlement/amount.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D042",
+      "historicalMatrixRow": "| D042 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Weekly rest days & approved paid leave excluded from absence.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D043",
+      "historicalMatrixRow": "| D043 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Zero-net approved payroll settled without cash voucher (`settled_no_cash`).",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D044",
+      "historicalMatrixRow": "| D044 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Conflicting Excel attendance import shown for review; existing record preserved until chosen.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v53-full-integration.test.mjs:79",
+        "test/acceptance/v53-full-integration.test.mjs:124"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D045",
+      "historicalMatrixRow": "| D045 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Effective-dated salary history; past months corrected via documented adjustment.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D046",
+      "historicalMatrixRow": "| D046 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04",
+        "text": "Shortage allowed when executing: record linked shortage, last known cost estimate or `unknown` (never 0).",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:49",
+        "test/acceptance/v5-policy-acceptance.test.mjs:172"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D047",
+      "historicalMatrixRow": "| D047 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "04",
+        "text": "Unusable post-execution offcut settled with admin approval; manufacturing error = company loss.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D048",
+      "historicalMatrixRow": "| D048 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "04",
+        "text": "Physical count variance requires admin approval, reason, and movement log.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D049",
+      "historicalMatrixRow": "| D049 | 06 | `system/src/workshop/pricing-policy-service.mjs; system/src/workshop/quotation-approval-service.mjs; v5-workflows.mjs` | YES | YES | YES | YES | YES | PARTIAL | NO | N/A | VERIFIED LOCALLY: versioned policy, draft repricing and frozen presented quotes; policy activation exercised in UI |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Versioned pricing/rounding/discount rules; drafts refresh with diff, sent quotes frozen.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D050",
+      "historicalMatrixRow": "| D050 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Reject discounts > product value; margin `< 25%` requires explicit admin approval + reason.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:81"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D051",
+      "historicalMatrixRow": "| D051 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Allocate quote discount & rounding adjustment proportionally across eligible products with piaster tie-break.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D052",
+      "historicalMatrixRow": "| D052 | 11 | `system/src/dashboard/workshop-target-kpi.mjs; command-center-service.mjs; app.mjs` | YES | YES (`?month=`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (Cairo month KPI card) |",
+      "ownerDecision": {
+        "phase": "11",
+        "text": "Workshop sales target = net issued sales after discounts & rounding, before tax, excluding shipping.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33",
+        "test/acceptance/v5-policy-acceptance.test.mjs:239",
+        "test/acceptance/v5-policy-acceptance.test.mjs:258",
+        "test/acceptance/v53-full-integration.test.mjs:62",
+        "test/acceptance/v53-review-fixes.test.mjs:42"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D053",
+      "historicalMatrixRow": "| D053 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (no double count) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Monthly report deducts actual fixed expenses once and reconciles against allocated overhead.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:62"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D054",
+      "historicalMatrixRow": "| D054 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Reopen final cost settlement with documented reason keeping prior & new snapshot; customer price unchanged.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D055",
+      "historicalMatrixRow": "| D055 | 09 | `system/src/finance/open-period.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Editing approved prior-month entry preserves history, versions, and correction impact.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D056",
+      "historicalMatrixRow": "| D056 | 02 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "02",
+        "text": "Archive/deactivate referenced clients, materials, employees instead of hard delete.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D057",
+      "historicalMatrixRow": "| D057 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Unmapped accounting entries flagged for review before posting (never auto-guess account).",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D058",
+      "historicalMatrixRow": "| D058 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "06",
+        "text": "Real packaging & offcut settings; missing settings show reviewable estimate, never fake fixture costs.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D059",
+      "historicalMatrixRow": "| D059 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (RBAC unit) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Only Admin and Workshop Supervisor may mark orders urgent (with audit log).",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:46",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:139"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D060",
+      "historicalMatrixRow": "| D060 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "11",
+        "text": "In-app alerts only; outbound client sending is manual by owner.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:61",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:63"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D061",
+      "historicalMatrixRow": "| D061 | 07 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`quotation_draft_autosaves`) | YES (sync op + overview) | YES (save + restore) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "07",
+        "text": "Auto-save long quotation drafts, restore latest, isolate per user.",
+        "grouped": false
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:110"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D062",
+      "historicalMatrixRow": "| D062 | 00 | `.madar-development/completion/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "00",
+        "text": "Agent decides and documents routine technical choices independently.",
+        "grouped": false
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D063",
+      "historicalMatrixRow": "| D063 | 03 | `system/src/maintenance/client-master-service.mjs; v5-workflows.mjs` | YES (`client_phones` + `audit_log`) | YES (`merge` + `phone-history`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (atomic merge + history) |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v53-batch2-features.test.mjs:95",
+        "test/acceptance/v53-review-fixes.test.mjs:197",
+        "test/acceptance/v53-review-fixes.test.mjs:224"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D064",
+      "historicalMatrixRow": "| D064 | 03 | `system/src/maintenance/client-master-service.mjs; v5-workflows.mjs` | YES (`client_phones` + `audit_log`) | YES (`merge` + `phone-history`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (soft-delete + history) |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v53-batch2-features.test.mjs:95",
+        "test/acceptance/v53-review-fixes.test.mjs:197",
+        "test/acceptance/v53-review-fixes.test.mjs:224"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D065",
+      "historicalMatrixRow": "| D065 | 07 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:109",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:78",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:97",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:122"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D066",
+      "historicalMatrixRow": "| D066 | 07 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:109",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:210",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:245",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:268"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D067",
+      "historicalMatrixRow": "| D067 | 07 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:109",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:158"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D068",
+      "historicalMatrixRow": "| D068 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:131",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D069",
+      "historicalMatrixRow": "| D069 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:78",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:91",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:194",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D070",
+      "historicalMatrixRow": "| D070 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D071",
+      "historicalMatrixRow": "| D071 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D072",
+      "historicalMatrixRow": "| D072 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "03/07",
+        "text": "Phone change history; approved customer merge preserving links; client change draft vs new version; copy quote (old/current prices); quote modification creates new version; rejection with reason; preliminary draft without client; branch selection; quote attachments/versions; explicit approval of older version with cost-diff alert.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D073",
+      "historicalMatrixRow": "| D073 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D074",
+      "historicalMatrixRow": "| D074 | 05 | `system/src/workshop/owner-policy-v2.mjs; rectangular-cut-planner.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D075",
+      "historicalMatrixRow": "| D075 | 05 | `system/src/workshop/unified-pricing-engine.mjs; rectangular-cut-planner.mjs` | PARTIAL | PARTIAL | YES | PARTIAL | PARTIAL | NO | NO | N/A | PARTIAL: shared fixed-orientation identical geometry only; general mixed geometry remains open |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D076",
+      "historicalMatrixRow": "| D076 | 04 | `system/src/workshop/offcut-cut-service.mjs; system/db/migrations/013-multiple-cut-remainders.sql` | YES | YES | YES | PARTIAL | YES | NO | NO | N/A | PARTIAL: independent right/bottom pieces supported; arbitrary multiple pieces and full UI flow remain open |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D077",
+      "historicalMatrixRow": "| D077 | 04 | `system/src/finance/offcut-service.mjs; app.mjs` | YES | YES | YES | PARTIAL | YES | NO | NO | N/A | PARTIAL: validated manual outline and review; irregular automatic reservation excluded |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D078",
+      "historicalMatrixRow": "| D078 | 04 | `system/src/finance/material-quality-service.mjs; v5-workflows.mjs` | YES | YES | YES | YES | YES | YES | NO | N/A | VERIFIED LOCALLY: quality hold and release; admin UI observed with disposable DB |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D079",
+      "historicalMatrixRow": "| D079 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D080",
+      "historicalMatrixRow": "| D080 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D081",
+      "historicalMatrixRow": "| D081 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D082",
+      "historicalMatrixRow": "| D082 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D083",
+      "historicalMatrixRow": "| D083 | 04 | `system/src/finance/unit-conversion.mjs; workshop-material-service.mjs; app.mjs` | YES | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY: compatible units and precision guard; UI interaction pending |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D084",
+      "historicalMatrixRow": "| D084 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "04/05/06",
+        "text": "Missing material price requires estimate (never 0); multi-part same material; shared cutting plan across compatible products; separate offcut per usable piece; irregular offcut drawing/review; defective incoming material isolated; customer-owned material separate; service-only line item; external vendor cost vs charge separate; manual admin price override with reason; compatible unit conversions only; manual packaging estimate when config missing.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D085",
+      "historicalMatrixRow": "| D085 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D086",
+      "historicalMatrixRow": "| D086 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_worker_reassignments`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-workshop-integration.test.mjs:482"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D087",
+      "historicalMatrixRow": "| D087 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:50",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:269",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:289"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D088",
+      "historicalMatrixRow": "| D088 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:50",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:269",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:332"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D089",
+      "historicalMatrixRow": "| D089 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:41",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:180",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:221"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D090",
+      "historicalMatrixRow": "| D090 | 08 | `system/src/workshop/work-order-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D091",
+      "historicalMatrixRow": "| D091 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_production_variances`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D092",
+      "historicalMatrixRow": "| D092 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:28",
+        "test/acceptance/v54-workshop-integration.test.mjs:356"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D093",
+      "historicalMatrixRow": "| D093 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_production_variances`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D094",
+      "historicalMatrixRow": "| D094 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_change_orders`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-workshop-integration.test.mjs:417"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D095",
+      "historicalMatrixRow": "| D095 | 08 | `system/src/workshop/work-order-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D096",
+      "historicalMatrixRow": "| D096 | 08 | `system/src/workshop/unified-pricing-engine.mjs; sales-invoice-service.mjs` | YES (`invoice_versions.snapshot`) | YES | YES (300/200=100) | YES | YES (12-layer E2E) | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D097",
+      "historicalMatrixRow": "| D097 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_defect_cases`) | YES (sync op) | YES (carrier_claim + cost) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |",
+      "ownerDecision": {
+        "phase": "08",
+        "text": "Receipt without start issues zero material; worker reassignment history; customer pause reason/duration; proposed delivery date requires admin approval; overdue stays visible; supervisor shortage recording; overproduction review (not auto-billed); underproduction blocks delivery; repeated quality fail/rework cost log; mid-build spec change linked; cancel after purchase before start = full refund + separate material fate; shipping carrier/cost/collected/tracking; carrier loss incident.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D098",
+      "historicalMatrixRow": "| D098 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:73"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D099",
+      "historicalMatrixRow": "| D099 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:73"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D100",
+      "historicalMatrixRow": "| D100 | 09 | `system/src/finance/sales-invoice-service.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D101",
+      "historicalMatrixRow": "| D101 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:78"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D102",
+      "historicalMatrixRow": "| D102 | 09 | `system/src/finance/refund-obligation.mjs; work-order-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:22",
+        "test/acceptance/v5-persistence-e2e.test.mjs:61",
+        "test/acceptance/v5-policy-acceptance.test.mjs:239",
+        "test/acceptance/v53-full-integration.test.mjs:79",
+        "test/acceptance/v53-full-integration.test.mjs:107",
+        "test/acceptance/v53-full-integration.test.mjs:109"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D103",
+      "historicalMatrixRow": "| D103 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D104",
+      "historicalMatrixRow": "| D104 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D105",
+      "historicalMatrixRow": "| D105 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:84"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D106",
+      "historicalMatrixRow": "| D106 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:88"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D107",
+      "historicalMatrixRow": "| D107 | 09 | `system/src/finance/sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D108",
+      "historicalMatrixRow": "| D108 | 09 | `system/src/finance/finance-report-service.mjs; app.mjs; system/db/migrations/012-financial-report-snapshots.sql` | YES | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY: immutable saved report and live comparison; UI interaction pending |",
+      "ownerDecision": {
+        "phase": "09",
+        "text": "Reversal voucher for mistaken collection; reverse & reallocate invoice payment; manual multi-invoice allocation within balances; return offset against debt + refund excess; insufficient treasury refund liability (`D102`); misallocated expense correction; recurring expense future update preserving past; budget overrun alert + allowed with approval; cash count variance adjustment; invoice != collection (`D107`); prior-month edit refreshes reports with audit.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D109",
+      "historicalMatrixRow": "| D109 | 12A | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:94"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D110",
+      "historicalMatrixRow": "| D110 | 12A | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:97"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D111",
+      "historicalMatrixRow": "| D111 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D112",
+      "historicalMatrixRow": "| D112 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D113",
+      "historicalMatrixRow": "| D113 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D114",
+      "historicalMatrixRow": "| D114 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D115",
+      "historicalMatrixRow": "| D115 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D116",
+      "historicalMatrixRow": "| D116 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |",
+      "ownerDecision": {
+        "phase": "12A",
+        "text": "Mid-month partial entitlement capped at monthly salary; departure blocked on open advance settlement; additional advance allowed with commitments visible; paid/unpaid short permission; official holidays per calendar; work on holiday reviewed; documented bonus with reason; prevent duplicate salary payout.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D117",
+      "historicalMatrixRow": "| D117 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D118",
+      "historicalMatrixRow": "| D118 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D119",
+      "historicalMatrixRow": "| D119 | 02 | `system/src/` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:103"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D120",
+      "historicalMatrixRow": "| D120 | 13 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:103"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D121",
+      "historicalMatrixRow": "| D121 | 11 | `system/src/dashboard/command-center-service.mjs` | YES (`readSafeSource`) | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (unavailable fallback) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D122",
+      "historicalMatrixRow": "| D122 | 12B | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs; app.mjs` | YES (`user_table_preferences`) | YES (sync op + overview) | YES (bound to `invoices`/`workshop_orders`/`quotations`) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + 3 tables bound) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:110",
+        "test/acceptance/v53-batch2-features.test.mjs:126"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D123",
+      "historicalMatrixRow": "| D123 | 12B | `system/src/dashboard/global-search-service.mjs; v5-workflows.mjs; app.mjs` | YES (assignment join) | YES (`GET /api/v3/search`) | YES (dropdown) | YES | YES (2-rep isolation) | NO | NO | N/A | VERIFIED LOCALLY (strict RBAC isolation) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/in-process-api-v5.test.mjs:100",
+        "test/acceptance/v53-full-integration.test.mjs:79",
+        "test/acceptance/v53-full-integration.test.mjs:147",
+        "test/acceptance/v53-review-fixes.test.mjs:117"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D124",
+      "historicalMatrixRow": "| D124 | 11 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:101"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D125",
+      "historicalMatrixRow": "| D125 | 11 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:101"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D126",
+      "historicalMatrixRow": "| D126 | 01 | `system/scripts/build-vercel-preview.mjs; app.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D127",
+      "historicalMatrixRow": "| D127 | 01 | `system/scripts/build-vercel-preview.mjs; app.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D128",
+      "historicalMatrixRow": "| D128 | 00 | `.madar-development/completion/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY |",
+      "ownerDecision": {
+        "phase": "02/13/11/12B/01/00",
+        "text": "Deactivate departing user/sessions; re-check permission before sensitive ops; optimistic concurrency conflict detection; offline draft save + idempotent retry; dashboard unavailable source state; customizable table columns per user; authorized global search; snooze reminder keeping issue open; deduplicate repeated alerts; UI vs report mismatch is critical defect; disable/label unready preview features (no fake success); permanent agent memory.",
+        "grouped": true
+      },
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    }
+  ],
+  "defects": [
+    {
+      "id": "FIX-001",
+      "historicalMatrixRow": "| FIX-001 | See V5 | VERIFIED LOCALLY — `overview-query.test.mjs` & `live-demo-e2e.test.mjs` use in-memory PGlite | Shared persistent demo database usage in automated tests. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-002",
+      "historicalMatrixRow": "| FIX-002 | See V5 | VERIFIED LOCALLY — Zero connection to `madar_v3_demo` | overview-query.test.mjs and live-demo-e2e.test.mjs relying on madar_v3_demo. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-003",
+      "historicalMatrixRow": "| FIX-003 | See V5 | VERIFIED LOCALLY — Preview returns 501 instead of simulated success | Preview operations returning simulated success for unsupported commands. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-004",
+      "historicalMatrixRow": "| FIX-004 | See V5 | VERIFIED LOCALLY — `submitV3SyncOperation` throws on any non-`applied` status | Missing frontend checks for rejected operation outcomes. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-005",
+      "historicalMatrixRow": "| FIX-005 | See V5 | VERIFIED LOCALLY — `D001` enforced in `collectSalesPayment` (`SALES_OVERPAYMENT_FORBIDDEN`) | Payment collection exceeding outstanding invoice balances. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-006",
+      "historicalMatrixRow": "| FIX-006 | See V5 | VERIFIED LOCALLY — Treasury insufficient guard enforced in server & preview | Treasury disbursement above available cash. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-007",
+      "historicalMatrixRow": "| FIX-007 | See V5 | PARTIAL — BigInt quote-level parity fixed; PDF/print full parity audit remaining | Inconsistent quotation, PDF, invoice and tax totals. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-008",
+      "historicalMatrixRow": "| FIX-008 | See V5 | VERIFIED LOCALLY — Quote-level commercial rounding (`D011/012`) replaced unit ceiling | Incorrect commercial rounding at unit level. |",
+      "explicitTestReferences": [
+        "test/workshop/sheet-quote-pricing.test.mjs:32"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-009",
+      "historicalMatrixRow": "| FIX-009 | See V5 | PARTIAL — `unified-pricing-engine.mjs` added; legacy deprecation remaining | Legacy and new pricing policy conflicts. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-010",
+      "historicalMatrixRow": "| FIX-010 | See V5 | PARTIAL — Both `sheetPricing` and `unifiedPricing` persisted in `cost_snapshots` | Incompatibility between sheetPricing and pricingInput snapshots. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-011",
+      "historicalMatrixRow": "| FIX-011 | See V5 | VERIFIED LOCALLY — `unifiedPricing` backend + `v5-workflows.mjs` multi-product/multi-material UI builder wired | Multi-material calculations restricted to one quotation product. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-012",
+      "historicalMatrixRow": "| FIX-012 | See V5 | VERIFIED LOCALLY — Hardcoded 100-material & 50-item caps removed | Hardcoded or unexplained material limits. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-013",
+      "historicalMatrixRow": "| FIX-013 | See V5 | VERIFIED IN ISOLATED BROWSER — Deposit exemption reason enforced when deposit=0 | Missing authoritative deposit exemption enforcement. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-014",
+      "historicalMatrixRow": "| FIX-014 | See V5 | VERIFIED LOCALLY — `assertLowMarginApproval` enforced inside `quotation-approval-service.mjs` | Missing recorded low-margin approval. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-015",
+      "historicalMatrixRow": "| FIX-015 | See V5 | VERIFIED IN ISOLATED BROWSER — `source: workshop_quote` & `work_order_id` linking fixed | Incorrect invoice and workshop-order linkage in the preview. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-016",
+      "historicalMatrixRow": "| FIX-016 | See V5 | VERIFIED LOCALLY — Unique sequences & `operation_id` replay guard | Duplicate document numbers and concurrent submission risks. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-017",
+      "historicalMatrixRow": "| FIX-017 | See V5 | VERIFIED LOCALLY — `deliveries.delivered_at` + `computeDeliveryDebtAging` integrated with configurable `decision_rules` (`debt_aging_days`) | Incorrect debt aging based only on due_date. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-018",
+      "historicalMatrixRow": "| FIX-018 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Workshop assignment requiring Administrator access. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-019",
+      "historicalMatrixRow": "| FIX-019 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Supervisor responsibility mixed with worker assignment. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-020",
+      "historicalMatrixRow": "| FIX-020 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Manufacturing receipt incorrectly triggering execution state. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-021",
+      "historicalMatrixRow": "| FIX-021 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete automatic material withdrawal. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-022",
+      "historicalMatrixRow": "| FIX-022 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete material reconciliation and shortage settlement. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-023",
+      "historicalMatrixRow": "| FIX-023 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Optional quality evidence bypass. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-024",
+      "historicalMatrixRow": "| FIX-024 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing independent quality-review and rework lifecycle. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-025",
+      "historicalMatrixRow": "| FIX-025 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete linked post-delivery return workflow. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-026",
+      "historicalMatrixRow": "| FIX-026 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete maintenance creation interface. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-027",
+      "historicalMatrixRow": "| FIX-027 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing separation between workshop target performance and unrelated sales. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-028",
+      "historicalMatrixRow": "| FIX-028 | See V5 | VERIFIED LOCALLY — Migration `003` created; runtime DDL removed from maintenance services | Runtime schema modification inside business services. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-029",
+      "historicalMatrixRow": "| FIX-029 | See V5 | VERIFIED LOCALLY — 159 `CREATE TABLE` in `db/design/*.sql` + migrations `001–004` | Inconsistent schema definition sources and table inventories. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-030",
+      "historicalMatrixRow": "| FIX-030 | See V5 | VERIFIED LOCALLY — `D009` direct login + rep device superseding + revocation verified | Inconsistent role, application and session permission enforcement. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-031",
+      "historicalMatrixRow": "| FIX-031 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete paid-payroll correction workflows. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-032",
+      "historicalMatrixRow": "| FIX-032 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete recurring obligations and partial expense settlements. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-033",
+      "historicalMatrixRow": "| FIX-033 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete isolated offline and recovery verification. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-034",
+      "historicalMatrixRow": "| FIX-034 | See V5 | BLOCKED — Native `.cdr` binary parsing unverified; manual fallback retained | Incomplete native CDR interpretation. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-035",
+      "historicalMatrixRow": "| FIX-035 | See V5 | IN PROGRESS — 478 live controls discovered; full interaction sweep remaining | Remaining untested screens, actions and business effects. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "FIX-036",
+      "historicalMatrixRow": "| FIX-036 | See V5 | PARTIAL — `D001`, `D004/005/021`, `D007`, `D009`, `D018`, `D037/039/043`, `D052`, `D102` reconciled | Historical assumptions conflicting with the owner's latest decisions. |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "A",
+      "historicalMatrixRow": "| A — Complete Workshop Journey | PARTIAL | Core engines & quote/cancel verified; full single-script browser E2E pending |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "B",
+      "historicalMatrixRow": "| B — Cancellation (before & after start) | VERIFIED LOCALLY | `stage10-cancel-and-delivery.test.mjs` + `D102` unpaid refund obligation wired |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "C",
+      "historicalMatrixRow": "| C — Fundamental Financial Integrity | VERIFIED LOCALLY | `D001` overpayment blocked, invoice!=cash, treasury balance guard verified |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "D",
+      "historicalMatrixRow": "| D — Inventory Revaluation | VERIFIED LOCALLY | `persistInventoryRevaluation` writes `inventory_revaluation_history` (500 frozen / 700 revalued / +200) |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "E",
+      "historicalMatrixRow": "| E — Payroll | VERIFIED LOCALLY (DB + API + UI) | `calculator.mjs` + `attendance-service.mjs` + offline `.xlsx` (`jszip`) + `D006` salary corrections wired |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "F",
+      "historicalMatrixRow": "| F — Maintenance | PARTIAL / PHYSICAL DEVICE BLOCKED | CIB cycle verified locally; physical device/GPS pending |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "G",
+      "historicalMatrixRow": "| G — Role Privacy | VERIFIED LOCALLY | `rbac-privacy-audit.test.mjs` + `recordMaterialShortage` + `createDefectReviewCase` redaction |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "H",
+      "historicalMatrixRow": "| H — UI Acceptance | IN PROGRESS | 490 live control constructors discovered / 0 inline styles; static audit passed; full browser sweep pending |",
+      "explicitTestReferences": [],
+      "acceptance": "REQUIRES_REVIEW"
+    }
+  ],
+  "phases": [
+    {
+      "id": "00",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "01",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "02",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "03",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "04",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "05",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "06",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "07",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "08",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "09",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "10",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "11",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "12",
+      "subphases": [
+        "12A",
+        "12B"
+      ],
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "13",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "14",
+      "acceptance": "REQUIRES_REVIEW"
+    },
+    {
+      "id": "15",
+      "acceptance": "REQUIRES_REVIEW"
+    }
+  ]
+}

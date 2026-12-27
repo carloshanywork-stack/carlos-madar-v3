@@ -231,7 +231,7 @@ function validateDownloadInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)
       || Object.keys(input).some((key) => !['operationId', 'fileId', 'entityType', 'entityId'].includes(key))
       || !UUID_RE.test(input.operationId ?? '') || !UUID_RE.test(input.fileId ?? '')
-       || !['visit', 'maintenance_card', 'sales_invoice'].includes(input.entityType) || !UUID_RE.test(input.entityId ?? '')) {
+       || !['visit', 'maintenance_card', 'sales_invoice', 'workshop_order'].includes(input.entityType) || !UUID_RE.test(input.entityId ?? '')) {
     throw new DomainError('INVALID_FILE_TRANSFER', 400, 'بيانات تنزيل المرفق غير صالحة.');
   }
 }
@@ -279,7 +279,7 @@ export async function getFileDownloadTransfer(db, principal, transferId, entityT
   if (!principal || !UUID_RE.test(principal.userId ?? '') || !UUID_RE.test(principal.deviceId ?? '')) {
     throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول من جهاز معتمد.');
   }
-  if (!UUID_RE.test(transferId ?? '') || !['visit', 'maintenance_card'].includes(entityType) || !UUID_RE.test(entityId ?? '')) {
+  if (!UUID_RE.test(transferId ?? '') || !['visit', 'maintenance_card', 'sales_invoice', 'workshop_order'].includes(entityType) || !UUID_RE.test(entityId ?? '')) {
     throw new DomainError('INVALID_FILE_TRANSFER', 400, 'بيانات التنزيل غير صالحة.');
   }
   return db.transaction(async (tx) => {
@@ -297,7 +297,7 @@ export async function readFileDownloadChunk(db, principal, fileStore, transferId
   if (!principal || !UUID_RE.test(principal.userId ?? '') || !UUID_RE.test(principal.deviceId ?? '')) {
     throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول من جهاز معتمد.');
   }
-  if (!UUID_RE.test(transferId ?? '') || !['visit', 'maintenance_card', 'sales_invoice'].includes(entityType) || !UUID_RE.test(entityId ?? '')
+  if (!UUID_RE.test(transferId ?? '') || !['visit', 'maintenance_card', 'sales_invoice', 'workshop_order'].includes(entityType) || !UUID_RE.test(entityId ?? '')
       || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(requestedBytes)
       || requestedBytes < 1 || requestedBytes > MAX_CHUNK_BYTES) {
     throw new DomainError('FILE_CHUNK_INVALID', 400, 'موضع أو حجم جزء التنزيل غير صالح.');

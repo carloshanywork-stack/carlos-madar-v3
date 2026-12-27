@@ -31,3 +31,7 @@
 - **`verify-core-dialogs-e2e.mjs`:** **PASS (15/15 flows)** — Light/Dark theme toggle, Command Center toggle + layout customizer, Treasury receipt (500.00) + expense (150.00), contextual shortcuts, Cut Plan `blob:` preview, filters, search, Admin/Maintenance consoles
 - **`verify-all-screens-sweep.mjs`:** **PASS (33/33 screens)** — 9 `admin` hubs (29 screens) + `operations` (4 screens); **0 errors, 0 error cards, 0 horizontal overflow on overview (`390/768/1366/1920`), 0 external requests**
 - **Honest untested note:** While all **33 screens** render cleanly with zero errors and **38** named end-to-end flows execute & assert state changes across 4 automated suites, not every individual legacy sub-button among the **529** source control constructors has been individually clicked & state-asserted (no fabricated coverage percentage is claimed).
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

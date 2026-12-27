@@ -40,3 +40,7 @@
 | 13 | YES | YES (PGlite parity + transfer) | N/A | N/A | N/A | Pending | 2-DB parity + `operation_id` replay + `file-transfer` & `local-queue` |
 | 14 | YES (local) | **YES (300/300 UTF-8 TAP, 107/112)** | **YES (38 flows + 33/33 screens)** | NO | BLOCKED | Pending | 5 socket/Postgres tests excluded under V5.3 policy |
 | 15 | YES (local only) | YES | BLOCKED (no Vercel CLI/auth) | NO | N/A | Pending | V5.3 local-only; zero push/deploy performed after `9010944` |
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

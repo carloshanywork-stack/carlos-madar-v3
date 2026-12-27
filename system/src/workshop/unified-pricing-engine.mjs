@@ -1,5 +1,7 @@
 import { DomainError } from '../core/api-errors.mjs';
 import { calculateExactSheetGrid } from './owner-policy-v2.mjs';
+import { planMixedSheets } from './mixed-sheet-allocation.mjs';
+import { estimateProductPackaging } from './packaging-calculator.mjs';
 
 const PERCENT_SCALE = 10_000n; // 4 decimals: 100% = 1_000_000n
 const MULT_SCALE = 1_000_000n; // 6 decimals: 1.0 = 1_000_000n
@@ -134,16 +136,39 @@ function sharedSheetCharges(input) {
     if (!m || m.customerOwned || !m.materialId || !m.sheetWidthMm || !m.sheetLengthMm || !m.partWidthMm || !m.partLengthMm) continue;
     const count=(p.quantity ?? 1)*(m.partsPerProduct ?? 1);
     if (!Number.isSafeInteger(count) || count<1) continue;
-    const key=JSON.stringify([m.materialId,m.sheetWidthMm,m.sheetLengthMm,m.partWidthMm,m.partLengthMm,
+    const key=JSON.stringify([m.materialId,m.sheetWidthMm,m.sheetLengthMm,
       m.marginMm ?? 0,m.kerfMm ?? 0,String(m.referenceUnitPricePiasters),String(m.actualUnitCostPiasters ?? m.referenceUnitPricePiasters)]);
     const group=groups.get(key) || []; group.push({pi,mi,m,count}); groups.set(key,group);
   }
   for (const group of groups.values()) {
-    if (new Set(group.map(x=>x.pi)).size<2) continue;
+    if (group.length<2) continue;
     const total=group.reduce((n,x)=>n+x.count,0);
     if (!Number.isSafeInteger(total)) throw invalid('PRODUCT_QUANTITY_INVALID','products','إجمالي القطع أكبر من النطاق المسموح.');
     const m=group[0].m, base={sheetWidthMm:m.sheetWidthMm,sheetLengthMm:m.sheetLengthMm,partWidthMm:m.partWidthMm,
       partLengthMm:m.partLengthMm,quantity:total,marginMm:m.marginMm ?? 0,kerfMm:m.kerfMm ?? 0};
+    if (group.some(x=>x.m.partWidthMm!==m.partWidthMm || x.m.partLengthMm!==m.partLengthMm)) {
+      const sheets=planMixedSheets(group), refShares=group.map(()=>0n), actualShares=group.map(()=>0n), equivalents=group.map(()=>0n);
+      let pulled=0;
+      for (const sheet of sheets) {
+        pulled+=sheet.repeat;
+        const chargedArea=sheet.fullCharge ? sheet.sheetArea : sheet.usedArea;
+        const money=(unit)=>(BigInt(unit)*chargedArea*BigInt(sheet.repeat)+sheet.sheetArea/2n)/sheet.sheetArea;
+        const weights=sheet.items.map(p=>p.area);
+        const refs=allocateProportionally(money(m.referenceUnitPricePiasters),weights).shares;
+        const actuals=allocateProportionally(money(m.actualUnitCostPiasters ?? m.referenceUnitPricePiasters),weights).shares;
+        const eq=allocateProportionally(10000n*BigInt(sheet.repeat),weights).shares;
+        sheet.items.forEach((p,i)=>{refShares[p.index]+=refs[i];actualShares[p.index]+=actuals[i];equivalents[p.index]+=eq[i];});
+      }
+      if (equivalents.some(n=>n===0n)) throw invalid('SHARED_SHEET_PRECISION','products','توزيع الألواح أدق من دقة تسجيل الكميات.');
+      group.forEach((x,i)=>allocations.set(`${x.pi}:${x.mi}`,{reference:refShares[i],actual:actualShares[i],
+        sheetEquivalent:`${equivalents[i]/10000n}.${(equivalents[i]%10000n).toString().padStart(4,'0')}`,
+        totalPieces:total,pulledSheets:pulled,groupMaterialId:m.materialId,mixed:true,
+        plan:sheets.map(s=>({sheetCount:s.repeat,usedAreaMm2:s.usedArea.toString(),sheetAreaMm2:s.sheetArea.toString(),
+          chargedFull:s.fullCharge,parts:s.items.map(p=>({productIndex:group[p.index].pi,materialIndex:group[p.index].mi,quantity:p.count})),
+          placements:s.runs.map(r=>({productIndex:group[r.index].pi,materialIndex:group[r.index].mi,xMm:r.x,yMm:r.y,
+            columns:r.columns,rows:r.rows,widthMm:r.width,lengthMm:r.length}))}))}));
+      continue;
+    }
     const ref=calculateExactSheetGrid({...base,sheetUnitCostPiasters:m.referenceUnitPricePiasters});
     const actual=calculateExactSheetGrid({...base,sheetUnitCostPiasters:m.actualUnitCostPiasters ?? m.referenceUnitPricePiasters});
     const weights=group.map(x=>BigInt(x.count));
@@ -176,9 +201,10 @@ export function calculateUnifiedQuote(input = {}) {
 
   // Optional monthly-budget-estimate overhead ratio (exact BigInt numerator/denominator)
   let overheadRatio = null;
+  let overheadBasisSource=null;
   if (input.overheadBasis) {
     const b = input.overheadBasis;
-    if (b.method !== 'monthly-budget-estimate') {
+    if (!['monthly-budget-estimate','historical-or-monthly'].includes(b.method)) {
       throw invalid('OVERHEAD_BASIS_INVALID', 'overheadBasis', 'طريقة تقدير التشغيل غير مدعومة.');
     }
     const fixed = toBigIntNonNeg(b.monthlyFixedExpensePiasters, 'overheadBasis.monthlyFixedExpensePiasters');
@@ -188,7 +214,10 @@ export function calculateUnifiedQuote(input = {}) {
     if (budget <= 0n) {
       throw invalid('OVERHEAD_DENOMINATOR_INVALID', 'overheadBasis', 'ميزانية التكلفة المباشرة الشهرية غير موجبة.');
     }
-    overheadRatio = { num: fixed, den: budget };
+    const historyDirect=b.method==='historical-or-monthly' ? toBigIntNonNeg(b.historicalDirectPiasters ?? '0','historicalDirectPiasters') : 0n;
+    const historyOverhead=b.method==='historical-or-monthly' ? toBigIntNonNeg(b.historicalOverheadPiasters ?? '0','historicalOverheadPiasters') : 0n;
+    overheadRatio = historyDirect>0n ? {num:historyOverhead,den:historyDirect} : { num: fixed, den: budget };
+    overheadBasisSource=historyDirect>0n ? 'approved-order-history' : 'monthly-budget-estimate';
   }
 
   const shared=sharedSheetCharges(input);
@@ -235,7 +264,8 @@ export function calculateUnifiedQuote(input = {}) {
         materialRef += share?.reference ?? BigInt(refGrid.materialChargePiasters);
         materialActual += share?.actual ?? BigInt(actGrid.materialChargePiasters);
         grids.push({ materialIndex:mi, materialId: m.materialId ?? null, grid:share ? {...refGrid,materialChargePiasters:share.reference.toString(),
-          sharedSheetEquivalent:share.sheetEquivalent,sharedTotalPieces:share.totalPieces,sharedPulledSheets:share.pulledSheets} : refGrid });
+          sharedSheetEquivalent:share.sheetEquivalent,sharedTotalPieces:share.totalPieces,sharedPulledSheets:share.pulledSheets,
+          ...(share.mixed ? {mixedPlan:share.plan,rotationAllowed:false} : {})} : refGrid });
       } else {
         materialRef += refUnit;
         materialActual += actUnit;
@@ -248,7 +278,11 @@ export function calculateUnifiedQuote(input = {}) {
     const supplies = p.suppliesPiasters !== undefined
       ? toBigIntNonNeg(p.suppliesPiasters, 'suppliesPiasters')
       : divRoundHalfUp(materialRef * consumablesPct, 100n * PERCENT_SCALE);
-    const packaging = toBigIntNonNeg(p.packagingPiasters ?? 0, 'packagingPiasters');
+    if (p.packagingPlan && p.packagingPiasters !== undefined && toBigIntNonNeg(p.packagingPiasters, 'packagingPiasters') !== 0n) {
+      throw invalid('PACKAGING_INPUT_CONFLICT', `products.${idx}.packagingEstimate`, 'اختار حساب التغليف أو التكلفة اليدوية فقط.');
+    }
+    const packagingEstimate = p.packagingPlan ? estimateProductPackaging(p.packagingPlan, quantity) : null;
+    const packaging = packagingEstimate ? BigInt(packagingEstimate.totalPiasters) : toBigIntNonNeg(p.packagingPiasters ?? 0, 'packagingPiasters');
     const serviceCost = toBigIntNonNeg(p.serviceCostPiasters ?? 0, 'serviceCostPiasters');
     const externalActualCost = toBigIntNonNeg(p.externalActualCostPiasters ?? 0, 'externalActualCostPiasters');
     const externalCharge = p.externalChargePiasters !== undefined
@@ -274,7 +308,7 @@ export function calculateUnifiedQuote(input = {}) {
     let grossSale = proposedSale;
     let manualOverrideReason = null;
     if (p.manualSaleOverridePiasters !== undefined && p.manualSaleOverridePiasters !== null) {
-      if (typeof p.manualOverrideReason !== 'string' || p.manualOverrideReason.trim().length < 3) {
+      if (typeof p.manualOverrideReason !== 'string' || p.manualOverrideReason.trim().length < 3 || p.manualOverrideReason.length > 500) {
         throw invalid('PRICE_OVERRIDE_REASON_REQUIRED', `products.${idx}.manualOverrideReason`, 'تعديل السعر يدويًا يتطلب سببًا موثقًا.');
       }
       grossSale = toBigIntNonNeg(p.manualSaleOverridePiasters, `products.${idx}.manualSaleOverridePiasters`);
@@ -293,9 +327,13 @@ export function calculateUnifiedQuote(input = {}) {
       materialActualPiasters: materialActual,
       suppliesPiasters: supplies,
       packagingPiasters: packaging,
+      packagingEstimate,
+      packagingReviewRequired: p.packagingReviewRequired === true && !packagingEstimate,
       serviceCostPiasters: serviceCost,
       overheadPiasters: overhead,
       externalActualCostPiasters: externalActualCost,
+      externalChargePiasters: p.externalChargePiasters !== undefined
+        ? externalCharge : divRoundHalfUp(externalActualCost * multFor('external'), MULT_SCALE),
       proposedSalePiasters: proposedSale,
       grossSalePiasters: grossSale,
       manualOverrideReason,
@@ -342,9 +380,13 @@ export function calculateUnifiedQuote(input = {}) {
       materialActualPiasters: p.materialActualPiasters.toString(),
       suppliesPiasters: p.suppliesPiasters.toString(),
       packagingPiasters: p.packagingPiasters.toString(),
+      packagingEstimate: p.packagingEstimate,
+      packagingReviewRequired: p.packagingReviewRequired,
       serviceCostPiasters: p.serviceCostPiasters.toString(),
       overheadPiasters: p.overheadPiasters.toString(),
       externalActualCostPiasters: p.externalActualCostPiasters.toString(),
+      externalChargePiasters: p.externalChargePiasters.toString(),
+      proposedSalePiasters: p.proposedSalePiasters.toString(),
       grossSalePiasters: p.grossSalePiasters.toString(),
       lineDiscountPiasters: p.lineDiscountPiasters.toString(),
       afterLineDiscountPiasters: p.afterLineDiscountPiasters.toString(),
@@ -375,6 +417,7 @@ export function calculateUnifiedQuote(input = {}) {
 
   return Object.freeze({
     policyVersion,
+    overheadBasisSource,
     products: Object.freeze(reconciledProducts),
     productSubtotalAfterLineDiscountsPiasters: productSubtotalAfterLineDiscounts.toString(),
     quoteDiscountPiasters: quoteDiscount.toString(),
@@ -421,6 +464,7 @@ export function assertLowMarginApproval(quoteResult, actor, approval) {
 export function assertConsistentQuoteCalculation(quoteResult, expectedTotals) {
   if (!expectedTotals || typeof expectedTotals !== 'object') return;
   const checks = [
+    ['estimatedCostPiasters', quoteResult.estimatedCostPiasters],
     ['netSaleBeforeTaxPiasters', quoteResult.netSaleBeforeTaxPiasters],
     ['grandTotalWithTaxPiasters', quoteResult.grandTotalWithTaxPiasters],
     ['shippingContributionPiasters', quoteResult.shippingContributionPiasters],

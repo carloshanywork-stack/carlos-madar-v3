@@ -31,3 +31,7 @@
 - `PREVIEW_BROWSER_CHANNEL=msedge node scripts/verify-core-dialogs-e2e.mjs` → **PASS (15/15 flows, 0 errors, 0 external requests)** — Light/Dark theme toggle, Command Center toggle + customizer dialog, Treasury receipt (500.00) + expense (150.00), contextual shortcuts (Treasury/Workshop/Quotations), Cut Plan `blob:` preview, status filters, directory search, Admin sub-tabs, Health, Notifications, Supervisor Radar, Maintenance Catalog
 - `PREVIEW_BROWSER_CHANNEL=msedge node scripts/verify-all-screens-sweep.mjs` → **PASS (33/33 screens across 9 `admin` hubs & `operations`, 0 errors, 0 overflow at `390/768/1366/1920`, 0 external requests)**
 - Exact matrix ID check (`03-REQUIREMENTS-MATRIX.md`): **128/128** decisions, **36/36** defects, **8/8** scenarios (`unique=true`, `exactEqual=true`)
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

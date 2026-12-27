@@ -297,12 +297,16 @@ function formatBase64Bytes(size) {
 }
 
 async function downloadLinkedInvoiceFile(file, invoiceId) {
+  return downloadLinkedFile(file,'sales_invoice',invoiceId);
+}
+
+async function downloadLinkedFile(file,entityType,entityId) {
   if (!file?.downloadable || !file.fileId) throw new Error('الملف غير متاح للتنزيل قبل قبول فحصه والتحقق من موقعه.');
   const transfer = await apiRequest('/api/v3/files/downloads', {
     method: 'POST',
     body: JSON.stringify({
       operationId: crypto.randomUUID(), fileId: file.fileId,
-      entityType: 'sales_invoice', entityId: invoiceId
+      entityType, entityId
     })
   });
   const chunks = [];
@@ -310,7 +314,7 @@ async function downloadLinkedInvoiceFile(file, invoiceId) {
   while (offset < Number(file.byteSize)) {
     const size = Math.min(256 * 1024, Number(file.byteSize) - offset);
     const response = await authorizedFetch('/api/v3/files/downloads/' + encodeURIComponent(transfer.transferId) +
-      '/chunks?entityType=sales_invoice&entityId=' + encodeURIComponent(invoiceId) +
+      '/chunks?entityType=' + encodeURIComponent(entityType) + '&entityId=' + encodeURIComponent(entityId) +
       '&offset=' + offset + '&size=' + size);
     if (!response.ok) throw new Error('تعذر تنزيل جزء من الملف المرفق.');
     const bytes = new Uint8Array(await response.arrayBuffer());
@@ -330,6 +334,10 @@ async function downloadLinkedInvoiceFile(file, invoiceId) {
 }
 
 async function uploadInvoiceAttachment(file, invoiceId) {
+  return uploadLinkedFile(file, 'sales_invoice', invoiceId, 'attachment');
+}
+
+async function uploadLinkedFile(file, entityType, entityId, role) {
   if (!(file instanceof File) || file.size > 50 * 1024 * 1024) throw new Error('حجم الملف يتجاوز الحد المحلي 50 ميجابايت.');
   if (!globalThis.crypto?.subtle) throw new Error('حساب بصمة الملف غير متاح في هذا المتصفح.');
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -358,8 +366,8 @@ async function uploadInvoiceAttachment(file, invoiceId) {
   return apiRequest('/api/v3/files/' + encodeURIComponent(completed.fileId) + '/links', {
     method: 'POST',
     body: JSON.stringify({
-      operationId: crypto.randomUUID(), entityType: 'sales_invoice',
-      entityId: invoiceId, role: 'attachment', displayPosition: 0
+      operationId: crypto.randomUUID(), entityType,
+      entityId, role, displayPosition: 0
     })
   });
 }
@@ -3331,9 +3339,8 @@ function openInventoryDialog(action, record = null) {
         bookValueField.querySelector('input').value = '';
         return;
       }
-      const total = BigInt(purchase.totalPiasters);
       const unallocated = BigInt(purchase.unallocatedPiasters);
-      const value = amount === remaining ? unallocated : (total * amount + purchased / 2n) / purchased;
+      const value = amount === remaining ? unallocated : (unallocated * amount + remaining / 2n) / remaining;
       bookValueField.querySelector('input').value = piastersToInput(value.toString());
     };
     sourcePurchaseField.querySelector('select').addEventListener('change', () => {
@@ -3343,7 +3350,8 @@ function openInventoryDialog(action, record = null) {
     sourceQuantityField.querySelector('input').addEventListener('input', updateSourceShare);
     offcutMaterialField.querySelector('select').addEventListener('change', () => { updateSourcePurchaseOptions(); updateSourceShare(); });
     updateSourcePurchaseOptions();
-    fields.push(bookValueField, sourcePurchaseField, sourceQuantityField);
+    fields.push(bookValueField, sourcePurchaseField, sourceQuantityField,
+      labelField('معرّف أمر الورشة لو الباقي ناتج عنه', 'workshopOrderId', {placeholder:'اختياري عند ربط شراء المصدر'}));
     const sourceNote = document.createElement('div'); sourceNote.className = 'inventory-note full';
     sourceNote.textContent = 'لو اخترت شراءً، حدد جزء الكمية الفعلي للباقي واكتب قيمته الدفترية الدقيقة؛ النظام يطابقهما مع التكلفة غير الموزعة ويقيد القيمة كأصل مخزون.'; fields.push(sourceNote);
     fields.push(labelField('حالة الجودة', 'quality', { required: true, options: [{ value: 'usable', label: 'صالح لإعادة الاستخدام' }, { value: 'limited', label: 'محدود، لا يدخل في الحجز الآلي' }] }));
@@ -3354,6 +3362,7 @@ function openInventoryDialog(action, record = null) {
       materialId: values.materialId, warehouseId: values.warehouseId, widthMm: values.widthMm, lengthMm: values.lengthMm,
       bookValuePiasters: currencyToPiasters(values.bookValue), quality: values.quality, color: values.color,
       orientation: values.orientation, reason: values.reason,
+      ...(values.workshopOrderId?.trim() ? {workshopOrderId:values.workshopOrderId.trim()} : {}),
       ...(values.geometry==='irregular' ? {geometry:'irregular',...(values.outlineMm?.trim() ? {outlineMm:JSON.parse(values.outlineMm)} : {})} : {}),
       ...(values.sourcePurchaseId && values.sourcePurchaseId !== 'none'
         ? { sourcePurchaseId: values.sourcePurchaseId, sourceQuantity: values.sourceQuantity } : {})
@@ -3544,16 +3553,24 @@ function openInventoryDialog(action, record = null) {
       { value: 'usable', label: 'باقي صالح لإعادة الاستخدام' }, { value: 'scrap', label: 'هالك (Scrap)' }
     ] }));
     fields.push(labelField('موضع المتبقي (للباقي الصالح)', 'remainderSide', { options: [
-      { value: 'right', label: 'يمين' }, { value: 'bottom', label: 'أسفل' }, { value:'both', label:'يمين وأسفل، قطعتان مستقلتان' }
+      { value: 'right', label: 'يمين' }, { value: 'bottom', label: 'أسفل' }, { value:'both', label:'يمين وأسفل، قطعتان مستقلتان' },
+      { value:'custom', label:'بواقي متعددة بمقاسات ومواضع محددة' }
     ] }));
+    const custom = labelField('القطع بالمليمتر من أعلى يسار المصدر، JSON لكل قطعة xMm وyMm وwidthMm وlengthMm', 'remainderPieces', { full:true });
+    const textarea = document.createElement('textarea'); textarea.name='remainderPieces'; textarea.placeholder='[{"xMm":"100","yMm":"0","widthMm":"50","lengthMm":"80"}]';
+    custom.querySelector('input').replaceWith(textarea); fields.push(custom);
+    fields.push(labelField('سُمك القص بالمليمتر للمواضع المخصصة', 'kerfMm', { type:'number', value:'0' }));
     fields.push(labelField('ملاحظة / سبب (اختياري)', 'reason', { placeholder: 'تعديل مقاس فعلي إن وجد', full: true }));
     onSubmit = (values) => pushInventoryOperation('workshop.offcut.confirm-cut', 'offcut_allocation', {
       allocationId: record?.allocationId,
       actualWidthMm: values.actualWidthMm,
       actualLengthMm: values.actualLengthMm,
       actualRotation: false,
+      expectedVersion: record?.version,
       remainderDisposition: values.remainderDisposition,
       remainderSide: values.remainderDisposition === 'usable' ? values.remainderSide : null,
+      ...(values.remainderDisposition === 'usable' && values.remainderSide === 'custom'
+        ? { remainderPieces:JSON.parse(values.remainderPieces || '[]'), kerfMm:values.kerfMm || '0' } : {}),
       ...(values.reason?.trim() ? { reason: values.reason.trim() } : {})
     }, record?.allocationId);
   } else if (action === 'purchase') {
@@ -6114,6 +6131,10 @@ async function renderWorkshopConsole(statusFilter = '') {
                 r.onHold ? `<span class="badge is-warning">متوقف${r.pendingHold ? ' · اقتراح تأجيل ' + escapeHtmlSafe(r.pendingHold.proposedDeadline) : ''}</span>` : ''
               ].filter(Boolean).join(' ') || '<span class="muted">عادي</span>';
               const planActions = canPlan && active ? [
+                ['in_progress','quality_review','ready'].includes(r.status)
+                  ? `<button type="button" class="button button-quiet" data-wk-action="quality-photo" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">إرفاق صورة الجودة</button>` : '',
+                r.status === 'quality_review' || r.status === 'ready'
+                  ? `<button type="button" class="button button-quiet" data-wk-action="quality" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">مراجعة الجودة</button>` : '',
                 `<button type="button" class="button button-quiet" data-wk-action="deadline" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}" data-wk-deadline="${escapeHtmlSafe(r.deliveryDeadline ?? '')}">موعد التسليم</button>`,
                 `<button type="button" class="button button-quiet" data-wk-action="urgency" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}" data-wk-urgent="${r.isUrgent ? 'false' : 'true'}">${r.isUrgent ? 'إلغاء العاجل' : 'تعيين عاجل'}</button>`,
                 !r.onHold && r.deliveryDeadline
@@ -6124,9 +6145,11 @@ async function renderWorkshopConsole(statusFilter = '') {
                     + `<button type="button" class="button button-quiet" data-wk-hold-decide="reject" data-wk-hold-id="${escapeHtmlSafe(r.pendingHold.id)}" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">رفض التأجيل</button>`
                   : ''
               ].filter(Boolean).join('') : '';
+              const reconciliationActions=isWorkshopAdmin ? (r.material_issues ?? []).filter(i=>i.status==='open').map(i=>
+                `<button type="button" class="button button-quiet" data-wk-action="issue-reconcile" data-wk-id="${escapeHtmlSafe(i.id)}" data-wk-material="${escapeHtmlSafe(i.materialName)}">تسوية ${escapeHtmlSafe(i.materialName)}</button>`).join('') : '';
               const stateActions = ['queued', 'approved'].includes(r.status)
                 ? '<button type="button" class="button button-quiet" data-wk-action="assign" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تعيين عامل</button>' +
-                  '<button type="button" class="button button-primary" data-wk-action="accept" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">استلام</button>' +
+                  '<button type="button" class="button button-primary" data-wk-action="' + (r.received_at ? 'start' : 'accept') + '" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">' + (r.received_at ? 'بدء التصنيع وصرف الخامات' : 'استلام') + '</button>' +
                   (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="before">إلغاء ورد</button>' : '')
                 : r.status === 'in_progress'
                   ? '<button type="button" class="button button-quiet" data-wk-timer="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">المؤقت</button>' +
@@ -6137,7 +6160,7 @@ async function renderWorkshopConsole(statusFilter = '') {
                     ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-qty="' + escapeHtmlSafe(r.accepted_scope?.quantity ?? 1) + '">تأكيد التسليم</button>' +
                       (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
                     : '—';
-              return `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td data-col-key="deadline">${deadlineCell}</td><td data-col-key="priority">${priorityCell}</td><td data-col-key="actions"><div class="v3-toolbar">${planActions}${stateActions}</div></td></tr>`;
+              return `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td data-col-key="deadline">${deadlineCell}</td><td data-col-key="priority">${priorityCell}</td><td data-col-key="actions"><div class="v3-toolbar">${planActions}${reconciliationActions}${stateActions}</div></td></tr>`;
             }).join('') : '<tr><td colspan="8">لا توجد أوامر مطابقة.</td></tr>'}
           </tbody>
         </table></div>
@@ -6324,6 +6347,73 @@ async function renderWorkshopConsole(statusFilter = '') {
         const action = btn.getAttribute('data-wk-action');
         const id = btn.getAttribute('data-wk-id');
         const ver = Number(btn.getAttribute('data-wk-ver')) || 1;
+        if (action === 'issue-reconcile') {
+          openSimpleActionDialog({title:'تسوية '+(btn.dataset.wkMaterial || 'الخامة'),submitLabel:'اعتماد التسوية',fields:[
+            {name:'consumed',label:'المستهلك بوحدة الخامة',type:'number',value:'0'},
+            {name:'scrap',label:'الهالك بوحدة الخامة',type:'number',value:'0'},
+            {name:'returned',label:'المرتجع الكامل بوحدة الخامة',type:'number',value:'0'},
+            {name:'offcutIds',label:'معرّفات البواقي المرحلة مفصولة بفاصلة',type:'text',required:false},
+            {name:'reason',label:'سبب التسوية',type:'text'}],onSubmit:async v=>{
+              await submitV3SyncOperation('workshop.material-issue.reconcile','workshop_material_issue',id,{
+                consumed:v.consumed,scrap:v.scrap,returned:v.returned,reason:v.reason,
+                offcutIds:String(v.offcutIds || '').split(',').map(s=>s.trim()).filter(Boolean)
+              },ver);
+              await renderWorkshopConsole(statusFilter);
+            }});
+          return;
+        }
+        if (action === 'quality-photo') {
+          openSimpleActionDialog({
+            title: 'إرفاق صورة الجودة النهائية', submitLabel: 'رفع الصورة',
+            fields: [{ name: 'photo', label: 'صورة الجودة', type: 'file' }],
+            onSubmit: async ({ photo }) => {
+              if (!(photo instanceof File) || !['image/jpeg','image/png','image/webp'].includes(photo.type)) {
+                throw new Error('اختار صورة JPEG أو PNG أو WebP.');
+              }
+              await uploadLinkedFile(photo, 'workshop_order', id, 'quality_final');
+              showToast('تم ربط الصورة. راجع سلامة الملف قبل اعتماد الجودة.');
+              await renderWorkshopConsole(statusFilter);
+            }
+          });
+          return;
+        }
+        if (action === 'quality') {
+          let links;
+          try {
+            links=(await apiRequest('/api/v3/files/links?entityType=workshop_order&entityId='+encodeURIComponent(id))).links ?? [];
+          } catch (error) { showToast(error.message || 'تعذر تحميل صور الجودة.',true); return; }
+          const photos=links.filter(f=>f.role==='quality_final' && f.downloadable);
+          openSimpleActionDialog({
+            title: 'مراجعة جودة أمر الورشة', submitLabel: 'حفظ قرار الجودة',
+            fields: [
+              { name: 'decision', label: 'القرار', type: 'select', options: [
+                { value: 'approved', label: 'اعتماد الجودة' }, { value: 'rework', label: 'إعادة التشغيل' }
+              ] },
+              { name: 'photoFileId', label:'صورة الجودة المراجعة',type:'select',required:false,options:[
+                {value:'',label:'اختر صورة معتمدة'},...photos.map(f=>({value:f.fileId,label:f.displayName || 'صورة جودة'}))] },
+              { name: 'reason', label: 'سبب القرار', type: 'text' }
+            ],
+            onSubmit: async (values) => {
+              if (values.decision==='approved' && !values.photoFileId) throw new Error('اختر صورة جودة تم فحصها أولًا.');
+              await submitV3SyncOperation('workshop.quality.decide', 'workshop_order', id,
+                { decision: values.decision, reason: String(values.reason || '').trim(),
+                  ...(values.photoFileId ? {photoFileId:values.photoFileId} : {}) }, ver);
+              showToast('تم تسجيل قرار الجودة.');
+              await renderWorkshopConsole(statusFilter);
+            }
+          });
+          const qualityForm=document.querySelector('.modal-card form');
+          if (qualityForm && photos.length) {
+            const view=document.createElement('button'); view.type='button'; view.className='button button-quiet'; view.textContent='تنزيل الصورة المختارة للمراجعة';
+            view.addEventListener('click',async()=>{
+              const selected=photos.find(f=>f.fileId===qualityForm.querySelector('[name="photoFileId"]').value);
+              if (!selected) { showToast('اختر الصورة أولًا.',true); return; }
+              try { await downloadLinkedFile(selected,'workshop_order',id); } catch (error) { showToast(error.message,true); }
+            });
+            qualityForm.append(view);
+          }
+          return;
+        }
         if (action === 'deadline') {
           openSimpleActionDialog({
             title: 'تحديد موعد تسليم أمر الورشة', submitLabel: 'حفظ الموعد',
@@ -6388,15 +6478,12 @@ async function renderWorkshopConsole(statusFilter = '') {
             note: 'التسليم منفصل عن التحصيل المالي (يُسمح بالتسليم حتى مع وجود مديونية). صورة الجودة النهائية مطلوبة افتراضيًا قبل الإغلاق.',
             fields: [
               { name: 'deliveredQuantity', label: 'الكمية المسلّمة', type: 'number', value: defaultQty, required: true },
-              { name: 'evidenceFileId', label: 'مرجع صورة الجودة (اختياري إذا كانت مربوطة بالأمر)', type: 'text', placeholder: 'اتركه فارغًا إن كانت الصورة مرفقة بالأمر' },
-              { name: 'customerAccepted', label: 'استلام وقبول العميل / الناقل', type: 'select', options: [{ value: 'true', label: 'نعم — تم الاستلام' }, { value: 'false', label: 'لا — تسليم قيد المراجعة' }] },
-              { name: 'requireQualityPhoto', label: 'إلزام وجود صورة جودة نهائية', type: 'select', options: [{ value: 'true', label: 'نعم — إلزامي (سياسة المالك)' }, { value: 'false', label: 'استثناء موثق' }] }
+              { name: 'customerAccepted', label: 'استلام وقبول العميل / الناقل', type: 'select', options: [{ value: 'true', label: 'نعم — تم الاستلام' }, { value: 'false', label: 'لا — تسليم قيد المراجعة' }] }
             ],
             onSubmit: async (values) => {
               const payload = {
                 deliveredQuantity: String(values.deliveredQuantity || defaultQty).trim(),
-                customerAccepted: values.customerAccepted !== 'false',
-                requireQualityPhoto: values.requireQualityPhoto !== 'false'
+                customerAccepted: values.customerAccepted !== 'false'
               };
               const fileId = String(values.evidenceFileId || '').trim();
               if (fileId) payload.evidenceFileId = fileId;
@@ -6434,7 +6521,7 @@ async function renderWorkshopConsole(statusFilter = '') {
           });
           return;
         }
-        const cmd = action === 'accept' ? 'workshop.order.accept' : 'workshop.order.complete';
+        const cmd = action === 'accept' ? 'workshop.order.accept' : action === 'start' ? 'workshop.order.start' : 'workshop.order.complete';
         try {
           await submitV3SyncOperation(cmd, 'workshop_order', id, { workOrderId: id }, ver);
           await renderWorkshopConsole(statusFilter);
@@ -6865,6 +6952,7 @@ function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
             f.options.map((o) => '<option value="' + escapeHtmlSafe(o.value) + '">' + escapeHtmlSafe(o.label) + '</option>').join('') +
           '</select>'
         : '<input name="' + escapeHtmlSafe(f.name) + '" class="input" type="' + escapeHtmlSafe(f.type || 'text') + '"' +
+          (f.type === 'number' ? ' step="any"' : '') +
           (f.required !== false ? ' required' : '') +
           (f.placeholder ? ' placeholder="' + escapeHtmlSafe(f.placeholder) + '"' : '') +
           (f.value !== undefined ? ' value="' + escapeHtmlSafe(f.value) + '"' : '') + '>') +
@@ -6880,6 +6968,9 @@ function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = form.querySelector('[data-role="err"]');
+    const submit = form.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+    submit.disabled = true;
     errEl.hidden = true;
     const values = Object.fromEntries(new FormData(form).entries());
     try {
@@ -6888,6 +6979,8 @@ function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
     } catch (err) {
       errEl.textContent = err.message || 'تعذر حفظ العملية.';
       errEl.hidden = false;
+    } finally {
+      submit.disabled = false;
     }
   });
 }
@@ -7162,7 +7255,8 @@ async function renderQuotationsConsole(statusFilter = '') {
             '<span class="muted" id="qt-items-total">الإجمالي التقديري: 0.00 ج.م</span>' +
           '</div>' +
           '<div id="qt-sheet-panel" hidden class="panel mt-8">' +
-            '<p class="muted">احسب خامات بند واحد من غير تدوير. الكمية من البند الأول، والأسعار تشمل الطلب كله.</p>' +
+            '<p class="muted">اربط كل خامة ببندها. يمكن تجميع القص المتوافق من غير تدوير، والحساب يشمل العرض كله.</p>' +
+            '<label><input type="checkbox" id="qt-share-sheets" checked> تجميع القص المتوافق</label>' +
             '<div id="qt-sheet-rows"></div>' +
             '<button type="button" class="button button-quiet" id="qt-sheet-add">＋ خامة</button>' +
             '<div class="form-grid mt-8">' +
@@ -7170,10 +7264,11 @@ async function renderQuotationsConsole(statusFilter = '') {
               '<label>مصاريف الشركة الشهرية<input class="input" id="qt-monthly-cost" type="number" min="0" step=".01" value="500000"></label>' +
               '<label>مستهدف المبيعات الشهري<input class="input" id="qt-monthly-target" type="number" min=".01" step=".01" value="1500000"></label>' +
               '<label>مستهدف الربح الشهري<input class="input" id="qt-monthly-profit" type="number" min="0" step=".01" value="500000"></label>' +
-              '<label>التغليف<input class="input" data-sheet-cost="packagingPiasters" type="number" min="0" step=".01" value="0"></label>' +
+              '<label>تكلفة التغليف اليدوية بعد المراجعة<input class="input" data-sheet-cost="packagingPiasters" type="number" min="0" step=".01" placeholder="أدخل 0 لو بدون تغليف"></label>' +
               '<label>الشحن المحصل<input class="input" data-sheet-cost="shippingCollectedPiasters" type="number" min="0" step=".01" value="0"></label>' +
               '<label>تكلفة الشحن<input class="input" data-sheet-cost="shippingActualCostPiasters" type="number" min="0" step=".01" value="0"></label>' +
-              '<label>الخصم<input class="input" data-sheet-cost="discountPiasters" type="number" min="0" step=".01" value="0"></label>' +
+              '<label>نوع خصم العرض<select class="input" id="qt-discount-kind"><option value="amount">مبلغ</option><option value="percent">نسبة %</option></select></label>' +
+              '<label>خصم العرض<input class="input" id="qt-discount-value" type="number" min="0" step=".01" value="0"></label>' +
               '<label>معامل التسعير<input class="input" id="qt-sheet-mult" type="number" min="1" step="any" value="3"></label>' +
               '<label>الضريبة %<input class="input" id="qt-sheet-tax" type="number" min="0" max="100" step="any" value="0"></label>' +
               '<label><input type="checkbox" id="qt-sheet-overhead-pass"> استثناء التشغيل من المضاعف</label>' +
@@ -7181,7 +7276,20 @@ async function renderQuotationsConsole(statusFilter = '') {
               '<label><input type="checkbox" data-sheet-pass="supplies"> استثناء المستهلكات</label>' +
               '<label><input type="checkbox" data-sheet-pass="packaging"> استثناء التغليف</label>' +
             '</div>' +
-            '<button type="button" class="button button-primary" id="qt-sheet-calculate">احسب وطبّق على البند الأول</button>' +
+            '<label><input type="checkbox" id="qt-auto-packaging"> حساب التغليف تلقائيًا حسب أبعاد المنتجات وحد الطرد</label>' +
+            '<details class="mt-8"><summary>إعدادات التغليف الفعلية</summary><div class="form-grid">' +
+              [['lengthMm','أقصى طول الطرد'],['widthMm','أقصى عرض الطرد'],['heightMm','أقصى ارتفاع الطرد']].map(([k,l])=>
+                '<label>'+l+' مم<input class="input" type="number" min="1" step="1" data-parcel-max="'+k+'"></label>').join('') +
+              ['bubble','stretch'].map(kind=>'<fieldset data-pack-roll="'+kind+'"><legend>'+(kind==='bubble'?'فقاعات':'استرتش')+'</legend>' +
+                '<label><input type="checkbox" data-roll-enabled> استخدام الرول</label>' +
+                [['price','سعر الرول ج.م'],['usableLengthMm','طول الرول مم'],['usableWidthMm','عرض الرول مم'],['overlapMm','التداخل مم'],
+                 ['layers','عدد الطبقات'],['seamAllowanceMm','سماح الوصلة مم'],['endCoverageMm','تغطية الأطراف مم']].map(([k,l])=>
+                  '<label>'+l+'<input class="input" type="number" min="0" step="'+(k==='price'?'.01':'1')+'" data-roll-field="'+k+'" '+
+                  (['overlapMm','seamAllowanceMm','endCoverageMm'].includes(k)?'value="0"':k==='layers'?'value="1"':'')+'></label>').join('')+'</fieldset>').join('') +
+            '</div></details>' +
+            '<label><input type="checkbox" id="qt-margin-approval"> اعتماد المالك عند انخفاض الهامش</label>' +
+            '<label>سبب اعتماد الهامش<input class="input" id="qt-margin-reason" type="text"></label>' +
+            '<button type="button" class="button button-primary" id="qt-sheet-calculate">احسب وطبّق على العرض</button>' +
             '<div id="qt-sheet-result" aria-live="polite"></div>' +
           '</div>' +
         '</div>' +
@@ -7198,6 +7306,8 @@ async function renderQuotationsConsole(statusFilter = '') {
       const totalEl = form.querySelector('#qt-items-total');
       let appliedSheetPricing = null;
       let appliedSheetUnitPrice = null;
+      let appliedSheetTotals = null;
+      let appliedSheetExpected = null;
       let sheetRevision = 0;
       const sheetPanel = form.querySelector('#qt-sheet-panel');
       const sheetRows = form.querySelector('#qt-sheet-rows');
@@ -7206,8 +7316,10 @@ async function renderQuotationsConsole(statusFilter = '') {
         const row = document.createElement('div');
         row.className = 'form-grid panel mt-8';
         row.setAttribute('data-sheet-row', '');
-        row.innerHTML = '<label>الخامة<select class="input" data-sheet-material><option value="">اختر لوحًا</option>' +
+        row.innerHTML = '<label>بند العرض<select class="input" data-sheet-product></select></label>' +
+          '<label>الخامة<select class="input" data-sheet-material><option value="">اختر لوحًا</option>' +
           materials.map((m) => '<option value="' + escapeHtmlSafe(m.id) + '">' + escapeHtmlSafe(m.name) + '</option>').join('') + '</select></label>' +
+          '<label><input type="checkbox" data-sheet-owned> خامة العميل</label>' +
           [['sheetWidthMm','عرض اللوح مم'],['sheetLengthMm','طول اللوح مم'],['partWidthMm','عرض القطعة مم'],['partLengthMm','طول القطعة مم'],
            ['partsPerProduct','عدد الأجزاء لكل منتج'],['reference','سعر اللوح المرجعي'],['actual','تكلفة اللوح الفعلية'],
            ['marginMm','هامش اللوح مم'],['kerfMm','مسافة القص مم']].map(([key, label]) =>
@@ -7227,15 +7339,19 @@ async function renderQuotationsConsole(statusFilter = '') {
           set('actual', actual == null ? '' : (Number(actual) / 100).toFixed(2));
         });
         row.querySelector('[data-sheet-remove]').addEventListener('click', () => {
-          if (sheetRows.children.length > 1) { row.remove(); invalidateSheet(); }
+          row.remove(); invalidateSheet();
         });
         sheetRows.append(row);
+        refreshSheetProducts();
       };
       const invalidateSheet = () => {
         sheetRevision++;
         if (appliedSheetPricing) {
           appliedSheetPricing = null;
-          itemsHost.querySelector('[data-field="price"]').value = '';
+          appliedSheetUnitPrice = null;
+          appliedSheetTotals = null;
+          appliedSheetExpected = null;
+          itemsHost.querySelectorAll('[data-unified-price]').forEach(field=>{field.value='';delete field.dataset.unifiedPrice;});
           updateTotal();
         }
         sheetResult.textContent = '';
@@ -7243,6 +7359,7 @@ async function renderQuotationsConsole(statusFilter = '') {
       let sheetMaterials = [];
       form.querySelector('#qt-sheet-toggle').addEventListener('click', async () => {
         sheetPanel.hidden = !sheetPanel.hidden;
+        itemsHost.querySelectorAll('[data-sheet-product-options]').forEach(el=>{el.hidden=sheetPanel.hidden;});
         if (sheetPanel.hidden || sheetRows.children.length) return;
         try {
           await ensureInventoryLoaded();
@@ -7251,94 +7368,151 @@ async function renderQuotationsConsole(statusFilter = '') {
         } catch (error) { sheetResult.textContent = error.message; }
       });
       form.querySelector('#qt-sheet-add').addEventListener('click', () => { addSheetRow(sheetMaterials); invalidateSheet(); });
-      sheetPanel.addEventListener('input', invalidateSheet);
-      sheetPanel.addEventListener('change', invalidateSheet);
+      const onSheetInput = event => {
+        if (!event.target.matches('#qt-margin-approval,#qt-margin-reason')) invalidateSheet();
+      };
+      sheetPanel.addEventListener('input', onSheetInput);
+      sheetPanel.addEventListener('change', onSheetInput);
+      function refreshSheetProducts() {
+        const products=[...itemsHost.querySelectorAll('[data-qt-row]')];
+        sheetRows.querySelectorAll('[data-sheet-product]').forEach(select=>{
+          const previous=select.value;
+          select.replaceChildren(...products.map((row,i)=>new Option(
+            (i+1)+' · '+(row.querySelector('[data-field="desc"]').value || 'بند جديد'),row.dataset.productKey)));
+          if (products.some(row=>row.dataset.productKey===previous)) select.value=previous;
+        });
+      }
       form.querySelector('#qt-sheet-calculate').addEventListener('click', async () => {
-        const revision = sheetRevision;
-        sheetResult.textContent = 'جاري الحساب…';
+        const revision=sheetRevision;
+        sheetResult.textContent='جاري الحساب…';
         try {
-          const rows = [...itemsHost.querySelectorAll('[data-qt-row]')];
-          if (rows.length !== 1) throw new Error('استخدم بندًا واحدًا لتسعير الخامات في العرض.');
-          const quantity = Number(rows[0].querySelector('[data-field="qty"]').value);
-          const materials = [...sheetRows.querySelectorAll('[data-sheet-row]')].map((row) => {
-            const value = (key) => Number(row.querySelector('[data-sheet-field="' + key + '"]').value);
-            const materialId = row.querySelector('[data-sheet-material]').value;
-            if (!materialId || !row.querySelector('[data-sheet-field="reference"]').value || !row.querySelector('[data-sheet-field="actual"]').value) throw new Error('اختر الخامة وسجل سعرها الفعلي والمرجعي.');
-            return { materialId, sheetWidthMm: value('sheetWidthMm'), sheetLengthMm: value('sheetLengthMm'),
-              partWidthMm: value('partWidthMm'), partLengthMm: value('partLengthMm'), partsPerProduct: value('partsPerProduct'),
-              marginMm: value('marginMm'), kerfMm: value('kerfMm'), referenceUnitPricePiasters: Math.round(value('reference') * 100),
-              actualUnitCostPiasters: Math.round(value('actual') * 100) };
+          const rows=[...itemsHost.querySelectorAll('[data-qt-row]')];
+          const products=rows.map(row=>({
+            description:row.querySelector('[data-field="desc"]').value.trim(),
+            quantity:Number(row.querySelector('[data-field="qty"]').value),materials:[]
+          }));
+          rows.forEach((row,i)=>{
+            const kind=row.querySelector('[data-field="discount-kind"]').value;
+            const value=row.querySelector('[data-field="discount-value"]').value || '0';
+            products[i].discount=kind==='percent' ? {ratePercent:value} : {fixedPiasters:Math.round(Number(value)*100)};
+            const multiplier=row.querySelector('[data-field="multiplier"]').value;
+            if (multiplier) products[i].lineExceptions=Object.fromEntries(['material','supplies','packaging','service','overhead','external'].map(k=>[k,multiplier]));
           });
-          const pricing = { quantity, materials, defaultMultiplier: form.querySelector('#qt-sheet-mult').value,
-            taxRatePercent: form.querySelector('#qt-sheet-tax').value,
-            lineExceptions: {} };
-          if (form.querySelector('#qt-sheet-overhead-pass').checked) pricing.lineExceptions.overhead = 'passthrough';
-          sheetPanel.querySelectorAll('[data-sheet-pass]:checked').forEach((el) => { pricing.lineExceptions[el.dataset.sheetPass] = 'passthrough'; });
-          sheetPanel.querySelectorAll('[data-sheet-cost]').forEach((el) => { pricing[el.dataset.sheetCost] = Math.round(Number(el.value || 0) * 100); });
-          let ref = 0n, actual = 0n;
-          const grids = [];
-          for (const m of materials) {
-            const base = { sheetWidthMm: m.sheetWidthMm, sheetLengthMm: m.sheetLengthMm, partWidthMm: m.partWidthMm,
-              partLengthMm: m.partLengthMm, quantity: quantity * m.partsPerProduct, marginMm: m.marginMm, kerfMm: m.kerfMm };
-            const grid = await apiRequest('/api/v3/workshop/cut-grid-v2', { method: 'POST', body: JSON.stringify({ ...base, sheetUnitCostPiasters: m.referenceUnitPricePiasters }) });
-            const cost = await apiRequest('/api/v3/workshop/cut-grid-v2', { method: 'POST', body: JSON.stringify({ ...base, sheetUnitCostPiasters: m.actualUnitCostPiasters }) });
-            grids.push(grid); ref += BigInt(grid.materialChargePiasters); actual += BigInt(cost.materialChargePiasters);
+          if (products.some(p=>!p.description || !Number.isSafeInteger(p.quantity) || p.quantity<1)) {
+            throw new Error('اكتب وصفًا وكمية صحيحة لكل منتج.');
           }
-          const overheadField = sheetPanel.querySelector('[data-sheet-cost="overheadPiasters"]');
-          let overheadNote = 'مخصص تشغيل يدوي';
-          if (overheadField.value === '') {
-            const monthlyCost = Number(form.querySelector('#qt-monthly-cost').value);
-            const monthlyTarget = Number(form.querySelector('#qt-monthly-target').value);
-            const monthlyProfit = Number(form.querySelector('#qt-monthly-profit').value);
-            const directBudget = monthlyTarget - monthlyCost - monthlyProfit;
-            if (!Number.isFinite(monthlyCost) || monthlyCost < 0 || !Number.isFinite(monthlyTarget) || monthlyTarget <= 0
-                || !Number.isFinite(monthlyProfit) || monthlyProfit < 0 || directBudget <= 0) throw new Error('لازم مستهدف المبيعات يزيد عن مجموع المصاريف والربح المستهدف.');
-            const direct = Number(ref) * 1.05 + pricing.packagingPiasters + pricing.shippingActualCostPiasters;
-            pricing.overheadPiasters = Math.round(direct * monthlyCost / directBudget);
-            if (!Number.isSafeInteger(pricing.overheadPiasters)) throw new Error('مخصص التشغيل أكبر من الحد المسموح.');
-            pricing.overheadBasis = { method: 'monthly-budget-estimate', monthlyCost, monthlyTarget, monthlyProfit };
-            overheadNote = 'تقدير حسب حصة الطلب من ميزانية التكلفة المباشرة الشهرية';
+          for (const row of sheetRows.querySelectorAll('[data-sheet-row]')) {
+            const index=rows.findIndex(r=>r.dataset.productKey===row.querySelector('[data-sheet-product]').value);
+            const value=key=>Number(row.querySelector('[data-sheet-field="'+key+'"]').value);
+            const materialId=row.querySelector('[data-sheet-material]').value;
+            const customerOwned=row.querySelector('[data-sheet-owned]').checked;
+            if (index<0 || !materialId || (!customerOwned && (!row.querySelector('[data-sheet-field="reference"]').value
+                || !row.querySelector('[data-sheet-field="actual"]').value))) throw new Error('اختر البند والخامة وأسعارها.');
+            products[index].materials.push({materialId,sheetWidthMm:value('sheetWidthMm'),sheetLengthMm:value('sheetLengthMm'),
+              partWidthMm:value('partWidthMm'),partLengthMm:value('partLengthMm'),partsPerProduct:value('partsPerProduct'),
+              marginMm:value('marginMm'),kerfMm:value('kerfMm'),customerOwned,referenceUnitPricePiasters:Math.round(value('reference')*100),
+              actualUnitCostPiasters:Math.round(value('actual')*100)});
           }
-          const price = await apiRequest('/api/v3/pricing/calculate-v2', { method: 'POST', body: JSON.stringify({
-            ...pricing, materials: undefined, quantity: undefined, overheadBasis: undefined, materialRefPiasters: ref.toString(), materialActualPiasters: actual.toString()
-          }) });
-          const qty = BigInt(quantity);
-          // D011 / D012: Match server single quote-level commercial rounding UP (<1k:5, <10k:10, <50k:50, >=50k:100 EGP)
-          const preRoundNet = BigInt(price.netSaleBeforeTaxPiasters);
-          const roundStep = preRoundNet < 100_000n ? 500n : preRoundNet < 1_000_000n ? 1_000n : preRoundNet < 5_000_000n ? 5_000n : 10_000n;
-          const roundedNet = preRoundNet === 0n || preRoundNet % roundStep === 0n ? preRoundNet : preRoundNet + (roundStep - (preRoundNet % roundStep));
-          const unit = (roundedNet + qty / 2n) / qty;
-          if (revision !== sheetRevision) throw new Error('تغيرت بيانات الحساب. اضغط احسب مرة أخرى.');
-          rows[0].querySelector('[data-field="price"]').value = (Number(unit) / 100).toFixed(2);
-          appliedSheetPricing = pricing;
-          appliedSheetUnitPrice = Number(unit);
-          updateTotal();
-          sheetResult.innerHTML = '<p>الخامات ' + fmtEgp(ref.toString()) + ' · التشغيل ' + fmtEgp(pricing.overheadPiasters) + ' (' + overheadNote + ')' +
-            ' · الربح التقديري ' + fmtEgp(price.estimatedProfitPiasters) + ' · الهامش ' + escapeHtmlSafe(price.marginPercent) +
-            '% · صافي العرض بعد التقريب التجاري ' + fmtEgp(roundedNet.toString()) + ' (فرق التقريب ' + fmtEgp((roundedNet - preRoundNet).toString()) + ')' +
-            ' · متوسط سعر الوحدة ' + fmtEgp(unit.toString()) +
-            ' · الضريبة التقديرية ' + fmtEgp(price.taxPiasters) + ' · الإجمالي التقديري ' + fmtEgp(price.grandTotalWithTaxPiasters) + '</p>' +
-            (pricing.overheadBasis ? '<p class="muted">معامل تغطية المستهدفات على إجمالي التكلفة قبل الضريبة ×' +
-              (pricing.overheadBasis.monthlyTarget / (pricing.overheadBasis.monthlyTarget - pricing.overheadBasis.monthlyProfit)).toFixed(2) +
-              ' عند تحقيق حجم العمل والتكاليف المخطط لهما.</p>' : '') +
-            grids.map((g, i) => '<p>' + escapeHtmlSafe(sheetMaterials.find((m) => m.id === materials[i].materialId)?.name || '') +
-              ' · ' + g.piecesPerSheet + ' قطعة/لوح · سحب ' + g.pulledSheets + ' · ' + fmtEgp(g.materialChargePiasters) + '</p>').join('');
-          if (pricing.overheadBasis) {
-            const applyTarget = document.createElement('button');
-            applyTarget.type = 'button';
-            applyTarget.className = 'button button-quiet';
-            applyTarget.textContent = 'تطبيق معامل المستهدف وإعادة الحساب';
-            applyTarget.addEventListener('click', () => {
-              const basis = pricing.overheadBasis;
-              form.querySelector('#qt-sheet-mult').value = String(Number((basis.monthlyTarget / (basis.monthlyTarget - basis.monthlyProfit)).toFixed(6)));
-              invalidateSheet();
-              form.querySelector('#qt-sheet-calculate').click();
+          rows.forEach((row,i)=>{
+            const service=Math.round(Number(row.querySelector('[data-field="service-cost"]').value || 0)*100);
+            if (!Number.isSafeInteger(service) || service<0) throw new Error('تكلفة الخدمة غير صالحة.');
+            products[i].serviceCostPiasters=service;
+            const externalCost=row.querySelector('[data-field="external-cost"]').value;
+            const externalCharge=row.querySelector('[data-field="external-charge"]').value;
+            const override=row.querySelector('[data-field="sale-override"]').value;
+            const reason=row.querySelector('[data-field="sale-reason"]').value.trim();
+            const amount=value=>{
+              const piasters=Math.round(Number(value)*100);
+              if (!Number.isSafeInteger(piasters) || piasters<0) throw new Error('المبلغ غير صالح.');
+              return piasters;
+            };
+            if (externalCost!=='') products[i].externalActualCostPiasters=amount(externalCost);
+            if (externalCharge!=='') products[i].externalChargePiasters=amount(externalCharge);
+            if (override!=='') {
+              if (reason.length<3 || reason.length>500) throw new Error('اكتب سبب تعديل السعر من ٣ إلى ٥٠٠ حرف.');
+              products[i].manualSaleOverridePiasters=amount(override);
+              products[i].manualOverrideReason=reason;
+            }
+          });
+          const autoPackaging=sheetPanel.querySelector('#qt-auto-packaging').checked;
+          if (autoPackaging) {
+            const readInt=(host,selector)=>{
+              const text=host.querySelector(selector).value;
+              if (text==='') throw new Error('أكمل مقاسات وإعدادات التغليف أو استخدم تكلفة يدوية بعد المراجعة.');
+              const value=Number(text);
+              if (!Number.isSafeInteger(value) || value<0) throw new Error('مقاسات التغليف غير صالحة.');
+              return value;
+            };
+            const dimensions=['lengthMm','widthMm','heightMm'];
+            const maxParcel=Object.fromEntries(dimensions.map(k=>[k,readInt(sheetPanel,'[data-parcel-max="'+k+'"]')]));
+            const rolls=[...sheetPanel.querySelectorAll('[data-pack-roll]')].filter(r=>r.querySelector('[data-roll-enabled]').checked).map(r=>{
+              const roll={kind:r.dataset.packRoll};
+              for (const k of ['usableLengthMm','usableWidthMm','overlapMm','layers','seamAllowanceMm','endCoverageMm']) roll[k]=readInt(r,'[data-roll-field="'+k+'"]');
+              const price=r.querySelector('[data-roll-field="price"]').value;
+              if (price==='') throw new Error('سعر رول التغليف مطلوب.');
+              roll.rollPricePiasters=String(Math.round(Number(price)*100));
+              return roll;
             });
-            sheetResult.append(applyTarget);
+            if (!rolls.length) throw new Error('اختار رول تغليف واحد على الأقل.');
+            rows.forEach((row,i)=>{
+              const unit=Object.fromEntries(dimensions.map(k=>[k,readInt(row,'[data-field="pack-'+k+'"]')]));
+              products[i].packagingPlan={unit,maxParcel,rolls};
+            });
           }
-        } catch (error) { sheetResult.textContent = error.message || 'تعذر الحساب.'; }
+          if (products.some(p=>!p.materials.length && !p.serviceCostPiasters && !p.externalActualCostPiasters)) throw new Error('أضف خامة أو تكلفة خدمة لكل منتج.');
+          const costs={};
+          sheetPanel.querySelectorAll('[data-sheet-cost]').forEach(el=>{costs[el.dataset.sheetCost]=Math.round(Number(el.value || 0)*100);});
+          const exceptions={};
+          sheetPanel.querySelectorAll('[data-sheet-pass]:checked').forEach(el=>{exceptions[el.dataset.sheetPass]='passthrough';});
+          if (form.querySelector('#qt-sheet-overhead-pass').checked) exceptions.overhead='passthrough';
+          products.forEach(p=>{p.lineExceptions={...exceptions,...(p.lineExceptions ?? {})};});
+          if (!autoPackaging) {
+            products[0].packagingPiasters=costs.packagingPiasters || 0;
+            products[0].packagingReviewRequired=sheetPanel.querySelector('[data-sheet-cost="packagingPiasters"]').value==='';
+          }
+          const pricing={products,shareCompatibleSheets:form.querySelector('#qt-share-sheets').checked,
+            defaultMultiplier:form.querySelector('#qt-sheet-mult').value,taxRatePercent:form.querySelector('#qt-sheet-tax').value,
+            quoteDiscount:form.querySelector('#qt-discount-kind').value==='percent'
+              ? {ratePercent:form.querySelector('#qt-discount-value').value || '0'}
+              : {fixedPiasters:Math.round(Number(form.querySelector('#qt-discount-value').value || 0)*100)},
+            shippingCollectedPiasters:costs.shippingCollectedPiasters || 0,shippingActualCostPiasters:costs.shippingActualCostPiasters || 0};
+          const manual=sheetPanel.querySelector('[data-sheet-cost="overheadPiasters"]').value;
+          if (manual!=='') products[0].overheadPiasters=costs.overheadPiasters || 0;
+          else pricing.overheadBasis={method:'historical-or-monthly',
+            monthlyFixedExpensePiasters:Math.round(Number(form.querySelector('#qt-monthly-cost').value)*100),
+            monthlySalesTargetPiasters:Math.round(Number(form.querySelector('#qt-monthly-target').value)*100),
+            monthlyProfitTargetPiasters:Math.round(Number(form.querySelector('#qt-monthly-profit').value)*100)};
+          const result=await apiRequest('/api/v3/pricing/calculate-unified',{method:'POST',body:JSON.stringify(pricing)});
+          if (revision!==sheetRevision) throw new Error('تغيرت بيانات الحساب. اضغط احسب مرة أخرى.');
+          result.products.forEach((p,i)=>{
+            const field=rows[i].querySelector('[data-field="price"]');
+            const total=BigInt(p.finalNetSalePiasters), qty=BigInt(products[i].quantity);
+            field.value=(Number((total+qty/2n)/qty)/100).toFixed(2); field.dataset.unifiedPrice='true';
+          });
+          appliedSheetPricing=pricing; appliedSheetUnitPrice=result.products.map(p=>p.finalNetSalePiasters);
+          appliedSheetTotals=result.grandTotalWithTaxPiasters;
+          appliedSheetExpected={estimatedCostPiasters:result.estimatedCostPiasters,
+            netSaleBeforeTaxPiasters:result.netSaleBeforeTaxPiasters,grandTotalWithTaxPiasters:result.grandTotalWithTaxPiasters,
+            shippingContributionPiasters:result.shippingContributionPiasters,workshopSalesKpiPiasters:result.workshopSalesKpiPiasters};
+          updateTotal();
+          sheetResult.innerHTML='<p>التكلفة التقديرية '+fmtEgp(result.estimatedCostPiasters)+' · الربح '+fmtEgp(result.estimatedProfitPiasters)+
+            ' · الهامش '+escapeHtmlSafe(result.marginPercent)+'% · صافي البيع '+fmtEgp(result.netSaleBeforeTaxPiasters)+
+            ' · الضريبة '+fmtEgp(result.taxPiasters)+' · الإجمالي '+fmtEgp(result.grandTotalWithTaxPiasters)+'</p>'+
+            (result.overheadBasisSource?'<p class="muted">أساس التشغيل: '+(result.overheadBasisSource==='approved-order-history'?'أوامر معتمدة سابقة':'المستهدف الشهري')+'</p>':'')+
+            (result.ownerApprovalRequired?'<p class="inline-error">الهامش أقل من ٢٥٪، يلزم اعتماد المالك وسبب الاعتماد.</p>':'')+
+            result.products.map(p=>'<p>'+escapeHtmlSafe(p.description)+' · خامات '+fmtEgp(p.materialRefPiasters)+
+              ' · تشغيل '+fmtEgp(p.overheadPiasters)+
+              (p.packagingEstimate?' · طرود '+p.packagingEstimate.parcelCount+' · تغليف '+fmtEgp(p.packagingPiasters):'')+
+              (p.packagingReviewRequired?' · التغليف يحتاج مراجعة لعدم إدخال تكلفة':'')+
+              (p.proposedSalePiasters!==undefined?' · السعر المقترح '+fmtEgp(p.proposedSalePiasters):'')+
+              (p.manualOverrideReason?' · فرق التعديل '+fmtEgp(BigInt(p.grossSalePiasters)-BigInt(p.proposedSalePiasters))+' · '+escapeHtmlSafe(p.manualOverrideReason):'')+
+              ' · صافي '+fmtEgp(p.finalNetSalePiasters)+'</p>').join('');
+        } catch (error) { sheetResult.textContent=error.message || 'تعذر الحساب.'; }
       });
       const updateTotal = () => {
+        if (appliedSheetPricing && appliedSheetTotals!==null) {
+          totalEl.textContent='إجمالي العرض شامل الضريبة: '+fmtEgp(appliedSheetTotals); return;
+        }
         let total = 0;
         itemsHost.querySelectorAll('[data-qt-row]').forEach((row) => {
           const q = Number(row.querySelector('[data-field="qty"]').value || 0);
@@ -7349,21 +7523,41 @@ async function renderQuotationsConsole(statusFilter = '') {
       };
       const addItemRow = (rowDefaults = {}) => {
         const row = document.createElement('div');
+        row.dataset.productKey=crypto.randomUUID();
         row.setAttribute('data-qt-row', '1');
         row.className = 'v3-toolbar full';
         row.innerHTML =
           '<input class="input line-item-desc" data-field="desc" type="text" required placeholder="وصف البند" value="' + escapeHtmlSafe(rowDefaults.description || '') + '">' +
           '<input class="input line-item-qty" data-field="qty" type="number" step="any" min="0.01" required placeholder="الكمية" value="' + escapeHtmlSafe(rowDefaults.quantity || '1') + '">' +
           '<input class="input line-item-price" data-field="price" type="number" step="0.01" min="0.01" required placeholder="سعر الوحدة (ج.م)" value="' + escapeHtmlSafe(rowDefaults.price || '') + '">' +
-          '<button type="button" class="button button-quiet" data-remove-row title="حذف البند">✕</button>';
-        row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', updateTotal));
+          '<button type="button" class="button button-quiet" data-remove-row title="حذف البند">✕</button>' +
+          '<details class="full" data-sheet-product-options '+(sheetPanel.hidden ? 'hidden' : '')+'><summary>تسعير وخصم المنتج</summary><div class="form-grid">' +
+          '<label>تكلفة الخدمة للبند<input class="input" type="number" min="0" step=".01" value="0" data-field="service-cost"></label>' +
+          '<label>تكلفة المورد الخارجي<input class="input" type="number" min="0" step=".01" data-field="external-cost"></label>' +
+          '<label>المبلغ المحمّل على العميل للمورد (فارغ = تلقائي)<input class="input" type="number" min="0" step=".01" data-field="external-charge"></label>' +
+          '<label>تعديل سعر البند قبل الخصم (إجمالي الكمية)<input class="input" type="number" min="0" step=".01" data-field="sale-override"></label>' +
+          '<label>سبب تعديل السعر<input class="input" maxlength="500" data-field="sale-reason"></label>' +
+          [['lengthMm','طول المنتج'],['widthMm','عرض المنتج'],['heightMm','ارتفاع المنتج']].map(([key,label])=>
+            '<label>'+label+' للتغليف مم<input class="input" type="number" min="1" step="1" data-field="pack-'+key+'"></label>').join('') +
+          '<label>نوع الخصم<select class="input" data-field="discount-kind"><option value="amount">مبلغ</option><option value="percent">نسبة %</option></select></label>' +
+          '<label>قيمة الخصم<input class="input" type="number" min="0" step="any" value="0" data-field="discount-value"></label>' +
+          '<label>معامل المنتج (فارغ = الافتراضي)<input class="input" type="number" min="0.000001" step="any" data-field="multiplier"></label></div></details>';
+        row.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', ()=>{
+          invalidateSheet();
+          refreshSheetProducts(); updateTotal();
+        }));
+        row.querySelectorAll('select').forEach(el=>el.addEventListener('change',()=>{invalidateSheet();updateTotal();}));
         row.querySelector('[data-remove-row]').addEventListener('click', () => {
           if (itemsHost.querySelectorAll('[data-qt-row]').length > 1) {
             row.remove();
+            invalidateSheet();
+            refreshSheetProducts();
             updateTotal();
           }
         });
         itemsHost.append(row);
+        invalidateSheet();
+        refreshSheetProducts();
         updateTotal();
       };
       addItemRow(defaults ?? { quantity: '10' });
@@ -7386,15 +7580,22 @@ async function renderQuotationsConsole(statusFilter = '') {
             items.push({ description, quantity, unitPricePiasters });
           });
           const qId = crypto.randomUUID();
-          if (appliedSheetPricing && (items.length !== 1 || items[0].quantity !== appliedSheetPricing.quantity || items[0].unitPricePiasters !== appliedSheetUnitPrice)) {
+          if (!sheetPanel.hidden && !appliedSheetPricing) throw new Error('احسب تسعير الخامات قبل حفظ العرض.');
+          if (appliedSheetPricing && (items.length !== appliedSheetPricing.products.length || items.some((item,i)=>
+              item.quantity !== appliedSheetPricing.products[i].quantity || item.description !== appliedSheetPricing.products[i].description))) {
             throw new Error('أعد حساب الخامات بعد تعديل الكمية أو البنود.');
           }
+          const marginApproved=form.querySelector('#qt-margin-approval').checked;
+          const marginReason=form.querySelector('#qt-margin-reason').value.trim();
+          if (marginApproved && marginReason.length<3) throw new Error('اكتب سبب اعتماد الهامش.');
           const saved = await submitV3SyncOperation('quotation.create', 'quotation', qId, {
             clientId: String(fd.get('clientId') || '').trim() || null,
             displayNumber: String(fd.get('displayNumber') || '').trim(),
             validUntil: String(fd.get('validUntil') || '').trim() || null,
             items,
-            ...(appliedSheetPricing ? { sheetPricing: appliedSheetPricing } : {})
+            ...(appliedSheetPricing ? { unifiedPricing: appliedSheetPricing } : {}),
+            ...(appliedSheetExpected ? { expectedTotals: appliedSheetExpected } : {}),
+            ...(marginApproved ? {lowMarginApproval:{approved:true,reason:marginReason}} : {})
           });
           if (saved?.status !== 'applied') throw new Error(saved?.errorCode || 'تعذر حفظ عرض السعر. راجع بيانات الحساب.');
           backdrop.remove();

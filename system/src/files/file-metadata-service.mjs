@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import sharp from 'sharp';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -7,6 +8,23 @@ const STORAGE_TARGET = 'v3_local_encrypted';
 
 function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
+}
+
+// Identify supported image formats from content. Other attachments remain binary.
+async function contentMime(bytes) {
+  const jpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png = bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'));
+  const webp = bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+  if (!jpeg && !png && !webp) return 'application/octet-stream';
+  try {
+    const image = sharp(bytes, { limitInputPixels: 40_000_000, failOn:'error' });
+    const metadata = await image.metadata();
+    if (!metadata.width || !metadata.height || !['jpeg', 'png', 'webp'].includes(metadata.format)) return 'application/octet-stream';
+    await image.stats();
+    return 'image/' + metadata.format;
+  } catch {
+    return 'application/octet-stream';
+  }
 }
 
 function validateInput(principal, localStore, input) {
@@ -57,6 +75,7 @@ export async function indexEncryptedLocalFile(db, principal, localStore, input) 
   validateInput(principal, localStore, input);
   const bytes = Buffer.from(input.bytes);
   const inputSha256 = sha256(bytes);
+  const mimeType = await contentMime(bytes);
   const nameHash = sha256(Buffer.from(input.displayName, 'utf8'));
   const preflight = await db.query('SELECT actor_id, details FROM file_operations WHERE operation_id=$1', [input.operationId]);
   if (preflight.rows.length > 0) {
@@ -100,10 +119,11 @@ export async function indexEncryptedLocalFile(db, principal, localStore, input) 
 
     const inserted = await tx.query(`
       INSERT INTO files (id, sha256, byte_size, mime_type, display_name, scan_state, created_by, created_at)
-      VALUES ($1, $2, $3, 'application/octet-stream', $4, 'pending', $5, NOW())
+      VALUES ($1, $2, $3, $6, $4, 'pending', $5, NOW())
       ON CONFLICT (sha256, byte_size) DO NOTHING
       RETURNING id, sha256, byte_size, scan_state
-    `, [randomUUID(), stored.sha256, stored.byteSize, input.displayName, principal.userId]);
+    `, [randomUUID(), stored.sha256, stored.byteSize, input.displayName, principal.userId, mimeType]);
+    await tx.query("UPDATE files SET mime_type=$2 WHERE sha256=$1 AND mime_type='application/octet-stream'", [stored.sha256, mimeType]);
     const duplicate = inserted.rows.length === 0;
     const file = duplicate
       ? (await tx.query('SELECT id, sha256, byte_size, scan_state FROM files WHERE sha256=$1 AND byte_size=$2 FOR UPDATE', [stored.sha256, stored.byteSize])).rows[0]

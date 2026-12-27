@@ -19,3 +19,7 @@
   - Created `system/src/dashboard/workshop-target-kpi.mjs` (`D052/FIX-027`).
   - Updated `system/src/payroll/calculator.mjs` with `D037` full-only default payment enforcement, `calculateLateDeductionPiasters` (`D033/D040`), and `evaluatePayrollApprovalGate` (`D039/D043`).
   - Added `system/test/acceptance/v5-policy-acceptance.test.mjs` verifying all exact V5 regression fixtures.
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

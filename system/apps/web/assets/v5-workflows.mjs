@@ -691,6 +691,8 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           ${orders.filter((o) => o.status === 'delivered').map((o) => `<option value="${esc(o.id)}">${esc(o.display_number || o.displayNumber)}</option>`).join('')}
         </select></label>
         <p id="v5-cost-preview" role="status" class="muted">اختر الأمر لمراجعة التكلفة والربح.</p>
+        <label><span>مخصص التشغيل المعتمد (ج.م)</span><input name="allocatedOverhead" class="input" type="number" min="0" step=".01"></label>
+        <label><span>تكلفة الشحن المعتمدة غير المسجلة ضمن المصروفات (ج.م)</span><input name="shippingCost" class="input" type="number" min="0" step=".01"></label>
         <label><span>الإجراء</span><select name="action" class="input"><option value="finalized">اعتماد التكلفة النهائية</option><option value="reopened">إعادة فتح التسوية</option></select></label>
         <label><span>سبب التسوية</span><input name="reason" class="input" minlength="3" required></label>
         <button type="submit" class="button button-primary">تسجيل قرار التسوية</button>
@@ -777,8 +779,12 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           const data = await apiRequest('/api/v3/erp/workshop/cost-comparison?workshopOrderId=' + encodeURIComponent(id));
           if (version !== requestVersion) return;
           const row = data.orders?.[0];
+          if (row) {
+            costForm.allocatedOverhead.value=(Number(row.allocatedOverheadPiasters)/100).toFixed(2);
+            costForm.shippingCost.value=(Number(row.shippingCostPiasters)/100).toFixed(2);
+          }
           preview.textContent = row
-            ? `التكلفة المسجلة ${fmtEgp(row.actualTotalCostPiasters)} · الربح ${fmtEgp(row.actualProfitPiasters)} · ${row.profitState === 'final' ? 'نهائي' : 'غير نهائي'}`
+            ? `التكلفة المباشرة ${fmtEgp(row.postedDirectCostPiasters)} · التشغيل ${fmtEgp(row.allocatedOverheadPiasters)} · الشحن ${fmtEgp(row.shippingCostPiasters)} · الربح ${fmtEgp(row.actualProfitPiasters)} · ${row.profitState === 'final' ? 'نهائي' : 'غير نهائي'}`
             : 'لا توجد بيانات تكلفة.';
         } catch (e) { if (version === requestVersion) preview.textContent = e.message; }
       });
@@ -786,7 +792,9 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         ev.preventDefault();
         try {
           await submitOp('workshop.cost.decide', 'workshop_order', costForm.workshopOrderId.value, {
-            workshopOrderId: costForm.workshopOrderId.value, action: costForm.action.value, reason: costForm.reason.value.trim()
+            workshopOrderId: costForm.workshopOrderId.value, action: costForm.action.value, reason: costForm.reason.value.trim(),
+            ...(costForm.allocatedOverhead.value!=='' ? {allocatedOverheadPiasters:Math.round(Number(costForm.allocatedOverhead.value)*100)} : {}),
+            ...(costForm.shippingCost.value!=='' ? {shippingCostPiasters:Math.round(Number(costForm.shippingCost.value)*100)} : {})
           });
           notify('تم تسجيل قرار تسوية التكلفة.');
           await loadOverview(); renderChangesTab();

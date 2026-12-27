@@ -24,6 +24,7 @@ import { createManualOffcut, reviewOffcutOutline, releaseOffcutReservation, rese
 import { createCustodySettlementDraft, postCustodySettlement } from '../finance/custody-settlement-service.mjs';
 import { allocateWorkshopMaterialCost, createWorkshopMaterialPurchase } from '../finance/workshop-material-service.mjs';
 import { confirmOffcutCut } from '../workshop/offcut-cut-service.mjs';
+import { reconcileWorkshopMaterialIssue } from '../workshop/material-issue-service.mjs';
 import { postOffcutCutCost } from '../workshop/offcut-cost-review-service.mjs';
 import {
   acceptWorkshopOrder,
@@ -32,6 +33,8 @@ import {
   cancelWorkshopOrderWithSettlement,
   completeWorkshopOrder,
   completeWorkshopStage,
+  decideWorkshopQuality,
+  startWorkshopOrder,
   confirmWorkshopDelivery,
   decideWorkshopOrderHold,
   pauseWorkshopSession,
@@ -165,6 +168,8 @@ export function getV3OperationRegistry() {
     'sales.invoice.cancel': { requiredPermission: 'finance.manage', handle: cancelSalesInvoice },
     'sales.overdue.reminders.generate': { requiredPermission: 'finance.manage', handle: generateOverdueSalesReminders },
     'workshop.order.accept': { requiredPermission: 'workshop.production', handle: acceptWorkshopOrder },
+    'workshop.order.start': { requiredPermission: 'workshop.production', handle: startWorkshopOrder },
+    'workshop.material-issue.reconcile': { requiredPermission: 'finance.manage', handle: reconcileWorkshopMaterialIssue },
     'workshop.order.assign': { requiredPermission: 'workshop.production', handle: assignWorkshopOrder },
     'workshop.session.start': { requiredPermission: 'workshop.production', handle: startWorkshopSession },
     'workshop.session.pause': { requiredPermission: 'workshop.production', handle: pauseWorkshopSession },
@@ -172,6 +177,7 @@ export function getV3OperationRegistry() {
     'workshop.stage.start': { requiredPermission: 'workshop.production', handle: startWorkshopStage },
     'workshop.stage.complete': { requiredPermission: 'workshop.production', handle: completeWorkshopStage },
     'workshop.order.complete': { requiredPermission: 'workshop.production', handle: completeWorkshopOrder },
+    'workshop.quality.decide': { requiredPermission: 'workshop.production', handle: decideWorkshopQuality },
     'workshop.order.cancel': { requiredPermission: 'finance.manage', handle: cancelWorkshopOrderWithSettlement },
     'workshop.extra-cost.submit': { requiredPermission: 'workshop.production', handle: submitWorkshopExtraCost },
     'workshop.extra-cost.approve': { requiredPermission: 'finance.manage', handle: approveWorkshopExtraCost },

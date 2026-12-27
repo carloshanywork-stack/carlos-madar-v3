@@ -268,7 +268,10 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
   const leadDays = await readDeliveryAlertLeadDays(db, deliveryAlertLeadDays);
   const todayDate = cairoDateString();
   const res = await db.query(`
-    SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version,
+    SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version, w.received_at,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.id,'materialName',m.name,'planned',i.planned_quantity::text,
+             'issued',i.issued_quantity::text,'status',i.status,'shortageId',i.shortage_id) ORDER BY m.name)
+             FROM workshop_material_issues i JOIN materials m ON m.id=i.material_id WHERE i.workshop_order_id=w.id),'[]'::jsonb) AS material_issues,
            w.delivery_deadline::text AS delivery_deadline, w.is_urgent, w.on_hold,
            w.urgent_changed_by, w.urgent_changed_at,
            e.full_name AS employee_name,

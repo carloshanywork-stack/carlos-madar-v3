@@ -25,3 +25,7 @@
 | F — Maintenance (CIB cycle → archive) | YES (local) | **YES** (local contracts & tests) | **YES** (CIB cycle + Supervisor Radar + Catalog) | NO | **BLOCKED** | Physical device/GPS separate |
 | G — Role Privacy (`admin` / `operations` / `rep`) | YES | **YES** (`rbac-privacy-audit` + 2-rep `D123` + cost redaction) | **YES** (3-role check + cost redaction across all tabs) | NO | **BLOCKED** | Rep web denied; shortage/variance/change-order/material costs hidden from `operations` |
 | H — UI Acceptance (529 live controls, 33 screens) | YES | **YES** (0 inline styles, 0 tech codes, 0 UUID labels) | **YES (38 flows + 33/33 screens)** | NO | N/A | Light/Dark + 4 viewports (`390/768/1366/1920`); 0 errors, 0 overflow, 0 external requests |
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

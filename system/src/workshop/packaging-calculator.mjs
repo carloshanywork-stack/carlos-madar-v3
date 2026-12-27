@@ -124,3 +124,22 @@ export function estimatePackagingCost(input) {
     totalPiasters: total.toString()
   });
 }
+
+// Stack identical units without rotation inside the configured parcel envelope.
+// This conservative plan keeps every parcel within the three size limits.
+export function estimateProductPackaging(plan, quantity) {
+  if (!plan || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100_000) throw invalid('packagingPlan');
+  const { unit, maxParcel, rolls } = plan;
+  for (const key of ['lengthMm','widthMm','heightMm']) {
+    positiveDimension(unit?.[key], 'unit.'+key);
+    positiveDimension(maxParcel?.[key], 'maxParcel.'+key);
+    if (unit[key] > maxParcel[key]) throw invalid('unit.'+key, 'أبعاد المنتج تتجاوز الحد الأقصى للطرد.');
+  }
+  const capacity=Math.floor(maxParcel.heightMm/unit.heightMm);
+  const full=Math.floor(quantity/capacity), remainder=quantity%capacity;
+  const parcels=[];
+  if (full) parcels.push({...unit,heightMm:unit.heightMm*capacity,quantity:full});
+  if (remainder) parcels.push({...unit,heightMm:unit.heightMm*remainder,quantity:1});
+  const estimate=estimatePackagingCost({rolls,parcels});
+  return Object.freeze({...estimate,unitsPerFullParcel:capacity,parcelCount:full+(remainder?1:0),parcels:Object.freeze(parcels)});
+}

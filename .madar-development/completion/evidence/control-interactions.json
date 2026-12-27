@@ -58,5 +58,18 @@
     "state": "EFFECT_VERIFIED",
     "artifact": "v54-offline-ui-observations.json",
     "artifactSha256": "2515db8012ab39d7f6af950370a008fe25c7873ed4df400e7739ffb3ef1dd844"
+  },
+  {
+    "controlId": "CTRL-db54f8a08fbc3290",
+    "sourceHash": "294bcf293618ee6e75a742c0394ce16d15542057e1c043c5e93b106ebad4aa30",
+    "role": "admin",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Calculate a shared-sheet quote from the production click handler",
+    "actual": "In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-quotation-ui-journey.log",
+    "artifactSha256": "a0cc70752b6abd3231caee54a7c2c09310a161d20cf35a1a06de06da88db047a"
   }
 ]

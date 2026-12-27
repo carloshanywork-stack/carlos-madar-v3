@@ -24,3 +24,7 @@
   - `FIX-034` (native `.cdr` parsing unverified)
   - `system/test/db/local-runtime-bootstrap.test.mjs` (local Postgres 55432 not running)
   - Physical Android devices, Vercel CLI/auth, legal tax/labor review, historical V2 migration
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

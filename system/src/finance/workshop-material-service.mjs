@@ -3,6 +3,7 @@ import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
 import { purchaseAvailableAfterQuality, proportionalQualityValue } from './material-quality-service.mjs';
 import { convertInventoryQuantity } from './unit-conversion.mjs';
+import { assertWorkshopMaterialAvailable, lockWorkshopMaterial } from './workshop-material-availability.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const QTY_SCALE = 10_000n;
@@ -102,8 +103,9 @@ async function insertJournal(tx, { periodId, sourceType, sourceId, operationId, 
   }
 }
 
-export async function allocateWorkshopOffcutCost(tx, { actor, purchaseId, materialId, offcutId, sourceQuantity, amountPiasters, reason }) {
+export async function allocateWorkshopOffcutCost(tx, { actor, purchaseId, materialId, offcutId, sourceQuantity, amountPiasters, reason, workshopOrderId=null }) {
   const sourceAmount = quantity(sourceQuantity, 'sourceQuantity');
+  await assertWorkshopMaterialAvailable(tx,materialId,sourceAmount,workshopOrderId);
   const purchase = (await tx.query(`SELECT id, material_id, quantity::text AS quantity, total_piasters::text AS total_piasters, status
     FROM workshop_material_purchases WHERE id=$1 FOR UPDATE`, [purchaseId])).rows[0];
   if (!purchase || purchase.material_id !== materialId || purchase.status !== 'posted') {
@@ -285,6 +287,8 @@ export async function allocateWorkshopMaterialCost(db, actor, request) {
       return Object.freeze({ status: 'applied', duplicate: true, allocationId: previous.id,
         amountPiasters: previous.amount_piasters, entityVersion: 1 });
     }
+    const source=(await tx.query('SELECT material_id FROM workshop_material_purchases WHERE id=$1',[purchaseId])).rows[0];
+    if (source) await lockWorkshopMaterial(tx,source.material_id);
     const purchase = (await tx.query(`SELECT id, material_id, quantity::text AS quantity, total_piasters::text AS total_piasters, status
       FROM workshop_material_purchases WHERE id=$1 FOR UPDATE`, [purchaseId])).rows[0];
     if (!purchase || purchase.status !== 'posted') throw new DomainError('WORKSHOP_PURCHASE_NOT_AVAILABLE', 409, 'شراء الخامة مش متاح لتحميل تكلفة.');
@@ -304,6 +308,7 @@ export async function allocateWorkshopMaterialCost(db, actor, request) {
     const unallocated = available.value;
     const remainingQuantity = available.quantity;
     if (requestedQuantity > remainingQuantity) throw new DomainError('WORKSHOP_QUANTITY_UNALLOCATED_INSUFFICIENT', 409, 'الكمية المطلوب تحميلها أكبر من المتبقي من الشراء.');
+    await assertWorkshopMaterialAvailable(tx,purchase.material_id,requestedQuantity,workshopOrderId);
     const allocationAmount = proportionalQualityValue(unallocated, requestedQuantity, remainingQuantity);
     if (allocationAmount > unallocated) throw new DomainError('WORKSHOP_COST_UNALLOCATED_INSUFFICIENT', 409, 'التكلفة المتبقية من الشراء ما تكفيش الكمية على الأمر.');
     const periodId = await openPeriod(tx, allocationDate);

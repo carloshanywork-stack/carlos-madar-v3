@@ -5,16 +5,22 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { seedWorkshopQualityPhoto } from '../helpers/synthetic-workshop-quality.mjs';
+import { reconcileWorkshopMaterialIssue } from '../../src/workshop/material-issue-service.mjs';
+import { assertWorkshopMaterialAvailable } from '../../src/finance/workshop-material-availability.mjs';
 import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import {
   acceptWorkshopOrder,
+  cancelWorkshopOrderWithSettlement,
   completeWorkshopOrder,
   completeWorkshopStage,
   confirmWorkshopDelivery,
+  decideWorkshopQuality,
   listWorkerOrders,
   pauseWorkshopSession,
   resumeWorkshopSession,
   startWorkshopSession,
+  startWorkshopOrder,
   startWorkshopStage,
   submitWorkshopExtraCost
 } from '../../src/workshop/work-order-service.mjs';
@@ -52,7 +58,7 @@ async function createTarget() {
       JSON.stringify({ widthMm: 100, lengthMm: 200, unitPricePiasters: 999_999_999 })]);
   await db.query(`INSERT INTO workshop_orders (id, approved_quote_version_id, responsible_employee_id, display_number, status, accepted_scope, approved_at)
     VALUES ($1,$2,NULL,'WO-TEST-1','queued',$3::jsonb,NOW())`, [orderId, quoteVersionId, JSON.stringify({ stageNames: ['design', 'cut'], workNotes: 'مقاس تجريبي' })]);
-  return { db, userId, deviceId, employeeId, orderId };
+  return { db, userId, deviceId, employeeId, orderId, materialId };
 }
 
 function actor(target, { role = 'operations', entityType = 'workshop_order', appCode = 'windows', operationId = randomUUID() } = {}) {
@@ -69,6 +75,10 @@ test('worker accepts one queued order, persists timer segments, and sees item sp
     const worker = actor(target);
     const accepted = await execute(target.db, acceptWorkshopOrder, worker);
     assert.equal(accepted.status, 'applied');
+    assert.equal((await target.db.query('SELECT status FROM workshop_orders WHERE id=$1',[target.orderId])).rows[0].status,'queued');
+    await execute(target.db, startWorkshopOrder, actor(target));
+    assert.equal((await target.db.query('SELECT issued_quantity::text AS issued,shortage_id FROM workshop_material_issues WHERE workshop_order_id=$1',[target.orderId])).rows[0].issued,'0.0000');
+    await assert.rejects(execute(target.db,startWorkshopOrder,actor(target)),error=>error.code==='WORKSHOP_ORDER_NOT_RECEIVED');
     assert.equal((await target.db.query('SELECT responsible_employee_id,status FROM workshop_orders WHERE id=$1', [target.orderId])).rows[0].responsible_employee_id, target.employeeId);
     const visible = await listWorkerOrders(target.db, { ...worker, permissionCodes: ['workshop.production'] });
     assert.equal(visible.length, 1);
@@ -93,10 +103,53 @@ test('worker accepts one queued order, persists timer segments, and sees item sp
   } finally { await target.db.close(); }
 });
 
+test('material issue reserves available stock and reconciles only against posted actual costs',async()=>{
+  const t=await createTarget();
+  try {
+    const purchaseId=randomUUID();
+    await t.db.query(`INSERT INTO workshop_material_purchases (id,material_id,quantity,unit,total_piasters,unit_cost_piasters,
+      purchased_at,paid_from,status,operation_id,created_by,created_at) VALUES ($1,$2,2,'sheet',20000,10000,NOW(),'treasury','posted',$3,$4,NOW())`,
+    [purchaseId,t.materialId,randomUUID(),t.userId]);
+    await execute(t.db,acceptWorkshopOrder,actor(t));
+    await execute(t.db,startWorkshopOrder,actor(t));
+    const issue=(await t.db.query('SELECT * FROM workshop_material_issues WHERE workshop_order_id=$1',[t.orderId])).rows[0];
+    assert.equal(issue.issued_quantity,'1.0000');
+    await assert.rejects(t.db.transaction(tx=>assertWorkshopMaterialAvailable(tx,t.materialId,20000n,randomUUID())),e=>e.code==='WORKSHOP_MATERIAL_RESERVED');
+    const admin={...actor(t,{role:'admin',appCode:'web'}),entityType:'workshop_material_issue',entityId:issue.id,requiredPermission:'finance.manage'};
+    const input={consumed:'1',scrap:'0',returned:'0',offcutIds:[],reason:'Synthetic reconciliation'};
+    await assert.rejects(execute(t.db,reconcileWorkshopMaterialIssue,admin,input),e=>e.code==='WORKSHOP_ISSUE_COST_MISMATCH');
+    await t.db.query(`INSERT INTO workshop_material_cost_allocations (id,purchase_id,material_id,allocation_kind,workshop_order_id,
+      quantity,amount_piasters,reason,operation_id,allocated_by,allocated_at,status)
+      VALUES ($1,$2,$3,'consumption',$4,1,10000,'Synthetic cost',$5,$6,NOW(),'posted')`,
+    [randomUUID(),purchaseId,t.materialId,t.orderId,randomUUID(),t.userId]);
+    assert.equal((await execute(t.db,reconcileWorkshopMaterialIssue,admin,input)).status,'applied');
+    assert.equal((await t.db.query('SELECT status FROM workshop_material_issues WHERE id=$1',[issue.id])).rows[0].status,'reconciled');
+  } finally { await t.db.close(); }
+});
+
+test('cancelled manufacturing can settle an unpurchased shortage without inventing consumption',async()=>{
+  const t=await createTarget();
+  try {
+    await execute(t.db,acceptWorkshopOrder,actor(t));
+    await execute(t.db,startWorkshopOrder,actor(t));
+    const issue=(await t.db.query('SELECT * FROM workshop_material_issues WHERE workshop_order_id=$1',[t.orderId])).rows[0];
+    assert.equal(issue.issued_quantity,'0.0000');
+    const admin=()=>({...actor(t,{role:'admin',appCode:'web'}),requiredPermission:'finance.manage'});
+    await execute(t.db,cancelWorkshopOrderWithSettlement,admin(),{reason:'Client cancelled'});
+    await execute(t.db,reconcileWorkshopMaterialIssue,{...admin(),entityType:'workshop_material_issue',entityId:issue.id},
+      {consumed:'0',scrap:'0',returned:'0',offcutIds:[],reason:'No material was purchased'});
+    const result=(await t.db.query('SELECT status,reconciliation FROM workshop_material_issues WHERE id=$1',[issue.id])).rows[0];
+    assert.equal(result.status,'reconciled');
+    assert.equal(result.reconciliation.cancelledUnissued,'1.0000');
+    assert.equal((await t.db.query('SELECT status FROM material_shortages WHERE id=$1',[issue.shortage_id])).rows[0].status,'resolved');
+  } finally { await t.db.close(); }
+});
+
 test('worker production stages are scope-limited and order completion requires stages and a stopped timer', async () => {
   const target = await createTarget();
   try {
     await execute(target.db, acceptWorkshopOrder, actor(target));
+    await execute(target.db, startWorkshopOrder, actor(target));
     await execute(target.db, startWorkshopSession, actor(target));
     await execute(target.db, startWorkshopStage, actor(target), { stageName: 'design' });
     await execute(target.db, completeWorkshopStage, actor(target), { stageName: 'design' });
@@ -107,7 +160,7 @@ test('worker production stages are scope-limited and order completion requires s
     await execute(target.db, pauseWorkshopSession, actor(target));
     const completed = await execute(target.db, completeWorkshopOrder, actor(target));
     assert.equal(completed.status, 'applied');
-    assert.equal((await target.db.query('SELECT status FROM workshop_orders WHERE id=$1', [target.orderId])).rows[0].status, 'ready');
+    assert.equal((await target.db.query('SELECT status FROM workshop_orders WHERE id=$1', [target.orderId])).rows[0].status, 'quality_review');
     await execute(target.db, submitWorkshopExtraCost, actor(target), { category: 'مستهلكات', amountPiasters: 12_500 });
     const extra = (await target.db.query('SELECT amount_piasters, approved_by FROM order_extra_costs WHERE workshop_order_id=$1', [target.orderId])).rows[0];
     assert.equal(extra.amount_piasters, 12_500);
@@ -119,6 +172,7 @@ test('only the admin confirms delivery and payment remains a separate operation'
   const target = await createTarget();
   try {
     await execute(target.db, acceptWorkshopOrder, actor(target));
+    await execute(target.db, startWorkshopOrder, actor(target));
     await execute(target.db, startWorkshopSession, actor(target));
     for (const stageName of ['design', 'cut']) {
       await execute(target.db, startWorkshopStage, actor(target), { stageName });
@@ -128,6 +182,20 @@ test('only the admin confirms delivery and payment remains a separate operation'
     await execute(target.db, completeWorkshopOrder, actor(target));
     await assert.rejects(execute(target.db, confirmWorkshopDelivery, actor(target), { deliveredQuantity: '1.5', customerAccepted: true }), (error) => error.code === 'WORKSHOP_FORBIDDEN');
     const admin = actor(target, { role: 'admin', appCode: 'web' });
+    await assert.rejects(execute(target.db, decideWorkshopQuality, admin, { decision:'approved', reason:'Review' }),
+      error => error.code === 'WORKSHOP_QUALITY_PHOTO_REQUIRED');
+    const photoFileId = await seedWorkshopQualityPhoto(target.db, target.orderId, target.userId);
+    await execute(target.db, decideWorkshopQuality, actor(target, { role:'admin', appCode:'web' }),
+      { decision:'rework', reason:'Needs rework' });
+    await assert.rejects(execute(target.db, confirmWorkshopDelivery, admin,
+      { deliveredQuantity:'1.5', customerAccepted:true, requireQualityPhoto:false }), error => error.code === 'WORKSHOP_ORDER_NOT_READY');
+    for (const stageName of ['design','cut']) {
+      await execute(target.db, startWorkshopStage, actor(target), { stageName });
+      await execute(target.db, completeWorkshopStage, actor(target), { stageName });
+    }
+    await execute(target.db, completeWorkshopOrder, actor(target));
+    await execute(target.db, decideWorkshopQuality, actor(target, { role:'admin', appCode:'web' }),
+      { decision:'approved', photoFileId, reason:'Quality passed' });
     const delivery = await execute(target.db, confirmWorkshopDelivery, admin, { deliveredQuantity: '1.5000', customerAccepted: true });
     assert.equal(delivery.status, 'applied');
     assert.equal((await target.db.query('SELECT status FROM workshop_orders WHERE id=$1', [target.orderId])).rows[0].status, 'delivered');

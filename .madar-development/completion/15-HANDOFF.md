@@ -23,3 +23,7 @@
 - **Next Steps Upon Owner Authorization:**
   - Owner reviews the local branch `preview/madar-v3-integrated-ui` and authorizes GitHub push / Vercel Preview deployment when ready.
   - External follow-up workstreams: physical Android device QA, native `.cdr` binary parsing (`FIX-034`), legal tax/labor review, historical V2 snapshot migration, and the 5 socket/Postgres tests in an authorized database runtime.
+
+## Current local integration review
+
+See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.

@@ -22,7 +22,7 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
 
   const ordersRes = await db.query(`
     SELECT wo.id, wo.display_number, wo.status, wo.approved_at,
-           cs.total_cost_piasters::bigint AS expected_cost_piasters,
+           cs.total_cost_piasters::bigint AS expected_cost_piasters, cs.input_snapshot,
            COALESCE((
              -- quote_items stores the exact extended line total in this column.
              SELECT SUM(qi.selling_price_piasters)::bigint
@@ -56,7 +56,8 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
   const ids = ordersRes.rows.map((r) => r.id);
   const approvals = tables.approvals && ids.length ? (await db.query(`
     SELECT DISTINCT ON (workshop_order_id) workshop_order_id, action,
-      revenue_piasters::text AS revenue, cost_piasters::text AS cost
+      revenue_piasters::text AS revenue, cost_piasters::text AS cost,
+      allocated_overhead_piasters::text AS overhead, shipping_cost_piasters::text AS shipping
     FROM workshop_cost_approvals WHERE workshop_order_id=ANY($1::uuid[])
     ORDER BY workshop_order_id, sequence_number DESC
   `, [ids])).rows : [];
@@ -81,13 +82,24 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
     const extra = BigInt(r.approved_extra_piasters ?? 0);
     const service = BigInt(r.service_expense_piasters ?? 0);
     const recorded = recordedCosts.get(r.id) ?? 0n;
-    const actual = material + extra + service + recorded;
-    const revenue = BigInt(r.quoted_revenue_piasters ?? 0);
+    const calculation=r.input_snapshot?.calculation;
+    const estimatedOverhead=(calculation?.products ?? []).reduce((sum,p)=>sum+BigInt(p.overheadPiasters ?? 0),0n);
+    const estimatedShipping=BigInt(calculation?.shippingActualCostPiasters ?? 0);
+    const shippingRevenue=BigInt(calculation?.shippingCollectedPiasters ?? 0);
+    const approval = latestApproval.get(r.id);
+    // Until reviewed, these are estimates. Keep the approved components in the
+    // immutable approval so subsequent cost changes invalidate finalization.
+    const approved=approval?.action==='finalized';
+    const overhead=approved && approval.overhead!=null ? BigInt(approval.overhead) : estimatedOverhead;
+    const shipping=approved && approval.shipping!=null ? BigInt(approval.shipping) : estimatedShipping;
+    const direct=material + extra + service + recorded;
+    const actual = direct + overhead + shipping;
+    const revenue = BigInt(r.quoted_revenue_piasters ?? 0) + shippingRevenue;
     const variance = actual - expected;
     const variancePercent = expected > 0n ? Number(((Number(variance) / Number(expected)) * 100).toFixed(1)) : 0;
     const actualProfit = revenue - actual;
-    const approval = latestApproval.get(r.id);
     const finalized = approval?.action === 'finalized'
+      && (approval.overhead!=null || estimatedOverhead===0n) && (approval.shipping!=null || estimatedShipping===0n)
       && BigInt(approval.revenue) === revenue && BigInt(approval.cost) === actual;
     const profitLifecycle = evaluateOrderProfitLifecycle({
       estimatedProfitPiasters: (revenue - expected).toString(),
@@ -105,6 +117,10 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
       approvedExtraPiasters: extra.toString(),
       serviceExpensePiasters: service.toString(),
       recordedLossAndDefectPiasters: recorded.toString(),
+      postedDirectCostPiasters:direct.toString(), estimatedOverheadPiasters:estimatedOverhead.toString(),
+      estimatedShippingCostPiasters:estimatedShipping.toString(), shippingRevenuePiasters:shippingRevenue.toString(),
+      allocatedOverheadPiasters:overhead.toString(), shippingCostPiasters:shipping.toString(),
+      costComponentsApproved:finalized,
       actualTotalCostPiasters: actual.toString(),
       variancePiasters: variance.toString(),
       variancePercent,

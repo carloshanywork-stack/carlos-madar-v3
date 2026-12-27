@@ -148,6 +148,25 @@ test('offcuts keep dimension and book value, then reserve/release atomically and
   assert.equal(remainder.status, 'available');
   await assert.rejects(confirmOffcutCut(db, { ...workerActor, operationId: randomUUID(), entityId: randomUUID() }, cutRequest),
     (error) => error.code === 'OFFCUT_CUT_ENTITY_MISMATCH');
+  const multiSource=await createManualOffcut(db,actor(ids.admin),{
+    materialId:ids.material,warehouseId:ids.warehouse,widthMm:'100',lengthMm:'200',thicknessMm:'18',
+    bookValuePiasters:'3000',quality:'usable',reason:'Synthetic multi remainder'
+  });
+  const multiReservation=await reserveOffcut(db,actor(ids.admin),{offcutId:multiSource.offcutId,workshopOrderId:ids.order,
+    requiredWidthMm:'50',requiredLengthMm:'150',requiredThicknessMm:'18',expectedVersion:1});
+  const multiActor={...workerActor,operationId:randomUUID(),entityId:multiReservation.allocationId};
+  const multi={...cutRequest,allocationId:multiReservation.allocationId,remainderSide:'custom',kerfMm:'0',remainderPieces:[
+    {xMm:'50',yMm:'0',widthMm:'50',lengthMm:'100'},
+    {xMm:'50',yMm:'100',widthMm:'50',lengthMm:'50'},
+    {xMm:'0',yMm:'150',widthMm:'100',lengthMm:'50'}
+  ]};
+  await assert.rejects(confirmOffcutCut(db,multiActor,{...multi,remainderPieces:[{xMm:'0',yMm:'0',widthMm:'10',lengthMm:'10'}]}),
+    error=>error.code==='OFFCUT_REMAINDER_OVERLAP');
+  const multiCut=await confirmOffcutCut(db,multiActor,multi);
+  assert.equal(multiCut.remainderPieces.length,3);
+  assert.equal((await confirmOffcutCut(db,multiActor,multi)).duplicate,true);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM offcut_cut_remainders WHERE offcut_id=ANY($1::uuid[])',
+    [multiCut.remainderPieces.map(p=>p.id)])).rows[0].n,3);
   const irregularActor=actor(ids.admin);
   const irregularRequest={materialId:ids.material,warehouseId:ids.warehouse,
     widthMm:'100',lengthMm:'200',bookValuePiasters:'1000',quality:'limited',geometry:'irregular',reason:'Review shape'};

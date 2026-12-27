@@ -1,0 +1,73 @@
+# V5.4.1 local integration review
+
+## Scope and evidence
+
+This review supersedes earlier blanket completion claims. Work remained inside
+the V3 workspace. No server, socket, localhost connection, persistent database,
+external service, push or deployment was used.
+
+The offline tests use disposable in-memory PGlite and a fail-closed network
+preload. The UI event harness runs the shipped JavaScript handlers with a
+synthetic DOM. It does not establish browser layout, accessibility or every
+rendered control's behavior.
+
+## Implemented and exercised
+
+- Separate order receipt, manufacturing start and material issue; order-linked
+  quality images, explicit quality approval/rework and full delivery.
+- Material reservations, posted-cost reconciliation, independent offcut
+  allocations, and explicit settlement of cancelled unpurchased shortages.
+- Fixed-orientation mixed rectangular sheet allocation, with per-sheet
+  charging and independent positioned rectangular remainders. Native CDR
+  interpretation remains unavailable.
+- Multi-product/multi-material quote calculation and saving through production
+  UI handlers, real in-process API and operation dispatcher. The dispatcher
+  adapts transaction-oriented services inside the existing atomic transaction.
+- An offline journey covers deposit, order start, material allocation and
+  reconciliation, quality image byte integrity and download authorization,
+  delivery, collection, cash balance and final profitability. The image scanner
+  outcome is synthetic.
+- Final cost approval stores separately reviewed overhead and shipping costs.
+  Before approval these components are estimates. A reopened order is excluded
+  from the historical overhead sample. New estimates use approved order
+  history when available and the monthly budget otherwise.
+- A quote calculation made stale by changed costs is rejected on save when
+  the UI supplies its expected totals.
+
+- Quote lines support independent external supplier cost and customer charge,
+  plus a reasoned administrator price override with its proposed-price variance.
+- Automatic packaging uses entered roll settings and product dimensions to stack
+  identical units within specified parcel limits. It preserves the roll breakdown.
+  Fixed-orientation stacking is conservative; missing manual costs are flagged.
+
+## Verification records
+
+See `evidence/offline-final-snapshot.log` for the guarded 110-file suite
+(296/296 passed before the final packaging and price-override UI additions),
+and `evidence/offline-workshop-final.log` for the subsequent 40-file
+acceptance, workshop, web and finance suite (114/114 passed). See also
+`evidence/local-quotation-ui-journey.log` for the end-to-end offline journey,
+and `evidence/control-matrix-live.json` for evidence-scoped control discovery.
+Run `node --require ./scripts/offline-test-guard.cjs scripts/record-offline-quotation-evidence.mjs`
+from `system/` to reproduce the recorded quotation control observation.
+
+`evidence/local-traceability-inventory.json` enumerates all 128 decisions,
+36 defects, eight scenarios and 16 phases, with 12A/12B under phase 12.
+Explicit test references are discovery leads. Each item remains marked
+`REQUIRES_REVIEW` until its complete acceptance evidence is established.
+Regenerate with `node scripts/audit-local-traceability.mjs` from `system/`.
+
+## Remaining limitations
+
+- Exhaustive interaction and visual acceptance of every dynamic control and
+  device/theme combination remain unverified. Static discovery and synthetic
+  handlers do not establish full browser acceptance.
+- A complete individual acceptance review of every decision and defect remains
+  open. The inventory is a traceability aid, not a completion certificate.
+- Monthly company fixed-expense classification and reconciliation against
+  order-level overhead allocations require a complete verified reporting flow.
+- Native CDR parsing, physical Android/GPS checks, historical V2 migration,
+  accounting/legal review and live deployment remain outside this scope.
+- Some inventory tests require sockets, persistent databases, native scanners,
+  platform credentials or access outside the workspace. They were excluded.
+  Do not run them under the current isolation instruction.

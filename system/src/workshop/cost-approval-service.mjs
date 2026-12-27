@@ -25,6 +25,7 @@ export async function decideWorkshopFinalCost(tx, actor, input) {
     }
     const pending = (await tx.query(`SELECT
       EXISTS(SELECT 1 FROM material_shortages WHERE workshop_order_id=$1 AND status='open') OR
+      EXISTS(SELECT 1 FROM workshop_material_issues WHERE workshop_order_id=$1 AND status='open') OR
       EXISTS(SELECT 1 FROM workshop_defect_cases WHERE workshop_order_id=$1 AND status='open') OR
       EXISTS(SELECT 1 FROM order_extra_costs WHERE workshop_order_id=$1 AND approved_by IS NULL AND rejected_by IS NULL) AS pending`, [orderId])).rows[0].pending;
     if (pending) throw new DomainError('COST_PENDING_ITEMS', 409, 'سوّ عجز الخامات وحالات العيوب والتكاليف المعلقة أولًا.');
@@ -32,13 +33,28 @@ export async function decideWorkshopFinalCost(tx, actor, input) {
   const comparison = await getWorkshopCostComparison(tx, { ...actor, permissionCodes: ['finance.manage'] }, { workshopOrderId: orderId });
   const row = comparison.orders[0];
   if (!row) throw new DomainError('COST_NOT_AVAILABLE', 409, 'لا توجد بيانات تكلفة قابلة للتسوية.');
+  function approvedAmount(value, estimate, field) {
+    if (value == null || value === '') {
+      if (action==='finalized' && BigInt(estimate)>0n) {
+        throw new DomainError('COST_COMPONENT_REVIEW_REQUIRED',409,'راجع قيمة '+field+' واعتمدها صراحة قبل إغلاق التكلفة.');
+      }
+      return 0n;
+    }
+    const text=String(value);
+    if (!/^(0|[1-9]\d{0,17})$/.test(text)) throw new DomainError('COST_APPROVAL_INVALID',400,'قيمة التسوية غير صالحة.');
+    return BigInt(text);
+  }
+  const overhead=action==='finalized' ? approvedAmount(input.allocatedOverheadPiasters,row.estimatedOverheadPiasters,'مخصص التشغيل') : BigInt(row.allocatedOverheadPiasters);
+  const shipping=action==='finalized' ? approvedAmount(input.shippingCostPiasters,row.estimatedShippingCostPiasters,'تكلفة الشحن') : BigInt(row.shippingCostPiasters);
+  const total=BigInt(row.postedDirectCostPiasters)+overhead+shipping;
   const id = randomUUID();
   await tx.query(`INSERT INTO workshop_cost_approvals
-    (id, workshop_order_id, action, revenue_piasters, cost_piasters, reason, actor_id, operation_id)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-  [id, orderId, action, row.quotedRevenuePiasters, row.actualTotalCostPiasters, reason, actor.userId, actor.operationId]);
+    (id, workshop_order_id, action, revenue_piasters, cost_piasters, reason, actor_id, operation_id,allocated_overhead_piasters,shipping_cost_piasters)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+  [id, orderId, action, row.quotedRevenuePiasters, total.toString(), reason, actor.userId, actor.operationId,overhead.toString(),shipping.toString()]);
   await tx.query(`INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
     VALUES ($1,$2,$3,'workshop.cost.decision','workshop_order',$4,NOW(),$5::jsonb)`,
-  [randomUUID(), actor.userId, actor.operationId, orderId, JSON.stringify({ action, reason, costPiasters: row.actualTotalCostPiasters, revenuePiasters: row.quotedRevenuePiasters })]);
+  [randomUUID(), actor.userId, actor.operationId, orderId, JSON.stringify({ action, reason, costPiasters: total.toString(),
+    allocatedOverheadPiasters:overhead.toString(),shippingCostPiasters:shipping.toString(),revenuePiasters: row.quotedRevenuePiasters })]);
   return Object.freeze({ status: 'applied', entityVersion: 1, workshopOrderId: orderId, action, approvalId: id });
 }

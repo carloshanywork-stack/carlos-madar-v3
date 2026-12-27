@@ -6,6 +6,7 @@ import {
   proposeCustomerHoldReschedule
 } from '../core/v54-policy-enforcement.mjs';
 import { cancelSalesInvoice, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
+import { issueWorkshopMaterials } from './material-issue-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const WORKER_APPS = new Set(['web', 'windows']);
@@ -54,9 +55,10 @@ function requireEntity(actor, entityType = 'workshop_order') {
 
 function requireWorker(actor) {
   requireEntity(actor);
-  if (!actor || actor.role !== 'operations' || actor.requiredPermission !== 'workshop.production'
-      || !actor.employeeId || !UUID_RE.test(actor.employeeId) || !UUID_RE.test(actor.userId ?? '')
-      || !UUID_RE.test(actor.deviceId ?? '') || !WORKER_APPS.has(actor.appCode)) {
+  const admin=actor?.role==='admin' && ['web','windows','admin-android'].includes(actor.appCode);
+  const supervisor=actor?.role==='operations' && UUID_RE.test(actor.employeeId ?? '') && WORKER_APPS.has(actor.appCode);
+  if ((!admin && !supervisor) || actor.requiredPermission !== 'workshop.production' || !UUID_RE.test(actor.userId ?? '')
+      || !UUID_RE.test(actor.deviceId ?? '')) {
     throw new DomainError('WORKSHOP_FORBIDDEN', 403, 'إجراءات الإنتاج متاحة لموظف الورشة المعتمد فقط.');
   }
 }
@@ -113,7 +115,7 @@ export async function listWorkerOrders(db, principal) {
   }
   if (!db || typeof db.query !== 'function') throw new TypeError('worker order list requires a database query adapter');
   const result = await db.query(`
-    SELECT wo.id, wo.display_number, wo.status, wo.version,
+    SELECT wo.id, wo.display_number, wo.status, wo.version, wo.received_at,
       wo.responsible_employee_id AS employee_id,
       wo.delivery_deadline::text AS delivery_deadline,
       wo.is_urgent,
@@ -154,6 +156,7 @@ export async function listWorkerOrders(db, principal) {
     const stageNames = Array.isArray(row.stage_names) ? row.stage_names.filter((stage) => STAGES.has(stage)) : [];
     return Object.freeze({
       id: row.id, displayNumber: row.display_number, status: row.status, version: Number(row.version),
+      receivedAt:row.received_at ?? null,
       assignedToCurrentWorker: row.employee_id === principal.employeeId,
       deliveryDeadline: row.delivery_deadline ?? null,
       isUrgent: row.is_urgent === true,
@@ -166,16 +169,31 @@ export async function listWorkerOrders(db, principal) {
 
 export async function acceptWorkshopOrder(tx, actor) {
   requireWorker(actor);
-  await requireEmployee(tx, actor.employeeId);
-  const result = await tx.query('SELECT id, status, responsible_employee_id FROM workshop_orders WHERE id=$1 FOR UPDATE', [actor.entityId]);
+  const result = await tx.query('SELECT id, status, responsible_employee_id,received_at FROM workshop_orders WHERE id=$1 FOR UPDATE', [actor.entityId]);
   const order = result.rows[0];
   if (!order || !['approved', 'queued'].includes(order.status)) throw new DomainError('WORKSHOP_ORDER_UNAVAILABLE', 409, 'أمر الورشة مش متاح للاستلام.');
-  if (order.responsible_employee_id && order.responsible_employee_id !== actor.employeeId && order.status !== 'queued') {
-    throw new DomainError('WORKSHOP_ORDER_ASSIGNED', 409, 'أمر الورشة متسلم لعامل تاني.');
-  }
-  await tx.query(`UPDATE workshop_orders SET responsible_employee_id=$2,status='in_progress',version=version+1 WHERE id=$1`, [actor.entityId, actor.employeeId]);
-  await audit(tx, actor, 'workshop.order.accepted', { employeeId: actor.employeeId, previousEmployeeId: order.responsible_employee_id });
+  if (order.received_at) throw new DomainError('WORKSHOP_ORDER_ALREADY_RECEIVED',409,'الأمر اتسجل استلامه بالفعل.');
+  const employeeId=order.responsible_employee_id ?? actor.employeeId;
+  if (!UUID_RE.test(employeeId ?? '')) throw new DomainError('WORKSHOP_WORKER_REQUIRED',409,'عيّن عاملًا للأمر قبل الاستلام.');
+  await requireEmployee(tx,employeeId);
+  await tx.query(`UPDATE workshop_orders SET responsible_employee_id=$2,status='queued',received_at=NOW(),version=version+1 WHERE id=$1`, [actor.entityId, employeeId]);
+  await audit(tx, actor, 'workshop.order.accepted', { employeeId, previousEmployeeId: order.responsible_employee_id });
   return Object.freeze({ status: 'applied', entityVersion: Number((await tx.query('SELECT version FROM workshop_orders WHERE id=$1', [actor.entityId])).rows[0].version) });
+}
+
+export async function startWorkshopOrder(tx,actor) {
+  requireWorker(actor);
+  const order=(await tx.query(`SELECT status,received_at,responsible_employee_id,approved_quote_version_id
+    FROM workshop_orders WHERE id=$1 FOR UPDATE`,[actor.entityId])).rows[0];
+  if (!order || order.status!=='queued' || !order.received_at || !order.responsible_employee_id) {
+    throw new DomainError('WORKSHOP_ORDER_NOT_RECEIVED',409,'سجّل استلام الأمر وتعيين العامل قبل بدء التصنيع.');
+  }
+  await requireEmployee(tx,order.responsible_employee_id);
+  const issues=await issueWorkshopMaterials(tx,actor,order.approved_quote_version_id);
+  const updated=(await tx.query(`UPDATE workshop_orders SET status='in_progress',manufacturing_started_at=NOW(),version=version+1
+    WHERE id=$1 RETURNING version`,[actor.entityId])).rows[0];
+  await audit(tx,actor,'workshop.order.started',{materialIssues:issues});
+  return {status:'applied',entityVersion:updated.version,materialIssues:issues};
 }
 
 export async function assignWorkshopOrder(tx, actor, request) {
@@ -213,7 +231,7 @@ async function assignedOrder(tx, actor, { allowReady = false } = {}) {
   const result = await tx.query('SELECT id, status, responsible_employee_id, accepted_scope FROM workshop_orders WHERE id=$1 FOR UPDATE', [actor.entityId]);
   const order = result.rows[0];
   const allowed = allowReady ? ['in_progress', 'quality_review', 'ready'] : ['in_progress'];
-  if (!order || order.responsible_employee_id !== actor.employeeId || !allowed.includes(order.status)) {
+  if (!order || !order.responsible_employee_id || !allowed.includes(order.status)) {
     throw new DomainError('WORKSHOP_ORDER_NOT_ASSIGNED', 409, 'أمر الورشة مش مسند للعامل الحالي أو حالته لا تسمح.');
   }
   return order;
@@ -226,15 +244,15 @@ export async function startWorkshopSession(tx, actor) {
   if (running.rows.length) throw new DomainError('WORKSHOP_TIMER_ALREADY_RUNNING', 409, 'فيه مؤقت شغال بالفعل للأمر ده.');
   const sessionId = randomUUID();
   await tx.query(`INSERT INTO work_sessions (id, workshop_order_id, employee_id, started_at, status, operation_id)
-    VALUES ($1,$2,$3,NOW(),'running',$4)`, [sessionId, actor.entityId, actor.employeeId, actor.operationId]);
+    VALUES ($1,$2,$3,NOW(),'running',$4)`, [sessionId, actor.entityId, order.responsible_employee_id, actor.operationId]);
   await audit(tx, actor, 'workshop.session.started', { sessionId, status: 'running' }, 'work_session');
   return Object.freeze({ status: 'applied', sessionId, entityVersion: Number(order.version ?? 1) });
 }
 
 export async function pauseWorkshopSession(tx, actor) {
   requireWorker(actor);
-  await assignedOrder(tx, actor);
-  const result = await tx.query("SELECT id FROM work_sessions WHERE workshop_order_id=$1 AND employee_id=$2 AND status='running' FOR UPDATE", [actor.entityId, actor.employeeId]);
+  const order=await assignedOrder(tx, actor);
+  const result = await tx.query("SELECT id FROM work_sessions WHERE workshop_order_id=$1 AND employee_id=$2 AND status='running' FOR UPDATE", [actor.entityId, order.responsible_employee_id]);
   if (!result.rows[0]) throw new DomainError('WORKSHOP_TIMER_NOT_RUNNING', 409, 'مافيش مؤقت شغال للعامل ده على الأمر.');
   await tx.query("UPDATE work_sessions SET status='paused',ended_at=NOW() WHERE id=$1", [result.rows[0].id]);
   await audit(tx, actor, 'workshop.session.paused', { sessionId: result.rows[0].id, status: 'paused' }, 'work_session');
@@ -243,14 +261,14 @@ export async function pauseWorkshopSession(tx, actor) {
 
 export async function resumeWorkshopSession(tx, actor) {
   requireWorker(actor);
-  await assignedOrder(tx, actor);
+  const order=await assignedOrder(tx, actor);
   const running = await tx.query("SELECT id FROM work_sessions WHERE workshop_order_id=$1 AND status='running' FOR UPDATE", [actor.entityId]);
   if (running.rows.length) throw new DomainError('WORKSHOP_TIMER_ALREADY_RUNNING', 409, 'فيه مؤقت شغال بالفعل للأمر ده.');
-  const paused = await tx.query("SELECT id FROM work_sessions WHERE workshop_order_id=$1 AND employee_id=$2 AND status='paused' ORDER BY ended_at DESC LIMIT 1 FOR UPDATE", [actor.entityId, actor.employeeId]);
+  const paused = await tx.query("SELECT id FROM work_sessions WHERE workshop_order_id=$1 AND employee_id=$2 AND status='paused' ORDER BY ended_at DESC LIMIT 1 FOR UPDATE", [actor.entityId, order.responsible_employee_id]);
   if (!paused.rows[0]) throw new DomainError('WORKSHOP_TIMER_NOT_PAUSED', 409, 'مافيش جلسة متوقفة للعامل ده عشان يستأنفها.');
   const sessionId = randomUUID();
   await tx.query(`INSERT INTO work_sessions (id, workshop_order_id, employee_id, started_at, status, operation_id)
-    VALUES ($1,$2,$3,NOW(),'running',$4)`, [sessionId, actor.entityId, actor.employeeId, actor.operationId]);
+    VALUES ($1,$2,$3,NOW(),'running',$4)`, [sessionId, actor.entityId, order.responsible_employee_id, actor.operationId]);
   await audit(tx, actor, 'workshop.session.resumed', { previousSessionId: paused.rows[0].id, sessionId }, 'work_session');
   return Object.freeze({ status: 'applied', sessionId, entityVersion: 1 });
 }
@@ -272,7 +290,7 @@ export async function startWorkshopStage(tx, actor, request) {
     throw new DomainError('WORKSHOP_STAGE_ALREADY_ACTIVE', 409, 'المرحلة دي بدأت بالفعل ولسه ما خلصتش.');
   }
   await tx.query(`INSERT INTO stage_logs (id, workshop_order_id, employee_id, stage_name, action, occurred_at, operation_id)
-    VALUES ($1,$2,$3,$4,'started',NOW(),$5)`, [randomUUID(), actor.entityId, actor.employeeId, stageName, actor.operationId]);
+    VALUES ($1,$2,$3,$4,'started',NOW(),$5)`, [randomUUID(), actor.entityId, order.responsible_employee_id, stageName, actor.operationId]);
   await audit(tx, actor, 'workshop.stage.started', { stageName }, 'stage_log');
   return Object.freeze({ status: 'applied', entityVersion: Number(order.version ?? 1) });
 }
@@ -289,7 +307,7 @@ export async function completeWorkshopStage(tx, actor, request) {
     throw new DomainError('WORKSHOP_STAGE_NOT_ACTIVE', 409, 'ابدأ المرحلة قبل تسجيل انتهائها.');
   }
   await tx.query(`INSERT INTO stage_logs (id, workshop_order_id, employee_id, stage_name, action, occurred_at, operation_id)
-    VALUES ($1,$2,$3,$4,'completed',NOW(),$5)`, [randomUUID(), actor.entityId, actor.employeeId, stageName, actor.operationId]);
+    VALUES ($1,$2,$3,$4,'completed',NOW(),$5)`, [randomUUID(), actor.entityId, order.responsible_employee_id, stageName, actor.operationId]);
   await audit(tx, actor, 'workshop.stage.completed', { stageName }, 'stage_log');
   return Object.freeze({ status: 'applied', entityVersion: Number(order.version ?? 1) });
 }
@@ -308,10 +326,67 @@ export async function completeWorkshopOrder(tx, actor) {
       ORDER BY occurred_at DESC, id DESC LIMIT 1`, [actor.entityId, stage]);
     if (latest.rows[0]?.action !== 'completed') throw new DomainError('WORKSHOP_STAGES_INCOMPLETE', 409, 'فيه مراحل تصنيع لسه ما اتسجلش انتهاؤها.');
   }
-  const updated = await tx.query("UPDATE workshop_orders SET status='ready',version=version+1 WHERE id=$1 AND status='in_progress' RETURNING version", [actor.entityId]);
+  const updated = await tx.query("UPDATE workshop_orders SET status='quality_review',version=version+1 WHERE id=$1 AND status='in_progress' RETURNING version", [actor.entityId]);
   if (!updated.rows[0]) throw new DomainError('WORKSHOP_ORDER_STATE_CHANGED', 409, 'حالة أمر الورشة اتغيرت.');
-  await audit(tx, actor, 'workshop.order.ready', { employeeId: actor.employeeId, completedStages: requiredStages });
+  await audit(tx, actor, 'workshop.order.quality_requested', { employeeId: order.responsible_employee_id, completedStages: requiredStages });
   return Object.freeze({ status: 'applied', entityVersion: Number(updated.rows[0].version) });
+}
+
+async function requireQualityPhoto(tx, orderId, fileId = null) {
+  if (fileId !== null && !UUID_RE.test(fileId)) {
+    throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'معرّف صورة الجودة غير صالح.');
+  }
+  const photo = (await tx.query(`
+    SELECT f.id FROM file_links l JOIN files f ON f.id=l.file_id
+    WHERE l.entity_type='workshop_order' AND l.entity_id=$1 AND l.role='quality_final'
+      AND l.deleted_at IS NULL AND f.scan_state='accepted' AND f.byte_size>0
+      AND f.mime_type IN ('image/jpeg','image/png','image/webp')
+      AND ($2::uuid IS NULL OR f.id=$2)
+      AND EXISTS (SELECT 1 FROM file_locations fl WHERE fl.file_id=f.id
+        AND fl.status='verified' AND fl.verified_sha256=f.sha256)
+    ORDER BY l.created_at DESC,l.id LIMIT 1 FOR SHARE OF f,l
+  `, [orderId, fileId])).rows[0];
+  if (!photo) throw new DomainError('WORKSHOP_QUALITY_PHOTO_REQUIRED', 409, 'اربط صورة جودة نهائية محفوظة ومراجعة بأمر الورشة أولًا.');
+  return photo.id;
+}
+
+export async function decideWorkshopQuality(tx, actor, request) {
+  requirePlanner(actor);
+  if (!request || Object.keys(request).some(k => !['decision','photoFileId','reason'].includes(k))
+      || !['approved','rework'].includes(request.decision)
+      || typeof request.reason !== 'string' || request.reason.trim().length < 3 || request.reason.length > 500) {
+    throw new DomainError('WORKSHOP_QUALITY_INVALID', 400, 'حدد قرار الجودة وسببه.');
+  }
+  const prior = (await tx.query('SELECT * FROM workshop_quality_decisions WHERE operation_id=$1', [actor.operationId])).rows[0];
+  if (prior) {
+    if (prior.workshop_order_id !== actor.entityId || prior.decided_by !== actor.userId
+        || prior.decision !== request.decision || prior.reason !== request.reason.trim()
+        || (request.photoFileId && prior.photo_file_id !== request.photoFileId)) {
+      throw new DomainError('WORKSHOP_OPERATION_REUSED', 409, 'معرّف قرار الجودة مستخدم بتفاصيل مختلفة.');
+    }
+    return Object.freeze({ status:'applied', duplicate:true, decisionId:prior.id });
+  }
+  const order = (await tx.query('SELECT status,accepted_scope FROM workshop_orders WHERE id=$1 FOR UPDATE', [actor.entityId])).rows[0];
+  if (!order || !['quality_review','ready'].includes(order.status)) {
+    throw new DomainError('WORKSHOP_QUALITY_NOT_PENDING', 409, 'الأمر مش في مرحلة مراجعة الجودة.');
+  }
+  const photo = request.decision === 'approved' ? await requireQualityPhoto(tx, actor.entityId, request.photoFileId ?? null) : null;
+  const id = randomUUID();
+  await tx.query(`INSERT INTO workshop_quality_decisions
+    (id,workshop_order_id,decision,photo_file_id,reason,decided_by,operation_id)
+    VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id,actor.entityId,request.decision,photo,request.reason.trim(),actor.userId,actor.operationId]);
+  const next = request.decision === 'approved' ? 'ready' : 'in_progress';
+  if (next === 'in_progress') {
+    for (const stage of order.accepted_scope?.stageNames ?? []) {
+      if (!STAGES.has(stage)) throw new DomainError('WORKSHOP_STAGE_INVALID', 409, 'مرحلة الإنتاج غير صالحة.');
+      await tx.query(`INSERT INTO stage_logs (id,workshop_order_id,employee_id,stage_name,action,occurred_at,operation_id)
+        SELECT $1,id,responsible_employee_id,$2,'reopened',NOW(),$3 FROM workshop_orders WHERE id=$4`,
+      [randomUUID(),stage,randomUUID(),actor.entityId]);
+    }
+  }
+  const updated = (await tx.query('UPDATE workshop_orders SET status=$2,version=version+1 WHERE id=$1 RETURNING version', [actor.entityId,next])).rows[0];
+  await audit(tx, actor, 'workshop.quality.decided', { decision:request.decision, photoFileId:photo, reason:request.reason.trim(), decisionId:id });
+  return Object.freeze({ status:'applied', duplicate:false, decisionId:id, entityVersion:updated.version });
 }
 
 export async function submitWorkshopExtraCost(tx, actor, request) {
@@ -508,14 +583,12 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
   if (typeof quantity !== 'string' || !/^\d{1,10}(?:\.\d{1,4})?$/.test(quantity) || Number(quantity) < 0) {
     throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'كمية التسليم لازم تكون غير سالبة وبحد أقصى أربع منازل عشرية.');
   }
-  let evidenceFileId = null;
+  let requestedPhotoId = null;
   if (request.evidenceFileId !== undefined && request.evidenceFileId !== null && request.evidenceFileId !== '') {
     if (!UUID_RE.test(request.evidenceFileId)) {
       throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'معرّف صورة الجودة غير صالح.');
     }
-    const fileRow = (await tx.query("SELECT id FROM files WHERE id=$1 AND scan_state<>'rejected' FOR SHARE", [request.evidenceFileId])).rows[0];
-    if (!fileRow) throw new DomainError('WORKSHOP_QUALITY_PHOTO_NOT_FOUND', 404, 'صورة الجودة المحددة مش موجودة أو مرفوضة.');
-    evidenceFileId = fileRow.id;
+    requestedPhotoId = request.evidenceFileId;
   }
   const orderResult = await tx.query(
     "SELECT id,status,responsible_employee_id,approved_quote_version_id,accepted_scope FROM workshop_orders WHERE id=$1 FOR UPDATE",
@@ -546,16 +619,15 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     deliveredQuantity: Number(quantity),
     approvedAdjustedQuantity: Number(requiredQuantity)
   });
-  if (request.requireQualityPhoto === true && !evidenceFileId) {
-    const linked = await tx.query(`
-      SELECT 1 FROM file_links l JOIN files f ON f.id=l.file_id
-      WHERE l.entity_type='workshop_order' AND l.entity_id=$1 AND l.deleted_at IS NULL AND f.scan_state<>'rejected'
-      LIMIT 1
-    `, [actor.entityId]);
-    if (!linked.rows[0]) {
-      throw new DomainError('WORKSHOP_QUALITY_PHOTO_REQUIRED', 409, 'لازم إرفاق صورة جودة نهائية واحدة على الأقل قبل اعتماد التسليم.');
-    }
+  const quality = (await tx.query(`SELECT decision,photo_file_id FROM workshop_quality_decisions
+    WHERE workshop_order_id=$1 ORDER BY decided_at DESC,id DESC LIMIT 1`, [actor.entityId])).rows[0];
+  if (!quality || quality.decision !== 'approved') {
+    throw new DomainError('WORKSHOP_QUALITY_APPROVAL_REQUIRED', 409, 'اعتمد مراجعة الجودة قبل التسليم.');
   }
+  if (requestedPhotoId && requestedPhotoId !== quality.photo_file_id) {
+    throw new DomainError('WORKSHOP_QUALITY_PHOTO_MISMATCH', 409, 'الصورة المحددة مش صورة الجودة المعتمدة.');
+  }
+  const evidenceFileId = await requireQualityPhoto(tx, actor.entityId, quality.photo_file_id);
   const deliveryId = randomUUID();
   await tx.query(`INSERT INTO deliveries (id, workshop_order_id, delivered_by, accepted_by, delivered_at, accepted_at, delivered_quantity, evidence_file_id, operation_id)
     VALUES ($1,$2,$3,$4,NOW(),CASE WHEN $5 THEN NOW() ELSE NULL END,$6,$7,$8)`,

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { createApiServer } from '../../apps/api/server.mjs';
+import { createApiHandler } from '../../apps/api/server.mjs';
 import { createV3ApiIntegrations } from '../../apps/api/integrations.mjs';
 import { createSyntheticDemoDatabase } from '../helpers/synthetic-demo-db.mjs';
 
@@ -39,7 +39,7 @@ function invokeInProcess(server, { method = 'GET', url = '/', headers = {}, body
       }
     };
     try {
-      server.emit('request', req, res);
+      Promise.resolve(server(req, res)).catch(reject);
       if (body !== null) {
         req.write(Buffer.isBuffer(body) ? body : Buffer.from(body));
       }
@@ -54,7 +54,7 @@ test('V5.3 socket-free in-process API serves health, overview, invoices, treasur
   const { pg, adapter, meta } = await createSyntheticDemoDatabase();
   const integrations = createV3ApiIntegrations(adapter);
   // Zero .listen() calls! Pure in-process handler dispatch.
-  const server = createApiServer({
+  const server = createApiHandler({
     MADAR_V3_MODE: 'local-test',
     MADAR_V3_HOST: '127.0.0.1',
     MADAR_V3_API_PORT: '4174',

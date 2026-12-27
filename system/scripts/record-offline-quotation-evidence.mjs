@@ -1,0 +1,33 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { generateControlMatrix } from './generate-control-matrix.mjs';
+
+const system=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const evidence=resolve(system,'../.madar-development/completion/evidence');
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const run=spawnSync(process.execPath,[
+  '--require','./scripts/offline-test-guard.cjs','--test','--test-name-pattern',
+  'Offline workshop journey','test/api/slice-03-zero-price-and-lifecycle.test.mjs'
+],{cwd:system,encoding:'utf8',maxBuffer:4*1024*1024});
+if (run.error || run.status!==0) throw new Error('Offline journey failed: '+(run.error?.message ?? run.stdout+' '+run.stderr));
+const log=Buffer.from((run.stdout+'\n'+run.stderr).trimEnd()+'\n');
+const artifact='local-quotation-ui-journey.log';
+await writeFile(resolve(evidence,artifact),log);
+const matrix=await generateControlMatrix();
+const control=matrix.controls.find(c=>c.file==='app.mjs' && c.domId==='qt-sheet-calculate');
+if (!control) throw new Error('Quote calculate control was not discovered');
+const path=resolve(evidence,'control-interactions.json');
+const records=JSON.parse(await readFile(path,'utf8'));
+const record={
+  controlId:control.controlId,sourceHash:matrix.sourceHashes[control.file],role:'admin',
+  interactionMode:'synthetic-dom',theme:null,viewportWidth:null,
+  expected:'Calculate a shared-sheet quote from the production click handler',
+  actual:'In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed',
+  state:'EFFECT_VERIFIED',artifact,artifactSha256:hash(log.toString('utf8').replaceAll('\r\n','\n'))
+};
+await writeFile(path,JSON.stringify([...records.filter(r=>!(r.controlId===record.controlId && r.interactionMode==='synthetic-dom')),record],null,2)+'\n');
+const updated=await generateControlMatrix();
+console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

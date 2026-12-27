@@ -9,6 +9,7 @@ const evidenceDir = resolve(systemRoot, '../.madar-development/completion/eviden
 const evidencePath = resolve(evidenceDir, 'control-interactions.json');
 const outPath = resolve(evidenceDir, 'control-matrix-live.json');
 const hash = (value) => createHash('sha256').update(value).digest('hex');
+const normalizeText = value => value.replaceAll('\r\n','\n');
 
 // A source occurrence is a discovery lead. Dynamic controls require browser evidence.
 export function discoverControls(file, source) {
@@ -37,7 +38,7 @@ export async function generateControlMatrix() {
   const controls = [];
   const sourceHashes = {};
   for (const file of files) {
-    const source = await readFile(resolve(assetsDir, file), 'utf8');
+    const source = normalizeText(await readFile(resolve(assetsDir, file), 'utf8'));
     sourceHashes[file] = hash(source);
     controls.push(...discoverControls(file, source));
   }
@@ -54,10 +55,12 @@ export async function generateControlMatrix() {
   const observations = [];
   for (const record of records) {
     const control = byId.get(record.controlId);
+    const validSurface=record.interactionMode==='synthetic-dom'
+      ? record.theme===null && record.viewportWidth===null
+      : ['light','dark'].includes(record.theme) && Number.isInteger(record.viewportWidth);
     if (!control || record.sourceHash !== sourceHashes[control.file] ||
         !['admin', 'operations', 'rep'].includes(record.role) ||
-        !['light', 'dark'].includes(record.theme) ||
-        !Number.isInteger(record.viewportWidth) ||
+        !validSurface ||
         typeof record.expected !== 'string' || !record.expected ||
         typeof record.actual !== 'string' || !record.actual ||
         !['EFFECT_VERIFIED', 'FAILED', 'BLOCKED'].includes(record.state) ||
@@ -66,7 +69,9 @@ export async function generateControlMatrix() {
     const rel = relative(evidenceDir, artifact);
     if (!rel || rel.startsWith('..' + sep) || rel === '..' || /^[A-Za-z]:/.test(rel)) continue;
     const bytes = await readFile(artifact).catch(() => null);
-    if (!bytes || hash(bytes) !== record.artifactSha256) continue;
+    const artifactHash=bytes && (record.interactionMode==='synthetic-dom'
+      ? hash(normalizeText(bytes.toString('utf8'))) : hash(bytes));
+    if (!bytes || artifactHash !== record.artifactSha256) continue;
     observations.push(record);
   }
   for (const control of controls) {

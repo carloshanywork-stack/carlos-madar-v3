@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { approveSyntheticWorkshopQuality } from '../helpers/synthetic-workshop-quality.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -9,7 +10,8 @@ import {
   cancelWorkshopOrderWithSettlement,
   confirmWorkshopDelivery,
   startWorkshopSession,
-  acceptWorkshopOrder
+  acceptWorkshopOrder,
+  startWorkshopOrder
 } from '../../src/workshop/work-order-service.mjs';
 import {
   createQuickQuotation,
@@ -222,6 +224,7 @@ test('Stage 10: 10,000 EGP order with 7,000 EGP paid — cancel AFTER start reta
     // Start order & timer
     await w.db.transaction(async (tx) => {
       await acceptWorkshopOrder(tx, workerActor(w, converted.workOrderId));
+      await startWorkshopOrder(tx, workerActor(w, converted.workOrderId));
       await startWorkshopSession(tx, workerActor(w, converted.workOrderId));
     });
 
@@ -270,22 +273,18 @@ test('Stage 10: delivery enforces mandatory quality photo when requested and pre
     });
     await w.db.query(`UPDATE workshop_orders SET status='ready' WHERE id=$1`, [converted.workOrderId]);
 
-    // Missing quality photo blocked when requireQualityPhoto = true
+    // Quality approval is mandatory even when a caller requests an exemption.
     await assert.rejects(
       w.db.transaction((tx) => confirmWorkshopDelivery(tx, adminActor(w, 'workshop_order', converted.workOrderId, 'workshop.production'), {
         deliveredQuantity: '2',
         customerAccepted: true,
-        requireQualityPhoto: true
+        requireQualityPhoto: false
       })),
-      (err) => err.code === 'WORKSHOP_QUALITY_PHOTO_REQUIRED'
+      (err) => err.code === 'WORKSHOP_QUALITY_APPROVAL_REQUIRED'
     );
 
-    // Add valid file record & pass evidenceFileId
-    const fileId = randomUUID();
-    await w.db.query(`
-      INSERT INTO files (id, sha256, mime_type, byte_size, display_name, scan_state, created_at)
-      VALUES ($1, $2, 'image/jpeg', 1234, 'quality-final.jpg', 'accepted', NOW())
-    `, [fileId, 'a'.repeat(64)]);
+    const fileId = await approveSyntheticWorkshopQuality(w.db,
+      adminActor(w, 'workshop_order', converted.workOrderId, 'workshop.production'));
 
     const delivered = await w.db.transaction((tx) => confirmWorkshopDelivery(tx, adminActor(w, 'workshop_order', converted.workOrderId, 'workshop.production'), {
       deliveredQuantity: '2',

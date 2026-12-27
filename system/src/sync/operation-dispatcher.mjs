@@ -52,7 +52,17 @@ export function createOperationDispatcher(db, registry, { maxOperations = 50 } =
           item.envelope,
           wrappedPayload,
           route.requiredPermission,
-          (transaction, actor, payload) => route.handle(transaction, actor, payload.data)
+          (transaction, actor, payload) => {
+            // Some domain services accept a database adapter and open a transaction,
+            // while others accept the active transaction directly. Both must run
+            // inside applyOperation's savepoint and idempotency transaction.
+            const scoped = {
+              query: (...args) => transaction.query(...args),
+              exec: (...args) => transaction.exec(...args),
+              transaction: (callback) => callback(transaction)
+            };
+            return route.handle(scoped, actor, payload.data);
+          }
         );
         results.push(Object.freeze({ index, operationId: item.envelope.operationId, response }));
       } catch (error) {
