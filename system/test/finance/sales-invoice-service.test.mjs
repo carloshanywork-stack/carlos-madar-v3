@@ -98,7 +98,7 @@ test('sales invoice fails closed on missing tax mapping and leaves the reserved 
   } finally { await target.db.close(); }
 });
 
-test('one cash receipt allocates across invoices and records an explicit overpaid invoice state', async () => {
+test('one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows', async () => {
   const target = await createTarget();
   try {
     const invoiceIds = [randomUUID(), randomUUID()];
@@ -137,10 +137,21 @@ test('one cash receipt allocates across invoices and records an explicit overpai
     assert.equal((await target.db.query('SELECT COUNT(*)::int AS count FROM receipts WHERE operation_id=$1', [paymentActor.operationId])).rows[0].count, 1);
     const statuses = await target.db.query('SELECT id,status FROM invoices WHERE id=ANY($1::uuid[]) ORDER BY total_piasters', [invoiceIds]);
     assert.deepEqual(statuses.rows.map((row) => row.status), ['paid', 'partially_paid']);
+
+    // D001: Attempt to overpay 16,000 against 15,000 remaining MUST fail with zero financial side effects!
     const overpaymentActor = actor({ ...target, entityId: randomUUID(), entityType: 'payment', appCode: 'web' });
-    await target.db.transaction((tx) => collectSalesPayment(tx, overpaymentActor, {
+    await assert.rejects(target.db.transaction((tx) => collectSalesPayment(tx, overpaymentActor, {
       clientId: target.clientId, receivedDate: '2026-12-14', amountPiasters: 16_000,
       allocations: [{ invoiceId: invoiceIds[1], amountPiasters: 16_000 }]
+    })), (error) => error.code === 'SALES_OVERPAYMENT_FORBIDDEN');
+    assert.equal((await target.db.query('SELECT COUNT(*)::int AS c FROM payments WHERE operation_id=$1', [overpaymentActor.operationId])).rows[0].c, 0);
+    assert.equal((await target.db.query('SELECT COUNT(*)::int AS c FROM treasury_entries WHERE operation_id=$1', [overpaymentActor.operationId])).rows[0].c, 0);
+
+    // Exact remaining payment (15,000) settles invoice cleanly with balance = 0
+    const finalActor = actor({ ...target, entityId: randomUUID(), entityType: 'payment', appCode: 'web' });
+    await target.db.transaction((tx) => collectSalesPayment(tx, finalActor, {
+      clientId: target.clientId, receivedDate: '2026-12-14', amountPiasters: 15_000,
+      allocations: [{ invoiceId: invoiceIds[1], amountPiasters: 15_000 }]
     }));
     assert.equal((await target.db.query('SELECT status FROM invoices WHERE id=$1', [invoiceIds[1]])).rows[0].status, 'paid');
     const journal = await target.db.query(`SELECT SUM(debit_piasters)::text AS debit, SUM(credit_piasters)::text AS credit
@@ -152,14 +163,20 @@ test('one cash receipt allocates across invoices and records an explicit overpai
         allocations: [{ invoiceId: invoiceIds[0], amountPiasters: 1 }]
       })), (error) => error.code === 'SALES_INVOICE_UNAVAILABLE');
     const statement = await listCustomerSalesStatement(target.db, { role: 'admin', permissionCodes: ['finance.manage'] }, target.clientId);
-    assert.equal(statement.balancePiasters, -1_000);
+    assert.equal(statement.balancePiasters, 0);
     assert.equal(statement.payments.length, 2);
-    assert.equal(statement.invoices.find((row) => row.id === invoiceIds[1]).status, 'overpaid');
-    const overpaidRows = await listSalesInvoicesOverview(target.db,
+
+    // Verify historical overpaid records remain preserved and visible for audit (read-only compatibility)
+    const legacyPaymentId = randomUUID();
+    await target.db.query(`INSERT INTO payments (id, client_id, method, amount_piasters, received_at, received_by, operation_id, status)
+      VALUES ($1,$2,'cash',1000,NOW(),$3,$4,'posted')`, [legacyPaymentId, target.clientId, target.userId, randomUUID()]);
+    await target.db.query(`INSERT INTO payment_allocations (id, payment_id, invoice_id, amount_piasters, operation_id, created_at)
+      VALUES ($1,$2,$3,1000,$4,NOW())`, [randomUUID(), legacyPaymentId, invoiceIds[1], randomUUID()]);
+    const legacyRows = await listSalesInvoicesOverview(target.db,
       { userId: target.userId, role: 'admin', permissionCodes: ['finance.manage'] }, { status: 'overpaid' });
-    assert.equal(overpaidRows.invoices.length, 1);
-    assert.equal(overpaidRows.invoices[0].id, invoiceIds[1]);
-    assert.equal(Number(overpaidRows.invoices[0].remaining_piasters), -1_000);
+    assert.equal(legacyRows.invoices.length, 1);
+    assert.equal(legacyRows.invoices[0].id, invoiceIds[1]);
+    assert.equal(Number(legacyRows.invoices[0].remaining_piasters), -1_000);
     const additionalId = randomUUID();
     const additional = await target.db.transaction((tx) => issueAdditionalSalesInvoice(tx,
       actor({ ...target, entityId: additionalId, appCode: 'web' }), {

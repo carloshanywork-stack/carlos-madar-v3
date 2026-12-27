@@ -1,14 +1,34 @@
-# MADAR V3 — Screen & Button Inventory
+# MADAR V3 — Exhaustive Screen & Control Inventory (Dynamic Live Scan)
 
-- **Primary Navigation Groups (9, right-side RTL sidebar):**
-  1. Command Center (`مركز القيادة`)
-  2. Customers (`العملاء`)
-  3. Sales (`المبيعات`)
-  4. Workshop & Production (`الورشة والإنتاج`)
-  5. Inventory & Purchasing (`المخازن والمشتريات`)
-  6. Field Maintenance (`الصيانة الميدانية`)
-  7. Finance (`المالية`)
-  8. Employees (`الموظفون`)
-  9. Administration & Settings (`الإدارة والإعدادات`)
-- **Historical Baseline (to be rebuilt in Phase 14):** 28 destinations, 216 controls, 40 previously clicked in preview audit; 176 controls pending business-effect verification (`FIX-035`).
-- **Viewports Required:** 390, 768, 1366, 1920 px in both Light (`#F8F9FF`) and Dark (`#031427`) modes using `IBM Plex Sans Arabic` and petroleum blue `#003548` / `#0E4D64`.
+*Scanned directly from live `system/apps/web/assets/*.mjs` on 2026-12-27 (NOT historical counts).*
+
+## Source File Breakdown
+
+| File | Lines | Buttons | Forms | Dropdowns (`<select>`) | Inputs | File Uploads | Total Controls |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `app.mjs` | 7,719 | 219 | 15 | 35 | 93 | 3 | **365** |
+| `v2-screens.mjs` | 1,355 | 49 | 6 | 10 | 29 | 0 | **94** |
+| `erp-panels.mjs` | 377 | 11 | 0 | 0 | 0 | 0 | **11** |
+| `supervisor-map.mjs` | 325 | 6 | 0 | 1 | 1 | 0 | **8** |
+| `navigation.mjs` | 149 | 0 | 0 | 0 | 0 | 0 | **0** |
+| `gps-track-presentation.mjs` | 56 | 0 | 0 | 0 | 0 | 0 | **0** |
+| **TOTAL LIVE** | **9,981** | **285** | **21** | **46** | **123** | **3** | **478** |
+
+## Navigation Entry Points (`navigation.mjs`)
+- `admin` → `overview` (الرئيسية / مركز القيادة — 9 right-side RTL groups)
+- `operations` → `workshop` (أوامر الشغل — financial tabs hidden & API returns `403`)
+- `rep` → denied web shell (`REP_WEB_DENIED_MESSAGE`, mobile Android app only)
+
+## Legacy Route Aliases Preserved
+- `archive-employees` → `archive`
+- `maintenance-reports` → `reports`
+- `gps-routes` → `gps`
+- `health-center` → `health`
+- `admin-users` → `admin`
+- `home` / `dashboard` → `overview`
+- Deep links: `/workshop`, `/clients`, `/areas`, `/sites`, `/machines`, `/maintenance-detail?orderId=...`
+
+## Browser Verification Status (Honest Separation)
+- **Verified in isolated Playwright (`verify-preview-workflows.mjs`):** Deposit conversion & exemption guard, invoice source (`workshop_quote`), unique order numbering, manual payment allocation, CIB maintenance cycle setup, multi-material sheet quote calculation & view modal (`D011/D012` UI/server parity). Zero external requests, zero browser errors.
+- **Not yet individually interaction-verified:** Remaining interactive buttons/forms/filters/dropdowns/file-uploads across the 478 discovered source control constructors (do NOT claim a coverage percentage until every control is executed and recorded).
+- **Viewports required:** `390`, `768`, `1366`, `1920` px in Light (`#F8F9FF`) and Dark (`#031427`) modes.

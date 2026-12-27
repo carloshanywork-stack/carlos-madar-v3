@@ -1,14 +1,22 @@
-# MADAR V3 — Current State
+# MADAR V3 — Current State (V5.1 Continuous Checkpoint)
 
 - **Updated:** 2026-12-27
-- **Branch:** `preview/madar-v3-integrated-ui` (base `463b11f` preserved; local commit `3acaf26` + this final V5 slice pushed ONLY to `origin/preview/madar-v3-integrated-ui`).
-- **Completed & Verified Locally in This Run:**
-  - Phase 00: 20 permanent completion docs + `evidence/`.
-  - Phase 01: `madar_v3_demo` test isolation (`FIX-001/002`), preview fake-success removal (`FIX-003`), `submitV3SyncOperation` rejection check (`FIX-004`), `workshop_quote` source & `work_order_id` linking (`FIX-015`).
-  - Phase 02: Migration `003` + runtime DDL removal (`FIX-028`), `D009` direct new-device login (`FIX-030`).
-  - Core Engines & Wiring: `unified-pricing-engine.mjs` (`D002/003/011/012/019/020/027/050/051/052`), `sheet-quote-pricing.mjs` (no 100 cap, no float `1.05`, no unit-ceiling drift), `quotation-approval-service.mjs` (no 50 cap, `unifiedPricing`, `assertLowMarginApproval`), `open-period.mjs` (`D007` wired across all 10 finance/payroll/workshop sites), `inventory-valuation.mjs` (`D004/005/021/046`), `refund-obligation.mjs` (`D102`), `computeDeliveryDebtAging` (`D018`), `workshop-target-kpi.mjs` (`D052`), `calculator.mjs` (`D033/034/037/039/040/043`), `attendance-service.mjs` (`D029–D036/D040–D044/D006`), `phase13-sync-and-recovery.test.mjs`.
-- **Remaining / External Blockers:**
-  - Align legacy `overpaid` invoice test/flow in `sales-invoice-service.test.mjs` with `D001`.
-  - Wire full web UI screens for attendance Excel upload, multi-product `unifiedPricing` builder, and remaining 176 untested button business-effects (`FIX-035`).
-  - `FIX-034` native `.cdr`, physical Android devices, legal tax treatment review for shipping/returns, historical V2 snapshot/mapping.
-  - Vercel CLI/authentication unavailable locally (`NO_VERCEL_BIN`, no auth token/json); GitHub preview branch pushed for automatic Vercel Preview build if connected.
+- **Branch:** `preview/madar-v3-integrated-ui` (base `463b11f`, prior pushed `9010944`, new local V5.1 commit pending push authorization).
+- **Publication Gate:** Per V5.1 §11, **NO push to GitHub and NO Vercel deploy** performed after `9010944`.
+- **Verified Locally:**
+  - **105/106** test files executed in isolation (**288/288** effective PASS after fixing `D009` legacy `pending` device auto-approval in `sessions.mjs`).
+  - `check:syntax`: **244 local modules PASS** · `verify:boundaries`: **PASS** · `check:db-schema`: **1/1 PASS**.
+  - **D001** (`FIX-005`): `SALES_OVERPAYMENT_FORBIDDEN (409)` enforced inside `collectSalesPayment` transaction; zero side effects; historical overpaid audit rows preserved read-only.
+  - **D018** (`FIX-017`): `deliveries.delivered_at` + `computeDeliveryDebtAging` wired into both `listOverdueSalesInvoices` and `command-center-service.mjs`. Undelivered workshop orders never become overdue from `due_date`.
+  - **D052** (`FIX-027`): `workshopNetBilledSalesPiasters`, `taxExcludedPiasters`, and `collectionsPiasters` exposed separately in `command-center-service.mjs`.
+  - **Migration `004-v5-persistence-tables.sql`** + `v5-persistence-service.mjs`: idempotent persistent DB tables for revaluation history (`D004/005/021`), material shortages (`D046/090`), unpaid refund obligations (`D102` + wired into `work-order-service.mjs` cancellation!), attendance records & import conflicts (`D030/036/044`), post-delivery defect cases (`D017/028/097`), table prefs (`D122`), and per-user draft autosave (`D061`).
+  - **Dynamic UI Control Scan:** **478** control constructors discovered (`285` buttons, `21` forms, `46` selects, `123` inputs, `3` file inputs across 6 `.mjs` files / 9,981 lines).
+- **Honest Remaining Internal Gaps (for next continuous slice):**
+  - Wire full web UI screens & API routes for: multi-product `unifiedPricing` builder, attendance Excel upload/conflict resolution, `inventory_revaluation_history` viewer, `refund_obligations` settlement screen, `workshop_defect_cases` UI, global search (`D123`), and column customization UI (`D122`).
+  - Execute individual browser interaction sweep across the remaining untested controls of the **478** discovered source control constructors (`FIX-035`).
+- **External Blockers:**
+  - `system/test/db/local-runtime-bootstrap.test.mjs` (`127.0.0.1:55432` Postgres not running)
+  - Native `.cdr` parsing (`FIX-034`)
+  - Physical Android device acceptance
+  - Local Vercel CLI/auth (`NO_VERCEL_BIN`)
+  - Legal tax/labor review & historical V2 migration snapshot

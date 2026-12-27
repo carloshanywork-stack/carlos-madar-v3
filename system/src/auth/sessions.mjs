@@ -177,6 +177,22 @@ async function findOrRegisterDevice(db, account, request) {
   if (found.rows.length > 0) {
     const device = found.rows[0];
     if (device.owner_user_id !== account.id || device.platform !== request.platform) throw invalidCredentials();
+    // D009: Auto-approve legacy 'pending' devices on valid credential login (never auto-approve 'blocked'/'revoked').
+    if (device.status === 'pending') {
+      if (request.appCode === 'rep-android') {
+        const priorRep = await db.query(`
+          UPDATE devices SET status='revoked', version=version+1, revoked_at=NOW()
+          WHERE owner_user_id=$1 AND app_code='rep-android' AND status='approved' AND id<>$2
+          RETURNING id
+        `, [account.id, device.id]);
+        for (const row of priorRep.rows) {
+          await db.query('UPDATE sessions SET revoked_at=NOW() WHERE device_id=$1 AND revoked_at IS NULL', [row.id]);
+          await db.query('UPDATE offline_leases SET revoked_at=NOW() WHERE device_id=$1 AND revoked_at IS NULL', [row.id]);
+        }
+      }
+      await db.query("UPDATE devices SET status='approved', version=version+1, approved_at=NOW() WHERE id=$1", [device.id]);
+      return { id: device.id, status: 'approved', created: true };
+    }
     return { id: device.id, status: device.status, created: false };
   }
 

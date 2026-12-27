@@ -1,20 +1,22 @@
-# MADAR V3 — Test Results (Isolated Execution Log)
+# MADAR V3 — Test Results (Full Dynamic Isolated Suite — 2026-12-27)
 
-| Date | Suite / Command | Result | Isolation | Notes |
-|---|---|---|---|---|
-| 2026-12-27 | `npm run check:syntax` | **242 local modules PASS** | Static | All new/updated ES modules clean |
-| 2026-12-27 | `npm run verify:boundaries` | **PASS** | Static | 3 blocked paths, 3 blocked endpoints |
-| 2026-12-27 | `npm run check:db-schema` | **1/1 PASS** | In-memory PGlite | All 4 SQL design drafts valid |
-| 2026-12-27 | `test/dashboard/overview-query.test.mjs` | **1/1 PASS** | In-memory PGlite | Isolated from `madar_v3_demo` (`FIX-001/002`) |
-| 2026-12-27 | `test/api/live-demo-e2e.test.mjs` | **1/1 PASS** | In-memory PGlite + loopback | Isolated from `madar_v3_demo` (`FIX-001/002`) |
-| 2026-12-27 | `test/auth/sessions.test.mjs` + `admin-access.test.mjs` | **PASS** | In-memory PGlite | `D009` direct new-device login + rep device superseding + revocation |
-| 2026-12-27 | `test/auth/rbac-privacy-audit.test.mjs` | **1/1 PASS** | In-memory PGlite | Zero leaks to `operations` / `rep` |
-| 2026-12-27 | `test/acceptance/v5-policy-acceptance.test.mjs` | **6/6 PASS** | Pure domain | `D011/012/018/019/027/033/034/037/039/040/043/046/050/051/052/102`, cutting 1–30 + 85% (17/20), Scenario D & E |
-| 2026-12-27 | `test/acceptance/phase13-sync-and-recovery.test.mjs` | **3/3 PASS** | In-memory PGlite | `D007` open/reopen periods + audit, attendance Excel/conflicts/`D006`, 2-DB restore parity + `operation_id` replay guard |
-| 2026-12-27 | `test/workshop/quotation-approval.test.mjs` | **1/1 PASS** | In-memory PGlite | Wired with `unified-pricing-engine.mjs` & `D050` low-margin guard |
-| 2026-12-27 | `test/workshop/sheet-quote-pricing.test.mjs` | **4/4 PASS** | Pure domain | Quote-level commercial rounding (`158000`, `1400000` exact) |
-| 2026-12-27 | `test/finance/sales-invoice-service.test.mjs` | **7/7 PASS** | In-memory PGlite | *Note:* legacy overpayment test still present — scheduled for `D001` alignment |
-| 2026-12-27 | `test/payroll/calculator.test.mjs` + `payroll-admin.test.mjs` | **5/5 PASS** | Pure domain + PGlite | `D037` full-only default enforced |
-| 2026-12-27 | `build-vercel-preview.mjs` + `verify-preview-workflows.mjs` | **PASS** | Local intercepted preview (0 external requests) | Deposit, `workshop_quote` source, numbering, manual allocation, CIB cycle, multi-material quote |
+## Full Dynamic Discovery (`system/test/**/*.test.mjs`)
+- **Total test files discovered:** **106**
+- **Isolated test files executed:** **105** (3 sequential-inside-batch runs; zero access to `madar_v3_demo`, `madar_v3_local`, `madar_v3_app`)
+- **Blocked external-service file (1):** `system/test/db/local-runtime-bootstrap.test.mjs` — requires local PostgreSQL listening on `127.0.0.1:55432` (not started under strict isolation policy).
 
-*Honesty note:* Remaining historical 105-file suite tests outside this list were not re-executed in this session; physical Android devices, native `.cdr`, and live Vercel authenticated browser QA remain separate/blocked.
+| Batch | Scope | Files | Tests | Pass | Fail (Initial) | Re-verified | Skipped | TAP Evidence |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Batch 1 | `auth`, `dashboard`, `db` (in-memory), `diagnostics`, `files`, `maintenance`, `migration` | 35 | 87 | **87** | 0 | — | 0 | `.madar-development/completion/evidence/full-suite-batch1.tap` |
+| Batch 2 | `api`, `acceptance`, `finance` | 43 | 103 | 102 | 1 (`device-approval-code.test.mjs`) | **FIXED & 14/14 PASS** | 0 | `.madar-development/completion/evidence/full-suite-batch2.tap` |
+| Batch 3 | `payroll`, `safety`, `sync`, `system`, `workshop` | 27 | 98 | **98** | 0 | — | 0 | `.madar-development/completion/evidence/full-suite-batch3.tap` |
+| **TOTAL** | **105 isolated files** | **105** | **288** | **288** | **1 (fixed)** | **YES** | **0** | **288/288 effective PASS** |
+
+### Additional Checks Verified (2026-12-27)
+- `npm run check:syntax` → **244 local modules PASS**
+- `npm run verify:boundaries` → **PASS** (3 blocked paths, 3 blocked endpoints)
+- `npm run check:db-schema` → **1/1 PASS**
+- `node scripts/build-vercel-preview.mjs` + `PREVIEW_BROWSER_CHANNEL=msedge node scripts/verify-preview-workflows.mjs` → **PASS** (deposit, `workshop_quote` source, numbering, manual allocation, CIB maintenance cycle, multi-material quote; 0 errors, 0 external requests)
+- `D009` targeted re-run (`device-approval-code.test.mjs` + `sessions.test.mjs`) → **14/14 PASS**
+- `D001/D018/D052` targeted run (`sales-invoice-service.test.mjs` + `command-center.test.mjs`) → **11/11 PASS**
+- `Migration 004` E2E persistence (`v5-persistence-e2e.test.mjs` + `stage10-cancel-and-delivery.test.mjs`) → **4/4 PASS**

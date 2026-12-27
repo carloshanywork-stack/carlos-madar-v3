@@ -422,8 +422,16 @@ export async function getCommandCenterSummary(db, principal, { deviceScope } = {
   const [financeSrc, workshopSrc, maintenanceSrc, decisionsSrc, layoutsSrc] = await Promise.all([
     canFinance ? readSafeSource('المالية', async () => {
       const fin = await db.query(`
-        WITH active_inv AS (
-          SELECT i.id, i.total_piasters, i.status, i.due_date,
+        WITH latest_snap AS (
+          SELECT DISTINCT ON (iv.invoice_id) iv.invoice_id, iv.snapshot
+          FROM invoice_versions iv
+          ORDER BY iv.invoice_id, iv.version DESC
+        ),
+        active_inv AS (
+          SELECT i.id, i.total_piasters, i.subtotal_piasters, i.discount_piasters, i.tax_piasters, i.status, i.due_date,
+                 NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '') AS work_order_id,
+                 (SELECT MAX(d.delivered_at) FROM deliveries d
+                  WHERE d.workshop_order_id = NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '')::uuid) AS delivered_at,
                  COALESCE((
                    SELECT SUM(pa.amount_piasters)::bigint
                    FROM payment_allocations pa
@@ -431,15 +439,24 @@ export async function getCommandCenterSummary(db, principal, { deviceScope } = {
                    WHERE pa.invoice_id = i.id
                  ), 0)::bigint AS paid_piasters
           FROM invoices i
+          LEFT JOIN latest_snap ls ON ls.invoice_id = i.id
           WHERE i.deleted_at IS NULL AND i.status NOT IN ('cancelled', 'reversed')
         )
         SELECT
           (SELECT COUNT(*)::int FROM active_inv) AS invoice_count,
           (SELECT COALESCE(SUM(total_piasters), 0)::bigint FROM active_inv) AS invoice_total_piasters,
           (SELECT COALESCE(SUM(paid_piasters), 0)::bigint FROM active_inv) AS invoice_paid_piasters,
+          (SELECT COALESCE(SUM(GREATEST(0, subtotal_piasters - discount_piasters)), 0)::bigint FROM active_inv WHERE work_order_id IS NOT NULL) AS workshop_net_billed_sales_piasters,
+          (SELECT COALESCE(SUM(tax_piasters), 0)::bigint FROM active_inv) AS tax_excluded_piasters,
           (SELECT COALESCE(SUM(GREATEST(0, total_piasters - paid_piasters)), 0)::bigint FROM active_inv) AS receivables_piasters,
-          (SELECT COUNT(*)::int FROM active_inv WHERE due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date AND total_piasters > paid_piasters) AS overdue_count,
-          (SELECT COALESCE(SUM(GREATEST(0, total_piasters - paid_piasters)), 0)::bigint FROM active_inv WHERE due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date AND total_piasters > paid_piasters) AS overdue_piasters,
+          (SELECT COUNT(*)::int FROM active_inv WHERE total_piasters > paid_piasters AND (
+            (delivered_at IS NOT NULL AND (delivered_at AT TIME ZONE 'Africa/Cairo')::date <= (NOW() AT TIME ZONE 'Africa/Cairo')::date - 7)
+            OR (work_order_id IS NULL AND delivered_at IS NULL AND due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date)
+          )) AS overdue_count,
+          (SELECT COALESCE(SUM(GREATEST(0, total_piasters - paid_piasters)), 0)::bigint FROM active_inv WHERE total_piasters > paid_piasters AND (
+            (delivered_at IS NOT NULL AND (delivered_at AT TIME ZONE 'Africa/Cairo')::date <= (NOW() AT TIME ZONE 'Africa/Cairo')::date - 7)
+            OR (work_order_id IS NULL AND delivered_at IS NULL AND due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date)
+          )) AS overdue_piasters,
           (SELECT COUNT(*)::int FROM invoices WHERE deleted_at IS NULL AND status IN ('cancelled', 'reversed')) AS cancelled_count,
           (SELECT COALESCE(SUM(amount_piasters), 0)::bigint FROM treasury_entries WHERE status = 'posted' AND direction = 'in') AS treasury_in_piasters,
           (SELECT COALESCE(SUM(amount_piasters), 0)::bigint FROM treasury_entries WHERE status = 'posted' AND direction = 'out') AS treasury_out_piasters
@@ -451,6 +468,9 @@ export async function getCommandCenterSummary(db, principal, { deviceScope } = {
         invoiceCount: Number(r.invoice_count ?? 0),
         invoiceTotalPiasters: Number(r.invoice_total_piasters ?? 0),
         invoicePaidPiasters: Number(r.invoice_paid_piasters ?? 0),
+        workshopNetBilledSalesPiasters: Number(r.workshop_net_billed_sales_piasters ?? 0),
+        taxExcludedPiasters: Number(r.tax_excluded_piasters ?? 0),
+        collectionsPiasters: Number(r.invoice_paid_piasters ?? 0),
         receivablesPiasters: Number(r.receivables_piasters ?? 0),
         overdueCount: Number(r.overdue_count ?? 0),
         overduePiasters: Number(r.overdue_piasters ?? 0),

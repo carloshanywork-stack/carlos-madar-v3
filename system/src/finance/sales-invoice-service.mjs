@@ -578,6 +578,10 @@ export async function collectSalesPayment(tx, actor, request) {
     if (remaining <= 0n) {
       throw new DomainError('SALES_INVOICE_UNAVAILABLE', 409, 'الفاتورة مدفوعة أو زائدة التحصيل بالفعل.');
     }
+    // D001 / FIX-005: Strictly forbid overpayment above remaining invoice balance; never create automatic customer credit.
+    if (BigInt(allocation.amountPiasters) > remaining) {
+      throw new DomainError('SALES_OVERPAYMENT_FORBIDDEN', 409, 'لا يُسمح بتحصيل أكبر من المتبقي على الفاتورة؛ لا يُنشأ رصيد مقدم للعميل.');
+    }
   }
   await lockTreasury(tx);
   const periodId = await openPeriod(tx, payment.receivedDate);
@@ -876,41 +880,100 @@ export async function listCustomerSalesStatement(db, principal, clientId) {
     files: Object.freeze(files), balancePiasters: invoices.reduce((sum, row) => sum + row.remainingPiasters, 0) });
 }
 
-export async function listOverdueSalesInvoices(db, principal, { limit = 100 } = {}) {
+export async function listOverdueSalesInvoices(db, principal, { limit = 100, thresholds = [7, 14, 30] } = {}) {
   if (!principal || principal.role !== 'admin' || !Array.isArray(principal.permissionCodes)
       || !principal.permissionCodes.includes('finance.manage')) {
     throw new DomainError('FINANCE_FORBIDDEN', 403, 'متابعة المتأخرات متاحة للأدمن المالي فقط.');
   }
-  if (Object.keys({ limit }).some((key) => key !== 'limit') || !Number.isInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 200) {
+  if (!Number.isInteger(Number(limit)) || Number(limit) < 1 || Number(limit) > 200) {
     throw new DomainError('SALES_OVERDUE_FILTER_INVALID', 400, 'حد نتائج المتأخرات غير صالح.');
   }
+  const todayRes = await db.query("SELECT (NOW() AT TIME ZONE 'Africa/Cairo')::date::text AS today");
+  const todayDate = todayRes.rows[0]?.today || new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+
+  // D018 / FIX-017: Debt aging begins from confirmed delivery (deliveries.delivered_at).
+  // Undelivered workshop orders NEVER become overdue solely because of due_date.
   const result = await db.query(`
+    WITH latest_snap AS (
+      SELECT DISTINCT ON (iv.invoice_id) iv.invoice_id, iv.snapshot
+      FROM invoice_versions iv
+      ORDER BY iv.invoice_id, iv.version DESC
+    ),
+    linked_delivery AS (
+      SELECT ls.invoice_id,
+             (SELECT MAX(d.delivered_at) FROM deliveries d
+              WHERE d.workshop_order_id = NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '')::uuid) AS delivered_at,
+             NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '') AS work_order_id
+      FROM latest_snap ls
+    )
     SELECT i.id, i.document_number, i.client_id, COALESCE(c.name_ar,c.name) AS client_name,
       i.total_piasters::text AS total_piasters, i.due_date::text AS due_date,
       COALESCE(SUM(a.amount_piasters) FILTER (WHERE p.status='posted'),0)::text AS paid_piasters,
-      (i.due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date) AS overdue
+      ld.work_order_id,
+      CASE WHEN ld.delivered_at IS NOT NULL THEN (ld.delivered_at AT TIME ZONE 'Africa/Cairo')::date::text ELSE NULL END AS delivered_date
     FROM invoices i
     JOIN clients c ON c.id=i.client_id
+    LEFT JOIN linked_delivery ld ON ld.invoice_id=i.id
     LEFT JOIN payment_allocations a ON a.invoice_id=i.id
     LEFT JOIN payments p ON p.id=a.payment_id
     WHERE i.kind='sales' AND i.deleted_at IS NULL
-      AND i.status IN ('issued','partially_paid') AND i.due_date IS NOT NULL
-      AND i.due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date
-    GROUP BY i.id,c.name,c.name_ar
+      AND i.status IN ('issued','partially_paid')
+    GROUP BY i.id, c.name, c.name_ar, ld.work_order_id, ld.delivered_at
     HAVING i.total_piasters > COALESCE(SUM(a.amount_piasters) FILTER (WHERE p.status='posted'),0)
-    ORDER BY i.due_date ASC,i.document_number
+    ORDER BY i.due_date ASC NULLS LAST, i.document_number
     LIMIT $1
   `, [Number(limit)]);
-  const invoices = result.rows.map((row) => {
+
+  const mapped = result.rows.map((row) => {
     const totalPiasters = Number(row.total_piasters);
     const paidPiasters = Number(row.paid_piasters);
-    return Object.freeze({
-      id: row.id, documentNumber: row.document_number, clientId: row.client_id,
-      clientName: row.client_name, dueDate: row.due_date, totalPiasters,
-      paidPiasters, remainingPiasters: totalPiasters - paidPiasters, overdue: row.overdue
-    });
+    const isWorkshopLinked = Boolean(row.work_order_id);
+    const agingStartDate = row.delivered_date ?? (isWorkshopLinked ? null : row.due_date);
+    return {
+      id: row.id,
+      documentNumber: row.document_number,
+      clientId: row.client_id,
+      clientName: row.client_name,
+      dueDate: row.due_date,
+      deliveredDate: row.delivered_date,
+      isWorkshopLinked,
+      totalPiasters,
+      paidPiasters,
+      remainingPiasters: totalPiasters - paidPiasters,
+      agingStartDate
+    };
   });
-  return Object.freeze({ invoices: Object.freeze(invoices), count: invoices.length, generatedAt: new Date().toISOString() });
+
+  const aging = computeDeliveryDebtAging(
+    mapped.map((m) => ({ id: m.id, remainingPiasters: m.remainingPiasters, deliveredDate: m.agingStartDate })),
+    { todayDate, thresholds }
+  );
+  const agingById = new Map(aging.map((a) => [a.invoiceId, a]));
+
+  const invoices = mapped
+    .map((m) => {
+      const a = agingById.get(m.id);
+      const isDirectPastDue = !m.isWorkshopLinked && !m.deliveredDate && m.dueDate && m.dueDate < todayDate;
+      return Object.freeze({
+        id: m.id,
+        documentNumber: m.documentNumber,
+        clientId: m.clientId,
+        clientName: m.clientName,
+        dueDate: m.dueDate,
+        deliveredDate: m.deliveredDate,
+        daysSinceDelivery: m.deliveredDate ? a.daysSinceDelivery : null,
+        alertBucket: a.alertBucket,
+        totalPiasters: m.totalPiasters,
+        paidPiasters: m.paidPiasters,
+        remainingPiasters: m.remainingPiasters,
+        overdue: m.deliveredDate ? a.overdue : Boolean(isDirectPastDue)
+      });
+    })
+    .filter((inv) => inv.overdue);
+
+  return Object.freeze({ invoices: Object.freeze(invoices), count: invoices.length, thresholds: Object.freeze([...thresholds]), generatedAt: new Date().toISOString() });
 }
 
 /**

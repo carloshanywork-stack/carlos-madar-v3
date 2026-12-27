@@ -588,7 +588,20 @@ export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
     `, [linkedInvoice.id])).rows[0];
     const total = Number(linkedInvoice.total_piasters);
     const paid = Number(paidRow?.paid ?? 0);
-    const refundedPiasters = started ? 0 : paid;
+    let refundedPiasters = started ? 0 : paid;
+    let refundLiabilityPendingPiasters = 0;
+    // D102: If canceling before manufacturing starts and treasury cash is insufficient,
+    // settle invoice with 0 cash out and persist an explicit unpaid refund liability.
+    if (!started && paid > 0) {
+      const cashRow = (await tx.query(
+        "SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::bigint AS bal FROM treasury_entries WHERE status='posted'"
+      )).rows[0];
+      const available = BigInt(cashRow?.bal ?? '0');
+      if (available < BigInt(paid)) {
+        refundedPiasters = 0;
+        refundLiabilityPendingPiasters = paid;
+      }
+    }
     const cancelRes = await cancelSalesInvoice(tx, {
       ...actor,
       requiredPermission: 'finance.manage',
@@ -600,11 +613,22 @@ export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
       refundedPiasters,
       reason: `${started ? '[إلغاء بعد البدء]' : '[إلغاء قبل البدء]'} ${reason}`
     });
+    if (refundLiabilityPendingPiasters > 0) {
+      const hasTbl = (await tx.query("SELECT to_regclass('public.refund_obligations') AS t")).rows[0]?.t;
+      if (hasTbl) {
+        await tx.query(
+          `INSERT INTO refund_obligations (id, invoice_id, workshop_order_id, amount_piasters, paid_piasters, status, reason, created_by, created_at, operation_id)
+           VALUES ($1,$2,$3,$4,0,'pending',$5,$6,NOW(),$7)`,
+          [randomUUID(), linkedInvoice.id, actor.entityId, String(refundLiabilityPendingPiasters), `رد مستحق لإلغاء قبل البدء — ${reason}`, actor.userId, randomUUID()]
+        );
+      }
+    }
     settlement = {
       invoiceId: linkedInvoice.id,
       originalTotalPiasters: total,
       paidPiasters: paid,
       refundedPiasters: Number(cancelRes.refundedPiasters),
+      refundLiabilityPendingPiasters,
       retainedPiasters: Number(cancelRes.retainedPiasters),
       waivedRemainingPiasters: Math.max(0, total - paid)
     };
