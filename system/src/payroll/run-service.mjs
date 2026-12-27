@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
 import { calculateEntitlementHalfDays, calculatePayroll } from './calculator.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -262,8 +263,7 @@ export async function preparePayrollRun(db, actor, request) {
     const priorMonth = await tx.query('SELECT id FROM payroll_runs WHERE month=$1 FOR UPDATE', [request.month]);
     if (priorMonth.rows[0]) throw new DomainError('PAYROLL_RUN_EXISTS', 409, 'كشف الشهر موجود بالفعل.');
 
-    const period = await tx.query("SELECT id FROM accounting_periods WHERE month=$1 AND status='open' FOR SHARE", [request.month]);
-    if (!period.rows[0]) throw new DomainError('ACCOUNTING_PERIOD_CLOSED', 409, 'الفترة المحاسبية مقفولة أو مش موجودة.');
+    const period = { rows: [{ id: await ensureOpenAccountingPeriod(tx, request.month, actor?.userId) }] };
     const employees = await tx.query(`
       SELECT id, to_char(start_date, 'YYYY-MM-DD') AS start_date_text
       FROM employees
@@ -454,8 +454,7 @@ export async function approvePayrollRun(db, actor, request) {
     const runResult = await tx.query('SELECT id, month, status, version FROM payroll_runs WHERE id=$1 FOR UPDATE', [request.payrollRunId]);
     const run = runResult.rows[0];
     if (!run || run.status !== 'prepared') throw new DomainError('PAYROLL_RUN_NOT_PREPARED', 409, 'جهّز كشف الأجر قبل الاعتماد، أو راجع حالته الحالية.');
-    const period = await tx.query("SELECT id FROM accounting_periods WHERE month=$1 AND status='open' FOR UPDATE", [run.month]);
-    if (!period.rows[0]) throw new DomainError('ACCOUNTING_PERIOD_CLOSED', 409, 'الفترة المحاسبية اتقفلت قبل اعتماد الكشف.');
+    const period = { rows: [{ id: await ensureOpenAccountingPeriod(tx, run.month, actor?.userId) }] };
     const linesResult = await tx.query('SELECT id, net_piasters, advance_piasters, snapshot FROM payroll_lines WHERE payroll_run_id=$1 ORDER BY employee_id FOR UPDATE', [run.id]);
     if (linesResult.rows.length === 0) throw new DomainError('PAYROLL_RUN_EMPTY', 409, 'كشف الأجر مفيهوش سطور.');
     const payablePiasters = linesResult.rows.reduce((sum, line) => sum + toSafePiasters(line.net_piasters, 'netPiasters'), 0);

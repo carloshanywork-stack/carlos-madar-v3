@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { calculateSheetQuote } from './sheet-quote-pricing.mjs';
+import { assertLowMarginApproval, calculateUnifiedQuote } from './unified-pricing-engine.mjs';
 import { collectSalesPayment, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -67,9 +68,6 @@ export async function createQuickQuotation(tx, actor, request) {
   const rawItems = Array.isArray(request?.items) && request.items.length > 0
     ? request.items
     : [{ description: request?.description, quantity: request?.quantity, unitPricePiasters: request?.unitPricePiasters }];
-  if (rawItems.length > 50) {
-    throw new DomainError('QUOTE_INVALID', 400, 'الحد الأقصى للبنود في العرض 50 بندًا.');
-  }
   const normalizedItems = rawItems.map((raw) => {
     const description = String(raw?.description ?? '').trim();
     const quantity = Number(raw?.quantity);
@@ -80,12 +78,31 @@ export async function createQuickQuotation(tx, actor, request) {
     if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isSafeInteger(unitPricePiasters) || unitPricePiasters <= 0) {
       throw new DomainError('QUOTE_INVALID', 400, 'الكمية وسعر الوحدة لازم يكونوا أرقام موجبة صالحة.');
     }
-    return { description, quantity, unitPricePiasters, lineTotalPiasters: Math.round(quantity * unitPricePiasters) };
+    // Exact integer arithmetic when quantity is integer; scaled 4-decimal BigInt otherwise
+    const qtyText = String(raw?.quantity);
+    let lineTotalPiasters;
+    if (/^\d{1,12}$/.test(qtyText)) {
+      lineTotalPiasters = Number(BigInt(qtyText) * BigInt(unitPricePiasters));
+    } else {
+      const [w, f = ''] = qtyText.split('.');
+      const scaled = BigInt(w) * 10_000n + BigInt(f.slice(0, 4).padEnd(4, '0'));
+      lineTotalPiasters = Number((scaled * BigInt(unitPricePiasters) + 5_000n) / 10_000n);
+    }
+    return { description, quantity, unitPricePiasters, lineTotalPiasters };
   });
+
+  let unifiedCalculation = null;
+  if (request?.unifiedPricing !== undefined) {
+    unifiedCalculation = calculateUnifiedQuote(request.unifiedPricing);
+    // D050 / FIX-014: Authoritative server guard for margin < 25%
+    assertLowMarginApproval(unifiedCalculation, actor, request.lowMarginApproval);
+  }
 
   let sheetCalculation = null;
   if (request?.sheetPricing !== undefined) {
     sheetCalculation = calculateSheetQuote(request.sheetPricing);
+    // D050 / FIX-014: Enforce low-margin approval on sheet quote path too
+    assertLowMarginApproval(sheetCalculation.price, actor, request.lowMarginApproval);
     if (normalizedItems.length !== 1 || normalizedItems[0].quantity !== request.sheetPricing.quantity
         || normalizedItems[0].unitPricePiasters !== sheetCalculation.unitPricePiasters
         || request.sheetPricing.materials.some((m) => !UUID_RE.test(m.materialId))) {
@@ -121,6 +138,16 @@ export async function createQuickQuotation(tx, actor, request) {
       INSERT INTO quote_items (id, quote_version_id, description, quantity, selling_price_piasters, display_position)
       VALUES ($1, $2, $3, $4, $5, $6)
     `, [itemId, versionId, item.description, item.quantity, item.lineTotalPiasters, i + 1]);
+  }
+  if (unifiedCalculation && !sheetCalculation) {
+    const snapshotId = randomUUID();
+    await tx.query(`
+      INSERT INTO cost_snapshots (id, quote_version_id, formula_version, input_snapshot, total_cost_piasters, calculated_at, calculated_by)
+      VALUES ($1,$2,$3,$4::jsonb,$5,NOW(),$6)
+    `, [snapshotId, versionId, unifiedCalculation.policyVersion,
+      JSON.stringify({ unifiedPricing: request.unifiedPricing, calculation: unifiedCalculation, lowMarginApproval: request.lowMarginApproval ?? null }),
+      unifiedCalculation.estimatedCostPiasters, actor.userId]);
+    await tx.query('UPDATE quote_versions SET selected_cost_snapshot_id=$2 WHERE id=$1', [versionId, snapshotId]);
   }
   if (sheetCalculation) {
     const snapshotId = randomUUID();

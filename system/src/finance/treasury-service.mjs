@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { ensureOpenAccountingPeriod } from './open-period.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -59,10 +60,7 @@ async function treasuryBalance(tx) {
 }
 
 async function openPeriod(tx, date) {
-  const month = date.slice(0, 7);
-  const result = await tx.query("SELECT id FROM accounting_periods WHERE month=$1 AND status='open' FOR UPDATE", [month]);
-  if (!result.rows[0]) throw new DomainError('ACCOUNTING_PERIOD_CLOSED', 409, 'الفترة المحاسبية مقفولة أو مش موجودة.');
-  return result.rows[0].id;
+  return ensureOpenAccountingPeriod(tx, date);
 }
 
 async function mappedAccount(tx, key, type) {

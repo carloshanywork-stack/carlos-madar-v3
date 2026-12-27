@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
 import { buildAdvanceInstallmentPlan } from './advance-plan.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -25,9 +26,7 @@ function requirePiasters(value, field, { positive = false } = {}) {
 }
 
 async function getOpenPeriod(tx, month) {
-  const result = await tx.query('SELECT id FROM accounting_periods WHERE month=$1 AND status=\'open\' FOR UPDATE', [month]);
-  if (!result.rows[0]) throw new DomainError('ACCOUNTING_PERIOD_CLOSED', 409, 'الفترة المحاسبية مقفولة أو مش موجودة.');
-  return result.rows[0].id;
+  return ensureOpenAccountingPeriod(tx, month);
 }
 
 async function getAccount(tx, mappingKey, expectedType) {

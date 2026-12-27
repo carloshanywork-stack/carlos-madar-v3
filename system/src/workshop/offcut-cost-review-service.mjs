@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const QTY_SCALE = 10_000n;
@@ -37,9 +38,7 @@ function areaScaled(width, length) {
 
 async function openPeriod(tx) {
   const month = (await tx.query("SELECT to_char((NOW() AT TIME ZONE 'Africa/Cairo')::date,'YYYY-MM') AS month")).rows[0].month;
-  const result = await tx.query("SELECT id FROM accounting_periods WHERE month=$1 AND status='open' FOR UPDATE", [month]);
-  if (!result.rows[0]) throw new DomainError('ACCOUNTING_PERIOD_CLOSED', 409, 'فترة اعتماد التكلفة الحالية مقفولة أو مش موجودة.');
-  return result.rows[0].id;
+  return ensureOpenAccountingPeriod(tx, month);
 }
 
 async function mappedAccount(tx, key, type) {

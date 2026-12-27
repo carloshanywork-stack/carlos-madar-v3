@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { ensureOpenAccountingPeriod } from './open-period.mjs';
 import { allocateWorkshopOffcutCost } from './workshop-material-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -290,8 +291,7 @@ export async function sellOffcutAndDeposit(db, actor, request) {
     if (!offcut || offcut.status !== 'available' || offcut.version !== request.expectedVersion) {
       throw new DomainError('OFFCUT_UNAVAILABLE', 409, 'الباقي غير متاح أو تغير؛ حدّث القائمة قبل البيع.');
     }
-    const period = (await tx.query("SELECT id FROM accounting_periods WHERE month=$1 AND status='open' FOR UPDATE", [date.slice(0, 7)])).rows[0];
-    if (!period) throw new DomainError('ACCOUNTING_PERIOD_CLOSED', 409, 'الفترة المحاسبية مقفولة أو غير موجودة.');
+    const period = { id: await ensureOpenAccountingPeriod(tx, date, actor?.userId) };
     async function account(key, type) {
       const row = (await tx.query(`SELECT a.id, a.account_type FROM account_mappings m JOIN accounts a ON a.id=m.account_id
         WHERE m.mapping_key=$1 AND m.approved=TRUE AND a.active=TRUE FOR SHARE OF m,a`, [key])).rows[0];
