@@ -92,7 +92,7 @@ export async function listWorkerOrders(db, principal) {
       quantity: item.quantity,
       components: Object.freeze((item.components ?? []).map((component) => {
         const dimensions = component.dimensions && typeof component.dimensions === 'object' && !Array.isArray(component.dimensions)
-          ? Object.fromEntries(['widthMm', 'lengthMm', 'thicknessMm', 'partCount', 'dimensionUnit']
+          ? Object.fromEntries(['widthMm', 'lengthMm', 'thicknessMm', 'partCount', 'dimensionUnit', 'sheetWidthMm', 'sheetLengthMm', 'partWidthMm', 'partLengthMm', 'partsPerProduct']
             .filter((key) => Object.hasOwn(component.dimensions, key))
             .map((key) => [key, component.dimensions[key]]))
           : {};

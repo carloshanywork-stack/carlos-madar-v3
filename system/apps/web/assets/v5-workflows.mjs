@@ -634,7 +634,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           items: calc.products.map((p) => ({
             description: p.description,
             quantity: p.quantity,
-            unitPricePiasters: Math.max(1, Math.round(Number(p.finalNetSalePiasters) / Math.max(1, p.quantity)))
+            lineTotalPiasters: Number(p.finalNetSalePiasters)
           })),
           unifiedPricing: payload,
           expectedTotals: {

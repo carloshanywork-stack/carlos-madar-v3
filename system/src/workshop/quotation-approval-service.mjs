@@ -67,29 +67,7 @@ export async function createQuickQuotation(tx, actor, request) {
 
   const rawItems = Array.isArray(request?.items) && request.items.length > 0
     ? request.items
-    : [{ description: request?.description, quantity: request?.quantity, unitPricePiasters: request?.unitPricePiasters }];
-  const normalizedItems = rawItems.map((raw) => {
-    const description = String(raw?.description ?? '').trim();
-    const quantity = Number(raw?.quantity);
-    const unitPricePiasters = Number(raw?.unitPricePiasters);
-    if (!description || description.length > 500) {
-      throw new DomainError('QUOTE_INVALID', 400, 'وصف الصنف مطلوب.');
-    }
-    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isSafeInteger(unitPricePiasters) || unitPricePiasters <= 0) {
-      throw new DomainError('QUOTE_INVALID', 400, 'الكمية وسعر الوحدة لازم يكونوا أرقام موجبة صالحة.');
-    }
-    // Exact integer arithmetic when quantity is integer; scaled 4-decimal BigInt otherwise
-    const qtyText = String(raw?.quantity);
-    let lineTotalPiasters;
-    if (/^\d{1,12}$/.test(qtyText)) {
-      lineTotalPiasters = Number(BigInt(qtyText) * BigInt(unitPricePiasters));
-    } else {
-      const [w, f = ''] = qtyText.split('.');
-      const scaled = BigInt(w) * 10_000n + BigInt(f.slice(0, 4).padEnd(4, '0'));
-      lineTotalPiasters = Number((scaled * BigInt(unitPricePiasters) + 5_000n) / 10_000n);
-    }
-    return { description, quantity, unitPricePiasters, lineTotalPiasters };
-  });
+    : [{ description: request?.description, quantity: request?.quantity, unitPricePiasters: request?.unitPricePiasters, lineTotalPiasters: request?.lineTotalPiasters }];
 
   let unifiedCalculation = null;
   if (request?.unifiedPricing !== undefined) {
@@ -99,6 +77,58 @@ export async function createQuickQuotation(tx, actor, request) {
     // D050 / FIX-014: Authoritative server guard for margin < 25%
     assertLowMarginApproval(unifiedCalculation, actor, request.lowMarginApproval);
   }
+
+  // When unifiedPricing is present, use EXACT authoritative finalNetSalePiasters per product (NEVER reconstruct from rounded unit prices!)
+  const normalizedItems = unifiedCalculation
+    ? unifiedCalculation.products.map((prod) => {
+        const lineTotalBig = BigInt(prod.finalNetSalePiasters);
+        if (lineTotalBig <= 0n) {
+          throw new DomainError('QUOTE_INVALID', 400, 'إجمالي المنتج يجب أن يكون موجبًا.');
+        }
+        const qty = Number(prod.quantity);
+        const unitApprox = Number(lineTotalBig / BigInt(Math.max(1, qty)));
+        return {
+          description: prod.description,
+          quantity: qty,
+          unitPricePiasters: Math.max(1, unitApprox),
+          lineTotalPiasters: Number(lineTotalBig),
+          materials: prod.grids
+        };
+      })
+    : rawItems.map((raw) => {
+        const description = String(raw?.description ?? '').trim();
+        const quantity = Number(raw?.quantity);
+        if (!description || description.length > 500) {
+          throw new DomainError('QUOTE_INVALID', 400, 'وصف الصنف مطلوب.');
+        }
+        if (!Number.isFinite(quantity) || quantity <= 0) {
+          throw new DomainError('QUOTE_INVALID', 400, 'الكمية لازم تكون رقمًا موجبًا صالحًا.');
+        }
+        // Support exact integer lineTotalPiasters without rounding loss (e.g. 1000 EGP / 3 units = 100000 piasters!)
+        if (raw?.lineTotalPiasters !== undefined && raw?.lineTotalPiasters !== null) {
+          const lineTotal = Number(raw.lineTotalPiasters);
+          if (!Number.isSafeInteger(lineTotal) || lineTotal <= 0) {
+            throw new DomainError('QUOTE_INVALID', 400, 'إجمالي البند لازم يكون رقم قروش صحيح موجب.');
+          }
+          const unitApprox = Math.max(1, Math.floor(lineTotal / quantity));
+          return { description, quantity, unitPricePiasters: unitApprox, lineTotalPiasters: lineTotal };
+        }
+        const unitPricePiasters = Number(raw?.unitPricePiasters);
+        if (!Number.isSafeInteger(unitPricePiasters) || unitPricePiasters <= 0) {
+          throw new DomainError('QUOTE_INVALID', 400, 'الكمية وسعر الوحدة لازم يكونوا أرقام موجبة صالحة.');
+        }
+        // Exact integer arithmetic when quantity is integer; scaled 4-decimal BigInt otherwise
+        const qtyText = String(raw?.quantity);
+        let lineTotalPiasters;
+        if (/^\d{1,12}$/.test(qtyText)) {
+          lineTotalPiasters = Number(BigInt(qtyText) * BigInt(unitPricePiasters));
+        } else {
+          const [w, f = ''] = qtyText.split('.');
+          const scaled = BigInt(w) * 10_000n + BigInt(f.slice(0, 4).padEnd(4, '0'));
+          lineTotalPiasters = Number((scaled * BigInt(unitPricePiasters) + 5_000n) / 10_000n);
+        }
+        return { description, quantity, unitPricePiasters, lineTotalPiasters };
+      });
 
   let sheetCalculation = null;
   if (request?.sheetPricing !== undefined) {
@@ -140,6 +170,30 @@ export async function createQuickQuotation(tx, actor, request) {
       INSERT INTO quote_items (id, quote_version_id, description, quantity, selling_price_piasters, display_position)
       VALUES ($1, $2, $3, $4, $5, $6)
     `, [itemId, versionId, item.description, item.quantity, item.lineTotalPiasters, i + 1]);
+    // Persist EVERY product's material components for unifiedPricing when valid UUID materialIds exist
+    if (unifiedCalculation && !sheetCalculation) {
+      const rawMats = Array.isArray(request.unifiedPricing?.products?.[i]?.materials)
+        ? request.unifiedPricing.products[i].materials
+        : [];
+      for (let mi = 0; mi < rawMats.length; mi += 1) {
+        const mat = rawMats[mi];
+        if (!UUID_RE.test(mat?.materialId ?? '')) continue;
+        const existsMat = (await tx.query('SELECT 1 FROM materials WHERE id=$1', [mat.materialId])).rows[0];
+        if (!existsMat) continue;
+        const pulled = Number(unifiedCalculation.products[i]?.grids?.[mi]?.grid?.pulledSheets ?? mat.partsPerProduct ?? 1);
+        await tx.query(`
+          INSERT INTO item_components (id, quote_item_id, material_id, dimensions, quantity, unit, display_position)
+          VALUES ($1,$2,$3,$4::jsonb,$5,'sheet',$6)
+        `, [randomUUID(), itemId, mat.materialId, JSON.stringify({
+          sheetWidthMm: mat.sheetWidthMm ?? null,
+          sheetLengthMm: mat.sheetLengthMm ?? null,
+          partWidthMm: mat.partWidthMm ?? null,
+          partLengthMm: mat.partLengthMm ?? null,
+          partsPerProduct: mat.partsPerProduct ?? 1,
+          thicknessMm: mat.thicknessMm ?? null
+        }), Math.max(0.0001, pulled), mi]);
+      }
+    }
   }
   if (unifiedCalculation && !sheetCalculation) {
     const snapshotId = randomUUID();
@@ -305,7 +359,7 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     throw new DomainError('QUOTE_DATE_INVALID', 400, 'تاريخ الاستحقاق ما ينفعش يسبق تاريخ الاعتماد.', { fieldNames: ['dueDate'] });
   }
   const itemRes = await tx.query(`
-    SELECT description, quantity::text AS quantity, selling_price_piasters AS line_total_piasters
+    SELECT id, description, quantity::text AS quantity, selling_price_piasters AS line_total_piasters, display_position
     FROM quote_items
     WHERE quote_version_id = $1
     ORDER BY display_position ASC
@@ -313,12 +367,44 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   const items = itemRes.rows;
   if (!items.length) throw new DomainError('QUOTE_ITEMS_REQUIRED', 409, 'عرض السعر لازم يحتوي على بند واحد على الأقل قبل الاعتماد.');
   const firstItem = items[0];
+  const compRes = await tx.query(`
+    SELECT ic.quote_item_id, ic.material_id, m.code AS material_code, m.name AS material_name,
+           ic.dimensions, ic.quantity::text AS quantity, ic.unit, ic.display_position
+    FROM item_components ic
+    JOIN materials m ON m.id = ic.material_id
+    WHERE ic.quote_item_id = ANY($1::uuid[])
+    ORDER BY ic.display_position ASC
+  `, [items.map((it) => it.id)]);
+  const compsByItem = new Map();
+  for (const c of compRes.rows) {
+    if (!compsByItem.has(c.quote_item_id)) compsByItem.set(c.quote_item_id, []);
+    // STRICTLY NO prices, costs, margins, or customer private details
+    compsByItem.get(c.quote_item_id).push({
+      materialId: c.material_id,
+      materialCode: c.material_code,
+      materialName: c.material_name,
+      dimensions: c.dimensions,
+      quantity: Number(c.quantity),
+      unit: c.unit
+    });
+  }
+
   const snapshot = (await tx.query(`
     SELECT cs.input_snapshot FROM quote_versions qv
     JOIN cost_snapshots cs ON cs.id=qv.selected_cost_snapshot_id
     WHERE qv.id=$1
   `, [quote.version_id])).rows[0]?.input_snapshot;
-  const taxRateBps = snapshot?.sheetPricing ? Number(snapshot.calculation?.taxRateBps ?? 0) : 0;
+
+  const isUnified = Boolean(snapshot?.unifiedPricing && snapshot?.calculation);
+  const taxRateBps = isUnified
+    ? Math.round(Number(snapshot.calculation.taxRatePercent ?? 0) * 100)
+    : (snapshot?.sheetPricing ? Number(snapshot.calculation?.taxRateBps ?? 0) : 0);
+  const shippingCollectedPiasters = isUnified ? Number(snapshot.calculation.shippingCollectedPiasters ?? 0) : 0;
+  const shippingActualCostPiasters = isUnified ? Number(snapshot.calculation.shippingActualCostPiasters ?? 0) : 0;
+  const shippingTaxable = isUnified ? snapshot.calculation.shippingTaxable === true : false;
+  const exactTaxPiasters = isUnified ? Number(snapshot.calculation.taxPiasters ?? 0) : undefined;
+  const taxableBasePiasters = isUnified ? Number(snapshot.calculation.taxableBasePiasters ?? 0) : undefined;
+  const workshopSalesKpiPiasters = isUnified ? Number(snapshot.calculation.workshopSalesKpiPiasters ?? 0) : undefined;
 
   const stages = Array.isArray(request?.stageNames) && request.stageNames.length > 0
     ? request.stageNames.filter((s) => DEFAULT_STAGES.includes(s))
@@ -327,10 +413,33 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   await tx.query(`UPDATE quote_versions SET status = 'approved' WHERE id = $1`, [quote.version_id]);
   await tx.query(`UPDATE quotations SET status = 'converted', version = version + 1 WHERE id = $1`, [quote.id]);
 
-  // Worker accepted_scope MUST NOT contain prices, margins, or customer private details
+  // Worker accepted_scope transfers ALL products, components, materials, dimensions & quantities — ZERO financial/private data!
+  const scopeItems = items.map((it, idx) => ({
+    position: idx + 1,
+    description: it.description,
+    quantity: Number(it.quantity),
+    components: compsByItem.get(it.id) || (isUnified
+      ? (snapshot.unifiedPricing.products?.[idx]?.materials || []).map((m) => ({
+          materialId: m.materialId ?? null,
+          dimensions: {
+            sheetWidthMm: m.sheetWidthMm ?? null,
+            sheetLengthMm: m.sheetLengthMm ?? null,
+            partWidthMm: m.partWidthMm ?? null,
+            partLengthMm: m.partLengthMm ?? null,
+            partsPerProduct: m.partsPerProduct ?? 1,
+            thicknessMm: m.thicknessMm ?? null
+          },
+          quantity: Number(m.partsPerProduct ?? 1),
+          unit: 'sheet'
+        }))
+      : [])
+  }));
+  const totalQuantity = scopeItems.reduce((s, it) => s + Number(it.quantity || 0), 0);
   const acceptedScope = {
-    itemDescription: firstItem.description,
-    quantity: Number(firstItem.quantity),
+    itemDescription: scopeItems.length > 1 ? `${firstItem.description} (+${scopeItems.length - 1} منتجات أخرى)` : firstItem.description,
+    quantity: totalQuantity,
+    totalItemsCount: scopeItems.length,
+    items: scopeItems,
     stageNames: stages.length > 0 ? stages : [...DEFAULT_STAGES]
   };
   const workOrderId = randomUUID();
@@ -351,6 +460,16 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   `, [approvalId, actor.operationId, Number(quote.version_num) || 1, actor.userId,
     `customer_approval:${quote.display_number}`]);
 
+  // Build exact integer-piaster invoice items (preserve exact totals; append shipping line when charged)
+  const invoiceItems = buildAutoInvoiceItems(items);
+  if (shippingCollectedPiasters > 0) {
+    invoiceItems.push({
+      description: 'شحن وتوصيل (مستقل عن خصم المنتجات)',
+      quantity: '1.0000',
+      unitPricePiasters: shippingCollectedPiasters
+    });
+  }
+
   // Customer approval automatically issues the linked sales invoice using an online atomic number.
   const invoiceClientId = quote.client_id ?? await ensureWalkInClient(tx);
   if (!quote.client_id) {
@@ -360,8 +479,16 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     invoiceDate: approvalDate,
     dueDate,
     clientId: invoiceClientId,
-    items: buildAutoInvoiceItems(items),
-    ...(taxRateBps > 0 ? { taxRateBps } : {})
+    items: invoiceItems,
+    ...(taxRateBps > 0 ? { taxRateBps } : {}),
+    ...(isUnified ? {
+      shippingCollectedPiasters,
+      shippingActualCostPiasters,
+      shippingTaxable,
+      exactTaxPiasters,
+      taxableBasePiasters,
+      workshopSalesKpiPiasters
+    } : {})
   }, {
     source: 'quotation_approval',
     quotationId: quote.id,
@@ -369,6 +496,14 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     workOrderId,
     approvalId
   });
+
+  if (isUnified && String(invoice.totalPiasters) !== String(snapshot.calculation.grandTotalWithTaxPiasters)) {
+    throw new DomainError(
+      'QUOTE_INVOICE_TOTAL_MISMATCH',
+      409,
+      'إجمالي الفاتورة الناتجة لا يطابق إجمالي عرض السعر المعتمد.'
+    );
+  }
 
   // Optional Stage 08 atomic deposit receipt or explicit owner exemption in the same transaction
   const depositAmountPiasters = request?.depositAmountPiasters === undefined || request?.depositAmountPiasters === null
@@ -428,6 +563,7 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     invoiceStatus: depositAmountPiasters === 0 ? 'issued' : (depositAmountPiasters >= invoice.totalPiasters ? 'paid' : 'partially_paid'),
     invoiceTotalPiasters: invoice.totalPiasters,
     depositAmountPiasters,
+    depositPaymentId: depositReceipt?.paymentId ?? null,
     depositReceiptId: depositReceipt?.receiptId ?? null,
     depositReceiptNumber: depositReceipt?.receiptNumber ?? null,
     depositExemptionReason: depositAmountPiasters === 0 && depositExemptionReason ? depositExemptionReason : null,
@@ -459,6 +595,8 @@ export async function listQuotationsOverview(db, principal, { status = '', limit
            qi.item_description, qi.quantity, qi.line_total_piasters, qi.items_count,
            cs.input_snapshot->'sheetPricing' AS sheet_pricing,
            CASE WHEN cs.input_snapshot ? 'sheetPricing' THEN cs.input_snapshot->'calculation' END AS sheet_calculation,
+           cs.input_snapshot->'unifiedPricing' AS unified_pricing,
+           CASE WHEN cs.input_snapshot ? 'unifiedPricing' THEN cs.input_snapshot->'calculation' END AS unified_calculation,
            wo.id AS work_order_id, wo.display_number AS work_order_number, wo.status AS work_order_status,
            inv.id AS invoice_id, inv.document_number AS invoice_number, inv.status AS invoice_status
     FROM quotations q

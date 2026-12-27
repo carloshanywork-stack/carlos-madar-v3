@@ -5,7 +5,10 @@ import { ensureOpenAccountingPeriod } from './open-period.mjs';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const INVOICE_INPUT_KEYS = new Set(['rangeId', 'number', 'invoiceDate', 'dueDate', 'clientId', 'items', 'discountPiasters', 'discountRateBps', 'taxRateBps']);
-const AUTO_INVOICE_INPUT_KEYS = new Set(['invoiceDate', 'dueDate', 'clientId', 'items', 'discountPiasters', 'discountRateBps', 'taxRateBps']);
+const AUTO_INVOICE_INPUT_KEYS = new Set([
+  'invoiceDate', 'dueDate', 'clientId', 'items', 'discountPiasters', 'discountRateBps', 'taxRateBps',
+  'shippingCollectedPiasters', 'shippingActualCostPiasters', 'shippingTaxable', 'exactTaxPiasters', 'taxableBasePiasters', 'workshopSalesKpiPiasters'
+]);
 const PAYMENT_INPUT_KEYS = new Set(['clientId', 'receivedDate', 'amountPiasters', 'allocations']);
 
 function invalid(code, field, message = 'بيانات فاتورة البيع محتاجة مراجعة.') {
@@ -131,17 +134,43 @@ function normalizeInvoice(request, { auto = false } = {}) {
     remainingDiscount -= 1n;
   }
   const netSubtotal = subtotal - discount;
-  const tax = taxRateBps === null ? 0n : allocations.reduce((sum, line) => sum + roundMulDiv(line.net, BigInt(taxRateBps)), 0n);
+  let exactTax = null;
+  if (request.exactTaxPiasters !== undefined && request.exactTaxPiasters !== null) {
+    if (!Number.isSafeInteger(request.exactTaxPiasters) || request.exactTaxPiasters < 0) {
+      throw invalid('SALES_TAX_INVALID', 'exactTaxPiasters');
+    }
+    exactTax = BigInt(request.exactTaxPiasters);
+  }
+  const shippingCollected = request.shippingCollectedPiasters !== undefined && request.shippingCollectedPiasters !== null
+    ? BigInt(request.shippingCollectedPiasters) : 0n;
+  const shippingActualCost = request.shippingActualCostPiasters !== undefined && request.shippingActualCostPiasters !== null
+    ? BigInt(request.shippingActualCostPiasters) : 0n;
+  const shippingTaxable = request.shippingTaxable === true;
+  const tax = exactTax !== null
+    ? exactTax
+    : (taxRateBps === null ? 0n : allocations.reduce((sum, line) => sum + roundMulDiv(line.net, BigInt(taxRateBps)), 0n));
   const total = netSubtotal + tax;
   if (total <= 0n) throw invalid('SALES_TOTAL_INVALID', 'items', 'إجمالي الفاتورة لازم يكون أكبر من صفر.');
   safeNumber(total, 'items');
+  const taxableBase = request.taxableBasePiasters !== undefined && request.taxableBasePiasters !== null
+    ? Number(request.taxableBasePiasters)
+    : safeNumber(shippingTaxable ? netSubtotal : (netSubtotal > shippingCollected ? netSubtotal - shippingCollected : 0n), 'items');
+  const workshopSalesKpi = request.workshopSalesKpiPiasters !== undefined && request.workshopSalesKpiPiasters !== null
+    ? Number(request.workshopSalesKpiPiasters)
+    : safeNumber(netSubtotal > shippingCollected ? netSubtotal - shippingCollected : 0n, 'items');
   return {
     invoiceDate, dueDate, clientId: request.clientId,
     ...(auto ? {} : { rangeId: request.rangeId, number: BigInt(request.number).toString() }),
     items, subtotal: safeNumber(subtotal, 'items'),
     discount: safeNumber(discount, 'discountPiasters'), discountRateBps,
     netSubtotal: safeNumber(netSubtotal, 'items'), tax: safeNumber(tax, 'taxRateBps'),
-    taxRateBps, total: safeNumber(total, 'items'), itemNets: allocations.map((item) => safeNumber(item.net, `items.${item.index}`))
+    taxRateBps, total: safeNumber(total, 'items'), itemNets: allocations.map((item) => safeNumber(item.net, `items.${item.index}`)),
+    shippingCollectedPiasters: shippingCollected.toString(),
+    shippingActualCostPiasters: shippingActualCost.toString(),
+    shippingContributionPiasters: (shippingCollected - shippingActualCost).toString(),
+    shippingTaxable,
+    taxableBasePiasters: String(taxableBase),
+    workshopSalesKpiPiasters: String(workshopSalesKpi)
   };
 }
 
@@ -500,6 +529,12 @@ export async function issueAutoNumberedSalesInvoice(tx, actor, request, linkageI
     sequence: number, linkage,
     subtotalPiasters: invoice.subtotal, discountPiasters: invoice.discount, discountRateBps: invoice.discountRateBps,
     taxPiasters: invoice.tax, taxRateBps: invoice.taxRateBps, totalPiasters: invoice.total,
+    shippingCollectedPiasters: invoice.shippingCollectedPiasters,
+    shippingActualCostPiasters: invoice.shippingActualCostPiasters,
+    shippingContributionPiasters: invoice.shippingContributionPiasters,
+    shippingTaxable: invoice.shippingTaxable,
+    taxableBasePiasters: invoice.taxableBasePiasters,
+    workshopSalesKpiPiasters: invoice.workshopSalesKpiPiasters,
     items: invoice.items.map((item) => ({ description: item.description, quantity: item.quantity.sql,
       unitPricePiasters: item.unitPricePiasters, lineTotalPiasters: safeNumber(item.lineTotal, 'items') }))
   };
