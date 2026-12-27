@@ -92,6 +92,7 @@ const previewShim = `import {
   compareCuttingPlansV2
 } from './policy/workshop/owner-policy-v2.mjs';
 import { calculateSheetQuote } from './policy/workshop/sheet-quote-pricing.mjs';
+import { calculateUnifiedQuote } from './policy/workshop/unified-pricing-engine.mjs';
 
 const STATE_KEY = 'madar-v3-preview-state-v1';
 const ROLE_KEY = 'madar-v3-preview-role';
@@ -673,6 +674,30 @@ async function route(url, method = 'GET', rawBody = null) {
     const denied = requireAdminRole(profile, 'محرك التسعير V2 متاح للمالك والإدارة المالية فقط.');
     if (denied) return denied;
     try { return json(calculateWorkshopPriceV2(body)); } catch (e) { return errJson(e.code || 'POLICY_INPUT_INVALID', e.message, e.status || 400); }
+  }
+  if (path === '/api/v3/pricing/calculate-unified' && method === 'POST') {
+    const denied = requireAdminRole(profile, 'محرك التسعير الموحد متاح للمالك والإدارة المالية فقط.');
+    if (denied) return denied;
+    try { return json(calculateUnifiedQuote(body)); } catch (e) { return errJson(e.code || 'PRICING_INPUT_INVALID', e.message, e.status || 400); }
+  }
+  if (path === '/api/v3/search') {
+    const qText = String(q.get('q') || '').trim().toLowerCase();
+    if (!qText) return json({ query: '', results: [] });
+    const out = [];
+    if (profile.role === 'admin' || profile.role === 'operations') {
+      for (const o of db.workshopOrders) {
+        if (String(o.display_number || '').toLowerCase().includes(qText)) out.push({ entityType: 'workshop_order', id: o.id, label: o.display_number, status: o.status });
+      }
+    }
+    if (profile.role === 'admin') {
+      for (const c of db.clients) {
+        if (String(c.name || '').toLowerCase().includes(qText) || String(c.code || '').toLowerCase().includes(qText)) out.push({ entityType: 'client', id: c.id, label: (c.code || '') + ' — ' + c.name });
+      }
+      for (const i of db.invoices) {
+        if (String(i.document_number || '').toLowerCase().includes(qText)) out.push({ entityType: 'invoice', id: i.id, label: i.document_number, status: i.status, totalPiasters: String(i.total_piasters) });
+      }
+    }
+    return json({ query: qText, results: out.slice(0, 20) });
   }
   if (path === '/api/v3/workshop/compare-plans-v2' && method === 'POST') {
     const denied = requireAdminRole(profile, 'مقارنة خطط الصرف والتكلفة متاحة للمالك والإدارة المالية فقط.');

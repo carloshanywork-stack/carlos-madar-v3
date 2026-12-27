@@ -1014,41 +1014,98 @@ export function computeDeliveryDebtAging(invoices = [], { todayDate, thresholds 
 
 export async function generateOverdueSalesReminders(tx, actor, request) {
   requireAutoAdmin(actor);
-  assertKeys(request, new Set(), 'SALES_REMINDER_INPUT_INVALID');
+  if (request && (typeof request !== 'object' || Array.isArray(request)
+      || Object.keys(request).some((key) => !['thresholds'].includes(key)))) {
+    throw invalid('SALES_REMINDER_INPUT_INVALID', null);
+  }
+  const thresholds = Array.isArray(request?.thresholds) && request.thresholds.length > 0
+    ? request.thresholds.map(Number).filter((n) => Number.isSafeInteger(n) && n > 0).sort((a, b) => a - b)
+    : [7, 14, 30];
+  if (thresholds.length === 0) throw invalid('SALES_REMINDER_INPUT_INVALID', 'thresholds');
   if (!tx || typeof tx.query !== 'function') throw new TypeError('sales reminders require a transaction query adapter');
   await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['madar_v3_sales_overdue_reminders']);
-  const overdue = await tx.query(`
-    SELECT i.id,i.due_date::text AS due_date
+
+  // D018 / FIX-017: Generate reminders strictly from confirmed delivery (deliveries.delivered_at)
+  // using user-configured thresholds (default 7, 14, 30 days). Undelivered workshop orders NEVER trigger reminders.
+  const todayRes = await tx.query("SELECT (NOW() AT TIME ZONE 'Africa/Cairo')::date::text AS today");
+  const todayDate = todayRes.rows[0]?.today || new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+
+  const candidates = await tx.query(`
+    WITH latest_snap AS (
+      SELECT DISTINCT ON (iv.invoice_id) iv.invoice_id, iv.snapshot
+      FROM invoice_versions iv
+      ORDER BY iv.invoice_id, iv.version DESC
+    ),
+    linked_delivery AS (
+      SELECT ls.invoice_id,
+             NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '') AS work_order_id,
+             (SELECT MAX(d.delivered_at) FROM deliveries d
+              WHERE d.workshop_order_id = NULLIF(COALESCE(ls.snapshot->'linkage'->>'workOrderId', ls.snapshot->>'workOrderId'), '')::uuid) AS delivered_at
+      FROM latest_snap ls
+    )
+    SELECT i.id, i.due_date::text AS due_date,
+      ld.work_order_id,
+      CASE WHEN ld.delivered_at IS NOT NULL THEN (ld.delivered_at AT TIME ZONE 'Africa/Cairo')::date::text ELSE NULL END AS delivered_date,
+      (i.total_piasters - COALESCE((
+        SELECT SUM(a.amount_piasters) FROM payment_allocations a
+        JOIN payments p ON p.id=a.payment_id AND p.status='posted'
+        WHERE a.invoice_id=i.id
+      ),0))::text AS remaining_piasters
     FROM invoices i
+    LEFT JOIN linked_delivery ld ON ld.invoice_id=i.id
     WHERE i.kind='sales' AND i.deleted_at IS NULL
       AND i.status IN ('issued','partially_paid')
-      AND i.due_date < (NOW() AT TIME ZONE 'Africa/Cairo')::date
       AND i.total_piasters > COALESCE((
         SELECT SUM(a.amount_piasters) FROM payment_allocations a
         JOIN payments p ON p.id=a.payment_id AND p.status='posted'
         WHERE a.invoice_id=i.id
       ),0)
-      AND NOT EXISTS (
-        SELECT 1 FROM reminders r
-        WHERE r.invoice_id=i.id AND r.due_rule='overdue_once_v1' AND r.status<>'cancelled'
-      )
-    ORDER BY i.due_date,i.document_number
+    ORDER BY i.due_date NULLS LAST, i.document_number
     LIMIT 200
     FOR UPDATE OF i
   `);
-  for (const row of overdue.rows) {
+
+  const createdIds = [];
+  for (const row of candidates.rows) {
+    const isWorkshopLinked = Boolean(row.work_order_id);
+    if (isWorkshopLinked && !row.delivered_date) continue; // NEVER age undelivered workshop orders!
+    let dueRule = null;
+    let baseDate = null;
+    if (row.delivered_date) {
+      const [aged] = computeDeliveryDebtAging(
+        [{ id: row.id, remainingPiasters: row.remaining_piasters, deliveredDate: row.delivered_date }],
+        { todayDate, thresholds }
+      );
+      if (!aged?.overdue || !aged.alertBucket) continue;
+      dueRule = `overdue_delivery_${aged.alertBucket}d`;
+      baseDate = row.delivered_date;
+    } else if (row.due_date && row.due_date < todayDate) {
+      dueRule = 'overdue_once_v1';
+      baseDate = row.due_date;
+    } else {
+      continue;
+    }
+    const exists = await tx.query(
+      "SELECT 1 FROM reminders WHERE invoice_id=$1 AND due_rule=$2 AND status<>'cancelled' LIMIT 1",
+      [row.id, dueRule]
+    );
+    if (exists.rows.length > 0) continue;
     await tx.query(`
       INSERT INTO reminders (id,invoice_id,installment_id,due_rule,due_at,generated_at,status,operation_id)
-      VALUES ($1,$2,NULL,'overdue_once_v1',
-        (($3::date + 1)::timestamp + time '09:00') AT TIME ZONE 'Africa/Cairo',
-        NOW(),'generated',$4)
-    `, [randomUUID(), row.id, row.due_date, randomUUID()]);
+      VALUES ($1,$2,NULL,$3,
+        (($4::date + 1)::timestamp + time '09:00') AT TIME ZONE 'Africa/Cairo',
+        NOW(),'generated',$5)
+    `, [randomUUID(), row.id, dueRule, baseDate, randomUUID()]);
+    createdIds.push(row.id);
   }
   const details = {
     status: 'applied',
     duplicate: false,
-    generatedCount: overdue.rows.length,
-    invoiceIds: overdue.rows.map((row) => row.id),
+    generatedCount: createdIds.length,
+    invoiceIds: createdIds,
+    thresholds,
     externalNotificationsSent: false
   };
   await audit(tx, actor, 'sales.overdue.reminders.generated', 'sales_reminder_batch', details);

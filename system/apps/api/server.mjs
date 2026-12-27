@@ -308,7 +308,7 @@ export function createApiHandler(env = process.env, integrations = {}) {
       response.end(body);
       return;
     }
-    if (request.method === 'POST' && (request.url === '/api/v3/workshop/cut-grid-v2' || request.url === '/api/v3/pricing/calculate-v2' || request.url === '/api/v3/workshop/compare-plans-v2')) {
+    if (request.method === 'POST' && (request.url === '/api/v3/workshop/cut-grid-v2' || request.url === '/api/v3/pricing/calculate-v2' || request.url === '/api/v3/pricing/calculate-unified' || request.url === '/api/v3/workshop/compare-plans-v2')) {
       try {
         if (typeof integrations.resolvePrincipal !== 'function') {
           throw new DomainError('POLICY_V2_NOT_CONFIGURED', 503, 'محركات السياسة غير متاحة في بيئة V3 دي.');
@@ -320,7 +320,27 @@ export function createApiHandler(env = process.env, integrations = {}) {
           ? await integrations.calculateExactSheetGridV2(principal, body)
           : request.url === '/api/v3/workshop/compare-plans-v2'
             ? await integrations.compareCuttingPlansV2(principal, body)
-            : await integrations.calculateWorkshopPriceV2(principal, body);
+            : request.url === '/api/v3/pricing/calculate-unified'
+              ? await integrations.calculateUnifiedQuote(principal, body)
+              : await integrations.calculateWorkshopPriceV2(principal, body);
+        sendJson(response, 200, result);
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
+    if (request.method === 'GET' && request.url.startsWith('/api/v3/search')) {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function' || typeof integrations.globalSearch !== 'function') {
+          throw new DomainError('SEARCH_NOT_CONFIGURED', 503, 'البحث العام غير متاح في بيئة V3 دي.');
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const parsed = new URL(request.url, 'http://127.0.0.1');
+        const q = parsed.searchParams.get('q') || '';
+        const limit = parsed.searchParams.get('limit');
+        const result = await integrations.globalSearch(principal, q, limit ? { limit: Number(limit) } : undefined);
         sendJson(response, 200, result);
       } catch (error) {
         const safe = toApiError(error, randomUUID());

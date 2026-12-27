@@ -20,3 +20,9 @@
 - `D009` targeted re-run (`device-approval-code.test.mjs` + `sessions.test.mjs`) → **14/14 PASS**
 - `D001/D018/D052` targeted run (`sales-invoice-service.test.mjs` + `command-center.test.mjs`) → **11/11 PASS**
 - `Migration 004` E2E persistence (`v5-persistence-e2e.test.mjs` + `stage10-cancel-and-delivery.test.mjs`) → **4/4 PASS**
+- **V5.3 Socket-Free Verification (zero `.listen()`, zero TCP sockets):**
+  - `test/acceptance/v53-full-integration.test.mjs` → **3/3 PASS** (`D018` reminders, `D052` Cairo month boundary, dispatcher registry wiring, `D102` settle, `D044` conflict resolve, `D017` defect decide, `D123` search)
+  - `test/acceptance/in-process-api-v5.test.mjs` → **1/1 PASS** (`PassThrough` stream mock over real `createApiServer`, `POST /api/v3/pricing/calculate-unified` `200`/`403`, `GET /api/v3/search` RBAC)
+  - `npm run check:syntax` → **247 local modules PASS**
+  - Exact ID equality & uniqueness: **128/128** decisions, **36/36** defects, **8/8** scenarios (`unique=true`, `exactEqual=true`)
+  - 5 socket/Postgres tests audited statically & **NOT executed under V5.3**: `live-demo-e2e`, `owned-loopback-server`, `cloud-buffer-drain`, `loopback-sync-transport`, `local-runtime-bootstrap`.

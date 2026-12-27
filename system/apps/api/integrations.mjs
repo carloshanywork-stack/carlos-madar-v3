@@ -95,6 +95,8 @@ import {
   reviewDuplicateLegacyPhones
 } from '../../src/maintenance/client-master-service.mjs';
 import { calculateExactSheetGrid, calculateWorkshopPriceV2, compareCuttingPlansV2 } from '../../src/workshop/owner-policy-v2.mjs';
+import { calculateUnifiedQuote } from '../../src/workshop/unified-pricing-engine.mjs';
+import { executeGlobalSearch } from '../../src/dashboard/global-search-service.mjs';
 import { getDashboardOverview, getTreasuryOverview, listSalesInvoicesOverview, listWorkshopExtraCosts, listWorkshopOrdersAdmin } from '../../src/dashboard/overview-query-service.mjs';
 import {
   activateDashboardLayout,
@@ -408,6 +410,14 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
       }
       return compareCuttingPlansV2(input?.plans);
     },
+    calculateUnifiedQuote: (principal, input) => {
+      const perms = new Set(principal?.permissionCodes ?? []);
+      if (principal?.role !== 'admin' || (!perms.has('finance.manage') && !perms.has('users.manage'))) {
+        throw new DomainError('FORBIDDEN', 403, 'محرك التسعير الموحد متاح للمالك والإدارة المالية فقط.');
+      }
+      return calculateUnifiedQuote(input);
+    },
+    globalSearch: (principal, query, options) => executeGlobalSearch(db, principal, query, options),
     getDashboardOverview: (principal) => getDashboardOverview(db, principal),
     quickCreateClient: (principal, input) => quickCreateClient(db, principal, input),
     addClientPhone: (principal, clientId, input) => addClientPhone(db, principal, clientId, input),

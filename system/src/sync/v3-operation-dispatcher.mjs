@@ -58,6 +58,18 @@ import {
   createDirectorySite
 } from '../maintenance/directory-service.mjs';
 import { approveQuotationAndConvert, createQuickQuotation, presentQuotation } from '../workshop/quotation-approval-service.mjs';
+import {
+  createDefectReviewCase,
+  createRefundObligation,
+  decideDefectReviewCase,
+  importAttendanceBatch,
+  persistInventoryRevaluation,
+  recordMaterialShortage,
+  resolveAttendanceConflict,
+  saveQuotationAutosave,
+  saveUserTablePreference,
+  settleRefundObligation
+} from '../finance/v5-persistence-service.mjs';
 import { createOperationDispatcher } from './operation-dispatcher.mjs';
 
 export function getV3OperationRegistry() {
@@ -133,7 +145,17 @@ export function getV3OperationRegistry() {
     'workshop.delivery.confirm': { requiredPermission: 'workshop.production', handle: confirmWorkshopDelivery },
     'quotation.create': { requiredPermission: 'finance.manage', handle: createQuickQuotation },
     'quotation.present': { requiredPermission: 'finance.manage', handle: presentQuotation },
-    'quotation.approve': { requiredPermission: 'finance.manage', handle: approveQuotationAndConvert }
+    'quotation.approve': { requiredPermission: 'finance.manage', handle: approveQuotationAndConvert },
+    'inventory.revaluation.record': { requiredPermission: 'finance.manage', handle: persistInventoryRevaluation },
+    'workshop.shortage.record': { requiredPermission: 'workshop.production', handle: recordMaterialShortage },
+    'finance.refund-obligation.create': { requiredPermission: 'finance.manage', handle: createRefundObligation },
+    'finance.refund-obligation.settle': { requiredPermission: 'finance.manage', handle: settleRefundObligation },
+    'payroll.attendance.import': { requiredPermission: 'payroll.manage', handle: importAttendanceBatch },
+    'payroll.attendance.conflict.resolve': { requiredPermission: 'payroll.manage', handle: resolveAttendanceConflict },
+    'workshop.defect-case.create': { requiredPermission: 'workshop.production', handle: createDefectReviewCase },
+    'workshop.defect-case.decide': { requiredPermission: 'finance.manage', handle: decideDefectReviewCase },
+    'ui.table-pref.save': { requiredPermission: 'workshop.production', handle: (tx, actor, p) => saveUserTablePreference(tx, actor, p?.tableKey, p?.columns) },
+    'quotation.draft.autosave': { requiredPermission: 'finance.manage', handle: (tx, actor, p) => saveQuotationAutosave(tx, actor, p?.draftKey, p?.payload) }
   });
 }
 

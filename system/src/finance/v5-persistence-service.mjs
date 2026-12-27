@@ -193,3 +193,84 @@ export async function getQuotationAutosave(db, principal, draftKey) {
   );
   return res.rows[0] ? Object.freeze({ payload: res.rows[0].payload_json, updatedAt: res.rows[0].updated_at }) : null;
 }
+
+/**
+ * D102: Settle a pending refund obligation from treasury cash once funds are available.
+ * Refuses payout above available cash balance and prevents double settlement.
+ */
+export async function settleRefundObligation(tx, actor, { obligationId, amountPiasters }) {
+  requireAdmin(actor, 'صرف التزام رد الأموال متاح للأدمن فقط.');
+  const row = (await tx.query('SELECT id, amount_piasters::text AS amt, paid_piasters::text AS paid, status FROM refund_obligations WHERE id=$1 FOR UPDATE', [obligationId])).rows[0];
+  if (!row || row.status !== 'pending') {
+    throw new DomainError('REFUND_OBLIGATION_UNAVAILABLE', 409, 'التزام الرد غير متاح أو تمت تسويته بالفعل.');
+  }
+  const remaining = BigInt(row.amt) - BigInt(row.paid);
+  const pay = BigInt(amountPiasters ?? remaining.toString());
+  if (pay <= 0n || pay > remaining) {
+    throw new DomainError('REFUND_AMOUNT_INVALID', 400, 'مبلغ الصرف يتجاوز الرصيد المستحق للرد.');
+  }
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['madar_v3_operating_treasury']);
+  const bal = BigInt((await tx.query(
+    "SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS bal FROM treasury_entries WHERE status='posted'"
+  )).rows[0].bal);
+  if (pay > bal) {
+    throw new DomainError('TREASURY_INSUFFICIENT', 409, 'رصيد الخزنة لا يكفي لصرف مبلغ الرد الآن.');
+  }
+  const opId = actor.operationId || randomUUID();
+  await tx.query(
+    `INSERT INTO treasury_entries (id, direction, kind, amount_piasters, source_type, source_id, operation_id, occurred_at, posted_by, status)
+     VALUES ($1,'out','refund_obligation_payout',$2,'refund_obligation',$3,$4,NOW(),$5,'posted')`,
+    [randomUUID(), pay.toString(), obligationId, opId, actor.userId]
+  );
+  const nextPaid = BigInt(row.paid) + pay;
+  const nextStatus = nextPaid >= BigInt(row.amt) ? 'settled' : 'pending';
+  await tx.query(
+    `UPDATE refund_obligations SET paid_piasters=$2, status=$3, settled_at=CASE WHEN $3='settled' THEN NOW() ELSE settled_at END WHERE id=$1`,
+    [obligationId, nextPaid.toString(), nextStatus]
+  );
+  return Object.freeze({ status: 'applied', obligationId, paidNowPiasters: pay.toString(), remainingPiasters: (BigInt(row.amt) - nextPaid).toString(), obligationStatus: nextStatus });
+}
+
+/**
+ * D044: Resolve an imported attendance conflict explicitly (keep existing or accept imported).
+ */
+export async function resolveAttendanceConflict(tx, actor, { conflictId, resolution }) {
+  requireAdmin(actor, 'حسم تعارض الحضور متاح للأدمن فقط.');
+  if (!['kept_existing', 'accepted_imported'].includes(resolution)) {
+    throw new DomainError('ATTENDANCE_CONFLICT_INVALID', 400, 'قرار حسم التعارض غير صالح.');
+  }
+  const c = (await tx.query('SELECT * FROM attendance_import_conflicts WHERE id=$1 FOR UPDATE', [conflictId])).rows[0];
+  if (!c || c.status !== 'pending_review') {
+    throw new DomainError('ATTENDANCE_CONFLICT_UNAVAILABLE', 409, 'التعارض غير موجود أو محسوم بالفعل.');
+  }
+  if (resolution === 'accepted_imported') {
+    await tx.query(
+      'UPDATE attendance_records SET check_in=$3, check_out=$4 WHERE employee_id=$1 AND work_date=$2',
+      [c.employee_id, c.work_date, c.imported_check_in, c.imported_check_out]
+    );
+  }
+  await tx.query(
+    'UPDATE attendance_import_conflicts SET status=$2, resolved_by=$3, resolved_at=NOW() WHERE id=$1',
+    [conflictId, resolution, actor.userId]
+  );
+  return Object.freeze({ status: 'applied', conflictId, resolution });
+}
+
+/**
+ * D017 / D028 / D097: Administrator decision on a defect review or carrier-loss case.
+ */
+export async function decideDefectReviewCase(tx, actor, { caseId, decision, companyCostPiasters = 0 }) {
+  requireAdmin(actor, 'قرار حالة العيب أو فقد الشحن متاح للأدمن فقط.');
+  if (!['repair', 'replacement', 'refund', 'carrier_claim'].includes(decision)) {
+    throw new DomainError('DEFECT_DECISION_INVALID', 400, 'قرار حالة العيب غير صالح.');
+  }
+  const cost = BigInt(companyCostPiasters ?? 0);
+  if (cost < 0n) throw new DomainError('DEFECT_COST_INVALID', 400, 'تكلفة العيب لا يمكن أن تكون سالبة.');
+  const updated = await tx.query(
+    `UPDATE workshop_defect_cases SET decision=$2, company_cost_piasters=$3, status='decided', decided_by=$4, decided_at=NOW()
+     WHERE id=$1 AND status='open' RETURNING id, workshop_order_id`,
+    [caseId, decision, cost.toString(), actor.userId]
+  );
+  if (!updated.rows[0]) throw new DomainError('DEFECT_CASE_UNAVAILABLE', 409, 'الحالة غير موجودة أو محسومة بالفعل.');
+  return Object.freeze({ status: 'applied', caseId, decision, companyCostPiasters: cost.toString(), workshopOrderId: updated.rows[0].workshop_order_id });
+}
