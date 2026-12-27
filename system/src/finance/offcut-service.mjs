@@ -75,9 +75,41 @@ function sameStoredRequest(stored, expected, actor) {
   return stored?.id === actor.entityId && Object.entries(expected).every(([key, value]) => stored[key] === value);
 }
 
+function normalizeOutline(points,width,length) {
+  if (!Array.isArray(points) || points.length<3 || points.length>100) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'حدد حدود الرسم بثلاث نقاط على الأقل.');
+  const coordinate=(v)=>typeof v==='string' && /^0(?:\.0{1,6})?$/.test(v) ? 0n : dimension(v,'outlineMm');
+  const p=points.map(point=>{
+    if (!Array.isArray(point) || point.length!==2) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'كل نقطة لازم تحتوي على إحداثيين.');
+    const x=coordinate(point[0]), y=coordinate(point[1]);
+    if (x>width || y>length) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'نقاط الرسم لازم تكون داخل المقاسات.');
+    return [x,y];
+  });
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const on=(a,b,c)=>cross(a,b,c)===0n && c[0]>= (a[0]<b[0]?a[0]:b[0]) && c[0]<= (a[0]>b[0]?a[0]:b[0])
+    && c[1]>= (a[1]<b[1]?a[1]:b[1]) && c[1]<= (a[1]>b[1]?a[1]:b[1]);
+  const intersects=(a,b,c,d)=>{
+    const x=cross(a,b,c),y=cross(a,b,d),z=cross(c,d,a),w=cross(c,d,b);
+    return (x*y<0n && z*w<0n) || on(a,b,c) || on(a,b,d) || on(c,d,a) || on(c,d,b);
+  };
+  let twiceArea=0n;
+  for (let i=0;i<p.length;i++) {
+    const a=p[i],b=p[(i+1)%p.length];
+    if (a[0]===b[0] && a[1]===b[1]) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'الرسم فيه نقطتان متطابقتان.');
+    twiceArea+=a[0]*b[1]-b[0]*a[1];
+    for (let j=i+1;j<p.length;j++) {
+      if (j===i+1 || (i===0 && j===p.length-1)) continue;
+      if (intersects(a,b,p[j],p[(j+1)%p.length])) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'حدود الرسم لا يصح أن تتقاطع.');
+    }
+  }
+  if (twiceArea<0n) twiceArea=-twiceArea;
+  const area=(twiceArea+10_000n)/20_000n;
+  if (area<=0n) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'مساحة الرسم غير صالحة.');
+  return {points:p.map(([x,y])=>[formatDimension(x),formatDimension(y)]),area};
+}
+
 export async function createManualOffcut(db, actor, request) {
   requireAdmin(actor); requireAdapter(db);
-  const allowed = new Set(['materialId', 'warehouseId', 'widthMm', 'lengthMm', 'thicknessMm', 'bookValuePiasters', 'quality', 'reason', 'color', 'orientation', 'sourcePurchaseId', 'sourceQuantity']);
+  const allowed = new Set(['materialId', 'warehouseId', 'widthMm', 'lengthMm', 'thicknessMm', 'bookValuePiasters', 'quality', 'reason', 'color', 'orientation', 'sourcePurchaseId', 'sourceQuantity','geometry','outlineMm']);
   if (!request || typeof request !== 'object' || Object.keys(request).some((key) => !allowed.has(key))) {
     throw new DomainError('OFFCUT_INPUT_INVALID', 400, 'بيانات الباقي ناقصة أو فيها حقول غير معروفة.');
   }
@@ -98,10 +130,17 @@ export async function createManualOffcut(db, actor, request) {
   const reason = text(request?.reason, 'reason', { required: true, max: 500 });
   const color = text(request?.color, 'color', { max: 80 });
   const orientation = text(request?.orientation, 'orientation', { max: 80 });
+  const geometry=request.geometry ?? 'rectangle';
+  if (!['rectangle','irregular'].includes(geometry) || (geometry==='rectangle' && request.outlineMm != null)) {
+    throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'حدد شكل الباقي الصحيح.');
+  }
+  const outline=geometry==='irregular' && request.outlineMm != null ? normalizeOutline(request.outlineMm,width,length) : null;
+  const needsReview=geometry==='irregular';
   const expected = { material_id: materialId, warehouse_id: warehouseId, width: formatDimension(width), length: formatDimension(length),
     thickness_mm: requestedThickness === null ? null : formatDimension(requestedThickness),
-    book_value_piasters: bookValue.toString(), quality, reason, color, orientation,
-    source_purchase_id: sourcePurchaseId, source_quantity: sourcePurchaseId ? sourceQuantity : null };
+    book_value_piasters: bookValue.toString(), quality: needsReview ? 'review' : quality, reason, color, orientation,
+    source_purchase_id: sourcePurchaseId, source_quantity: sourcePurchaseId ? sourceQuantity : null,
+    ...(needsReview ? {geometry,requested_quality:quality,outline_json:JSON.stringify(outline?.points ?? null)} : {}) };
   return db.transaction(async (tx) => {
     const prior = (await tx.query(`
       SELECT id, material_id, warehouse_id, width::text AS width, length::text AS length,
@@ -123,21 +162,43 @@ export async function createManualOffcut(db, actor, request) {
     const thickness = requestedThickness ?? catalogThickness;
     const warehouse = await tx.query("SELECT id FROM warehouses WHERE id=$1 AND kind='offcuts' AND active=TRUE FOR SHARE", [warehouseId]);
     if (!warehouse.rows[0]) throw new DomainError('OFFCUT_WAREHOUSE_INVALID', 409, 'اختار مخزن بواقي نشطًا.');
-    const areaScaled = (width * length + 5_000n) / 10_000n;
-    if (areaScaled <= 0n || areaScaled >= 10n ** 24n) throw new DomainError('OFFCUT_AREA_INVALID', 400, 'مساحة الباقي خارج الحد المسموح.');
+    const areaScaled = needsReview ? (outline?.area ?? 0n) : (width * length + 5_000n) / 10_000n;
+    if ((!needsReview && areaScaled <= 0n) || areaScaled >= 10n ** 24n) throw new DomainError('OFFCUT_AREA_INVALID', 400, 'مساحة الباقي خارج الحد المسموح.');
     const area = formatArea(areaScaled);
-    const shape = { dimensionUnit: 'mm', geometry: 'rectangle', color, orientation };
+    const shape = { dimensionUnit:'mm',geometry:needsReview ? 'irregular' : 'rectangle',color,orientation,
+      ...(needsReview ? {outlineMm:outline?.points ?? null,reviewRequired:true} : {}) };
     await tx.query(`
       INSERT INTO offcuts (id, material_id, origin_type, origin_id, width, length, thickness_mm, shape, remaining_area,
         book_value_piasters, quality, warehouse_id, status, created_at, version, operation_id, created_by, source_purchase_id)
-      VALUES ($1,$2,'manual_import',$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,'available',NOW(),1,$3,$12,$13)
+      VALUES ($1,$2,'manual_import',$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$14,NOW(),1,$3,$12,$13)
     `, [actor.entityId, materialId, actor.operationId, formatDimension(width), formatDimension(length),
-      thickness === null ? null : formatDimension(thickness), JSON.stringify(shape), area, bookValue.toString(), quality, warehouseId, actor.userId, sourcePurchaseId]);
+      thickness === null ? null : formatDimension(thickness), JSON.stringify(shape), area, bookValue.toString(), needsReview ? 'review' : quality, warehouseId, actor.userId, sourcePurchaseId,needsReview ? 'review' : 'available']);
     if (sourcePurchaseId) await allocateWorkshopOffcutCost(tx, { actor, purchaseId: sourcePurchaseId, materialId, offcutId: actor.entityId,
       sourceQuantity, amountPiasters: bookValue.toString(), reason });
     await recordAudit(tx, actor, 'inventory.offcut.create', 'offcut', actor.entityId, { ...expected, dimension_unit: 'mm' });
     return Object.freeze({ status: 'applied', duplicate: false, offcutId: actor.entityId, areaSquareMm: area,
       sourcePurchaseId, bookValuePiasters: bookValue.toString(), entityVersion: 1 });
+  });
+}
+
+// Irregular pieces remain in review and never enter rectangular automatic reservations.
+export async function reviewOffcutOutline(db,actor,request) {
+  requireAdmin(actor); requireAdapter(db);
+  const offcutId=uuid(request?.offcutId,'offcutId');
+  if (actor.entityId!==offcutId || !Number.isSafeInteger(request?.expectedVersion) || request.expectedVersion<1)
+    throw new DomainError('OFFCUT_INPUT_INVALID',400,'راجع معرّف الباقي ونسخته.');
+  const reason=text(request.reason,'reason',{required:true,max:500});
+  return db.transaction(async tx=>{
+    const row=(await tx.query(`SELECT id,width::text AS width,length::text AS length,shape,status,version FROM offcuts
+      WHERE id=$1 FOR UPDATE`,[offcutId])).rows[0];
+    if (!row || row.status!=='review' || row.shape?.geometry!=='irregular' || row.version!==request.expectedVersion)
+      throw new DomainError('OFFCUT_REVIEW_CONFLICT',409,'الباقي اتغير أو مش في المراجعة.');
+    const outline=normalizeOutline(request.outlineMm,dimension(row.width,'width'),dimension(row.length,'length'));
+    const shape={...row.shape,outlineMm:outline.points,reviewRequired:false};
+    const updated=(await tx.query(`UPDATE offcuts SET shape=$2::jsonb,remaining_area=$3,quality='limited',status='available',version=version+1
+      WHERE id=$1 RETURNING version`,[offcutId,JSON.stringify(shape),formatArea(outline.area)])).rows[0];
+    await recordAudit(tx,actor,'inventory.offcut.outline.review','offcut',offcutId,{outlineMm:outline.points,reason,version:updated.version});
+    return {status:'applied',entityVersion:updated.version,details:{offcutId}};
   });
 }
 

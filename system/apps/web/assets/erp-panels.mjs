@@ -178,8 +178,8 @@ export async function appendWorkshopErpPanels(content, ctx) {
       const box = host.querySelector('#erp-cost-compare-box');
       if (box) {
         box.innerHTML = `<h4>مقارنة التكلفة المتوقعة بالفعلية</h4>
-          <div class="table-wrap"><table class="data-table"><thead><tr><th>أمر الشغل</th><th>المتوقع</th><th>الفعلي (خامات + خدمات + إضافي)</th><th>الفرق</th><th>صافي الربح الفعلي</th></tr></thead><tbody>
-          ${orders.length ? orders.map((o) => `<tr><td dir="ltr">${esc(o.displayNumber)}</td><td>${esc(fmtMoney(o.expectedCostPiasters, ctx))}</td><td>${esc(fmtMoney(o.actualTotalCostPiasters, ctx))}</td><td>${esc(fmtMoney(o.variancePiasters, ctx))} <span dir="ltr">(${esc(fmtNum(o.variancePercent, 1))}%)</span></td><td>${esc(fmtMoney(o.actualProfitPiasters, ctx))}</td></tr>`).join('') : '<tr><td colspan="5">لا توجد أوامر شغل للمقارنة حالياً.</td></tr>'}
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>أمر الشغل</th><th>التكلفة المتوقعة</th><th>الفعلي (خامات + خدمات + إضافي)</th><th>فرق التكلفة</th><th>الربح المتوقع</th><th>الربح حسب التكلفة المسجلة</th><th>فرق الربح</th><th>حالة التسوية</th></tr></thead><tbody>
+          ${orders.length ? orders.map((o) => `<tr><td dir="ltr">${esc(o.displayNumber)}</td><td>${esc(fmtMoney(o.expectedCostPiasters, ctx))}</td><td>${esc(fmtMoney(o.actualTotalCostPiasters, ctx))}</td><td>${esc(fmtMoney(o.variancePiasters, ctx))} <span dir="ltr">(${esc(fmtNum(o.variancePercent, 1))}%)</span></td><td>${esc(fmtMoney(o.estimatedProfitPiasters, ctx))}</td><td>${esc(fmtMoney(o.actualProfitPiasters, ctx))}</td><td>${esc(fmtMoney(o.profitVariancePiasters, ctx))}</td><td>${o.profitState === 'final' ? 'نهائي' : 'تقديري لحين اعتماد التكلفة'}</td></tr>`).join('') : '<tr><td colspan="8">لا توجد أوامر شغل للمقارنة حالياً.</td></tr>'}
           </tbody></table></div>`;
       }
     } catch (err) {

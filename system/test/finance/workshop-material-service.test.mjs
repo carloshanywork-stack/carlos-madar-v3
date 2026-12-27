@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import { allocateWorkshopMaterialCost, createWorkshopMaterialPurchase } from '../../src/finance/workshop-material-service.mjs';
 import { createManualOffcut, reserveOffcut } from '../../src/finance/offcut-service.mjs';
 import { confirmOffcutCut } from '../../src/workshop/offcut-cut-service.mjs';
@@ -25,6 +26,7 @@ function actor(userId, entityId = randomUUID(), operationId = randomUUID(), role
 async function seedDatabase() {
   const db = new PGlite();
   for (const file of schemaFiles) await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
+  await applyPendingSqlMigrations(db);
   const ids = {
     admin: randomUUID(), worker: randomUUID(), department: randomUUID(), employee: randomUUID(), material: randomUUID(), offcutWarehouse: randomUUID(),
     quote: randomUUID(), quoteVersion: randomUUID(), quoteItem: randomUUID(), order: randomUUID(),
@@ -134,9 +136,11 @@ test('workshop purchases update actual price without sheet stock and cost alloca
   const worker = { userId: ids.worker, employeeId: ids.employee, entityId: reservation.allocationId,
     operationId: randomUUID(), role: 'operations', requiredPermission: 'workshop.production' };
   const cutRequest = { allocationId: reservation.allocationId, actualWidthMm: '50', actualLengthMm: '100',
-    actualRotation: false, remainderDisposition: 'usable', remainderSide: 'right', expectedVersion: 2 };
+    actualRotation: false, remainderDisposition: 'usable', remainderSide: 'both', expectedVersion: 2 };
   const cut = await confirmOffcutCut(db, worker, cutRequest);
   assert.equal(cut.costStatus, 'pending');
+  assert.equal(cut.remainderPieces.length,2);
+  assert.equal(Object.hasOwn(cut.remainderPieces[0],'valuePiasters'),false);
   assert.equal(Object.hasOwn(cut, 'consumedValuePiasters'), false);
   const cutConfirmationId = (await db.query('SELECT id FROM offcut_cut_confirmations WHERE allocation_id=$1', [reservation.allocationId])).rows[0].id;
   const reviewActor = actor(ids.admin, cutConfirmationId);
@@ -147,7 +151,7 @@ test('workshop purchases update actual price without sheet stock and cost alloca
   const activeAllocations = await db.query(`SELECT allocation_kind, SUM(amount_piasters)::text AS amount, SUM(quantity)::text AS quantity
     FROM workshop_material_cost_allocations WHERE purchase_id=$1 AND status='posted' GROUP BY allocation_kind ORDER BY allocation_kind`, [offcutPurchase.purchaseId]);
   assert.deepEqual(activeAllocations.rows.map((row) => [row.allocation_kind, row.amount, row.quantity]), [
-    ['consumption', '2500', '0.2500'], ['offcut', '2500', '0.2500']
+    ['consumption', '1250', '0.1250'], ['offcut', '3750', '0.3750']
   ]);
   assert.equal((await db.query('SELECT cost_status FROM offcut_cut_confirmations WHERE id=$1', [cutConfirmationId])).rows[0].cost_status, 'posted');
 

@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
-import { createManualOffcut, releaseOffcutReservation, reserveOffcut, sellOffcutAndDeposit } from '../../src/finance/offcut-service.mjs';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
+import { createManualOffcut, reviewOffcutOutline, releaseOffcutReservation, reserveOffcut, sellOffcutAndDeposit } from '../../src/finance/offcut-service.mjs';
 import { confirmOffcutCut } from '../../src/workshop/offcut-cut-service.mjs';
 import { getOffcutCandidates } from '../../src/finance/inventory-query-service.mjs';
 import { getV3OperationRegistry } from '../../src/sync/v3-operation-dispatcher.mjs';
@@ -23,6 +24,7 @@ function actor(userId, entityId = randomUUID(), operationId = randomUUID(), role
 async function seedDatabase() {
   const db = new PGlite();
   for (const file of schemaFiles) await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
+  await applyPendingSqlMigrations(db);
   const ids = {
     admin: randomUUID(), opsUser: randomUUID(), material: randomUUID(), warehouse: randomUUID(), invalidWarehouse: randomUUID(),
     department: randomUUID(), employee: randomUUID(), quotation: randomUUID(), quoteVersion: randomUUID(),
@@ -146,6 +148,23 @@ test('offcuts keep dimension and book value, then reserve/release atomically and
   assert.equal(remainder.status, 'available');
   await assert.rejects(confirmOffcutCut(db, { ...workerActor, operationId: randomUUID(), entityId: randomUUID() }, cutRequest),
     (error) => error.code === 'OFFCUT_CUT_ENTITY_MISMATCH');
+  const irregularActor=actor(ids.admin);
+  const irregularRequest={materialId:ids.material,warehouseId:ids.warehouse,
+    widthMm:'100',lengthMm:'200',bookValuePiasters:'1000',quality:'limited',geometry:'irregular',reason:'Review shape'};
+  const irregular=await createManualOffcut(db,irregularActor,irregularRequest);
+  assert.equal((await createManualOffcut(db,irregularActor,irregularRequest)).duplicate,true);
+  await assert.rejects(()=>createManualOffcut(db,irregularActor,{...irregularRequest,quality:'usable'}),e=>e.code==='OFFCUT_OPERATION_ID_REUSED');
+  assert.equal((await db.query('SELECT status FROM offcuts WHERE id=$1',[irregular.offcutId])).rows[0].status,'review');
+  const reviewer=actor(ids.admin,irregular.offcutId);
+  await assert.rejects(()=>reviewOffcutOutline(db,reviewer,{offcutId:irregular.offcutId,expectedVersion:1,
+    outlineMm:[['0','0'],['100','200'],['0','200'],['100','0']],reason:'Invalid outline'}),e=>e.code==='OFFCUT_OUTLINE_INVALID');
+  await reviewOffcutOutline(db,reviewer,{offcutId:irregular.offcutId,expectedVersion:1,
+    outlineMm:[['0','0'],['100','0'],['0','200']],reason:'Measured outline'});
+  const reviewed=(await db.query('SELECT status,quality,remaining_area::text AS area,shape FROM offcuts WHERE id=$1',[irregular.offcutId])).rows[0];
+  assert.equal(reviewed.status,'available'); assert.equal(reviewed.quality,'limited');
+  assert.equal(Number(reviewed.area),10000); assert.equal(reviewed.shape.outlineMm.length,3);
+  await assert.rejects(()=>reserveOffcut(db,actor(ids.admin),{offcutId:irregular.offcutId,workshopOrderId:ids.order,
+    requiredWidthMm:'10',requiredLengthMm:'10',expectedVersion:2}),e=>e.code==='OFFCUT_SHAPE_UNSUPPORTED');
 });
 
 test('offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically', async (t) => {

@@ -8,10 +8,11 @@ import assert from 'node:assert/strict';
  * Zero servers, zero listening sockets, zero localhost, zero external requests.
  * All assets fulfilled from `.artifacts/vercel-preview` over intercepted https://preview.invalid.
  */
-const root = resolve('.artifacts/vercel-preview');
+const root = resolve('.artifacts', process.env.MADAR_PREVIEW_NAME || 'vercel-preview');
 const origin = 'https://preview.invalid';
 const browser = await chromium.launch({
   headless: true,
+  args: ['--disable-background-networking','--disable-component-update','--disable-sync','--disable-breakpad','--host-resolver-rules=MAP * ~NOTFOUND'],
   ...(process.env.PREVIEW_BROWSER_CHANNEL ? { channel: process.env.PREVIEW_BROWSER_CHANNEL } : {})
 });
 const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
@@ -52,7 +53,13 @@ try {
 
   // 1. Admin lands on Command Center — verify KPI card (no technical D052 label!) & configurable thresholds
   await page.goto(origin, { waitUntil: 'networkidle' });
-  await page.locator('#preview-banner').waitFor();
+  try {
+    await page.locator('#preview-banner').waitFor({state:'visible',timeout:15000});
+  } catch (error) {
+    console.error('Preview diagnostic',JSON.stringify({url:page.url(),title:await page.title(),
+      bannerCount:await page.locator('#preview-banner').count(),errors,blocked}));
+    throw error;
+  }
   await page.locator('[data-cc-widget="summary"]').waitFor();
   const summaryText = await page.locator('[data-cc-widget="summary"]').innerText();
   assert.ok(summaryText.includes('صافي مبيعات الورشة'), 'Command center summary must render workshop KPI card');
@@ -113,9 +120,10 @@ try {
   await page.locator('#v5-co-form [name="description"]').fill('تعديل معتمد من العميل');
   await page.locator('#v5-co-form [name="priceDeltaEgp"]').fill('500');
   await page.locator('#v5-co-form button[type="submit"]').click();
+  await page.locator('[data-co-customer$=":approved"]').first().click();
   await page.locator('[data-co-dec$=":approved"]').first().waitFor();
   await page.locator('[data-co-dec$=":approved"]').first().click();
-  await page.waitForFunction(() => (document.querySelector('#v5-tab-body')?.textContent || '').includes('approved'));
+  await page.waitForFunction(() => (document.querySelector('#v5-tab-body')?.textContent || '').includes('معتمد'));
 
   await page.locator('#v5-reassign-form [name="workshopOrderId"]').selectOption({ index: 1 });
   await page.locator('#v5-reassign-form [name="toEmployeeId"]').selectOption({ index: 1 });

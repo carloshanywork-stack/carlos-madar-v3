@@ -276,6 +276,7 @@ export async function settlePayrollLine(db, actor, request) {
     if (remaining <= 0n) throw new DomainError('PAYROLL_LINE_ALREADY_PAID', 409, 'سطر الأجر مدفوع بالكامل.');
     const amount = requested === undefined ? remaining : BigInt(requested);
     if (amount > remaining) throw new DomainError('PAYROLL_PAYMENT_EXCEEDS_BALANCE', 409, 'التسوية أكبر من المتبقي في سطر الأجر.');
+    if (amount !== remaining) throw new DomainError('PAYROLL_PARTIAL_PAYMENT_FORBIDDEN', 409, 'سوّ كامل صافي الراتب المتبقي في دفعة واحدة.');
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['madar_v3_operating_treasury']);
     const available = await treasuryBalance(tx);
     if (amount > available) throw new DomainError('TREASURY_INSUFFICIENT', 409, 'رصيد الخزنة ما يغطيش التسوية.');

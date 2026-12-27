@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -8,10 +8,11 @@ import assert from 'node:assert/strict';
  * Visits every hub & tab reachable by admin and operations, verifies zero runtime errors,
  * zero external/live requests, Light & Dark theme rendering, and records exact rendered control counts.
  */
-const root = resolve('.artifacts/vercel-preview');
+const root = resolve('.artifacts', process.env.MADAR_PREVIEW_NAME || 'vercel-preview');
 const origin = 'https://preview.invalid';
 const browser = await chromium.launch({
   headless: true,
+  args: ['--disable-background-networking','--disable-component-update','--disable-sync','--disable-breakpad','--host-resolver-rules=MAP * ~NOTFOUND'],
   ...(process.env.PREVIEW_BROWSER_CHANNEL ? { channel: process.env.PREVIEW_BROWSER_CHANNEL } : {})
 });
 const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
@@ -43,6 +44,13 @@ await context.route('**/*', async (route) => {
 });
 
 const report = [];
+async function snapshotControls(page) {
+  return page.evaluate(() => [...document.querySelectorAll('#main-content button, #main-content select, #main-content input, #main-content textarea, #main-content a[href], #main-content form')]
+    .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden')
+    .map(el => ({ tag: el.tagName.toLowerCase(), type: el.getAttribute('type'), id: el.id || null,
+      label: (el.getAttribute('aria-label') || [...(el.labels || [])].map(label => label.textContent).join(' ') || el.textContent || el.getAttribute('title') || '').trim().replace(/\s+/g,' ').slice(0,120),
+      disabled: Boolean(el.disabled), dataAttributes: [...el.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name) })));
+}
 try {
   const page = await context.newPage();
   page.on('pageerror', (err) => errors.push(`PAGEERROR: ${err.message}`));
@@ -72,12 +80,22 @@ try {
         inputs: document.querySelectorAll('#main-content input').length,
         overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 4
       }));
-      report.push({ role: 'admin', hub: hubLabel, tab: '(root)', ...stats });
+      report.push({ role: 'admin', hub: hubLabel, tab: '(root)', ...stats, controls: await snapshotControls(page) });
     } else {
       for (let t = 0; t < tabCount; t += 1) {
         const tabBtn = page.locator('#hub-tabs button').nth(t);
         const tabLabel = (await tabBtn.innerText()).trim().replace(/\s+/g, ' ');
-        await tabBtn.click();
+        try {
+          await tabBtn.click({ timeout: 8000 });
+        } catch (error) {
+          const details = await tabBtn.evaluate((button) => {
+            const r = button.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return { text: button.textContent, rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+              hit: hit?.outerHTML.slice(0, 250), connected: button.isConnected };
+          }).catch(() => null);
+          throw new Error(`Cannot click ${hubLabel} / ${tabLabel}: ${JSON.stringify(details)}`, { cause: error });
+        }
         await page.waitForTimeout(220);
         const stats = await page.evaluate(() => ({
           title: document.querySelector('#page-title')?.textContent?.trim() || '',
@@ -88,7 +106,7 @@ try {
           hasErrorCard: Boolean(document.querySelector('#main-content .state-card.is-error')),
           overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 4
         }));
-        report.push({ role: 'admin', hub: hubLabel, tab: tabLabel, ...stats });
+        report.push({ role: 'admin', hub: hubLabel, tab: tabLabel, ...stats, controls: await snapshotControls(page) });
         assert.equal(stats.hasErrorCard, false, `Error state card rendered on ${hubLabel} / ${tabLabel}`);
       }
     }
@@ -128,7 +146,7 @@ try {
       inputs: document.querySelectorAll('#main-content input').length,
       hasErrorCard: Boolean(document.querySelector('#main-content .state-card.is-error'))
     }));
-    report.push({ role: 'operations', hub: 'الورشة والإنتاج', tab: tl, ...stats });
+    report.push({ role: 'operations', hub: 'الورشة والإنتاج', tab: tl, ...stats, controls: await snapshotControls(page) });
     assert.equal(stats.hasErrorCard, false, `Error state card rendered for operations on ${tl}`);
   }
 
@@ -143,6 +161,11 @@ try {
   if (errors.length) console.log('CONSOLE/PAGE ERRORS:\n' + errors.join('\n'));
   assert.equal(blocked.length, 0, `Unexpected external/live requests:\n${blocked.join('\n')}`);
   assert.equal(fatalErrors.length, 0, `Fatal errors detected:\n${fatalErrors.join('\n')}`);
+  if (process.env.WRITE_SCREEN_INVENTORY === '1') {
+    await writeFile(resolve('../.madar-development/completion/evidence/v54-rendered-controls.json'),
+      JSON.stringify({ source:'intercepted synthetic preview',theme:'light',viewportWidth:1366,
+        note:'Rendered discovery only. Individual effects require separate assertions.',screens:report },null,2)+'\n','utf8');
+  }
 } finally {
   await browser.close();
 }

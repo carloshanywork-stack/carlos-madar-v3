@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { getPricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
 import { revalueRemainingAndOffcuts, resolveShortageCost } from './inventory-valuation.mjs';
 import { evaluateAttendanceDay, reconcileAttendanceImport } from '../payroll/attendance-service.mjs';
@@ -669,6 +670,26 @@ export async function getV5WorkflowsOverview(db, principal) {
 
   return Object.freeze({
     role: principal.role,
+    pricingPolicy: isAdmin ? await getPricingPolicy(db).catch(() => null) : null,
+    accountCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_type,parent_id,active FROM accounts ORDER BY code') : [],
+    expenseCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_id,active FROM expense_categories ORDER BY code') : [],
+    accountMappings: isAdmin ? await safeQuery('SELECT mapping_key,account_id,approved FROM account_mappings ORDER BY mapping_key') : [],
+    materialQualityReviews: canOps ? await safeQuery(`SELECT id,purchase_id,offcut_id,quantity::text AS quantity,
+      observations,reason,status,reported_at,decision_reason FROM material_quality_reviews ORDER BY reported_at DESC LIMIT 100`) : [],
+    qualityPurchaseOptions: canOps ? await safeQuery(`SELECT p.id,m.name,p.quantity::text AS quantity FROM workshop_material_purchases p
+      JOIN materials m ON m.id=p.material_id WHERE p.status='posted' ORDER BY p.created_at DESC LIMIT 200`) : [],
+    qualityOffcutOptions: canOps ? await safeQuery(`SELECT o.id,m.name,o.width::text AS width,o.length::text AS length
+      FROM offcuts o JOIN materials m ON m.id=o.material_id WHERE o.status='available' ORDER BY o.created_at DESC LIMIT 200`) : [],
+    recurringExpenseCategories: isAdmin ? await safeQuery("SELECT id, name FROM expense_categories WHERE active=TRUE ORDER BY name") : [],
+    recurringExpenseRules: isAdmin ? await safeQuery(`SELECT r.id,r.description,r.start_month,r.category_id,
+      (SELECT MAX(effective_month) FROM recurring_expense_rates WHERE rule_id=r.id) AS last_rate_month,
+      (SELECT amount_piasters::text FROM recurring_expense_rates WHERE rule_id=r.id ORDER BY effective_month DESC LIMIT 1) AS last_amount,
+      (SELECT MAX(due_month) FROM recurring_expense_obligations WHERE rule_id=r.id) AS last_due_month
+      FROM recurring_expense_rules r ORDER BY r.description`) : [],
+    recurringExpenseObligations: isAdmin ? await safeQuery(`SELECT o.id,o.rule_id,o.due_month,
+      o.amount_piasters::text AS amount_piasters,o.paid_piasters::text AS paid_piasters,r.description
+      FROM recurring_expense_obligations o JOIN recurring_expense_rules r ON r.id=o.rule_id
+      ORDER BY o.due_month DESC LIMIT 200`) : [],
     revaluations,
     shortages,
     refundObligations: refunds,

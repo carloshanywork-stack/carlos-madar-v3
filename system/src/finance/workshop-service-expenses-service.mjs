@@ -118,3 +118,29 @@ export async function recordWorkshopServiceExpense(db, principal, input) {
     });
   });
 }
+
+// Move the attribution of a posted service expense without moving cash again.
+export async function reassignWorkshopServiceExpense(tx, actor, input) {
+  requireFinanceAdmin(actor);
+  const expenseId = input?.expenseId;
+  const targetOrderId = input?.workshopOrderId;
+  const reason = String(input?.reason ?? '').trim();
+  if (!UUID_RE.test(expenseId ?? '') || !UUID_RE.test(targetOrderId ?? '') || reason.length < 3) {
+    invalid('حدد المصروف والأمر الجديد وسبب التصحيح.', 'expenseId');
+  }
+  const expense = (await tx.query(
+    "SELECT id, workshop_order_id, amount_piasters::text AS amount FROM workshop_service_expenses WHERE id=$1 AND status='posted' FOR UPDATE",
+    [expenseId]
+  )).rows[0];
+  if (!expense) throw new DomainError('EXPENSE_NOT_FOUND', 404, 'مصروف الخدمة غير موجود.');
+  if (expense.workshop_order_id === targetOrderId) throw new DomainError('EXPENSE_ORDER_UNCHANGED', 409, 'المصروف مسجل على نفس الأمر.');
+  const target = (await tx.query('SELECT id FROM workshop_orders WHERE id=$1 FOR UPDATE', [targetOrderId])).rows[0];
+  if (!target) throw new DomainError('WORK_ORDER_NOT_FOUND', 404, 'أمر الورشة غير موجود.');
+  await tx.query('UPDATE workshop_service_expenses SET workshop_order_id=$2 WHERE id=$1', [expenseId, targetOrderId]);
+  await tx.query(`INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, before_data, after_data)
+    VALUES ($1,$2,$3,$4,'finance.workshop_service_expense.reassigned','workshop_service_expense',$5,NOW(),$6::jsonb,$7::jsonb)`,
+  [randomUUID(), actor.userId, actor.deviceId ?? null, actor.operationId, expenseId,
+    JSON.stringify({ workshopOrderId: expense.workshop_order_id, amountPiasters: expense.amount }),
+    JSON.stringify({ workshopOrderId: targetOrderId, amountPiasters: expense.amount, reason })]);
+  return Object.freeze({ status: 'applied', entityVersion: 1, expenseId, fromOrderId: expense.workshop_order_id, workshopOrderId: targetOrderId });
+}

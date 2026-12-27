@@ -1,0 +1,62 @@
+[
+  {
+    "controlId": "CTRL-c0cda8c3ecbf98c1",
+    "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+    "role": "admin",
+    "theme": "light",
+    "viewportWidth": 1366,
+    "expected": "Initialize starter accounts",
+    "actual": "Unapproved account mappings exist in memory DB",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "v54-offline-ui-observations.json",
+    "artifactSha256": "2515db8012ab39d7f6af950370a008fe25c7873ed4df400e7739ffb3ef1dd844"
+  },
+  {
+    "controlId": "CTRL-93d72f52d43c4b93",
+    "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+    "role": "admin",
+    "theme": "light",
+    "viewportWidth": 1366,
+    "expected": "Save expense category",
+    "actual": "UI-RENT persisted in memory DB",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "v54-offline-ui-observations.json",
+    "artifactSha256": "2515db8012ab39d7f6af950370a008fe25c7873ed4df400e7739ffb3ef1dd844"
+  },
+  {
+    "controlId": "CTRL-6bfc6216d0846fe6",
+    "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+    "role": "admin",
+    "theme": "light",
+    "viewportWidth": 1366,
+    "expected": "Report material quality",
+    "actual": "Review persisted and was subsequently released",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "v54-offline-ui-observations.json",
+    "artifactSha256": "2515db8012ab39d7f6af950370a008fe25c7873ed4df400e7739ffb3ef1dd844"
+  },
+  {
+    "controlId": "CTRL-c8698b68f263117f",
+    "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+    "role": "admin",
+    "theme": "light",
+    "viewportWidth": 1366,
+    "expected": "Create recurring expense",
+    "actual": "Recurring rule persisted in memory DB",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "v54-offline-ui-observations.json",
+    "artifactSha256": "2515db8012ab39d7f6af950370a008fe25c7873ed4df400e7739ffb3ef1dd844"
+  },
+  {
+    "controlId": "CTRL-befc3c7da06359a1",
+    "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+    "role": "admin",
+    "theme": "light",
+    "viewportWidth": 1366,
+    "expected": "Activate pricing policy",
+    "actual": "Version 1 persisted with multiplier 4",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "v54-offline-ui-observations.json",
+    "artifactSha256": "2515db8012ab39d7f6af950370a008fe25c7873ed4df400e7739ffb3ef1dd844"
+  }
+]

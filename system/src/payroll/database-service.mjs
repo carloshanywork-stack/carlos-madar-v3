@@ -185,11 +185,16 @@ export async function payPayrollLine(db, actor, request) {
     if (!line || !['approved', 'partially_paid'].includes(line.run_status)) {
       throw new DomainError('PAYROLL_RUN_NOT_APPROVED', 409, 'اعتمد كشف الأجر قبل تسجيل الدفعة.');
     }
-    const paidResult = await tx.query('SELECT COALESCE(SUM(paid_piasters), 0)::bigint AS paid FROM payroll_payments WHERE payroll_line_id=$1', [line.id]);
-    const paid = BigInt(paidResult.rows[0].paid);
+    const paidResult = await tx.query(`SELECT
+      COALESCE((SELECT SUM(paid_piasters) FROM payroll_payments WHERE payroll_line_id=$1),0)::bigint AS paid,
+      COALESCE((SELECT SUM(settled_piasters) FROM payroll_settlements WHERE payroll_line_id=$1),0)::bigint AS settled`, [line.id]);
+    const paid = BigInt(paidResult.rows[0].paid) + BigInt(paidResult.rows[0].settled);
     const net = BigInt(line.net_piasters);
     if (paid > net || BigInt(request.amountPiasters) > net - paid) {
       throw new DomainError('PAYROLL_PAYMENT_EXCEEDS_BALANCE', 409, 'الدفعة أكبر من المتبقي في سطر الأجر.');
+    }
+    if (BigInt(request.amountPiasters) !== net - paid) {
+      throw new DomainError('PAYROLL_PARTIAL_PAYMENT_FORBIDDEN', 409, 'اصرف كامل صافي الراتب المتبقي في دفعة واحدة.');
     }
 
     await lockTreasury(tx);

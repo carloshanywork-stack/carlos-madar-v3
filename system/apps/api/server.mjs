@@ -862,6 +862,16 @@ export function createApiHandler(env = process.env, integrations = {}) {
       }
       return;
     }
+    if (request.method === 'GET' && request.url === '/api/v3/finance/report-snapshots') {
+      try {
+        const principal=await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED',401,'سجّل الدخول الأول.');
+        sendJson(response,200,{snapshots:await integrations.listFinanceReportSnapshots(principal)});
+      } catch (error) {
+        const safe=toApiError(error,randomUUID()); sendJson(response,safe.status,safe.body);
+      }
+      return;
+    }
     if (request.method === 'GET' && request.url?.startsWith('/api/v3/finance/profitability')) {
       try {
         const url = new URL(request.url, 'http://127.0.0.1');

@@ -59,8 +59,11 @@ function op(command, entityType, entityId, payload, operationId) {
 
 async function createApprovedQuote(target, pg) {
   const quoteId = '21000000-0000-4000-8000-000000000010';
+  const clientId = '21000000-0000-4000-8000-000000000011';
+  await pg.query("INSERT INTO clients (id,client_code,name,status,created_at,updated_at) VALUES ($1,'QTEST','عميل اختبار','active',NOW(),NOW())",[clientId]);
   const create = await target.dispatch(target.principal, [op('quotation.create', 'quotation', quoteId, {
     displayNumber: 'Q-2026-201',
+    clientId,
     description: 'استاند أكريليك شفاف 10×7 سم بقاعدة خشب',
     quantity: 10,
     unitPricePiasters: 30000
@@ -71,7 +74,7 @@ async function createApprovedQuote(target, pg) {
   }, '21000000-0000-4000-8000-000000000022')]);
   assert.equal(present.results[0].response?.status, 'applied', JSON.stringify(present.results[0]));
   const approve = await target.dispatch(target.principal, [op('quotation.approve', 'quotation', quoteId, {
-    quotationId: quoteId
+    quotationId: quoteId, depositExemptionReason: 'موافقة اختبار المصروف'
   }, '21000000-0000-4000-8000-000000000023')]);
   assert.equal(approve.results[0].response?.status, 'applied', JSON.stringify(approve.results[0]));
   const details = approve.results[0].response.details;

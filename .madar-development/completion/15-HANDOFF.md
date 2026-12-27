@@ -1,5 +1,7 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Start with [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md) and the standalone V5.4 handoff. The checkpoint below is historical. Continue only inside the authorized workspace with no server, network, persistent DB, push or deployment.
+
 - **Branch:** `preview/madar-v3-integrated-ui`
 - **Isolation:** **STRICT SERVER-FREE LOCAL ONLY** — zero sockets, zero localhost, zero external network, zero push/deploy/Ubuntu/V2.
 - **Verified Clean UTF-8 TAP Suite (`107/112` eligible isolated files):**

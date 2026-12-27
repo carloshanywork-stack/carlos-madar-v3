@@ -1,0 +1,61 @@
+# V5.4 local takeover status
+
+This is the current entry point for this local work. Earlier claims in the
+checkpoint documents describe historical runs and must not be treated as fresh
+acceptance evidence. The standalone V5.4 handoff remains the requirements source.
+
+## Scope and implementation
+
+- Work stays in the V3 checkout on `preview/madar-v3-integrated-ui`. No push,
+  deployment, server startup, network access, persistent database, V2 or Ubuntu
+  access is authorized. Local commits are permitted.
+- Migrations `007`–`013` add quotation and scheduling state, cost approvals,
+  recurring obligations, material quality review, versioned pricing policies,
+  report snapshots and independent cut remainders. Services, API dispatch and
+  web forms were extended for these workflows.
+- Pricing policies preserve presented offers and recalculate drafts with a
+  recorded difference. Final cost approval, expense reassignment, inventory
+  quality and recurring payments retain their financial history.
+- Irregular offcuts can retain a validated outline and require review. They do
+  not enter automatic rectangular reservation. Compatible sheet sharing is
+  configurable and currently limited to identical fixed-orientation part geometry.
+  General mixed-geometry sharing is not implemented. A rectangular cut can register
+  two independent rectangular remainders; arbitrary multi-cut layouts remain open.
+- Inventory unit conversion rejects incompatible or imprecise conversions.
+  Report snapshots retain earlier results for comparison with current figures.
+
+## Evidence and limitations
+
+- `evidence/v54-verified-domain-final.tap` records 105/105 passing tests across
+  38 finance, workshop, payroll and acceptance files.
+- The separate guarded run in `evidence/v54-verified-other-final.tap` exposed
+  outdated fixtures. `evidence/v54-rbac-lifecycle-rerun.tap` records 3/3 passing
+  after adding the missing migrations and client to those fixtures. The guarded run
+  initially passed 201/204; the three failures passed on the focused rerun.
+- `evidence/v54-deposit-guard-rerun.tap` records 24/24 affected tests after enforcing an explicit administrator reason for zero-deposit conversion. This overlaps the preceding suites.
+- Mocked PostgreSQL control tests passed 8/8 and selected boundary/key tests passed 6/6. Socket-dependent and persistent-PostgreSQL tests, native DPAPI and subprocess startup checks were excluded to preserve isolation. There was no single full-suite pass.
+- Final checks passed for syntax (276 modules), boundaries and the in-memory DB schema (1/1).
+- `evidence/v54-offline-ui-observations.json` records five asserted UI effects
+  against the in-process API and disposable PGlite. The control matrix is
+  generated from source and evidence hashes. Its 615 discoveries include static
+  constructors, and are not a complete inventory of rendered controls.
+- The browser preview uses intercepted local assets and synthetic responses.
+  Its screen and flow checks do not prove all real API effects or every button.
+  The final synthetic sweep rendered 33 screens without errors; the recorded rendered
+  controls are occurrences, not unique verified effects. Preview workflow suites
+  passed 6, 15 and 17 named flows. The real-handler UI check also verified multi-product
+  quote persistence, presentation and deposit conversion at four viewport widths.
+  Full delivery and collection in the same real-handler UI journey remain open.
+- Native CDR parsing, physical Android/GPS behavior, legal/accounting review,
+  historical V2 migration and live deployment remain outside this isolation.
+  No owner acceptance or production readiness is asserted.
+
+## Continue locally
+
+Use the standalone handoff and the requirements matrix to inspect remaining
+partial decisions. Prioritize verified API/database/UI effects, mixed-geometry
+sheet sharing where appropriate, and additional control interactions. Run
+socket-free tests with `scripts/offline-test-guard.cjs`, disposable PGlite and
+intercepted browser assets. Do not run the excluded socket/Postgres tests.
+Regenerate `scripts/generate-control-matrix.mjs` after source changes and rerun
+the affected checks. Keep the evidence and decision statuses current.

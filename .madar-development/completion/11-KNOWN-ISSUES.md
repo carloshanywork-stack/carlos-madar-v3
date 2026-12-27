@@ -1,5 +1,7 @@
 # MADAR V3 — Known Issues (`FIX-001–036` Updated V5.1)
 
+> Current limitations and evidence are recorded in [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md). Earlier closure claims below require their stated scope and evidence.
+
 - **CLOSED / VERIFIED LOCALLY:**
   - `FIX-001`, `FIX-002` (demo DB test isolation — 105/105 isolated files verified)
   - `FIX-003`, `FIX-004` (preview fake-success removed, `submitV3SyncOperation` rejection check)

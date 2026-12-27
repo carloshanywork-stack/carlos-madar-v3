@@ -118,10 +118,14 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       </div>
       <div class="v5-tabs" role="tablist">
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="pricing">منشئ عروض الأسعار</button>' : ''}
+        ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="pricing-policy">سياسة التسعير</button>' : ''}
         ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="changes">أوامر التغيير والفروق</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="reval">إعادة تقييم المخزون</button>' : ''}
         ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="shortages">عجز الخامات</button>' : ''}
+        ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="material-quality">مراجعة الخامات والبواقي</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="refunds">مستحقات رد الأموال</button>' : ''}
+        ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="recurring">المصروفات المتكررة</button>' : ''}
+        ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="accounts">دليل الحسابات</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="attendance">الحضور وتصحيحات الرواتب</button>' : ''}
         ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="defects">حالات العيوب وفقد الشحن</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="merge">دمج العملاء وسجل الأرقام</button>' : ''}
@@ -267,6 +271,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         </div>
 
         <div id="v5-products-list"></div>
+        <label><span>تجميع المنتجات المتوافقة على نفس اللوح دون تدوير</span><input type="checkbox" name="shareCompatibleSheets" checked></label>
 
         <div class="toolbar-row">
           <button type="button" class="button button-quiet" id="v5-add-product">+ إضافة منتج جديد</button>
@@ -304,6 +309,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       const shipActual = egpToPiasters(formEl.shippingActualCostEgp.value);
       return {
         clientId: formEl.clientId.value || null,
+        shareCompatibleSheets:formEl.shareCompatibleSheets.checked,
         products: products.map((p) => {
           const discVal = Number(p.discountValue) || 0;
           return {
@@ -488,7 +494,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     drawProducts();
 
     // Wire top-level field changes to invalidate cached calculation + trigger debounced autosave
-    ['clientId', 'quoteDiscountMode', 'quoteDiscountValue', 'shippingCollectedEgp', 'shippingActualCostEgp', 'taxRatePercent', 'lowMarginReason'].forEach((name) => {
+    ['clientId', 'shareCompatibleSheets', 'quoteDiscountMode', 'quoteDiscountValue', 'shippingCollectedEgp', 'shippingActualCostEgp', 'taxRatePercent', 'lowMarginReason'].forEach((name) => {
       const el = formEl.elements[name];
       if (!el) return;
       el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => {
@@ -553,6 +559,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           <div><strong>التكلفة التقديرية:</strong> ${fmtEgp(calc.estimatedCostPiasters)}</div>
           <div><strong>الربح المتوقع / الهامش:</strong> ${fmtEgp(calc.estimatedProfitPiasters)} (${esc(calc.marginPercent)}%)</div>
         </div>
+        ${(calc.products || []).some(p=>(p.grids || []).some(g=>g.grid?.sharedTotalPieces)) ? '<p class="muted">تم توزيع تكلفة الألواح المشتركة على المنتجات المتوافقة.</p>' : ''}
       `;
     }
 
@@ -606,12 +613,16 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       formEl.shippingCollectedEgp.value = String(p.shippingCollectedEgp ?? (Number(p.shippingCollectedPiasters ?? 0) / 100));
       formEl.shippingActualCostEgp.value = String(p.shippingActualCostEgp ?? (Number(p.shippingActualCostPiasters ?? 0) / 100));
       formEl.taxRatePercent.value = String(p.taxRatePercent ?? '0');
+      formEl.shareCompatibleSheets.checked=p.shareCompatibleSheets===true;
       formEl.lowMarginReason.value = String(p.lowMarginReason ?? '');
       invalidateCalc();
       drawProducts();
       bodyEl.querySelector('#v5-draft-banner')?.remove();
       setPill(`تمت استعادة المسودة (إصدار ${draftVersion ?? 1})`, 'is-saved');
-      notify('تمت استعادة المسودة المحفوظة بنجاح.');
+      if (p.policyChange) {
+        const c=p.policyChange;
+        notify(`تم تحديث سياسة التسعير. الإجمالي السابق ${c.oldTotalPiasters === null ? 'غير محسوب' : egp(c.oldTotalPiasters)} والجديد ${c.newTotalPiasters === null ? 'يحتاج حساب' : egp(c.newTotalPiasters)}. راجع الحساب.`);
+      } else notify('تمت استعادة المسودة المحفوظة بنجاح.');
     });
 
     formEl.addEventListener('submit', async (ev) => {
@@ -666,6 +677,24 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     };
 
     bodyEl.innerHTML = `
+      ${isAdmin ? `<form id="v5-expense-reassign-form" class="form-grid v5-subsection">
+        <h3>تصحيح إسناد مصروف خدمة</h3>
+        <label><span>المصروف المرحّل</span><select name="expenseId" class="input" required><option value="">جاري تحميل المصروفات…</option></select></label>
+        <label><span>أمر الورشة الجديد</span><select name="workshopOrderId" class="input" required>${orderOptions()}</select></label>
+        <label><span>سبب التصحيح</span><input name="reason" class="input" minlength="3" required></label>
+        <button type="submit" class="button button-primary">تسجيل التصحيح</button>
+      </form>` : ''}
+      ${isAdmin ? `<form id="v5-cost-approval-form" class="form-grid v5-subsection">
+        <h3>تسوية تكلفة أمر الورشة</h3>
+        <label><span>أمر تم تسليمه</span><select name="workshopOrderId" class="input" required>
+          <option value="">اختر الأمر…</option>
+          ${orders.filter((o) => o.status === 'delivered').map((o) => `<option value="${esc(o.id)}">${esc(o.display_number || o.displayNumber)}</option>`).join('')}
+        </select></label>
+        <p id="v5-cost-preview" role="status" class="muted">اختر الأمر لمراجعة التكلفة والربح.</p>
+        <label><span>الإجراء</span><select name="action" class="input"><option value="finalized">اعتماد التكلفة النهائية</option><option value="reopened">إعادة فتح التسوية</option></select></label>
+        <label><span>سبب التسوية</span><input name="reason" class="input" minlength="3" required></label>
+        <button type="submit" class="button button-primary">تسجيل قرار التسوية</button>
+      </form>` : ''}
       <form id="v5-co-form" class="form-grid">
         <h3>طلب أمر تغيير مرتبط بأمر ورشة</h3>
         <label><span>أمر الورشة</span><select name="workshopOrderId" class="input" required>${orderOptions()}</select></label>
@@ -713,6 +742,57 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <tbody>${variances.length ? variances.map((v) => `<tr><td>${esc(lookupLabel(orders, v.workshop_order_id, (o) => o.display_number))}</td><td>${esc(varLabel[v.variance_kind] || v.variance_kind)}</td><td>${esc(v.quantity)}</td><td>${esc(v.description)}</td>${isAdmin ? `<td>${fmtEgp(v.company_cost_piasters)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${isAdmin ? 5 : 4}">لا توجد فروق إنتاج مسجلة.</td></tr>`}</tbody></table>
     `;
 
+    const expenseForm = bodyEl.querySelector('#v5-expense-reassign-form');
+    if (expenseForm) {
+      apiRequest('/api/v3/erp/finance/workshop-service-expenses').then((data) => {
+        const select = expenseForm.expenseId;
+        select.replaceChildren(new Option('اختر المصروف…', ''));
+        for (const e of data.expenses || []) {
+          if (e.status === 'posted') select.add(new Option(
+            `${e.vendorName} · ${e.serviceType} · ${e.workOrderNumber || 'غير مسند'} · ${fmtEgp(e.amountPiasters)}`, e.id
+          ));
+        }
+      }).catch((e) => notify(`تعذر تحميل المصروفات: ${e.message}`));
+      expenseForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        try {
+          await submitOp('workshop.expense.reassign', 'workshop_service_expense', expenseForm.expenseId.value, {
+            expenseId: expenseForm.expenseId.value, workshopOrderId: expenseForm.workshopOrderId.value, reason: expenseForm.reason.value.trim()
+          });
+          notify('تم تصحيح إسناد المصروف مع حفظ سجل التغيير.');
+          await loadOverview(); renderChangesTab();
+        } catch (e) { notify(`تعذر التصحيح: ${e.message}`); }
+      });
+    }
+    const costForm = bodyEl.querySelector('#v5-cost-approval-form');
+    if (costForm) {
+      let requestVersion = 0;
+      costForm.workshopOrderId.addEventListener('change', async () => {
+        const version = ++requestVersion;
+        const id = costForm.workshopOrderId.value;
+        const preview = bodyEl.querySelector('#v5-cost-preview');
+        preview.textContent = 'جاري تحميل التكلفة…';
+        if (!id) { preview.textContent = 'اختر الأمر لمراجعة التكلفة والربح.'; return; }
+        try {
+          const data = await apiRequest('/api/v3/erp/workshop/cost-comparison?workshopOrderId=' + encodeURIComponent(id));
+          if (version !== requestVersion) return;
+          const row = data.orders?.[0];
+          preview.textContent = row
+            ? `التكلفة المسجلة ${fmtEgp(row.actualTotalCostPiasters)} · الربح ${fmtEgp(row.actualProfitPiasters)} · ${row.profitState === 'final' ? 'نهائي' : 'غير نهائي'}`
+            : 'لا توجد بيانات تكلفة.';
+        } catch (e) { if (version === requestVersion) preview.textContent = e.message; }
+      });
+      costForm.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        try {
+          await submitOp('workshop.cost.decide', 'workshop_order', costForm.workshopOrderId.value, {
+            workshopOrderId: costForm.workshopOrderId.value, action: costForm.action.value, reason: costForm.reason.value.trim()
+          });
+          notify('تم تسجيل قرار تسوية التكلفة.');
+          await loadOverview(); renderChangesTab();
+        } catch (e) { notify(`تعذر تسجيل التسوية: ${e.message}`); }
+      });
+    }
     bodyEl.querySelector('#v5-co-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const f = ev.currentTarget;
@@ -1097,6 +1177,222 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     });
   }
 
+  function renderPricingPolicyTab() {
+    const p=cachedOverview.pricingPolicy;
+    if (!p) { bodyEl.innerHTML='<p>تعذر تحميل سياسة التسعير.</p>'; return; }
+    bodyEl.innerHTML=`<form id="pricing-policy-save" class="form-grid">
+      <h3>سياسة التسعير · إصدار ${esc(p.version)}</h3>
+      <label><span>معامل التسعير الافتراضي</span><input name="multiplier" class="input" type="number" min="0.000001" step="any" value="${esc(p.defaultMultiplier)}" required></label>
+      <div class="full"><p class="muted">شرائح التقريب بالجنيه. تبدأ الشريحة الأولى من صفر والأخيرة بلا حد أعلى.</p>
+      <div id="policy-tiers"></div><button type="button" class="button button-quiet" id="policy-tier-add">إضافة شريحة</button></div>
+      <label><span>سبب التعديل</span><input name="reason" class="input" minlength="3" required></label>
+      <button class="button button-primary">تفعيل إصدار جديد وتحديث المسودات</button></form>
+      <p class="muted">العروض المرسلة تحتفظ بشروطها. المسودات تُحدّث مع تسجيل فرق السعر.</p>`;
+    const tierBox=bodyEl.querySelector('#policy-tiers');
+    const tiers=p.roundingTiers.map(t=>({max:t.maxExclusivePiasters===null ? '' : String(Number(t.maxExclusivePiasters)/100),step:String(Number(t.stepPiasters)/100)}));
+    const readTiers=()=>[...tierBox.querySelectorAll('.policy-tier')].map(row=>({max:row.querySelector('[name="max"]').value,step:row.querySelector('[name="step"]').value}));
+    const drawTiers=()=>{
+      tierBox.innerHTML=tiers.map((t,i)=>`<div class="policy-tier v3-toolbar"><span>شريحة ${i+1}</span>
+        <label><span>أقل من</span><input class="input" name="max" type="number" min="0.01" step="0.01" value="${esc(t.max)}" ${i===tiers.length-1?'disabled placeholder="بلا حد"':'required'}></label>
+        <label><span>خطوة التقريب</span><input class="input" name="step" type="number" min="0.01" step="0.01" value="${esc(t.step)}" required></label>
+        ${tiers.length>1 && i<tiers.length-1 ? `<button type="button" class="button button-quiet" data-remove-tier="${i}">حذف</button>` : ''}</div>`).join('');
+      tierBox.querySelectorAll('[data-remove-tier]').forEach(b=>b.addEventListener('click',()=>{
+        tiers.splice(0,tiers.length,...readTiers()); tiers.splice(Number(b.dataset.removeTier),1); drawTiers();
+      }));
+    };
+    drawTiers();
+    bodyEl.querySelector('#policy-tier-add').addEventListener('click',()=>{
+      tiers.splice(0,tiers.length,...readTiers());
+      const last=tiers.at(-1), prior=Number(tiers.at(-2)?.max || 0);
+      tiers.splice(tiers.length-1,0,{max:String(prior+1000),step:last.step}); drawTiers();
+    });
+    bodyEl.querySelector('#pricing-policy-save').addEventListener('submit',async (event)=>{
+      event.preventDefault(); const f=event.currentTarget;
+      try {
+        let min='0';
+        const roundingTiers=readTiers().map((t,i,all)=>{
+          const max=i===all.length-1 ? null : String(egpToPiasters(t.max));
+          const tier={minPiasters:min,maxExclusivePiasters:max,stepPiasters:String(egpToPiasters(t.step))}; min=max; return tier;
+        });
+        await submitOp('pricing.policy.save','pricing_policy',makeUuid(),{defaultMultiplier:f.multiplier.value,roundingTiers,reason:f.reason.value});
+        notify('تم تفعيل السياسة وتحديث المسودات.'); await loadOverview(); renderPricingPolicyTab();
+      } catch(e) { notify('تعذر حفظ السياسة: '+e.message); }
+    });
+  }
+
+  function renderAccountsTab() {
+    const accounts = cachedOverview.accountCatalog || [], categories = cachedOverview.expenseCatalog || [];
+    const mappings = cachedOverview.accountMappings || [];
+    const accountOptions = (filter = () => true) => '<option value="">اختر الحساب</option>' +
+      accounts.filter(filter).map((a) => `<option value="${esc(a.id)}">${esc(a.code)} · ${esc(a.name)}</option>`).join('');
+    bodyEl.innerHTML = `<section class="v5-subsection"><h3>دليل الحسابات</h3>
+      <p class="muted">ابدأ بالدليل المقترح ثم راجع تعيين الحسابات قبل ترحيل الحركات.</p>
+      <button type="button" id="accounts-init" class="button button-quiet">إضافة الحسابات المقترحة</button></section>
+      <form id="account-save" class="form-grid"><h3>إضافة أو تعديل حساب</h3>
+      <label><span>حساب موجود للتعديل</span><select name="accountId" class="input"><option value="">حساب جديد</option>${accounts.map((a) => `<option value="${esc(a.id)}">${esc(a.code)} · ${esc(a.name)}</option>`).join('')}</select></label>
+      <label><span>الكود</span><input name="code" class="input" required></label>
+      <label><span>الاسم</span><input name="entryName" class="input" required></label>
+      <label><span>النوع</span><select name="accountType" class="input">
+      ${[['asset','أصول'],['liability','التزامات'],['equity','حقوق ملكية'],['revenue','إيرادات'],['expense','مصروفات']].map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+      <label><span>الحساب الأب</span><select name="parentId" class="input"><option value="">بدون</option>${accounts.map((a) => `<option value="${esc(a.id)}">${esc(a.code)} · ${esc(a.name)}</option>`).join('')}</select></label>
+      <label><input name="active" type="checkbox" checked> نشط</label><button class="button button-primary">حفظ الحساب</button></form>
+      <form id="category-save" class="form-grid"><h3>بنود المصروفات</h3>
+      <label><span>بند موجود</span><select name="categoryId" class="input"><option value="">بند جديد</option>${categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+      <label><span>الكود</span><input name="code" class="input" required></label>
+      <label><span>الاسم</span><input name="entryName" class="input" required></label>
+      <label><span>حساب المصروف</span><select name="accountId" class="input" required>${accountOptions((a) => a.active && a.account_type === 'expense')}</select></label>
+      <label><input name="active" type="checkbox" checked> نشط</label><button class="button button-primary">حفظ البند</button></form>
+      <form id="mapping-save" class="form-grid"><h3>اعتماد ربط الحسابات</h3>
+      <label><span>نوع الحركة</span><select name="mappingKey" class="input" required><option value="">اختر</option>${mappings.map((m) => `<option value="${esc(m.mapping_key)}">${esc(m.mapping_key)} · ${m.approved ? 'معتمد' : 'للمراجعة'}</option>`).join('')}</select></label>
+      <label><span>الحساب</span><select name="accountId" class="input" required>${accountOptions((a) => a.active)}</select></label>
+      <label><input name="approved" type="checkbox"> اعتماد الربط</label><button class="button button-primary">حفظ الربط</button></form>`;
+    const bind = (selector, handler) => bodyEl.querySelector(selector).addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const {id, payload} = handler(event.currentTarget);
+        await submitOp('finance.catalog.save','account_catalog',id || makeUuid(),payload);
+        notify('تم حفظ دليل الحسابات.'); await loadOverview(); renderAccountsTab();
+      } catch (e) { notify(e.message); }
+    });
+    const af = bodyEl.querySelector('#account-save'), cf = bodyEl.querySelector('#category-save'), mf = bodyEl.querySelector('#mapping-save');
+    af.accountId.addEventListener('change', () => {
+      const a = accounts.find((x) => x.id === af.accountId.value);
+      af.code.value = a?.code || ''; af.entryName.value = a?.name || ''; af.accountType.value = a?.account_type || 'asset';
+      af.parentId.value = a?.parent_id || ''; af.active.checked = a?.active ?? true;
+      af.code.readOnly = Boolean(a); af.accountType.disabled = Boolean(a);
+    });
+    cf.categoryId.addEventListener('change', () => {
+      const c = categories.find((x) => x.id === cf.categoryId.value);
+      cf.code.value = c?.code || ''; cf.entryName.value = c?.name || ''; cf.accountId.value = c?.account_id || '';
+      cf.active.checked = c?.active ?? true; cf.code.readOnly = Boolean(c);
+    });
+    mf.mappingKey.addEventListener('change', () => {
+      const m = mappings.find((x) => x.mapping_key === mf.mappingKey.value);
+      mf.accountId.value = m?.account_id || ''; mf.approved.checked = m?.approved ?? false;
+    });
+    bind('#account-save', (f) => ({id:f.accountId.value,payload:{kind:'account',id:f.accountId.value || undefined,
+      code:f.code.value,name:f.entryName.value,accountType:f.accountType.value,parentId:f.parentId.value || null,active:f.active.checked}}));
+    bind('#category-save', (f) => ({id:f.categoryId.value,payload:{kind:'category',id:f.categoryId.value || undefined,
+      code:f.code.value,name:f.entryName.value,accountId:f.accountId.value,active:f.active.checked}}));
+    bind('#mapping-save', (f) => ({id:f.accountId.value,payload:{kind:'mapping',mappingKey:f.mappingKey.value,
+      accountId:f.accountId.value,approved:f.approved.checked}}));
+    bodyEl.querySelector('#accounts-init').addEventListener('click', async () => {
+      try {
+        await submitOp('finance.catalog.initialize','account_catalog',makeUuid(),{});
+        notify('تمت إضافة الحسابات المقترحة غير الموجودة.'); await loadOverview(); renderAccountsTab();
+      } catch (e) { notify(e.message); }
+    });
+  }
+
+  function renderMaterialQualityTab() {
+    const reviews = cachedOverview.materialQualityReviews || [];
+    const purchases = cachedOverview.qualityPurchaseOptions || [];
+    const offcuts = cachedOverview.qualityOffcutOptions || [];
+    const options = `<option value="">اختر الخامة أو الباقي</option>
+      <optgroup label="مشتريات الورشة">${purchases.map((p) => `<option value="purchase:${esc(p.id)}">${esc(p.name)} · ${esc(p.quantity)} · ${esc(p.id.slice(0,8))}</option>`).join('')}</optgroup>
+      <optgroup label="البواقي المتاحة">${offcuts.map((o) => `<option value="offcut:${esc(o.id)}">${esc(o.name)} · ${esc(o.width)} × ${esc(o.length)}</option>`).join('')}</optgroup>`;
+    bodyEl.innerHTML = `<form id="quality-report" class="form-grid"><h3>عزل خامة أو باقي للمراجعة</h3>
+      <label><span>المصدر</span><select name="qualityTarget" class="input" required>${options}</select></label>
+      <label><span>كمية الشراء المعزولة</span><input name="quantity" class="input" type="number" min="0.0001" step="0.0001"></label>
+      <label><span>عرض الباقي بالمليمتر</span><input name="widthMm" class="input" type="number" min="0.000001" step="any"></label>
+      <label><span>طول الباقي بالمليمتر</span><input name="lengthMm" class="input" type="number" min="0.000001" step="any"></label>
+      <label><span>الحالة</span><input name="condition" class="input"></label>
+      <label><span>سبب العزل</span><input name="reason" class="input" minlength="3" required></label>
+      <button class="button button-primary">تسجيل العزل</button></form>
+      <table class="data-table"><thead><tr><th>المصدر</th><th>الملاحظات</th><th>الحالة</th><th>القرار</th></tr></thead><tbody>
+      ${reviews.map((r) => `<tr><td>${esc(r.purchase_id || r.offcut_id)} ${esc(r.quantity || '')}</td>
+      <td>${esc(r.reason)} · ${esc(r.observations?.condition || '')} · ${esc(r.observations?.widthMm || '')} × ${esc(r.observations?.lengthMm || '')}</td>
+      <td>${esc(r.status)}</td><td>${isAdmin && r.status === 'pending' ? `<form class="quality-decision" data-id="${esc(r.id)}">
+      <input name="reason" class="input" placeholder="سبب القرار" minlength="3" required>
+      <select name="decision" class="input"><option value="released">إفراج</option><option value="scrapped">اعتماد هالك على الشركة</option></select>
+      <button class="button button-quiet">اعتماد</button></form>` : esc(r.decision_reason || '')}</td></tr>`).join('') || '<tr><td colspan="4">لا توجد مراجعات</td></tr>'}
+      </tbody></table>`;
+    bodyEl.querySelector('#quality-report').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const f = event.currentTarget;
+      const [kind,id] = f.qualityTarget.value.split(':');
+      try {
+        await submitOp('inventory.quality.report','material_quality_review',makeUuid(),{
+          ...(kind === 'purchase' ? { purchaseId:id, quantity:f.quantity.value } : { offcutId:id }),
+          widthMm:f.widthMm.value,lengthMm:f.lengthMm.value,condition:f.condition.value,reason:f.reason.value.trim()
+        });
+        notify('تم تسجيل العزل للمراجعة.'); await loadOverview(); renderMaterialQualityTab();
+      } catch (e) { notify(e.message); }
+    });
+    bodyEl.querySelectorAll('.quality-decision').forEach((f) => f.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await submitOp('inventory.quality.decide','material_quality_review',f.dataset.id,{
+          reviewId:f.dataset.id,decision:f.decision.value,reason:f.reason.value.trim()
+        });
+        notify('تم اعتماد تسوية الخامة.'); await loadOverview(); renderMaterialQualityTab();
+      } catch (e) { notify(e.message); }
+    }));
+  }
+
+  function renderRecurringTab() {
+    const rules = cachedOverview.recurringExpenseRules || [];
+    const obligations = cachedOverview.recurringExpenseObligations || [];
+    const categories = cachedOverview.recurringExpenseCategories || [];
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en', {
+      timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit'
+    }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+    const month = parts.year + '-' + parts.month;
+    bodyEl.innerHTML = `
+      <form id="rec-create" class="form-grid"><h3>مصروف شهري متكرر</h3>
+        <label><span>الوصف</span><input name="description" class="input" required minlength="3"></label>
+        <label><span>البند</span><select name="categoryId" class="input" required><option value="">اختر البند</option>
+          ${categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+        <label><span>أول شهر</span><input name="startMonth" type="month" value="${month}" class="input" required></label>
+        <label><span>المبلغ الشهري</span><input name="amount" type="number" min="0.01" step="0.01" class="input" required></label>
+        <button class="button button-primary">حفظ القاعدة</button>
+      </form>
+      <form id="rec-rate" class="form-grid"><h3>تعديل المبلغ للأشهر القادمة</h3>
+        <label><span>المصروف</span><select name="ruleId" class="input" required><option value="">اختر</option>
+        ${rules.map((r) => `<option value="${esc(r.id)}">${esc(r.description)}</option>`).join('')}</select></label>
+        <label><span>شهر السريان</span><input name="effectiveMonth" type="month" class="input" required></label>
+        <label><span>المبلغ الجديد</span><input name="amount" type="number" min="0.01" step="0.01" class="input" required></label>
+        <button class="button button-primary">حفظ القيمة الجديدة</button>
+      </form>
+      <form id="rec-pay" class="form-grid"><h3>سداد استحقاق من الخزنة</h3>
+        <label><span>الاستحقاق</span><select name="obligationId" class="input" required><option value="">اختر</option>
+        ${obligations.filter((o) => BigInt(o.amount_piasters) > BigInt(o.paid_piasters)).map((o) =>
+          `<option value="${esc(o.id)}">${esc(o.description)} · ${esc(o.due_month)} · متبقي ${fmtEgp(String(BigInt(o.amount_piasters) - BigInt(o.paid_piasters)))}</option>`).join('')}</select></label>
+        <label><span>المبلغ المدفوع</span><input name="amount" type="number" min="0.01" step="0.01" class="input" required></label>
+        <label><span>تاريخ السداد</span><input name="spentDate" type="date" class="input" required></label>
+        <button class="button button-primary">تأكيد السداد</button>
+      </form>`;
+    const bind = (selector, command, entityType, payload) => {
+      bodyEl.querySelector(selector).addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const f = event.currentTarget;
+        try {
+          const data = payload(f);
+          await submitOp(command, entityType, makeUuid(), data);
+          notify('تم حفظ الحركة.');
+          await loadOverview(); renderRecurringTab();
+        } catch (e) { notify(`تعذر الحفظ: ${e.message}`); }
+      });
+    };
+    bind('#rec-create', 'finance.recurring.create', 'recurring_expense', (f) => ({
+      description: f.description.value.trim(), categoryId: f.categoryId.value, startMonth: f.startMonth.value,
+      amountPiasters: egpToPiasters(f.amount.value)
+    }));
+    bind('#rec-rate', 'finance.recurring.rate', 'recurring_expense_rate', (f) => ({
+      ruleId: f.ruleId.value, effectiveMonth: f.effectiveMonth.value, amountPiasters: egpToPiasters(f.amount.value)
+    }));
+    bind('#rec-pay', 'finance.recurring.pay', 'expense', (f) => ({
+      obligationId: f.obligationId.value, spentDate: f.spentDate.value, amountPiasters: egpToPiasters(f.amount.value)
+    }));
+    // Generate due months on opening this workspace. Generation is idempotent.
+    const due = rules.filter((r) => r.start_month <= month && (!r.last_due_month || r.last_due_month < month));
+    if (due.length) {
+      Promise.all(due.map((r) => submitOp('finance.recurring.generate', 'recurring_expense', r.id, { ruleId: r.id, throughMonth: month })))
+        .then(async () => { await loadOverview(); if (activeTab === 'recurring') renderRecurringTab(); })
+        .catch((e) => notify(`تعذر إنشاء الاستحقاقات: ${e.message}`));
+    }
+  }
+
   function renderPrefsTab() {
     const saved = cachedOverview.tablePreferences || [];
     const tblLabel = { workshop_orders: 'أوامر الورشة', invoices: 'الفواتير', quotations: 'عروض الأسعار' };
@@ -1129,10 +1425,14 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     activeTab = tab;
     container.querySelectorAll('[data-v5-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.v5Tab === tab));
     if (tab === 'pricing' && isAdmin) return renderPricingTab();
+    if (tab === 'pricing-policy' && isAdmin) return renderPricingPolicyTab();
     if (tab === 'changes' && canOps) return renderChangesTab();
     if (tab === 'reval' && isAdmin) return renderRevalTab();
     if (tab === 'shortages' && canOps) return renderShortagesTab();
+    if (tab === 'material-quality' && canOps) return renderMaterialQualityTab();
     if (tab === 'refunds' && isAdmin) return renderRefundsTab();
+    if (tab === 'recurring' && isAdmin) return renderRecurringTab();
+    if (tab === 'accounts' && isAdmin) return renderAccountsTab();
     if (tab === 'attendance' && isAdmin) return renderAttendanceTab();
     if (tab === 'defects' && canOps) return renderDefectsTab();
     if (tab === 'merge' && isAdmin) return renderMergeTab();

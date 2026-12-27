@@ -5,9 +5,17 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const web = resolve(root, 'apps/web');
 const src = resolve(root, 'src');
-const output = resolve(root, '.artifacts/vercel-preview');
+const previewName = process.env.MADAR_PREVIEW_NAME;
+if (previewName && !/^[a-z0-9-]+$/.test(previewName)) throw new Error('Invalid local preview name');
+const output = resolve(root, '.artifacts', previewName || 'vercel-preview');
 
-await rm(output, { recursive: true, force: true });
+// Named verification outputs are created separately and never replace existing work.
+if (previewName) {
+  await mkdir(resolve(root, '.artifacts'), { recursive: true });
+  await mkdir(output);
+} else {
+  await rm(output, { recursive: true, force: true });
+}
 await mkdir(resolve(output, 'assets/fonts'), { recursive: true });
 await mkdir(resolve(output, 'assets/policy/core'), { recursive: true });
 await mkdir(resolve(output, 'assets/policy/workshop'), { recursive: true });
@@ -766,6 +774,7 @@ function applySyncOp(op, profile) {
       price_delta_piasters: profile.role === 'admin' ? String(payload.priceDeltaPiasters || 0) : '0',
       cost_delta_piasters: profile.role === 'admin' ? String(payload.costDeltaPiasters || 0) : '0',
       status: 'pending',
+        customer_approval_status: 'pending',
       requested_at: now,
       decision_note: null
     };
@@ -773,11 +782,21 @@ function applySyncOp(op, profile) {
     saveState(db);
     return { status: 'applied', entityVersion: 1, id: row.id };
   }
+  if (cmd === 'workshop.change-order.customer-decision') {
+    if (!['admin','operations'].includes(profile.role)) throw { code:'FORBIDDEN', status:403, message:'غير مصرح.' };
+    const co=(db.v5.changeOrders || []).find((x) => x.id===payload.changeOrderId);
+    if (!co || co.status!=='pending' || co.customer_approval_status!=='pending'
+        || !['approved','rejected'].includes(payload.decision)) throw {code:'CHANGE_ORDER_UNAVAILABLE',status:409,message:'أمر التغيير غير متاح.'};
+    co.customer_approval_status=payload.decision;
+    if(payload.decision==='rejected') co.status='rejected';
+    saveState(db);
+    return {status:'applied',entityVersion:1};
+  }
   if (cmd === 'workshop.change-order.decide') {
     if (profile.role !== 'admin') throw { code: 'FORBIDDEN', status: 403, message: 'اعتماد أمر التغيير متاح للمالك فقط.' };
     db.v5.changeOrders = db.v5.changeOrders || [];
     const co = db.v5.changeOrders.find((x) => x.id === payload.changeOrderId);
-    if (!co || co.status !== 'pending') throw { code: 'CHANGE_ORDER_UNAVAILABLE', status: 409, message: 'أمر التغيير غير متاح.' };
+    if (!co || co.status !== 'pending' || (payload.decision==='approved' && co.customer_approval_status!=='approved')) throw { code: 'CHANGE_ORDER_UNAVAILABLE', status: 409, message: 'أمر التغيير غير متاح.' };
     co.status = payload.decision;
     co.decision_note = payload.note || null;
     saveState(db);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
@@ -22,6 +23,7 @@ test('quotation create + idempotent customer approval converts once to work orde
     for (const f of schemaFiles) {
       await pg.exec(await readFile(resolve('db/design', f), 'utf8'));
     }
+    await applyPendingSqlMigrations(pg);
     await seedSystemAuthorization(pg);
 
     const deptId = '20000000-0000-4000-8000-000000000001';
@@ -29,6 +31,8 @@ test('quotation create + idempotent customer approval converts once to work orde
     const adminId = '20000000-0000-4000-8000-000000000003';
     const deviceId = '20000000-0000-4000-8000-000000000004';
     const quoteId = '20000000-0000-4000-8000-000000000010';
+    const clientId = '20000000-0000-4000-8000-000000000011';
+    await pg.query("INSERT INTO clients (id,client_code,name,status,created_at,updated_at) VALUES ($1,'QTEST','عميل اختبار','active',NOW(),NOW())",[clientId]);
     const pwHash = await hashPassword('QuoteAdmin!12345');
 
     await pg.query("INSERT INTO departments (id, code, name, created_at, updated_at) VALUES ($1, 'ADM', 'الإدارة', NOW(), NOW())", [deptId]);
@@ -69,6 +73,7 @@ test('quotation create + idempotent customer approval converts once to work orde
       },
       payload: {
         displayNumber: 'Q-2026-001',
+        clientId,
         description: 'استاند أكريليك شفاف 10×7 سم بقاعدة خشب',
         quantity: 10,
         unitPricePiasters: 30000
@@ -97,7 +102,7 @@ test('quotation create + idempotent customer approval converts once to work orde
         baseVersion: null,
         occurredAt: '2026-12-15T10:05:00.000Z'
       },
-      payload: { quotationId: quoteId }
+      payload: { quotationId: quoteId, depositExemptionReason: 'موافقة اختبار الاعتماد' }
     }]);
     const response1 = approve1.results[0].response;
     assert.equal(response1.status, 'applied');
@@ -185,7 +190,7 @@ test('quotation create + idempotent customer approval converts once to work orde
         schemaVersion: 1, baseVersion: null, occurredAt: '2026-12-15T10:00:00.000Z' }, payload
     }]);
     const created = await send('quotation.create', '20000000-0000-4000-8000-000000000071', {
-      displayNumber: 'Q-MULTI', items: [{ description: 'برواز', quantity: 5, unitPricePiasters: calculation.unitPricePiasters }], sheetPricing
+      displayNumber: 'Q-MULTI', clientId, items: [{ description: 'برواز', quantity: 5, unitPricePiasters: calculation.unitPricePiasters }], sheetPricing
     });
     assert.equal(created.results[0].response.status, 'applied', JSON.stringify(created.results[0]));
     const snapshots = await pg.query('SELECT cs.input_snapshot FROM cost_snapshots cs JOIN quote_versions qv ON qv.id=cs.quote_version_id WHERE qv.quotation_id=$1', [multiId]);

@@ -266,7 +266,7 @@ test('Stage 10: delivery enforces mandatory quality photo when requested and pre
     });
     const converted = await w.db.transaction(async (tx) => {
       const act = await recordSyncOp(tx, adminActor(w, 'quotation', qId));
-      return approveQuotationAndConvert(tx, act, { quotationId: qId, approvalDate: TODAY });
+      return approveQuotationAndConvert(tx, act, { quotationId: qId, approvalDate: TODAY, depositExemptionReason: 'موافقة اختبار التسليم' });
     });
     await w.db.query(`UPDATE workshop_orders SET status='ready' WHERE id=$1`, [converted.workOrderId]);
 

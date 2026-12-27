@@ -4,9 +4,11 @@ import { resolve, extname, sep } from 'node:path';
 import assert from 'node:assert/strict';
 
 // Run after build-vercel-preview.mjs. All requests are fulfilled from local files.
-const root = resolve('.artifacts/vercel-preview');
+const root = resolve('.artifacts', process.env.MADAR_PREVIEW_NAME || 'vercel-preview');
 const origin = 'https://preview.invalid';
-const browser = await chromium.launch({ headless: true, ...(process.env.PREVIEW_BROWSER_CHANNEL ? { channel: process.env.PREVIEW_BROWSER_CHANNEL } : {}) });
+const browser = await chromium.launch({ headless: true,
+  args: ['--disable-background-networking','--disable-component-update','--disable-sync','--disable-breakpad','--host-resolver-rules=MAP * ~NOTFOUND'],
+  ...(process.env.PREVIEW_BROWSER_CHANNEL ? { channel: process.env.PREVIEW_BROWSER_CHANNEL } : {}) });
 const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
 const errors = [];
 const blocked = [];

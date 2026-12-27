@@ -157,31 +157,29 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     const approve = await target.dispatch(target.principal, [op('payroll.run.approve', 'payroll_run', runId, { payrollRunId: runId }, '22000000-0000-4000-8000-000000000161')]);
     assert.equal(approve.results[0].response?.status, 'applied', JSON.stringify(approve.results[0]));
 
-    // 6. Partial payment on worker line, final settlement for remainder
+    // 6. Partial payments are rejected, then the full worker salary is paid.
     const partial = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', '22000000-0000-4000-8000-000000000171', {
       payrollLineId: workerLine.id, amountPiasters: 200000
     }, '22000000-0000-4000-8000-000000000181')]);
-    assert.equal(partial.results[0].response?.status, 'applied', JSON.stringify(partial.results[0]));
-    const afterPartial = await getPayrollRunReport(pg, target.principal, runId);
-    assert.equal(afterPartial.run.status, 'partially_paid');
-    const workerAfterPartial = afterPartial.lines.find((line) => line.employeeId === ids.workerEmp);
-    assert.equal(workerAfterPartial.paidPiasters, 200000);
-    assert.equal(workerAfterPartial.remainingPiasters, 321667);
+    assert.equal(partial.results[0].response?.status, 'rejected');
+    assert.equal(partial.results[0].response?.errorCode, 'PAYROLL_PARTIAL_PAYMENT_FORBIDDEN');
+    const fullWorker = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', '22000000-0000-4000-8000-000000000175', {
+      payrollLineId: workerLine.id, amountPiasters: 521667
+    }, '22000000-0000-4000-8000-000000000176')]);
+    assert.equal(fullWorker.results[0].response?.status, 'applied', JSON.stringify(fullWorker.results[0]));
 
     const settlementId = '22000000-0000-4000-8000-000000000191';
     const settle = await target.dispatch(target.principal, [op('payroll.line.settle', 'payroll_settlement', settlementId, {
       payrollLineId: workerLine.id, amountPiasters: 321667, notes: 'تسوية نهائية بعد تصفية السلف'
     }, '22000000-0000-4000-8000-000000000192')]);
-    assert.equal(settle.results[0].response?.status, 'applied', JSON.stringify(settle.results[0]));
-    assert.equal(settle.results[0].response.details.settledPiasters, 321667);
-    assert.equal(settle.results[0].response.details.remainingPiasters, 0);
-    assert.equal(settle.results[0].response.details.runStatus, 'partially_paid');
+    assert.equal(settle.results[0].response?.status, 'rejected');
+    assert.equal(settle.results[0].response?.errorCode, 'PAYROLL_LINE_ALREADY_PAID');
 
     const settleAgain = await target.dispatch(target.principal, [op('payroll.line.settle', 'payroll_settlement', '22000000-0000-4000-8000-000000000193', {
       payrollLineId: workerLine.id, amountPiasters: 1
     }, '22000000-0000-4000-8000-000000000194')]);
     assert.equal(settleAgain.results[0].response?.status, 'rejected');
-    assert.equal(settleAgain.results[0].response?.errorCode, 'PAYROLL_LINE_ALREADY_SETTLED');
+    assert.equal(settleAgain.results[0].response?.errorCode, 'PAYROLL_LINE_ALREADY_PAID');
 
     const payAdmin = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', '22000000-0000-4000-8000-000000000172', {
       payrollLineId: adminLine.id, amountPiasters: 600000
@@ -194,8 +192,8 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     // 7. Payslip + employee file + cost center report + exports
     const payslip = await getPayrollPayslip(pg, target.principal, ids.workerEmp, '2026-12');
     assert.equal(payslip.netPiasters, 521667);
-    assert.equal(payslip.paidPiasters, 200000);
-    assert.equal(payslip.settledPiasters, 321667);
+    assert.equal(payslip.paidPiasters, 521667);
+    assert.equal(payslip.settledPiasters, 0);
     assert.equal(payslip.remainingPiasters, 0);
     assert.equal(payslip.breakdown.bonusPiasters, 30000);
     assert.equal(payslip.breakdown.overtimePiasters, 16667);
@@ -211,8 +209,7 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     assert.equal(employeeFile.salaryHistory[0].basicPiasters, 500000);
     assert.equal(employeeFile.adjustments.length, 3);
     assert.equal(employeeFile.payrollLines.length, 1);
-    assert.equal(employeeFile.settlements.length, 1);
-    assert.equal(employeeFile.settlements[0].settledPiasters, 321667);
+    assert.equal(employeeFile.settlements.length, 0);
 
     const costCenters = await getPayrollCostCenterReport(pg, target.principal, { month: '2026-12' });
     assert.equal(costCenters.costCenters.length, 2);
@@ -232,7 +229,7 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     assert.equal(actions['payroll.adjustment.recorded'], 3);
     assert.equal(actions['payroll.run.prepared'], 1);
     assert.equal(actions['payroll.run.approved'], 1);
-    assert.equal(actions['payroll.line.settled'], 1);
+    assert.equal(actions['payroll.line.settled'] ?? 0, 0);
     assert.equal(actions['payroll.payment'], 2);
   } finally {
     await pg.close();

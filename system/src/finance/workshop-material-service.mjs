@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
+import { purchaseAvailableAfterQuality, proportionalQualityValue } from './material-quality-service.mjs';
+import { convertInventoryQuantity } from './unit-conversion.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const QTY_SCALE = 10_000n;
@@ -109,12 +111,11 @@ export async function allocateWorkshopOffcutCost(tx, { actor, purchaseId, materi
   }
   const allocated = await tx.query(`SELECT COALESCE(SUM(amount_piasters),0)::text AS total, COALESCE(SUM(quantity),0)::text AS quantity
     FROM workshop_material_cost_allocations WHERE purchase_id=$1 AND status='posted'`, [purchaseId]);
-  const total = BigInt(purchase.total_piasters);
-  const unallocated = total - BigInt(allocated.rows[0].total);
-  const purchasedQuantity = parseQuantity(purchase.quantity);
-  const remainingQuantity = purchasedQuantity - parseQuantity(allocated.rows[0].quantity);
+  const available = await purchaseAvailableAfterQuality(tx, purchase, allocated.rows[0]);
+  const unallocated = available.value;
+  const remainingQuantity = available.quantity;
   if (sourceAmount > remainingQuantity) throw new DomainError('WORKSHOP_QUANTITY_UNALLOCATED_INSUFFICIENT', 409, 'كمية الشراء المتاحة للتخصيص على الباقي أقل من المطلوب.');
-  const expectedValue = sourceAmount === remainingQuantity ? unallocated : roundValue(total, sourceAmount, purchasedQuantity);
+  const expectedValue = proportionalQualityValue(unallocated, sourceAmount, remainingQuantity);
   if (expectedValue <= 0n || BigInt(amountPiasters) !== expectedValue || expectedValue > unallocated) {
     throw new DomainError('WORKSHOP_OFFCUT_VALUE_MISMATCH', 409, 'قيمة الباقي لازم تساوي حصته الدقيقة من تكلفة الشراء غير الموزعة.');
   }
@@ -169,12 +170,13 @@ async function setActualPrice(tx, actor, materialId, unit, unitCostPiasters) {
 }
 
 function normalizePurchase(request) {
-  const allowed = ['materialId', 'quantity', 'unit', 'totalPiasters', 'purchaseDate', 'paidFrom', 'custodyAccountId', 'reason'];
+  const allowed = ['materialId', 'quantity', 'unit', 'sourceUnit', 'totalPiasters', 'purchaseDate', 'paidFrom', 'custodyAccountId', 'reason'];
   if (!request || Object.keys(request).some((key) => !allowed.includes(key))) throw new DomainError('WORKSHOP_MATERIAL_INPUT_INVALID', 400, 'بيانات الشراء ناقصة أو فيها حقول غير معروفة.');
   const materialId = uuid(request.materialId, 'materialId');
-  const purchasedQuantity = quantity(request.quantity, 'quantity');
   const unit = request.unit;
   if (typeof unit !== 'string' || unit.trim().length < 1 || unit.length > 32) throw new DomainError('WORKSHOP_MATERIAL_UNIT_INVALID', 400, 'وحدة القياس مطلوبة.');
+  const conversion = request.sourceUnit ? convertInventoryQuantity(request.quantity,request.sourceUnit,unit.trim()) : null;
+  const purchasedQuantity = quantity(conversion?.quantity ?? request.quantity, 'quantity');
   const totalPiasters = amount(request.totalPiasters);
   const purchaseDate = date(request.purchaseDate);
   const paidFrom = request.paidFrom;
@@ -183,7 +185,7 @@ function normalizePurchase(request) {
   if ((paidFrom === 'custody' && !custodyAccountId) || (paidFrom === 'treasury' && custodyAccountId)) throw new DomainError('WORKSHOP_MATERIAL_SOURCE_INVALID', 400, 'اختيار عهدة الدفع لازم يطابق مصدر الشراء.');
   const reason = request.reason;
   if (typeof reason !== 'string' || reason.trim().length < 2 || reason.length > 500) throw new DomainError('WORKSHOP_MATERIAL_REASON_INVALID', 400, 'سبب الشراء مطلوب بوضوح.');
-  return { materialId, purchasedQuantity, unit: unit.trim(), totalPiasters, purchaseDate, paidFrom, custodyAccountId, reason: reason.trim() };
+  return { materialId, purchasedQuantity, unit: unit.trim(), conversion, totalPiasters, purchaseDate, paidFrom, custodyAccountId, reason: reason.trim() };
 }
 
 async function findPriorPurchase(tx, actor, data) {
@@ -194,8 +196,10 @@ async function findPriorPurchase(tx, actor, data) {
   const same = prior.id === actor.entityId && prior.material_id === data.materialId && parseQuantity(prior.quantity) === data.purchasedQuantity
     && prior.unit === data.unit && BigInt(prior.total_piasters) === data.totalPiasters && prior.purchase_date === data.purchaseDate
     && prior.paid_from === data.paidFrom && prior.custody_account_id === data.custodyAccountId;
-  const reason = (await tx.query("SELECT after_data->>'reason' AS reason FROM audit_log WHERE operation_id=$1 AND action='workshop.material_purchase.create'", [actor.operationId])).rows[0]?.reason;
-  if (!same || reason !== data.reason) throw new DomainError('WORKSHOP_MATERIAL_OPERATION_ID_REUSED', 409, 'معرّف شراء خامة الورشة مستخدم بتفاصيل مختلفة.');
+  const auditData = (await tx.query("SELECT after_data FROM audit_log WHERE operation_id=$1 AND action='workshop.material_purchase.create'", [actor.operationId])).rows[0]?.after_data;
+  const sameConversion = JSON.stringify(auditData?.unitConversion ?? null) === JSON.stringify(data.conversion ?? null)
+    || (auditData?.unitConversion && data.conversion && Object.keys(data.conversion).every((key) => auditData.unitConversion[key] === data.conversion[key]));
+  if (!same || auditData?.reason !== data.reason || !sameConversion) throw new DomainError('WORKSHOP_MATERIAL_OPERATION_ID_REUSED', 409, 'معرّف شراء خامة الورشة مستخدم بتفاصيل مختلفة.');
   return prior;
 }
 
@@ -246,7 +250,8 @@ export async function createWorkshopMaterialPurchase(db, actor, request) {
       materialId: data.materialId, quantity: formatQuantity(data.purchasedQuantity), unit: data.unit,
       totalPiasters: data.totalPiasters.toString(), unitCostPiasters: unitCostPiasters.toString(),
       paidFrom: data.paidFrom, custodyAccountId: data.custodyAccountId, purchaseDate: data.purchaseDate,
-      unallocatedPiasters: data.totalPiasters.toString(), reason: data.reason, stockQuantityChanged: false
+      unallocatedPiasters: data.totalPiasters.toString(), reason: data.reason, stockQuantityChanged: false,
+      unitConversion: data.conversion
     });
     return Object.freeze({ status: 'applied', duplicate: false, purchaseId: actor.entityId,
       totalPiasters: data.totalPiasters.toString(), unitCostPiasters: unitCostPiasters.toString(),
@@ -295,14 +300,11 @@ export async function allocateWorkshopMaterialCost(db, actor, request) {
     }
     const allocated = await tx.query(`SELECT COALESCE(SUM(amount_piasters),0)::text AS total,
       COALESCE(SUM(quantity),0)::text AS quantity FROM workshop_material_cost_allocations WHERE purchase_id=$1 AND status='posted'`, [purchaseId]);
-    const total = BigInt(purchase.total_piasters);
-    const unallocated = total - BigInt(allocated.rows[0].total);
-    const purchasedQuantity = parseQuantity(purchase.quantity);
-    const alreadyAllocatedQuantity = parseQuantity(allocated.rows[0].quantity);
-    const remainingQuantity = purchasedQuantity - alreadyAllocatedQuantity;
+    const available = await purchaseAvailableAfterQuality(tx, purchase, allocated.rows[0]);
+    const unallocated = available.value;
+    const remainingQuantity = available.quantity;
     if (requestedQuantity > remainingQuantity) throw new DomainError('WORKSHOP_QUANTITY_UNALLOCATED_INSUFFICIENT', 409, 'الكمية المطلوب تحميلها أكبر من المتبقي من الشراء.');
-    const allocationAmount = requestedQuantity === remainingQuantity
-      ? unallocated : roundValue(total, requestedQuantity, purchasedQuantity);
+    const allocationAmount = proportionalQualityValue(unallocated, requestedQuantity, remainingQuantity);
     if (allocationAmount > unallocated) throw new DomainError('WORKSHOP_COST_UNALLOCATED_INSUFFICIENT', 409, 'التكلفة المتبقية من الشراء ما تكفيش الكمية على الأمر.');
     const periodId = await openPeriod(tx, allocationDate);
     const expenseAccount = await mappedAccount(tx, 'workshop_material_consumption', 'expense');

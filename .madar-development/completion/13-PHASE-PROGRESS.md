@@ -1,5 +1,26 @@
 # MADAR V3 — Phase Progress (Honest Separated Readiness States — 2026-12-27)
 
+> Historical phase table. Current local evidence and limitations are in [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md). Browser preview checks use synthetic responses; full acceptance is pending.
+
+## Current local scope
+
+| Phase | Current evidence and remaining work |
+|---|---|
+| 00–01 | Local memory and test isolation updated; socket and persistent DB tests excluded. |
+| 02 | Additive migrations through 013 and permission checks exercised in disposable PGlite. No live migration. |
+| 03 | Client lifecycle and merge services tested locally. Full role/device UI acceptance remains open. |
+| 04 | Revaluation, quality holds, unit conversion and independent remainders tested locally. Irregular pieces require manual review. |
+| 05 | Fixed-orientation rectangular planning and limited shared-sheet allocation tested. Native CDR and general mixed-geometry sharing remain open. |
+| 06–07 | Versioned policy, multi-material quote, presentation and deposit conversion tested through an intercepted real handler. No live document delivery. |
+| 08 | Scheduling, holds, final cost approval, change orders and quantity checks tested locally. Full interactive lifecycle coverage remains open. |
+| 09 | Treasury, expenses, recurring obligations, report snapshots and debt aging tested in memory. Legal/accounting review remains open. |
+| 10 | Maintenance contracts and synthetic flows tested. Physical Android/GPS verification remains blocked. |
+| 11 | Command center and KPI tests run locally; no live data or external notifications. |
+| 12A–12B | Payroll and attendance tested in memory; preview navigated 33 screens. Exhaustive control effects and device acceptance remain open. |
+| 13 | Snapshot parity, queue and transfer tests cover local behavior. Real network recovery is outside scope. |
+| 14 | Local suites and intercepted browser flows run. Screen discovery and five recorded control effects do not establish full FIX-035 closure. |
+| 15 | Local handoff only. No deployment, push or production acceptance. |
+
 | Phase | Code Implemented | Verified Locally | Isolated Browser | Vercel | Physical Device | Owner Accepted | Notes |
 |---|---|---|---|---|---|---|---|
 | 00 | YES | YES | N/A | N/A | N/A | Pending | All 20 `completion/` docs + clean UTF-8 TAP `evidence/` |

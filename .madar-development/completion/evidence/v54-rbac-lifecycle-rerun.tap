@@ -1,0 +1,11 @@
+✔ Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders (11318.3401ms)
+✔ Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice (9605.5713ms)
+✔ RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep (12570.8274ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41565.3808

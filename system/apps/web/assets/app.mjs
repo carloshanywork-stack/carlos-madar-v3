@@ -3010,7 +3010,16 @@ function renderInventoryTab() {
       for (const item of records) {
         const row = document.createElement('tr');
         row.append(inventoryCell(`${item.materialCode} · ${item.materialName}`));
-        row.append(inventoryCell(`${item.widthMm} × ${item.lengthMm} مم${item.thicknessMm ? ` · سُمك ${item.thicknessMm} مم` : ''} · ${item.shape?.color || 'لون غير مسجل'} · ${item.shape?.orientation || 'الاتجاه غير مسجل'}`));
+        const dimensionsCell=inventoryCell(`${item.widthMm} × ${item.lengthMm} مم${item.thicknessMm ? ` · سُمك ${item.thicknessMm} مم` : ''} · ${item.shape?.color || 'لون غير مسجل'} · ${item.shape?.orientation || 'الاتجاه غير مسجل'}`);
+        if (item.shape?.geometry==='irregular' && Array.isArray(item.shape.outlineMm)) {
+          const detail=document.createElement('details'), summary=document.createElement('summary'); summary.textContent='عرض حدود الباقي';
+          const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+          svg.setAttribute('viewBox',`0 0 ${Number(item.widthMm)} ${Number(item.lengthMm)}`); svg.setAttribute('width','140'); svg.setAttribute('height','100');
+          const polygon=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+          polygon.setAttribute('points',item.shape.outlineMm.map(p=>`${Number(p[0])},${Number(p[1])}`).join(' '));
+          polygon.setAttribute('fill','#8cb9ad'); svg.append(polygon); detail.append(summary,svg); dimensionsCell.append(detail);
+        }
+        row.append(dimensionsCell);
         row.append(inventoryCell(`${statuses[item.status] ?? item.status} · ${qualities[item.quality] ?? item.quality}`));
         row.append(inventoryCell(formatPiasters(item.bookValuePiasters)));
         row.append(inventoryCell(`${item.warehouseCode ?? '—'}${item.workshopOrderNumber ? ` · ${item.workshopOrderNumber}` : ''}`));
@@ -3023,6 +3032,9 @@ function renderInventoryTab() {
         } else if (item.status === 'available') {
           const sell = document.createElement('button'); sell.type = 'button'; sell.className = 'button button-quiet'; sell.textContent = 'بيع وإيداع';
           sell.addEventListener('click', () => openInventoryDialog('sell-offcut', item)); actionCell.append(sell);
+        } else if (item.status==='review' && item.shape?.geometry==='irregular') {
+          const review=document.createElement('button'); review.type='button'; review.className='button button-quiet'; review.textContent='مراجعة الرسم';
+          review.addEventListener('click',()=>openInventoryDialog('review-offcut-outline',item)); actionCell.append(review);
         } else actionCell.textContent = '—';
         row.append(actionCell); body.append(row);
       }
@@ -3039,7 +3051,7 @@ function renderInventoryTab() {
         `${cut.plannedWidthMm} × ${cut.plannedLengthMm}`,
         `${cut.actualWidthMm} × ${cut.actualLengthMm}${cut.actualRotation ? ' · مدوّر' : ''}`,
         `${cut.widthDifferenceMm} × ${cut.lengthDifferenceMm}`,
-        cut.remainderOffcutId ? `${cut.remainderAreaMm2} مم² · ${cut.remainderSide === 'right' ? 'يمين' : 'أسفل'}` : 'هالك',
+        cut.remainderOffcutId ? `${cut.remainderAreaMm2} مم² · ${cut.remainderSide === 'both' ? 'يمين وأسفل' : cut.remainderSide === 'right' ? 'يمين' : 'أسفل'}` : 'هالك',
         formatPiasters(cut.consumedValuePiasters), formatPiasters(cut.remainderValuePiasters),
         cut.costStatus === 'pending' ? 'بانتظار اعتماد الأدمن' : cut.costStatus === 'posted' ? 'مُرحّلة' : 'لا يوجد ربط شراء',
         `${cut.confirmedByLogin} · ${formatInventoryDate(cut.confirmedAt)}`
@@ -3291,6 +3303,8 @@ function openInventoryDialog(action, record = null) {
     fields.push(labelField('العرض بالمليمتر', 'widthMm', { required: true, placeholder: 'مثال 450' }));
     fields.push(labelField('الطول بالمليمتر', 'lengthMm', { required: true, placeholder: 'مثال 900' }));
     fields.push(labelField('السُمك بالمليمتر، لو معروف', 'thicknessMm', { placeholder: 'اتركه فارغًا لو غير معروف' }));
+    fields.push(labelField('شكل الباقي','geometry',{options:[{value:'rectangle',label:'مستطيل'},{value:'irregular',label:'غير منتظم، يحتاج مراجعة'}]}));
+    fields.push(labelField('نقاط حدود الشكل غير المنتظم بالمليمتر، إن توفرت','outlineMm',{placeholder:'[["0","0"],["100","0"],["0","100"]]',full:true}));
     const bookValueField = labelField('التكلفة الدفترية بالجنيه', 'bookValue', { required: true, placeholder: 'التكلفة المحفوظة من اللوح الأصلي' });
     const sourcePurchases = (overview.workshopMaterialPurchases ?? []).filter((purchase) => purchase.status === 'posted' && BigInt(purchase.unallocatedPiasters) > 0n);
     const sourcePurchaseField = labelField('شراء خامة الورشة المرتبط، لو معروف', 'sourcePurchaseId', {
@@ -3340,9 +3354,17 @@ function openInventoryDialog(action, record = null) {
       materialId: values.materialId, warehouseId: values.warehouseId, widthMm: values.widthMm, lengthMm: values.lengthMm,
       bookValuePiasters: currencyToPiasters(values.bookValue), quality: values.quality, color: values.color,
       orientation: values.orientation, reason: values.reason,
+      ...(values.geometry==='irregular' ? {geometry:'irregular',...(values.outlineMm?.trim() ? {outlineMm:JSON.parse(values.outlineMm)} : {})} : {}),
       ...(values.sourcePurchaseId && values.sourcePurchaseId !== 'none'
         ? { sourcePurchaseId: values.sourcePurchaseId, sourceQuantity: values.sourceQuantity } : {})
     });
+  } else if (action === 'review-offcut-outline') {
+    title='مراجعة حدود الباقي غير المنتظم'; submitLabel='اعتماد الرسم للمراجعة اليدوية';
+    fields.push(labelField('نقاط الحدود بالمليمتر بصيغة JSON','outlineMm',{required:true,full:true,placeholder:'[["0","0"],["100","0"],["0","100"]]',value:JSON.stringify(record?.shape?.outlineMm || [])}));
+    fields.push(labelField('سبب اعتماد الرسم','reason',{required:true,full:true}));
+    onSubmit=values=>pushInventoryOperation('inventory.offcut.outline.review','offcut',{
+      offcutId:record.id,expectedVersion:record.version,outlineMm:JSON.parse(values.outlineMm),reason:values.reason
+    },record.id);
   } else if (action === 'reserve-offcut') {
     title = 'اقتراح وحجز باقي مناسب لأمر ورشة'; submitLabel = 'اعرض البدائل واحجز';
     const note = document.createElement('div'); note.className = 'inventory-note full';
@@ -3522,13 +3544,13 @@ function openInventoryDialog(action, record = null) {
       { value: 'usable', label: 'باقي صالح لإعادة الاستخدام' }, { value: 'scrap', label: 'هالك (Scrap)' }
     ] }));
     fields.push(labelField('موضع المتبقي (للباقي الصالح)', 'remainderSide', { options: [
-      { value: 'right', label: 'يمين (right)' }, { value: 'bottom', label: 'أسفل (bottom)' }
+      { value: 'right', label: 'يمين' }, { value: 'bottom', label: 'أسفل' }, { value:'both', label:'يمين وأسفل، قطعتان مستقلتان' }
     ] }));
     fields.push(labelField('ملاحظة / سبب (اختياري)', 'reason', { placeholder: 'تعديل مقاس فعلي إن وجد', full: true }));
     onSubmit = (values) => pushInventoryOperation('workshop.offcut.confirm-cut', 'offcut_allocation', {
       allocationId: record?.allocationId,
-      actualWidthMm: Number(values.actualWidthMm),
-      actualLengthMm: Number(values.actualLengthMm),
+      actualWidthMm: values.actualWidthMm,
+      actualLengthMm: values.actualLengthMm,
       actualRotation: false,
       remainderDisposition: values.remainderDisposition,
       remainderSide: values.remainderDisposition === 'usable' ? values.remainderSide : null,
@@ -3571,6 +3593,20 @@ function openInventoryDialog(action, record = null) {
     });
     const materialField = labelField('الخامة', 'materialId', { required: true, options: inventorySelect(refs.materials, (row) => `${row.code} · ${row.name} (${row.unit})`), full: true });
     fields.push(sourceField, accountField, materialField);
+    const sourceUnitField = labelField('وحدة الكمية المدخلة', 'sourceUnit', { options: [{value:'',label:'وحدة الخامة المسجلة'}] });
+    const unitGroups = {
+      meter:[['meter','متر'],['centimeter','سنتيمتر'],['millimeter','مليمتر']],
+      kilogram:[['kilogram','كيلوجرام'],['gram','جرام']],
+      liter:[['liter','لتر'],['milliliter','مليلتر']],
+      square_meter:[['square_meter','متر مربع'],['square_centimeter','سنتيمتر مربع']]
+    };
+    materialField.querySelector('select').addEventListener('change', () => {
+      const material = refs.materials.find((item) => item.id === materialField.querySelector('select').value);
+      const select = sourceUnitField.querySelector('select');
+      select.replaceChildren(new Option('وحدة الخامة المسجلة',''));
+      for (const [value,label] of unitGroups[material?.unit] || []) select.add(new Option(label,value));
+    });
+    fields.push(sourceUnitField);
     fields.push(labelField('الكمية المشتراة', 'quantity', { required: true, placeholder: 'حتى 4 خانات عشرية' }));
     fields.push(labelField('إجمالي المدفوع بالجنيه', 'totalCost', { required: true, placeholder: 'إجمالي الفاتورة النقدية' }));
     fields.push(inventoryDateField('تاريخ الشراء', 'purchaseDate'));
@@ -3579,6 +3615,7 @@ function openInventoryDialog(action, record = null) {
       const material = refs.materials.find((item) => item.id === values.materialId);
       return pushInventoryOperation('workshop.material-purchase.create', 'workshop_material_purchase', {
         materialId: values.materialId, quantity: values.quantity, unit: material?.unit,
+        ...(values.sourceUnit ? {sourceUnit:values.sourceUnit} : {}),
         totalPiasters: currencyToPiasters(values.totalCost), purchaseDate: values.purchaseDate,
         paidFrom: values.paidFrom, ...(values.paidFrom === 'custody' ? { custodyAccountId: values.custodyAccountId } : {}), reason: values.reason
       });
@@ -5860,6 +5897,7 @@ async function renderTreasuryConsole() {
           const percent = (value) => value === null || value === undefined ? 'غير متاح' : escapeHtmlSafe(value) + '%';
           box.innerHTML =
             '<div class="panel-head"><div><p class="eyebrow">تقرير مالي منفصل</p><h3>نتائج الفترة ' + escapeHtmlSafe(fromMonth) + ' — ' + escapeHtmlSafe(toMonth) + '</h3></div></div>' +
+            '<div class="v3-toolbar"><button type="button" class="button button-quiet" id="finance-save-snapshot">حفظ نسخة مؤرخة</button><button type="button" class="button button-quiet" id="finance-history">عرض النسخ السابقة</button></div><div id="finance-history-list"></div>' +
             '<h4>الأرباح والخسائر (قيود مرحلة)</h4>' +
             '<div class="v3-kpi-grid">' +
               '<article class="v3-kpi-card"><span class="v3-kpi-label">الإيرادات</span><strong class="v3-kpi-value">' + fmtEgp(pnl.revenuePiasters) + '</strong></article>' +
@@ -5877,6 +5915,27 @@ async function renderTreasuryConsole() {
             '<div class="table-wrap"><table class="data-table"><thead><tr><th>الأمر</th><th>الحالة</th><th>إيراد الفواتير المرتبطة</th><th>تكلفة خامة/إضافية مرحلة ومعتمدة</th><th>الربح المباشر</th><th>الهامش</th></tr></thead><tbody>' +
               (orders.length ? orders.map((row) => '<tr><td>' + escapeHtmlSafe(row.displayNumber) + '</td><td>' + escapeHtmlSafe(row.status) + '</td><td>' + fmtEgp(row.revenuePiasters) + '</td><td>' + fmtEgp(row.directCostPiasters) + '</td><td>' + fmtEgp(row.directProfitPiasters) + '</td><td>' + percent(row.profitMarginPercent) + '</td></tr>').join('') : '<tr><td colspan="6">لا توجد أوامر ذات تكاليف مباشرة مرحلة أو فواتير مرتبطة ضمن الفترة.</td></tr>') +
             '</tbody></table></div>';
+          box.querySelector('#finance-save-snapshot').addEventListener('click',()=>openSimpleActionDialog({
+            title:'حفظ نسخة التقرير الحالية',submitLabel:'حفظ النسخة',fields:[{name:'reason',label:'سبب الحفظ'}],
+            onSubmit:async (v)=>{
+              await submitV3SyncOperation('finance.report.snapshot','financial_report_snapshot',crypto.randomUUID(),
+                {filters:{fromMonth,toMonth},reason:v.reason});
+              showToast('تم حفظ نسخة مؤرخة من التقرير الحالي.');
+            }
+          }));
+          box.querySelector('#finance-history').addEventListener('click',async ()=>{
+            const target=box.querySelector('#finance-history-list');
+            try {
+              const data=await apiRequest('/api/v3/finance/report-snapshots');
+              const versions=(data.snapshots || []).filter(s=>s.filters?.fromMonth===fromMonth && s.filters?.toMonth===toMonth && !s.filters?.workshopOrderId);
+              target.innerHTML=versions.length ? versions.map(s=>{
+                const old=s.report_json?.profitAndLoss || {}, delta=Number(pnl.netProfitPiasters||0)-Number(old.netProfitPiasters||0);
+                return '<details><summary>'+escapeHtmlSafe(s.created_at)+' · '+escapeHtmlSafe(s.reason)+'</summary><p>الربح المحفوظ '+fmtEgp(old.netProfitPiasters)+
+                  ' · الفرق عن التقرير المعروض '+fmtEgp(delta)+'</p><p>الإيراد '+fmtEgp(old.revenuePiasters)+' · المصروفات '+fmtEgp(old.expensePiasters)+'</p>'+
+                  '<ul>'+((s.report_json?.orderProfitability || []).map(o=>'<li>'+escapeHtmlSafe(o.displayNumber)+' · '+fmtEgp(o.directProfitPiasters)+'</li>').join(''))+'</ul></details>';
+              }).join('') : '<p>لا توجد نسخ محفوظة لهذه الفترة.</p>';
+            } catch(e) { showToast(e.message || 'تعذر تحميل النسخ.'); }
+          });
           showToast('تم تحميل التقرير؛ النقد والمستحقات والربح معروضة كمقاييس منفصلة.');
         }
       });
@@ -6013,6 +6072,11 @@ async function renderWorkshopConsole(statusFilter = '') {
     if (isWorkshopAdmin) {
       try { extraCosts = (await apiRequest('/api/v3/workshop/extra-costs?limit=100')).extraCosts ?? []; } catch { extraCosts = []; }
     }
+    const deliveryLeadDays = Number(data.deliveryAlertLeadDays) || 1;
+    const canPlan = ['admin', 'operations'].includes(state.profile?.role);
+    const alertLabel = { overdue: 'متأخر', due_soon: 'قريب', on_track: 'في الموعد', none: 'بدون موعد' };
+    const lateCount = rows.filter((r) => r.deliveryAlert === 'overdue').length;
+    const dueSoonCount = rows.filter((r) => r.deliveryAlert === 'due_soon').length;
     content.innerHTML = `
       <section class="panel">
         <div class="panel-head">
@@ -6031,24 +6095,50 @@ async function renderWorkshopConsole(statusFilter = '') {
             ${isWorkshopAdmin ? '<button type="button" class="button button-primary" id="wk-new-extra-cost">＋ مصروف إضافي</button>' : ''}
           </div>
         </div>
+        <div class="v3-toolbar v3-section-gap">
+          <span class="badge ${lateCount ? 'is-danger' : ''}">متأخرة: ${lateCount}</span>
+          <span class="badge ${dueSoonCount ? 'is-warning' : ''}">موعدها قريب: ${dueSoonCount}</span>
+          <span class="muted">تذكير التسليم قبل ${escapeHtmlSafe(deliveryLeadDays)} يوم</span>
+        </div>
         <div class="table-wrap"><table class="data-table" data-pref-table="workshop_orders">
-          <thead><tr><th data-col-key="displayNumber">رقم الأمر</th><th data-col-key="description">الوصف</th><th data-col-key="quantity">الكمية</th><th data-col-key="employee">الموظف</th><th data-col-key="status">الحالة</th><th data-col-key="actions">إجراء</th></tr></thead>
+          <thead><tr><th data-col-key="displayNumber">رقم الأمر</th><th data-col-key="description">الوصف</th><th data-col-key="quantity">الكمية</th><th data-col-key="employee">الموظف</th><th data-col-key="status">الحالة</th><th data-col-key="deadline">موعد التسليم</th><th data-col-key="priority">الأولوية والتوقف</th><th data-col-key="actions">إجراء</th></tr></thead>
           <tbody>
-            ${rows.length ? rows.map((r) => `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td data-col-key="actions"><div class="v3-toolbar">${
-       ['queued', 'approved'].includes(r.status)
-         ? '<button type="button" class="button button-quiet" data-wk-action="assign" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تعيين عامل</button>' +
-           '<button type="button" class="button button-primary" data-wk-action="accept" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">استلام</button>' +
-           (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="before">إلغاء ورد</button>' : '')
-        : r.status === 'in_progress'
-          ? '<button type="button" class="button button-quiet" data-wk-timer="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">المؤقت</button>' +
-            '<button type="button" class="button button-quiet" data-wk-stage="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">المراحل</button>' +
-            '<button type="button" class="button button-primary" data-wk-action="complete" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">إنهاء</button>' +
-            (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
-          : r.status === 'ready'
-            ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-qty="' + escapeHtmlSafe(r.accepted_scope?.quantity ?? 1) + '">تأكيد التسليم</button>' +
-              (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
-            : '—'
-    }</div></td></tr>`).join('') : '<tr><td colspan="6">لا توجد أوامر مطابقة.</td></tr>'}
+            ${rows.length ? rows.map((r) => {
+              const active = !['delivered', 'cancelled'].includes(r.status);
+              const alertText = alertLabel[r.deliveryAlert] || 'بدون موعد';
+              const deadlineCell = r.deliveryDeadline
+                ? `${escapeHtmlSafe(r.deliveryDeadline)} <span class="badge ${r.deliveryAlert === 'overdue' ? 'is-danger' : r.deliveryAlert === 'due_soon' ? 'is-warning' : ''}">${alertText}</span>${r.deliveryAlert !== 'none' && Number.isFinite(Number(r.daysRemaining)) ? ` <span class="muted">(${Number(r.daysRemaining) < 0 ? 'متأخر ' + Math.abs(Number(r.daysRemaining)) + ' يوم' : 'باقي ' + Number(r.daysRemaining) + ' يوم'})</span>` : ''}`
+                : '<span class="muted">لم يُحدد</span>';
+              const priorityCell = [
+                r.isUrgent ? '<span class="badge is-danger">عاجل</span>' : '',
+                r.onHold ? `<span class="badge is-warning">متوقف${r.pendingHold ? ' · اقتراح تأجيل ' + escapeHtmlSafe(r.pendingHold.proposedDeadline) : ''}</span>` : ''
+              ].filter(Boolean).join(' ') || '<span class="muted">عادي</span>';
+              const planActions = canPlan && active ? [
+                `<button type="button" class="button button-quiet" data-wk-action="deadline" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}" data-wk-deadline="${escapeHtmlSafe(r.deliveryDeadline ?? '')}">موعد التسليم</button>`,
+                `<button type="button" class="button button-quiet" data-wk-action="urgency" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}" data-wk-urgent="${r.isUrgent ? 'false' : 'true'}">${r.isUrgent ? 'إلغاء العاجل' : 'تعيين عاجل'}</button>`,
+                !r.onHold && r.deliveryDeadline
+                  ? `<button type="button" class="button button-quiet" data-wk-action="hold" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">طلب توقف</button>`
+                  : '',
+                r.pendingHold && isWorkshopAdmin
+                  ? `<button type="button" class="button button-primary" data-wk-hold-decide="approve" data-wk-hold-id="${escapeHtmlSafe(r.pendingHold.id)}" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">اعتماد التأجيل</button>`
+                    + `<button type="button" class="button button-quiet" data-wk-hold-decide="reject" data-wk-hold-id="${escapeHtmlSafe(r.pendingHold.id)}" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">رفض التأجيل</button>`
+                  : ''
+              ].filter(Boolean).join('') : '';
+              const stateActions = ['queued', 'approved'].includes(r.status)
+                ? '<button type="button" class="button button-quiet" data-wk-action="assign" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تعيين عامل</button>' +
+                  '<button type="button" class="button button-primary" data-wk-action="accept" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">استلام</button>' +
+                  (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="before">إلغاء ورد</button>' : '')
+                : r.status === 'in_progress'
+                  ? '<button type="button" class="button button-quiet" data-wk-timer="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">المؤقت</button>' +
+                    '<button type="button" class="button button-quiet" data-wk-stage="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">المراحل</button>' +
+                    '<button type="button" class="button button-primary" data-wk-action="complete" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">إنهاء</button>' +
+                    (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
+                  : r.status === 'ready'
+                    ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-qty="' + escapeHtmlSafe(r.accepted_scope?.quantity ?? 1) + '">تأكيد التسليم</button>' +
+                      (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
+                    : '—';
+              return `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td data-col-key="deadline">${deadlineCell}</td><td data-col-key="priority">${priorityCell}</td><td data-col-key="actions"><div class="v3-toolbar">${planActions}${stateActions}</div></td></tr>`;
+            }).join('') : '<tr><td colspan="8">لا توجد أوامر مطابقة.</td></tr>'}
           </tbody>
         </table></div>
         ${isWorkshopAdmin ? `
@@ -6234,6 +6324,50 @@ async function renderWorkshopConsole(statusFilter = '') {
         const action = btn.getAttribute('data-wk-action');
         const id = btn.getAttribute('data-wk-id');
         const ver = Number(btn.getAttribute('data-wk-ver')) || 1;
+        if (action === 'deadline') {
+          openSimpleActionDialog({
+            title: 'تحديد موعد تسليم أمر الورشة', submitLabel: 'حفظ الموعد',
+            fields: [{ name: 'deliveryDeadline', label: 'موعد التسليم (اتركه فارغًا لإلغاء الموعد)', type: 'date', value: btn.getAttribute('data-wk-deadline') || '', required: false }],
+            onSubmit: async (values) => {
+              const deliveryDeadline = String(values.deliveryDeadline || '').trim() || null;
+              await submitV3SyncOperation('workshop.order.deadline.set', 'workshop_order', id, { workOrderId: id, deliveryDeadline }, ver);
+              showToast('تم تحديث موعد تسليم الأمر.');
+              await renderWorkshopConsole(statusFilter);
+            }
+          });
+          return;
+        }
+        if (action === 'urgency') {
+          const isUrgent = btn.getAttribute('data-wk-urgent') === 'true';
+          try {
+            await submitV3SyncOperation('workshop.order.urgency.change', 'workshop_order', id, { workOrderId: id, isUrgent }, ver);
+            showToast(isUrgent ? 'تم تعيين الطلب كعاجل.' : 'تم إلغاء أولوية العاجل.');
+            await renderWorkshopConsole(statusFilter);
+          } catch (err) {
+            alert(err.message || 'تعذر تغيير أولوية الأمر.');
+          }
+          return;
+        }
+        if (action === 'hold') {
+          openSimpleActionDialog({
+            title: 'طلب توقف/تأجيل بطلب العميل', submitLabel: 'رفع الطلب للمالك',
+            note: 'يُسجَّل السبب والمدة ويُقترح موعد جديد، ولا يُطبَّق التأجيل إلا بعد اعتماد المالك.',
+            fields: [
+              { name: 'reason', label: 'سبب التوقف', type: 'text', placeholder: 'مثال: العميل طلب تأجيل التسليم' },
+              { name: 'holdDays', label: 'عدد أيام التأجيل المقترحة', type: 'number', value: '3' }
+            ],
+            onSubmit: async (values) => {
+              await submitV3SyncOperation('workshop.order.hold.request', 'workshop_order', id, {
+                workOrderId: id,
+                reason: String(values.reason || '').trim(),
+                holdDays: Number(values.holdDays)
+              }, ver);
+              showToast('تم تسجيل طلب التوقف ورفع الموعد المقترح لاعتماد المالك.');
+              await renderWorkshopConsole(statusFilter);
+            }
+          });
+          return;
+        }
         if (action === 'assign') {
           if (!assignableEmployees.length) { showToast('تعذر تحميل قائمة الموظفين النشطين.', true); return; }
           openSimpleActionDialog({
@@ -6307,6 +6441,27 @@ async function renderWorkshopConsole(statusFilter = '') {
         } catch (err) {
           alert(err.message || 'تعذر تنفيذ إجراء أمر الورشة.');
         }
+      });
+    });
+    content.querySelectorAll('[data-wk-hold-decide]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const decision = btn.getAttribute('data-wk-hold-decide');
+        const holdId = btn.getAttribute('data-wk-hold-id');
+        const id = btn.getAttribute('data-wk-id');
+        const ver = Number(btn.getAttribute('data-wk-ver')) || 1;
+        openSimpleActionDialog({
+          title: decision === 'approve' ? 'اعتماد تأجيل موعد التسليم' : 'رفض طلب تأجيل التسليم',
+          submitLabel: decision === 'approve' ? 'اعتماد التأجيل' : 'رفض الطلب',
+          fields: [{ name: 'note', label: 'ملاحظة القرار (اختيارية)', type: 'text', required: false }],
+          onSubmit: async (values) => {
+            const note = String(values.note || '').trim();
+            await submitV3SyncOperation('workshop.order.hold.decide', 'workshop_order', id, {
+              holdId, decision, ...(note ? { note } : {})
+            }, ver);
+            showToast(decision === 'approve' ? 'تم اعتماد الموعد الجديد للتسليم.' : 'تم رفض طلب التأجيل والإبقاء على الموعد الحالي.');
+            await renderWorkshopConsole(statusFilter);
+          }
+        });
       });
     });
     content.querySelectorAll('[data-ec-approve]').forEach((btn) => {
@@ -6763,6 +6918,8 @@ async function renderQuotationsConsole(statusFilter = '') {
               '<option value="draft"' + (statusFilter === 'draft' ? ' selected' : '') + '>مسودة</option>' +
               '<option value="presented"' + (statusFilter === 'presented' ? ' selected' : '') + '>مقدّم للعميل</option>' +
               '<option value="converted"' + (statusFilter === 'converted' ? ' selected' : '') + '>محوّل لأمر ورشة</option>' +
+              '<option value="rejected"' + (statusFilter === 'rejected' ? ' selected' : '') + '>مرفوض</option>' +
+              '<option value="approved"' + (statusFilter === 'approved' ? ' selected' : '') + '>معتمد</option>' +
             '</select>' +
             '<button type="button" class="button button-quiet" id="qt-owner-v2-calc">حاسبة المالك (85% · ×3)</button>' +
             '<button type="button" class="button button-quiet" id="qt-pricing-calc">حاسبة التسعير</button>' +
@@ -6774,18 +6931,30 @@ async function renderQuotationsConsole(statusFilter = '') {
         '<div class="table-wrap"><table class="data-table" data-pref-table="quotations">' +
           '<thead><tr><th data-col-key="displayNumber">رقم العرض</th><th data-col-key="client">العميل</th><th data-col-key="description">الوصف</th><th data-col-key="quantity">الكمية</th><th data-col-key="total">الإجمالي</th><th data-col-key="validUntil">الصلاحية</th><th data-col-key="status">الحالة</th><th data-col-key="workOrder">أمر الورشة</th><th data-col-key="document">مستند العرض</th><th data-col-key="invoice">الفاتورة</th><th data-col-key="actions">إجراء</th></tr></thead>' +
           '<tbody>' +
-            (rows.length ? rows.map((r) =>
-              '<tr>' +
-                '<td data-col-key="displayNumber">' + escapeHtmlSafe(r.display_number) + '</td>' +
-                '<td data-col-key="client">' + escapeHtmlSafe(r.client_name ?? 'عميل نقدي') + '</td>' +
+            (rows.length ? rows.map((r) => {
+              const statusLabel = { draft: 'مسودة', presented: 'مقدّم للعميل', approved: 'معتمد', rejected: 'مرفوض', converted: 'محوّل لأمر ورشة', expired: 'منتهي', cancelled: 'ملغي' }[r.status] || r.status;
+              const clientCell = r.client_id
+                ? escapeHtmlSafe(r.client_name ?? '—')
+                : '<span class="badge is-warning">غير محدد</span>';
+              const actions = [];
+              if (r.status === 'draft') actions.push('<button type="button" class="button button-quiet" data-qt-edit-client="' + escapeHtmlSafe(r.id) + '">تعديل العميل</button>');
+              if (['draft', 'presented'].includes(r.status)) actions.push('<button type="button" class="button button-quiet" data-qt-reject="' + escapeHtmlSafe(r.id) + '">تسجيل الرفض</button>');
+              if (['presented', 'rejected'].includes(r.status)) actions.push('<button type="button" class="button button-quiet" data-qt-revise="' + escapeHtmlSafe(r.id) + '">نسخة جديدة</button>');
+              actions.push('<button type="button" class="button button-quiet" data-qt-clone="' + escapeHtmlSafe(r.id) + '">نسخ العرض</button>');
+              const primaryAction = !r.work_order_id && r.status === 'presented'
+                ? '<button type="button" class="button button-primary" data-qt-approve="' + escapeHtmlSafe(r.id) + '">اعتماد وتحويل</button>'
+                : (r.work_order_id ? '<span class="muted">تم التحويل</span>' : '');
+              return '<tr>' +
+                '<td data-col-key="displayNumber">' + escapeHtmlSafe(r.display_number) + (r.cloned_from_id ? ' <span class="badge">نسخة</span>' : '') + '</td>' +
+                '<td data-col-key="client">' + clientCell + '</td>' +
                 '<td data-col-key="description">' + escapeHtmlSafe(r.item_description ?? '—') + (Number(r.items_count) > 1 ? ' <span class="muted">(' + escapeHtmlSafe(r.items_count) + ' بنود)</span>' : '') + '</td>' +
                 '<td data-col-key="quantity">' + escapeHtmlSafe(r.quantity ?? '—') + '</td>' +
                 '<td data-col-key="total">' + fmtEgp(r.line_total_piasters) + '</td>' +
                 '<td data-col-key="validUntil">' + escapeHtmlSafe(r.valid_until ? String(r.valid_until).slice(0, 10) : '—') + '</td>' +
-                '<td data-col-key="status"><span class="badge">' + escapeHtmlSafe(r.status) + '</span></td>' +
+                '<td data-col-key="status"><span class="badge' + (r.status === 'rejected' ? ' is-danger' : r.status === 'draft' ? ' is-warning' : '') + '">' + escapeHtmlSafe(statusLabel) + '</span>' + (r.rejection_reason ? '<div class="muted">' + escapeHtmlSafe(r.rejection_reason) + '</div>' : '') + (r.status === 'draft' && r.policy_change ? '<div class="muted">تغير التسعير من ' + fmtEgp(r.policy_change.oldTotalPiasters) + ' إلى ' + fmtEgp(r.policy_change.newTotalPiasters) + '</div>' : '') + '</td>' +
                 '<td data-col-key="workOrder">' + escapeHtmlSafe(r.work_order_number ?? '—') + '</td>' +
                 '<td data-col-key="document">' + (r.status === 'draft'
-                  ? '<button type="button" class="button button-quiet" data-qt-present="' + escapeHtmlSafe(r.id) + '">تقديم + PDF</button>'
+                  ? '<button type="button" class="button button-quiet" data-qt-present="' + escapeHtmlSafe(r.id) + '"' + (r.client_id ? '' : ' disabled title="اختر العميل أولًا"') + '>تقديم + PDF</button>'
                   : (['presented', 'approved', 'converted'].includes(r.status)
                     ? '<button type="button" class="button button-quiet" data-qt-pdf="' + escapeHtmlSafe(r.id) + '">PDF العرض</button>'
                     : '—')) + '</td>' +
@@ -6796,15 +6965,14 @@ async function renderQuotationsConsole(statusFilter = '') {
                   : '—') + '</td>' +
                 '<td data-col-key="actions">' +
                   '<div class="v3-toolbar">' +
-                    (!r.work_order_id && r.status === 'presented'
-                      ? '<button type="button" class="button button-primary" data-qt-approve="' + escapeHtmlSafe(r.id) + '">اعتماد وتحويل</button>'
-                      : (r.work_order_id ? 'تم التحويل' : '—')) +
+                    primaryAction +
+                    actions.join('') +
                     '<button type="button" class="button button-quiet" data-qt-ref-diff="' + escapeHtmlSafe(r.id) + '" data-qt-num="' + escapeHtmlSafe(r.display_number) + '">فروق المرجع</button>' +
                     (r.sheet_pricing ? '<button type="button" class="button button-quiet" data-qt-sheet-view="' + escapeHtmlSafe(r.id) + '">تفاصيل حساب الخامات</button>' : '') +
                   '</div>' +
                 '</td>' +
-              '</tr>'
-            ).join('') : '<tr><td colspan="11">لا توجد عروض أسعار مطابقة.</td></tr>') +
+              '</tr>';
+            }).join('') : '<tr><td colspan="11">لا توجد عروض أسعار مطابقة.</td></tr>') +
           '</tbody>' +
         '</table></div>' +
       '</section>';
@@ -7241,16 +7409,99 @@ async function renderQuotationsConsole(statusFilter = '') {
     content.querySelectorAll('[data-qt-present]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const qId = btn.getAttribute('data-qt-present');
-        btn.disabled = true;
-        try {
-          await submitV3SyncOperation('quotation.present', 'quotation', qId, { quotationId: qId });
+        const quote = rows.find((r) => r.id === qId);
+        const present = async (lowMarginApproval = null) => {
+          await submitV3SyncOperation('quotation.present', 'quotation', qId, { quotationId: qId, ...(lowMarginApproval ? {lowMarginApproval} : {}) });
           window.open(`/api/v3/sales/quotations/${encodeURIComponent(qId)}/pdf`, '_blank', 'noopener');
           showToast('تم تقديم العرض. PDF للعرض والمراجعة فقط، دون إنشاء فاتورة أو حركة مالية.');
           await renderQuotationsConsole(statusFilter);
+        };
+        if (quote?.unified_calculation?.ownerApprovalRequired && !quote?.low_margin_approval?.approved) {
+          openSimpleActionDialog({title:'اعتماد هامش الربح قبل تقديم العرض',submitLabel:'اعتماد وتقديم',
+            fields:[{name:'reason',label:'سبب اعتماد الهامش المنخفض'}],
+            onSubmit:async (v) => present({approved:true,reason:v.reason})});
+          return;
+        }
+        btn.disabled = true;
+        try {
+          await present();
         } catch (err) {
           btn.disabled = false;
           alert(err.message || 'تعذر تقديم العرض.');
         }
+      });
+    });
+    content.querySelectorAll('[data-qt-edit-client]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qId = btn.getAttribute('data-qt-edit-client');
+        if (!clients.length) { showToast('لا يوجد عملاء نشطون لتحديد العميل.', true); return; }
+        openSimpleActionDialog({
+          title: 'تعديل عميل عرض السعر (مسودة فقط)', submitLabel: 'حفظ العميل',
+          fields: [{ name: 'clientId', label: 'العميل', type: 'select', options: clients.map((c) => ({ value: c.id, label: `${c.client_code ? c.client_code + ' · ' : ''}${c.name}` })) }],
+          onSubmit: async (values) => {
+            await submitV3SyncOperation('quotation.client.change', 'quotation', qId, { quotationId: qId, clientId: values.clientId });
+            showToast('تم تحديث عميل العرض.');
+            await renderQuotationsConsole(statusFilter);
+          }
+        });
+      });
+    });
+    content.querySelectorAll('[data-qt-reject]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qId = btn.getAttribute('data-qt-reject');
+        openSimpleActionDialog({
+          title: 'تسجيل رفض العميل للعرض', submitLabel: 'تسجيل الرفض',
+          note: 'يُحفظ سبب الرفض وتظل البنود والنسخة الأصلية محفوظة لإصدار نسخة منقحة.',
+          fields: [{ name: 'reason', label: 'سبب الرفض', type: 'text', placeholder: 'مثال: السعر أعلى من الميزانية' }],
+          onSubmit: async (values) => {
+            await submitV3SyncOperation('quotation.reject', 'quotation', qId, { quotationId: qId, reason: String(values.reason || '').trim() });
+            showToast('تم تسجيل رفض العرض مع الحفاظ على سجله.');
+            await renderQuotationsConsole(statusFilter);
+          }
+        });
+      });
+    });
+    content.querySelectorAll('[data-qt-revise]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qId = btn.getAttribute('data-qt-revise');
+        openSimpleActionDialog({
+          title: 'إصدار نسخة مسودة جديدة من العرض', submitLabel: 'إصدار النسخة',
+          fields: [{ name: 'validUntil', label: 'صلاحية النسخة الجديدة (اختياري)', type: 'date', required: false }],
+          onSubmit: async (values) => {
+            const validUntil = String(values.validUntil || '').trim();
+            await submitV3SyncOperation('quotation.revise', 'quotation', qId, { quotationId: qId, ...(validUntil ? { validUntil } : {}) });
+            showToast('تم إصدار نسخة جديدة مع الحفاظ على النسخة الأصلية.');
+            await renderQuotationsConsole(statusFilter);
+          }
+        });
+      });
+    });
+    content.querySelectorAll('[data-qt-clone]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const qId = btn.getAttribute('data-qt-clone');
+        const source = rows.find((r) => r.id === qId);
+        openSimpleActionDialog({
+          title: 'نسخ عرض السعر كمسودة مستقلة', submitLabel: 'إنشاء النسخة',
+          fields: [
+            { name: 'displayNumber', label: 'رقم العرض الجديد', type: 'text', value: source ? source.display_number + '-COPY' : '' },
+            { name: 'priceMode', label: 'أسعار النسخة', type: 'select', options: [
+              { value: 'old', label: 'الأسعار التاريخية للعرض الأصلي' },
+              { value: 'current', label: 'إعادة التسعير بأسعار الخامات الحالية' }
+            ] },
+            { name: 'validUntil', label: 'الصلاحية (اختياري)', type: 'date', required: false }
+          ],
+          onSubmit: async (values) => {
+            const validUntil = String(values.validUntil || '').trim();
+            await submitV3SyncOperation('quotation.clone', 'quotation', crypto.randomUUID(), {
+              sourceQuotationId: qId,
+              displayNumber: String(values.displayNumber || '').trim(),
+              priceMode: values.priceMode,
+              ...(validUntil ? { validUntil } : {})
+            });
+            showToast('تم إنشاء نسخة مستقلة من العرض.');
+            await renderQuotationsConsole(statusFilter);
+          }
+        });
       });
     });
     content.querySelectorAll('[data-qt-approve]').forEach((btn) => {

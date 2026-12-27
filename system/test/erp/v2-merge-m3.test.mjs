@@ -168,6 +168,15 @@ test('M3 DB services: stock count, cost comparison, job templates, targets, serv
     assert.equal(cmp.orders[0].variancePiasters, '-75000');
     assert.equal(cmp.orders[0].actualProfitPiasters, '475000');
     assert.equal(cmp.orders[0].overBudget, false);
+    // Stored selling_price_piasters is the extended line total, even for
+    // quantities greater than one. Reports must not multiply it again.
+    await db.query('UPDATE quote_items SET quantity=3 WHERE id=$1', [ids.qi]);
+    const multiQuantity = await getWorkshopCostComparison(db, admin, { workshopOrderId: ids.wo });
+    assert.equal(multiQuantity.orders[0].quotedRevenuePiasters, '900000');
+    assert.equal(multiQuantity.orders[0].actualProfitPiasters, '475000');
+    assert.equal(multiQuantity.orders[0].estimatedProfitPiasters, '400000');
+    assert.equal(multiQuantity.orders[0].profitVariancePiasters, '75000');
+    assert.equal(multiQuantity.orders[0].profitState, 'provisional');
     await assert.rejects(() => getWorkshopCostComparison(db, { role: 'operations', userId: ids.user, permissionCodes: ['workshop.production'] }), { status: 403 });
 
     // Job templates upsert

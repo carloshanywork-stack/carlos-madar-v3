@@ -1,0 +1,73 @@
+{
+  "method": "Playwright intercepted UI + real in-process API + disposable PGlite",
+  "checks": [
+    {
+      "controlId": "CTRL-c0cda8c3ecbf98c1",
+      "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+      "role": "admin",
+      "theme": "light",
+      "viewportWidth": 1366,
+      "expected": "Initialize starter accounts",
+      "actual": "Unapproved account mappings exist in memory DB",
+      "state": "EFFECT_VERIFIED"
+    },
+    {
+      "controlId": "CTRL-93d72f52d43c4b93",
+      "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+      "role": "admin",
+      "theme": "light",
+      "viewportWidth": 1366,
+      "expected": "Save expense category",
+      "actual": "UI-RENT persisted in memory DB",
+      "state": "EFFECT_VERIFIED"
+    },
+    {
+      "controlId": "CTRL-6bfc6216d0846fe6",
+      "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+      "role": "admin",
+      "theme": "light",
+      "viewportWidth": 1366,
+      "expected": "Report material quality",
+      "actual": "Review persisted and was subsequently released",
+      "state": "EFFECT_VERIFIED"
+    },
+    {
+      "controlId": "CTRL-c8698b68f263117f",
+      "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+      "role": "admin",
+      "theme": "light",
+      "viewportWidth": 1366,
+      "expected": "Create recurring expense",
+      "actual": "Recurring rule persisted in memory DB",
+      "state": "EFFECT_VERIFIED"
+    },
+    {
+      "controlId": "CTRL-befc3c7da06359a1",
+      "sourceHash": "4754eb2af730280f3921c3722a57aa478980e20042698689349364d6aa63f846",
+      "role": "admin",
+      "theme": "light",
+      "viewportWidth": 1366,
+      "expected": "Activate pricing policy",
+      "actual": "Version 1 persisted with multiplier 4",
+      "state": "EFFECT_VERIFIED"
+    }
+  ],
+  "workflowChecks": {
+    "multiProductQuote": {
+      "items": 2,
+      "components": 3,
+      "snapshotStored": true,
+      "convertedOrders": 1,
+      "depositPiasters": "10000",
+      "workerScopeContainsPrices": false
+    },
+    "horizontalOverflowWidths": [
+      390,
+      768,
+      1366,
+      1920
+    ],
+    "externalRequests": 0,
+    "pageErrors": 0
+  }
+}

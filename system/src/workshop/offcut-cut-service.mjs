@@ -69,7 +69,7 @@ export async function confirmOffcutCut(db, actor, request) {
   const disposition = request?.remainderDisposition;
   if (!['usable', 'scrap'].includes(disposition)) throw new DomainError('OFFCUT_REMAINDER_INVALID', 400, 'حدد الباقي الصالح أو الهالك.');
   const side = request?.remainderSide ?? null;
-  if ((disposition === 'usable' && !['right', 'bottom'].includes(side)) || (disposition === 'scrap' && side !== null)) {
+  if ((disposition === 'usable' && !['right', 'bottom', 'both'].includes(side)) || (disposition === 'scrap' && side !== null)) {
     throw new DomainError('OFFCUT_REMAINDER_SIDE_INVALID', 400, 'اختار موضع الباقي المستطيل أو سجله هالكًا.');
   }
   let reason = null;
@@ -139,18 +139,24 @@ export async function confirmOffcutCut(db, actor, request) {
     }
     const plannedWidth = dimension(record.planned_width, 'planned.width');
     const plannedLength = dimension(record.planned_length, 'planned.length');
-    let remainderWidth = 0n; let remainderLength = 0n;
+    const pieces=[];
     if (disposition === 'usable') {
-      if (side === 'right') { remainderWidth = sourceWidth - cutWidth; remainderLength = sourceLength; }
-      else { remainderWidth = sourceWidth; remainderLength = sourceLength - cutLength; }
-      if (remainderWidth <= 0n || remainderLength <= 0n) {
+      if (side === 'right') pieces.push({width:sourceWidth-cutWidth,length:sourceLength});
+      else if (side === 'bottom') pieces.push({width:sourceWidth,length:sourceLength-cutLength});
+      else {
+        // Disjoint rectangles when the cut starts at the source origin.
+        if (sourceWidth>cutWidth) pieces.push({width:sourceWidth-cutWidth,length:cutLength});
+        if (sourceLength>cutLength) pieces.push({width:sourceWidth,length:sourceLength-cutLength});
+      }
+      if (!pieces.length || pieces.some(p=>p.width<=0n || p.length<=0n)) {
         throw new DomainError('OFFCUT_REMAINDER_EMPTY', 409, 'المقاس الفعلي سابش قطعة مستطيلة قابلة للتخزين؛ سجل الجزء كهالك.');
       }
     }
 
     const sourceArea = areaScaled(sourceWidth, sourceLength);
     const consumedArea = areaScaled(cutWidth, cutLength);
-    const remainderArea = disposition === 'usable' ? areaScaled(remainderWidth, remainderLength) : 0n;
+    for (const piece of pieces) piece.area=areaScaled(piece.width,piece.length);
+    const remainderArea = pieces.reduce((sum,p)=>sum+p.area,0n);
     if (sourceArea <= 0n || consumedArea <= 0n || remainderArea >= sourceArea) {
       throw new DomainError('OFFCUT_AREA_INVALID', 409, 'مساحة القص أو الباقي خارج النطاق المحاسبي.');
     }
@@ -158,8 +164,14 @@ export async function confirmOffcutCut(db, actor, request) {
     const remainderValue = remainderArea === 0n ? 0n : (sourceValue * remainderArea + sourceArea / 2n) / sourceArea;
     const consumedValue = sourceValue - remainderValue;
     const confirmationId = randomUUID();
-    const remainderOffcutId = disposition === 'usable' ? randomUUID() : null;
-    if (remainderOffcutId) {
+    let unallocatedValue=remainderValue;
+    const remainderPieces=[];
+    for (const [index,piece] of pieces.entries()) {
+      const remainderOffcutId=randomUUID();
+      const value=index===pieces.length-1 ? unallocatedValue : (remainderValue*piece.area+remainderArea/2n)/remainderArea;
+      unallocatedValue-=value;
+      remainderPieces.push({id:remainderOffcutId,widthMm:formatDimension(piece.width),lengthMm:formatDimension(piece.length),
+        areaMm2:formatArea(piece.area),valuePiasters:value.toString()});
       const originType = record.cut_plan_id ? 'cut_plan' : 'workshop_order';
       const originId = record.cut_plan_id ?? record.workshop_order_id;
       const shape = { ...(record.shape ?? {}), dimensionUnit: 'mm', geometry: 'rectangle', sourceOffcutId: record.offcut_id,
@@ -169,10 +181,11 @@ export async function confirmOffcutCut(db, actor, request) {
         INSERT INTO offcuts (id, material_id, origin_type, origin_id, width, length, thickness_mm, shape, remaining_area,
           book_value_piasters, quality, warehouse_id, status, created_at, version, operation_id, created_by, source_purchase_id)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,'usable',$11,'available',NOW(),1,$12,$13,$14)
-      `, [remainderOffcutId, record.material_id, originType, originId, formatDimension(remainderWidth), formatDimension(remainderLength),
-        record.thickness_mm, JSON.stringify(shape), formatArea(remainderArea), remainderValue.toString(), record.warehouse_id,
-        actor.operationId, actor.userId, record.source_purchase_id]);
+      `, [remainderOffcutId, record.material_id, originType, originId, formatDimension(piece.width), formatDimension(piece.length),
+        record.thickness_mm, JSON.stringify(shape), formatArea(piece.area), value.toString(), record.warehouse_id,
+        index===0 ? actor.operationId : randomUUID(), actor.userId, record.source_purchase_id]);
     }
+    const remainderOffcutId=remainderPieces[0]?.id ?? null;
     await tx.query("UPDATE offcut_allocations SET status='consumed' WHERE id=$1 AND status='reserved'", [allocationId]);
     const consumed = await tx.query("UPDATE offcuts SET status='consumed', version=version+1 WHERE id=$1 AND version=$2 AND status='reserved' RETURNING version",
       [record.offcut_id, record.version]);
@@ -186,13 +199,15 @@ export async function confirmOffcutCut(db, actor, request) {
       record.planned_width, record.planned_length, formatDimension(actualWidth), formatDimension(actualLength), actualRotation,
       disposition, side, remainderOffcutId, formatArea(consumedArea), formatArea(remainderArea), consumedValue.toString(), remainderValue.toString(), reason,
       record.source_purchase_id ? 'pending' : 'not_applicable']);
+    for (const [index,piece] of remainderPieces.entries()) await tx.query(`INSERT INTO offcut_cut_remainders
+      (confirmation_id,offcut_id,position) VALUES ($1,$2,$3)`,[confirmationId,piece.id,index+1]);
     const differences = { planned_width_mm: formatDimension(plannedWidth), planned_length_mm: formatDimension(plannedLength),
       actual_width_mm: formatDimension(actualWidth), actual_length_mm: formatDimension(actualLength), actual_rotation: actualRotation,
       difference_width_mm: formatDimensionDelta(actualWidth - plannedWidth), difference_length_mm: formatDimensionDelta(actualLength - plannedLength) };
     await recordAudit(tx, actor, allocationId, {
       ...expected, source_offcut_id: record.offcut_id, remainder_offcut_id: remainderOffcutId,
-      remainder_width_mm: remainderOffcutId ? formatDimension(remainderWidth) : null,
-      remainder_length_mm: remainderOffcutId ? formatDimension(remainderLength) : null,
+      remainder_width_mm: remainderPieces[0]?.widthMm ?? null,
+      remainder_length_mm: remainderPieces[0]?.lengthMm ?? null, remainder_pieces:remainderPieces,
       consumed_area_mm2: formatArea(consumedArea), remainder_area_mm2: formatArea(remainderArea),
       consumed_value_piasters: consumedValue.toString(), remainder_value_piasters: remainderValue.toString(),
       cost_status: record.source_purchase_id ? 'pending' : 'not_applicable', source_purchase_id: record.source_purchase_id,
@@ -200,8 +215,9 @@ export async function confirmOffcutCut(db, actor, request) {
       entity_version: consumed.rows[0].version
     });
     return Object.freeze({ status: 'applied', duplicate: false, allocationId, remainderOffcutId,
-      remainderDisposition: disposition, remainderWidthMm: remainderOffcutId ? formatDimension(remainderWidth) : null,
-      remainderLengthMm: remainderOffcutId ? formatDimension(remainderLength) : null,
+      remainderDisposition: disposition, remainderWidthMm: remainderPieces[0]?.widthMm ?? null,
+      remainderLengthMm: remainderPieces[0]?.lengthMm ?? null,
+      remainderPieces:remainderPieces.map(({id,widthMm,lengthMm,areaMm2})=>({id,widthMm,lengthMm,areaMm2})),
       costStatus: record.source_purchase_id ? 'pending' : 'not_applicable', entityVersion: consumed.rows[0].version });
   });
 }

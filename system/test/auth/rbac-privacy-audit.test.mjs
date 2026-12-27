@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import {
   getDashboardOverview,
   getTreasuryOverview,
@@ -36,6 +37,7 @@ test('RBAC privacy audit blocks financial and admin leaks for workshop superviso
   const pg = new PGlite();
   try {
     for (const file of schemaFiles) await pg.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
+    await applyPendingSqlMigrations(pg);
     const deptId = randomUUID();
     const empId = randomUUID();
     const adminId = randomUUID();

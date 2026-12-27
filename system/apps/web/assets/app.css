@@ -966,6 +966,14 @@ tbody tr:hover { background: var(--surface-2); }
   gap: 10px;
   align-items: end;
 }
+#v5-workflows-root .form-grid > *,
+#v5-workflows-root .form-grid label { min-width: 0; }
+#v5-workflows-root .form-grid .input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
 .modal-backdrop {
   position: fixed;
   inset: 0;

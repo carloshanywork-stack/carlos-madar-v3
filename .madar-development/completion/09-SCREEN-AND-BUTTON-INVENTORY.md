@@ -1,5 +1,7 @@
 # MADAR V3 — Exhaustive Screen & Control Inventory (Dynamic Live Scan)
 
+> Historical source counts below are superseded for this work by [control-matrix-live.json](evidence/control-matrix-live.json). Its 615 source discoveries include only five observed effects, each limited to the recorded role, theme and viewport. Dynamic controls need further discovery and interaction tests.
+
 *Scanned directly from live `system/apps/web/assets/*.mjs` on 2026-12-27 (NOT historical counts).*
 
 ## Source File Breakdown

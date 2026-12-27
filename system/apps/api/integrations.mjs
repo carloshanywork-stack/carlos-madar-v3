@@ -79,7 +79,7 @@ import {
   reviewPendingFileContent
 } from '../../src/files/file-content-review-service.mjs';
 import { listCustomerSalesStatement, listOverdueSalesInvoices, listSalesClients } from '../../src/finance/sales-invoice-service.mjs';
-import { getFinanceProfitabilityReport } from '../../src/finance/finance-report-service.mjs';
+import { getFinanceProfitabilityReport, listFinanceReportSnapshots } from '../../src/finance/finance-report-service.mjs';
 import {
   getSalesInvoiceDocument, recordManualInvoiceResend,
   listSalesInvoiceVersions, renderCustomerSalesStatementPdf, renderSalesInvoicePdf
@@ -98,6 +98,7 @@ import {
 } from '../../src/maintenance/client-master-service.mjs';
 import { calculateExactSheetGrid, calculateWorkshopPriceV2, compareCuttingPlansV2 } from '../../src/workshop/owner-policy-v2.mjs';
 import { calculateUnifiedQuote } from '../../src/workshop/unified-pricing-engine.mjs';
+import { getPricingPolicy, applyPricingPolicy } from '../../src/workshop/pricing-policy-service.mjs';
 import { executeGlobalSearch } from '../../src/dashboard/global-search-service.mjs';
 import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
 import { parseAttendanceXlsxBuffer } from '../../src/payroll/xlsx-attendance-parser.mjs';
@@ -382,6 +383,7 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     listOverdueSalesInvoices: (principal, filters) => listOverdueSalesInvoices(db, principal, filters),
     listSalesClients: (principal) => listSalesClients(db, principal),
     getFinanceProfitabilityReport: (principal, filters) => getFinanceProfitabilityReport(db, principal, filters),
+    listFinanceReportSnapshots: (principal) => listFinanceReportSnapshots(db, principal),
     renderSalesInvoicePdf: (principal, invoiceId, version) => renderSalesInvoicePdf(db, principal, invoiceId, version),
     getSalesInvoiceDocument: (principal, invoiceId, version) => getSalesInvoiceDocument(db, principal, invoiceId, version),
     listSalesInvoiceVersions: (principal, invoiceId) => listSalesInvoiceVersions(db, principal, invoiceId),
@@ -414,12 +416,12 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
       }
       return compareCuttingPlansV2(input?.plans);
     },
-    calculateUnifiedQuote: (principal, input) => {
+    calculateUnifiedQuote: async (principal, input) => {
       const perms = new Set(principal?.permissionCodes ?? []);
       if (principal?.role !== 'admin' || (!perms.has('finance.manage') && !perms.has('users.manage'))) {
         throw new DomainError('FORBIDDEN', 403, 'محرك التسعير الموحد متاح للمالك والإدارة المالية فقط.');
       }
-      return calculateUnifiedQuote(input);
+      return calculateUnifiedQuote(applyPricingPolicy(input, await getPricingPolicy(db)));
     },
     globalSearch: (principal, query, options) => executeGlobalSearch(db, principal, query, options),
     getV5WorkflowsOverview: (principal) => getV5WorkflowsOverview(db, principal),

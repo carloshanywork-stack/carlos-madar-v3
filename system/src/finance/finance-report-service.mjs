@@ -1,4 +1,5 @@
 import { DomainError } from '../core/api-errors.mjs';
+import { randomUUID } from 'node:crypto';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -215,4 +216,26 @@ export async function getFinanceProfitabilityReport(db, principal, filters = {})
     costCenters,
     orderProfitability
   });
+}
+
+export async function saveFinanceReportSnapshot(tx,actor,input) {
+  requireFinanceAdmin({...actor,permissionCodes:[actor.requiredPermission].filter(Boolean)});
+  const filters=validateFilters(input?.filters ?? {});
+  if (!filters.fromMonth || !filters.toMonth) throw new DomainError('FINANCE_REPORT_RANGE_REQUIRED',400,'حدد شهري البداية والنهاية.');
+  const reason=String(input?.reason ?? '').trim();
+  if (reason.length<3 || reason.length>500) throw new DomainError('FINANCE_REPORT_REASON_REQUIRED',400,'اكتب سبب حفظ نسخة التقرير.');
+  const report=await getFinanceProfitabilityReport(tx,{...actor,permissionCodes:['finance.manage']},filters);
+  const id=actor.entityId;
+  await tx.query(`INSERT INTO financial_report_snapshots (id,filters,report_json,reason,created_by,operation_id)
+    VALUES ($1,$2::jsonb,$3::jsonb,$4,$5,$6)`,[id,JSON.stringify(filters),JSON.stringify(report),reason,actor.userId,actor.operationId]);
+  await tx.query(`INSERT INTO audit_log (id,actor_id,device_id,operation_id,action,entity_type,entity_id,occurred_at,after_data)
+    VALUES ($1,$2,$3,$4,'finance.report.snapshot','financial_report_snapshot',$5,NOW(),$6::jsonb)`,
+  [randomUUID(),actor.userId,actor.deviceId,actor.operationId,id,JSON.stringify({filters,reason})]);
+  return {status:'applied',entityVersion:1,details:{snapshotId:id}};
+}
+
+export async function listFinanceReportSnapshots(db,principal) {
+  requireFinanceAdmin(principal);
+  return (await db.query(`SELECT id,filters,report_json,reason,created_at,created_by FROM financial_report_snapshots
+    ORDER BY created_at DESC LIMIT 100`)).rows;
 }

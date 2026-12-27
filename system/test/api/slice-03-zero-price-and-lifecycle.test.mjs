@@ -94,6 +94,8 @@ async function setupWorkshopFixture() {
   );
 
   await pg.query("INSERT INTO accounting_periods (id, month, status, created_at) VALUES ('31000000-0000-4000-8000-000000000030','2026-12','open',NOW())");
+  const clientId = '31000000-0000-4000-8000-000000000031';
+  await pg.query("INSERT INTO clients (id,client_code,name,status,created_at,updated_at) VALUES ($1,'S03-C','Synthetic client','active',NOW(),NOW())", [clientId]);
   const accIds = {
     receivable: '31000000-0000-4000-8000-000000000041',
     revenue: '31000000-0000-4000-8000-000000000042',
@@ -131,6 +133,7 @@ async function setupWorkshopFixture() {
     workerToken: workerLogin.accessToken,
     adminPrincipal,
     workerPrincipal,
+    clientId,
     workerEmpId
   };
 }
@@ -157,13 +160,13 @@ test('Slice 03: operations web role executes workshop commands, gets 403 on all 
 
     const quoteId = '31000000-0000-4000-8000-000000000101';
     const r1 = await fixture.dispatch(fixture.adminPrincipal, [op('quotation.create', 'quotation', quoteId, {
-      displayNumber: 'Q-S03-01', description: 'لوحة صاج 2×1 متر', quantity: 2, unitPricePiasters: 150000
+      clientId: fixture.clientId, displayNumber: 'Q-S03-01', description: 'لوحة صاج 2×1 متر', quantity: 2, unitPricePiasters: 150000
     })]);
     assert.equal(r1.results[0].response?.status, 'applied', JSON.stringify(r1.results[0]));
     const r2 = await fixture.dispatch(fixture.adminPrincipal, [op('quotation.present', 'quotation', quoteId, { quotationId: quoteId })]);
     assert.equal(r2.results[0].response?.status, 'applied');
     const r3 = await fixture.dispatch(fixture.adminPrincipal, [op('quotation.approve', 'quotation', quoteId, {
-      quotationId: quoteId, stageNames: ['design', 'cut']
+      quotationId: quoteId, stageNames: ['design', 'cut'], depositExemptionReason: 'موافقة اختبار الصلاحيات'
     })]);
     assert.equal(r3.results[0].response?.status, 'applied');
 
@@ -180,11 +183,11 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
   try {
     const quoteId = '31000000-0000-4000-8000-000000000201';
     await fixture.dispatch(fixture.adminPrincipal, [op('quotation.create', 'quotation', quoteId, {
-      displayNumber: 'Q-S03-02', description: 'كابينة ATM ستانلس', quantity: 1, unitPricePiasters: 500000
+      clientId: fixture.clientId, displayNumber: 'Q-S03-02', description: 'كابينة ATM ستانلس', quantity: 1, unitPricePiasters: 500000
     })]);
     await fixture.dispatch(fixture.adminPrincipal, [op('quotation.present', 'quotation', quoteId, { quotationId: quoteId })]);
     const approve = await fixture.dispatch(fixture.adminPrincipal, [op('quotation.approve', 'quotation', quoteId, {
-      quotationId: quoteId, stageNames: ['design', 'cut'], responsibleEmployeeId: fixture.workerEmpId
+      quotationId: quoteId, stageNames: ['design', 'cut'], responsibleEmployeeId: fixture.workerEmpId, depositExemptionReason: 'موافقة اختبار الدورة'
     })]);
     assert.equal(approve.results[0].response?.status, 'applied', JSON.stringify(approve.results[0]));
     const workOrderId = approve.results[0].response?.details?.workOrderId;

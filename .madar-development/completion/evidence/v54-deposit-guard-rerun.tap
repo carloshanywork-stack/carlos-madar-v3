@@ -1,0 +1,32 @@
+✔ V5.4 Mandatory Financial Acceptance: 10,000 products + 300 shipping (non-taxable, cost 200) + 14% tax = 11,700 total, 3,000 deposit, 8,700 balance across EVERY layer (13111.1513ms)
+✔ V5.4 Rounding reconciliation: 1,000 EGP divided across 3 units stays EXACTLY 1,000.00 EGP (never 999.99 EGP) (8844.2741ms)
+✔ V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original (12566.3915ms)
+✔ V5.4 D066: cloning a quotation creates an independent draft with historical or current prices (10230.5557ms)
+✔ V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center (15188.4069ms)
+✔ V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it (7555.8287ms)
+✔ Policy activation reprices drafts with history and preserves presented quotations (9792.9773ms)
+✔ Financial report snapshots remain unchanged after later cash movements (8005.6666ms)
+✔ Starter accounts remain unapproved until reviewed and categories require an expense account (7577.2875ms)
+✔ Material quality holds block allocation, release restores availability and scrap posts company loss (8660.0331ms)
+✔ Final cost approval requires delivery, preserves history and detects later cost changes (7882.1968ms)
+✔ Reassigning a service expense changes order costs without a second cash movement (7008.1501ms)
+✔ Recurring obligations preserve prior rates and only move cash when paid (6655.8218ms)
+✔ V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery (8530.9359ms)
+✔ V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits (7012.5949ms)
+✔ V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state (8274.9628ms)
+✔ Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders (16528.0849ms)
+✔ Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice (11106.2875ms)
+✔ approved extra cost splits customer share into a linked additional invoice and exposes company profit impact (18431.5983ms)
+✔ direct sales invoice quick-issue numbers once, supports discount and VAT, and lists clients (7502.7915ms)
+✔ quotation create + idempotent customer approval converts once to work order without price leakage (14303.7533ms)
+✔ Stage 08 + 10: 10,000 EGP order with 7,000 EGP deposit — cancel BEFORE start refunds 7,000 and releases reserved offcut (15021.7238ms)
+✔ Stage 10: 10,000 EGP order with 7,000 EGP paid — cancel AFTER start retains 7,000, refunds 0, waives remaining 3,000 (11009.1247ms)
+✔ Stage 10: delivery enforces mandatory quality photo when requested and prevents double delivery (9090.929ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 265701.3992

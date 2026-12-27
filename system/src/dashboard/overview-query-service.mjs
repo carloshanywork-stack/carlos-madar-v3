@@ -1,4 +1,30 @@
 import { DomainError } from '../core/api-errors.mjs';
+import { evaluateDeliveryDeadlineAlert } from '../core/v54-policy-enforcement.mjs';
+
+function cairoDateString() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+}
+
+async function readDeliveryAlertLeadDays(db, override) {
+  if (Number.isSafeInteger(override) && override > 0) return override;
+  try {
+    const res = await db.query(`
+      SELECT threshold_value FROM decision_rules
+      WHERE rule_key='delivery_alert_lead_days' AND active=TRUE
+      ORDER BY specificity DESC, priority DESC, updated_at DESC
+      LIMIT 1
+    `);
+    const raw = res.rows[0]?.threshold_value;
+    const candidate = Array.isArray(raw) ? raw[0] : (raw && typeof raw === 'object' ? (raw.days ?? raw.leadDays) : raw);
+    const days = Number(candidate);
+    if (Number.isSafeInteger(days) && days > 0) return days;
+  } catch {
+    // decision_rules table may not exist in partial schemas; default lead time applies.
+  }
+  return 1;
+}
 
 function assertAuthenticated(principal) {
   if (!principal?.userId) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
@@ -224,7 +250,7 @@ export async function getTreasuryOverview(db, principal, { limit = 50 } = {}) {
   });
 }
 
-export async function listWorkshopOrdersAdmin(db, principal, { status = '', limit = 50 } = {}) {
+export async function listWorkshopOrdersAdmin(db, principal, { status = '', limit = 50, deliveryAlertLeadDays = undefined } = {}) {
   assertAuthenticated(principal);
   const perms = new Set(principal.permissionCodes ?? principal.permissions ?? []);
   if (!perms.has('workshop.production') && !perms.has('users.manage') && !perms.has('finance.manage')) {
@@ -239,13 +265,27 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
     where += ` AND w.status = $${params.length}`;
   }
   params.push(safeLimit);
+  const leadDays = await readDeliveryAlertLeadDays(db, deliveryAlertLeadDays);
+  const todayDate = cairoDateString();
   const res = await db.query(`
     SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version,
-           e.full_name AS employee_name
+           w.delivery_deadline::text AS delivery_deadline, w.is_urgent, w.on_hold,
+           w.urgent_changed_by, w.urgent_changed_at,
+           e.full_name AS employee_name,
+           ph.id AS pending_hold_id, ph.reason AS pending_hold_reason,
+           ph.hold_days AS pending_hold_days,
+           ph.proposed_deadline::text AS pending_hold_proposed_deadline
     FROM workshop_orders w
     LEFT JOIN employees e ON e.id = w.responsible_employee_id
+    LEFT JOIN LATERAL (
+      SELECT h.id, h.reason, h.hold_days, h.proposed_deadline
+      FROM workshop_order_holds h
+      WHERE h.workshop_order_id = w.id AND h.status = 'pending_admin_approval'
+      ORDER BY h.requested_at DESC
+      LIMIT 1
+    ) ph ON TRUE
     WHERE ${where}
-    ORDER BY w.approved_at DESC, w.display_number DESC
+    ORDER BY w.is_urgent DESC, w.delivery_deadline ASC NULLS LAST, w.approved_at DESC, w.display_number DESC
     LIMIT $${params.length}
   `, params);
   const canSeeFinance = principal.role === 'admin' && (perms.has('finance.manage') || perms.has('users.manage'));
@@ -260,6 +300,30 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
     return clean;
   };
   return Object.freeze({
-    orders: res.rows.map((row) => ({ ...row, accepted_scope: sanitizeScope(row.accepted_scope) }))
+    deliveryAlertLeadDays: leadDays,
+    deliveryToday: todayDate,
+    orders: res.rows.map((row) => {
+      const deadlineAlert = evaluateDeliveryDeadlineAlert({
+        deliveryDeadline: row.delivery_deadline,
+        todayDate,
+        status: row.status,
+        leadDays
+      });
+      return {
+        ...row,
+        deliveryDeadline: row.delivery_deadline ?? null,
+        isUrgent: row.is_urgent === true,
+        onHold: row.on_hold === true,
+        deliveryAlert: deadlineAlert.alert,
+        daysRemaining: deadlineAlert.daysRemaining,
+        pendingHold: row.pending_hold_id ? {
+          id: row.pending_hold_id,
+          reason: row.pending_hold_reason,
+          holdDays: Number(row.pending_hold_days),
+          proposedDeadline: row.pending_hold_proposed_deadline
+        } : null,
+        accepted_scope: sanitizeScope(row.accepted_scope)
+      };
+    })
   });
 }

@@ -1,5 +1,7 @@
 # MADAR V3 — Current State (V5.3 Goal Complete Local Checkpoint)
 
+> This checkpoint is historical. Read [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md) for the current local implementation, verification and remaining limitations.
+
 - **Updated:** 2026-12-27
 - **Branch:** `preview/madar-v3-integrated-ui` (base `463b11f`, prior pushed `9010944`, all V5.1/V5.3 commits local only — ZERO push, ZERO deploy).
 - **Isolation:** **STRICT SERVER-FREE LOCAL ONLY** — zero sockets, zero localhost, zero external network, zero Ubuntu/V2/prod DB access.

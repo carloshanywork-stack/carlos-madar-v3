@@ -1,0 +1,4176 @@
+{
+  "source": "intercepted synthetic preview",
+  "theme": "light",
+  "viewportWidth": 1366,
+  "note": "Rendered discovery only. Individual effects require separate assertions.",
+  "screens": [
+    {
+      "role": "admin",
+      "hub": "الرئيسية",
+      "tab": "(root)",
+      "title": "نظرة المالك التنفيذية",
+      "buttons": 25,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 0,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "select",
+          "type": null,
+          "id": "cc-layout-select",
+          "label": "اختيار واجهة محفوظة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "cc-layout-customize",
+          "label": "تخصيص الواجهة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "overview-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إجمالي المبيعات (الفواتير النشطة) 23,000.00 ج.م 4 فاتورة · ملغاة: 0",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "التحصيل الفعلي 12,200.00 ج.م سندات مقيدة وموزّعة",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go",
+            "data-cc-filter"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المديونيات المتبقية 10,800.00 ج.م متأخر: 1 (6,000.00 ج.م) · عتبات: 7/14/30ي",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go",
+            "data-cc-filter"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "صافي الخزنة 10,000.00 ج.م وارد 12,200.00 ج.م · منصرف 2,200.00 ج.م",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "صافي مبيعات الورشة (2026-12) 23,000.00 ج.م استبعاد شحن/ضريبة (0.00 ج.م) · التحقق 1.53%",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "كل الاعتمادات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go",
+            "data-cc-admin-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "اعتماد",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-approve"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "رفض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-reject"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "cc-workshop-toggle",
+          "label": "فتح تفاصيل الورشة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "أوامر الشغل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "دورات الصيانة",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "العملاء4",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المناطق3",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الماكينات6",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الكروت المفتوحة3",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الزيارات المكتملة12",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مندوبون نشطون اليوم1",
+          "disabled": false,
+          "dataAttributes": [
+            "data-cc-go"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-target-edit",
+          "label": "تحديد هدف الشهر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-target-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "العملاء والمواقع",
+      "tab": "العملاء",
+      "title": "العملاء",
+      "buttons": 10,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 1,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": null,
+          "id": "create-button",
+          "label": "＋ إضافة عميل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "filter-client",
+          "label": "العميلكل السجلاتCIB · بنك تجريبي — القاهرةCL-002 · شركة دلتا للتجارةCL-003 · معرض النور للديكورCL-004 · مطاعم واحة النيل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "search",
+          "id": "directory-search",
+          "label": "بحث في الدليل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مسح الفلاتر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "clients-quick-add",
+          "label": "＋ إضافة سريعة (اسم + موبايل)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "clients-dup-review",
+          "label": "مراجعة المكرر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "الملف الموحد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "الملف الموحد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "الملف الموحد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "الملف الموحد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "السابق",
+          "disabled": true,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "التالي",
+          "disabled": true,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "العملاء والمواقع",
+      "tab": "المناطق",
+      "title": "المناطق",
+      "buttons": 4,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 1,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": null,
+          "id": "create-button",
+          "label": "＋ إضافة منطقة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "filter-client",
+          "label": "العميلكل السجلاتCIB · بنك تجريبي — القاهرةCL-002 · شركة دلتا للتجارةCL-003 · معرض النور للديكورCL-004 · مطاعم واحة النيل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "search",
+          "id": "directory-search",
+          "label": "بحث في الدليل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مسح الفلاتر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "السابق",
+          "disabled": true,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "التالي",
+          "disabled": true,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "العملاء والمواقع",
+      "tab": "المواقع",
+      "title": "المواقع",
+      "buttons": 4,
+      "forms": 0,
+      "selects": 2,
+      "inputs": 1,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": null,
+          "id": "create-button",
+          "label": "＋ إضافة موقع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "filter-client",
+          "label": "العميلكل السجلاتCIB · بنك تجريبي — القاهرةCL-002 · شركة دلتا للتجارةCL-003 · معرض النور للديكورCL-004 · مطاعم واحة النيل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "filter-area",
+          "label": "المنطقةكل السجلاتالقاهرة الجديدةالمعادي وحلوانمدينة نصر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "search",
+          "id": "directory-search",
+          "label": "بحث في الدليل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مسح الفلاتر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "السابق",
+          "disabled": true,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "التالي",
+          "disabled": true,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "العملاء والمواقع",
+      "tab": "الماكينات",
+      "title": "الماكينات",
+      "buttons": 24,
+      "forms": 0,
+      "selects": 4,
+      "inputs": 3,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": null,
+          "id": "create-button",
+          "label": "＋ إضافة ماكينة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "filter-client",
+          "label": "العميلكل السجلاتCIB · بنك تجريبي — القاهرةCL-002 · شركة دلتا للتجارةCL-003 · معرض النور للديكورCL-004 · مطاعم واحة النيل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "filter-area",
+          "label": "المنطقةكل السجلاتالقاهرة الجديدةالمعادي وحلوانمدينة نصر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "search",
+          "id": "directory-search",
+          "label": "بحث في الدليل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مسح الفلاتر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الكود",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الموقع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "سجل الهوية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الكود",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الموقع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "سجل الهوية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الكود",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الموقع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "سجل الهوية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الكود",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الموقع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "سجل الهوية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الكود",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الموقع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "سجل الهوية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الكود",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "تغيير الموقع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "سجل الهوية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "السابق",
+          "disabled": true,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": null,
+          "id": null,
+          "label": "التالي",
+          "disabled": true,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "machine-import-client",
+          "label": "العميل CIB · بنك تجريبي — القاهرةCL-002 · شركة دلتا للتجارةCL-003 · معرض النور للديكورCL-004 · مطاعم واحة النيل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "file",
+          "id": "machine-import-file",
+          "label": "ملف CSV أو XLSX",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "machine-import-format",
+          "label": "الصيغة اكتشاف تلقائيCSVXLSX",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "machine-import-deactivate",
+          "label": "خيارات تعطيل الماكينات النشطة غير الموجودة في الملف",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "machine-import-preview",
+          "label": "معاينة الاستيراد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "machine-import-apply",
+          "label": "تطبيق الاستيراد",
+          "disabled": true,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "المبيعات",
+      "tab": "عروض الأسعار",
+      "title": "",
+      "buttons": 26,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "select",
+          "type": null,
+          "id": "qt-status-filter",
+          "label": "كل الحالاتمسودةمقدّم للعميلمحوّل لأمر ورشةمرفوضمعتمد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "qt-owner-v2-calc",
+          "label": "حاسبة المالك (85% · ×3)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "qt-pricing-calc",
+          "label": "حاسبة التسعير",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "qt-packaging-calc",
+          "label": "حاسبة التغليف",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "qt-open-multi",
+          "label": "منشئ متعدد المنتجات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "qt-new",
+          "label": "＋ عرض سعر جديد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF العرض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-pdf"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "اعتماد وتحويل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-approve"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تسجيل الرفض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-reject"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "نسخة جديدة",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-revise"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "نسخ العرض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-clone"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "فروق المرجع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-ref-diff",
+            "data-qt-num"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تقديم + PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-present"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعديل العميل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-edit-client"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تسجيل الرفض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-reject"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "نسخ العرض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-clone"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "فروق المرجع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-ref-diff",
+            "data-qt-num"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF العرض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-pdf"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-invoice-pdf",
+            "data-qt-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إعادة إرسال",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-resend",
+            "data-qt-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "نسخ العرض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-clone"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "فروق المرجع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-ref-diff",
+            "data-qt-num"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF العرض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-pdf"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-invoice-pdf",
+            "data-qt-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إعادة إرسال",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-resend",
+            "data-qt-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "نسخ العرض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-clone"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "فروق المرجع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-qt-ref-diff",
+            "data-qt-num"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "المبيعات",
+      "tab": "الفواتير والتحصيل",
+      "title": "",
+      "buttons": 35,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "select",
+          "type": null,
+          "id": "inv-status-filter",
+          "label": "كل الحالات صادرة مدفوعة جزئيًا مدفوعة زائدة التحصيل ملغاة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "inv-new",
+          "label": "＋ فاتورة بيع جديدة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "inv-overdue",
+          "label": "المتأخرات والتذكيرات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "inv-client-statement",
+          "label": "كشف حساب عميل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "inv-number-ranges",
+          "label": "نطاقات الأرقام",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "inv-print",
+          "label": "طباعة A4",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تحصيل وتوزيع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-pay",
+            "data-inv-client"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-pdf",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إصدارات المستند",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-versions",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المرفقات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-files",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "كشف العميل PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-statement",
+            "data-inv-client-name"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إعادة إرسال",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-resend",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إلغاء / مردود",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-cancel",
+            "data-inv-number",
+            "data-inv-paid"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-pdf",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إصدارات المستند",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-versions",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المرفقات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-files",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "كشف العميل PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-statement",
+            "data-inv-client-name"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إعادة إرسال",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-resend",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إلغاء / مردود",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-cancel",
+            "data-inv-number",
+            "data-inv-paid"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "فاتورة إضافية مرتبطة",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-additional",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إصدار مراجعة موثق",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-revise",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تحصيل وتوزيع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-pay",
+            "data-inv-client"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-pdf",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إصدارات المستند",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-versions",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المرفقات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-files",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "كشف العميل PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-statement",
+            "data-inv-client-name"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إعادة إرسال",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-resend",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إلغاء / مردود",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-cancel",
+            "data-inv-number",
+            "data-inv-paid"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-pdf",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إصدارات المستند",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-versions",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المرفقات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-files",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "كشف العميل PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-statement",
+            "data-inv-client-name"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إعادة إرسال",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-resend",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إلغاء / مردود",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-cancel",
+            "data-inv-number",
+            "data-inv-paid"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "فاتورة إضافية مرتبطة",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-additional",
+            "data-inv-number"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إصدار مراجعة موثق",
+          "disabled": false,
+          "dataAttributes": [
+            "data-inv-revise",
+            "data-inv-number"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الورشة والإنتاج",
+      "tab": "أوامر الشغل",
+      "title": "",
+      "buttons": 23,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "select",
+          "type": null,
+          "id": "wk-status-filter",
+          "label": "كل الحالات في الانتظار قيد التنفيذ جاهز للتسليم تم التسليم",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "wk-cut-plan",
+          "label": "تخطيط القص (SVG + DXF)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "wk-open-changes",
+          "label": "أوامر التغيير والفروق",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "wk-open-defects",
+          "label": "حالات العيوب",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "wk-new-extra-cost",
+          "label": "＋ مصروف إضافي",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "موعد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-deadline"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عاجل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-urgent"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المؤقت",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-timer",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المراحل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-stage",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إنهاء",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إلغاء وتسوية",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-phase"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "موعد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-deadline"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عاجل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-urgent"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تأكيد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-qty"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إلغاء وتسوية",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-phase"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "موعد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-deadline"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عاجل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-urgent"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عامل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "استلام",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إلغاء ورد",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-phase"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "اعتماد وتوزيع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-ec-approve",
+            "data-ec-amount"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "رفض",
+          "disabled": false,
+          "dataAttributes": [
+            "data-ec-reject"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-cut1d-open",
+          "label": "حاسبة قص البروفيلات 1D",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-tpl-new",
+          "label": "حفظ قالب شغل",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الورشة والإنتاج",
+      "tab": "قوالب القص (DXF)",
+      "title": "قوالب القص (DXF)",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "ct-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الورشة والإنتاج",
+      "tab": "مساحة الفني",
+      "title": "مساحة الفني التنفيذية",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tech-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الورشة والإنتاج",
+      "tab": "إدارة التسعير والعمليات",
+      "title": "",
+      "buttons": 22,
+      "forms": 1,
+      "selects": 4,
+      "inputs": 19,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "v5-refresh-btn",
+          "label": "تحديث البيانات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "منشئ عروض الأسعار",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "سياسة التسعير",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "أوامر التغيير والفروق",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إعادة تقييم المخزون",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "عجز الخامات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مراجعة الخامات والبواقي",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مستحقات رد الأموال",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المصروفات المتكررة",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "دليل الحسابات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الحضور وتصحيحات الرواتب",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حالات العيوب وفقد الشحن",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "دمج العملاء وسجل الأرقام",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تخصيص أعمدة الجداول",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "form",
+          "type": null,
+          "id": "v5-unified-quote-form",
+          "label": "منشئ عروض الأسعار المتعددة الحفظ التلقائي مفعّل العميلعميل نقدي / جديدCIB — بنك تجريبي — القاهرة (01012345678)CL-002 — ش",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "v5-quote-client",
+          "label": "العميلعميل نقدي / جديدCIB — بنك تجريبي — القاهرة (01012345678)CL-002 — شركة دلتا للتجارة (01298765432)CL-003 — معرض النو",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "v5-toggle-quick-client",
+          "label": "+ عميل سريع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": null,
+          "id": null,
+          "label": "وصف المنتج",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pfield",
+            "data-pi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "الكمية",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pfield",
+            "data-pi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "نسبة المستهلكات (%)",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pfield",
+            "data-pi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "التغليف (ج.م)",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pfield",
+            "data-pi"
+          ]
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "نوع خصم المنتجنسبة (%)مبلغ (ج.م)",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pfield",
+            "data-pi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "قيمة خصم المنتج",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pfield",
+            "data-pi"
+          ]
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "اختيار الخامة من الكتالوج",
+          "disabled": false,
+          "dataAttributes": [
+            "data-mfield",
+            "data-pi",
+            "data-mi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "",
+          "disabled": false,
+          "dataAttributes": [
+            "data-mfield",
+            "data-pi",
+            "data-mi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "",
+          "disabled": false,
+          "dataAttributes": [
+            "data-mfield",
+            "data-pi",
+            "data-mi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "",
+          "disabled": false,
+          "dataAttributes": [
+            "data-mfield",
+            "data-pi",
+            "data-mi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "",
+          "disabled": false,
+          "dataAttributes": [
+            "data-mfield",
+            "data-pi",
+            "data-mi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "",
+          "disabled": false,
+          "dataAttributes": [
+            "data-mfield",
+            "data-pi",
+            "data-mi"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "",
+          "disabled": false,
+          "dataAttributes": [
+            "data-mfield",
+            "data-pi",
+            "data-mi"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "+ إضافة خامة أخرى للمنتج",
+          "disabled": false,
+          "dataAttributes": [
+            "data-add-mat"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": null,
+          "label": "تجميع المنتجات المتوافقة على نفس اللوح دون تدوير",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "v5-add-product",
+          "label": "+ إضافة منتج جديد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "v5-autosave-draft",
+          "label": "حفظ يدوي للمسودة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "v5-print-quote",
+          "label": "طباعة العرض",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "نوع خصم العرض الكليمبلغ (ج.م)نسبة (%)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "قيمة خصم العرض الكلي",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "تحصيل الشحن من العميل (ج.م — مستقل عن الخصم والهدف)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "التكلفة الفعلية للشحن / شركة الشحن (ج.م)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "نسبة الضريبة الاختيارية (%)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": null,
+          "label": "سبب اعتماد هامش أقل من 25% (عند اللزوم)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "v5-calc-unified",
+          "label": "احسب الإجمالي والربحية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": "v5-save-unified",
+          "label": "حفظ عرض السعر",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "المخزون والمشتريات",
+      "tab": "المخزون والبواقي والعُهد",
+      "title": "",
+      "buttons": 22,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "inventory-refresh",
+          "label": "تحديث الأرصدة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إضافة خامة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إضافة مخزن",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تسجيل باقي موجود",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "اقتراح وحجز باقي",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تحديث سعر السوق",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حاسبة تكلفة تقديرية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حاسبة التغليف",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مقارنة خطط الصرف (التكلفة ثم الهالك)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "شراء مخزون الصيانة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "شراء خامة مباشر (بدون مورد)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "فتح عهدة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "صرف سلفة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "رد نقدية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تسوية عهدة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "صرف مواد أو أدوات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تسجيل استهلاك",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إرجاع مواد أو أدوات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "أرصدة المخزن",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "العُهد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "بواقي الألواح",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الحركات",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "المخزون والمشتريات",
+      "tab": "المشتريات والموردون",
+      "title": "المشتريات والموردون واستلام البضائع",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pur-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "المالية والمحاسبة",
+      "tab": "الخزنة",
+      "title": "",
+      "buttons": 9,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tr-refund-obligations",
+          "label": "مستحقات رد الأموال",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tr-new-receipt",
+          "label": "＋ إيراد نقدي",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tr-new-expense",
+          "label": "＋ مصروف",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tr-transfer",
+          "label": "تحويل حساب رئيسي",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tr-cib-revenue",
+          "label": "إيراد صيانة CIB",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tr-profitability",
+          "label": "تقارير الربحية والفترات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tr-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-wse-new",
+          "label": "تسجيل مصروف خدمة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-wse-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "المالية والمحاسبة",
+      "tab": "دفتر الأستاذ العام",
+      "title": "دفتر الأستاذ العام وميزان المراجعة",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 1,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "gl-month",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "gl-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الصيانة الميدانية",
+      "tab": "دورات الصيانة",
+      "title": "دورات الصيانة الشهرية",
+      "buttons": 8,
+      "forms": 0,
+      "selects": 2,
+      "inputs": 4,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "cycles-reopen-card",
+          "label": "إعادة فتح كارت",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "cycles-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "cycle-client",
+          "label": "عميل CIB النشطبنك تجريبي — القاهرة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "month",
+          "id": "cycle-month",
+          "label": "الشهر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "cycle-create",
+          "label": "إنشاء الدورة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "trip-order-id",
+          "label": "رقم أمر الصيانة (Order ID)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "file",
+          "id": "trip-zip-file",
+          "label": "أرشيف ZIP",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "trip-zip-upload",
+          "label": "رفع أرشيف الرحلة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "trip-folders-load",
+          "label": "عرض المجلدات غير المطابقة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "analysis-client",
+          "label": "العميل كل العملاء بنك تجريبي — القاهرة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "analysis-month",
+          "label": "الشهر (اختياري)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "analysis-load",
+          "label": "عرض التحليل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "analysis-export",
+          "label": "تصدير Excel",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الصيانة الميدانية",
+      "tab": "التقارير (PDF/PPTX/DOCX)",
+      "title": "تقارير الصيانة الشهرية",
+      "buttons": 3,
+      "forms": 0,
+      "selects": 2,
+      "inputs": 3,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "select",
+          "type": null,
+          "id": "report-client",
+          "label": "عميل التقريراختر عميل CIBCIB · بنك تجريبي — القاهرةCL-002 · شركة دلتا للتجارةCL-003 · معرض النور للديكورCL-004 · مطاعم و",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "report-month",
+          "label": "الشهر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "report-kind",
+          "label": "نوع التقريرنسخة PDFنسخة PowerPointنسخة Word (DOCX)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "report-load",
+          "label": "عرض الإصدارات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "report-create",
+          "label": "إنشاء مسودة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "textarea",
+          "type": null,
+          "id": null,
+          "label": "الملاحظة العامة لماكينة ATM-101",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حفظ الملاحظة العامة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": null,
+          "label": "سبب · فحص وصيانة دورية · 24‏/12‏/2026، 12:30:00 م",
+          "disabled": false,
+          "dataAttributes": [
+            "data-kind",
+            "data-card-id",
+            "data-reason-version-id",
+            "data-source-visit-id"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": null,
+          "label": "إجراء · تنظيف وتشغيل · 24‏/12‏/2026، 12:30:00 م",
+          "disabled": false,
+          "dataAttributes": [
+            "data-kind",
+            "data-card-id",
+            "data-action-type-id",
+            "data-source-visit-id"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الصيانة الميدانية",
+      "tab": "مراجعة الصور",
+      "title": "مراجعة صور الزيارات وطلبات تصحيح الماكينات",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pr-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الصيانة الميدانية",
+      "tab": "رادار المشرف",
+      "title": "رادار المشرف ومسارات المندوبين",
+      "buttons": 17,
+      "forms": 0,
+      "selects": 2,
+      "inputs": 6,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "sup-export-xlsx",
+          "label": "تنزيل Excel المعتمد ↓",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "sup-refresh",
+          "label": "تحديث الرادار ↻",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الخريطة ومسارات المندوبين",
+          "disabled": false,
+          "dataAttributes": [
+            "data-suptab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المراجعات والتصحيحات (0)",
+          "disabled": false,
+          "dataAttributes": [
+            "data-suptab"
+          ]
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "sup-rep-select",
+          "label": "المندوب كل المندوبين · نظرة عامةأحمد محمد (مندوب)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "النهارده",
+          "disabled": false,
+          "dataAttributes": [
+            "data-preset"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "آخر 7 أيام",
+          "disabled": false,
+          "dataAttributes": [
+            "data-preset"
+          ]
+        },
+        {
+          "tag": "input",
+          "type": "date",
+          "id": "sup-from",
+          "label": "من",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "date",
+          "id": "sup-to",
+          "label": "إلى",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": "sup-show-sites",
+          "label": "مواقع الصيانة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "search",
+          "id": "sup-rep-search",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "أحمد محمد (مندوب) في الوردية إشارة حية يتحرك 26.4 km/h 2026-12-27 20:40",
+          "disabled": false,
+          "dataAttributes": [
+            "data-rep-id"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "+",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "−",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "احتواء الكل",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "ملء الشاشة",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الصيانة الميدانية",
+      "tab": "GPS والمسارات",
+      "title": "GPS والمسارات",
+      "buttons": 1,
+      "forms": 1,
+      "selects": 0,
+      "inputs": 2,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "form",
+          "type": null,
+          "id": "gps-filter",
+          "label": "تاريخ الخدمة رقم الموظف (اختياري) عرض الجلسات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "gps-date",
+          "label": "تاريخ الخدمة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "gps-employee",
+          "label": "رقم الموظف (اختياري)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": null,
+          "label": "عرض الجلسات",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الصيانة الميدانية",
+      "tab": "الأرشيف",
+      "title": "الأرشيف والمستندات",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "ae-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الصيانة الميدانية",
+      "tab": "أسباب الأعطال والإجراءات",
+      "title": "دليل أسباب الأعطال والإجراءات",
+      "buttons": 5,
+      "forms": 1,
+      "selects": 4,
+      "inputs": 3,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "mc-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الأسباب (نشط / معطّل)",
+          "disabled": false,
+          "dataAttributes": [
+            "data-subtab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "التصنيفات الرئيسية",
+          "disabled": false,
+          "dataAttributes": [
+            "data-subtab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "أنواع الإجراءات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-subtab"
+          ]
+        },
+        {
+          "tag": "form",
+          "type": null,
+          "id": "mc-reason-form",
+          "label": "التصنيف الرئيسي الكود الإنجليزي وصف السبب بالعربية دلالة السبب يتطلب تنفيذ عمل عمل تم تنفيذه فحص وتقييم ملاحظة عائق الوح",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "التصنيف الرئيسي",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": null,
+          "label": "الكود الإنجليزي",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": null,
+          "label": "وصف السبب بالعربية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "دلالة السبب يتطلب تنفيذ عمل عمل تم تنفيذه فحص وتقييم ملاحظة عائق",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "الوحدة الافتراضية قطعة (piece) طقم (set)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "checkbox",
+          "id": null,
+          "label": "يحتاج كمية إجبارية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": null,
+          "label": "حفظ السبب",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "mc-status-filter",
+          "label": "تصفية حالة الأسباب",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الموظفون والرواتب",
+      "tab": "الموظفون",
+      "title": "دليل الموظفين",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "ae-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الموظفون والرواتب",
+      "tab": "الحضور والورديات",
+      "title": "الحضور الشهري والورديات الإضافية",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 1,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "att-month",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "att-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الموظفون والرواتب",
+      "tab": "الرواتب والسُلف",
+      "title": "",
+      "buttons": 21,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pay-new-run",
+          "label": "＋ تحضير مسير شهر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pay-new-adv",
+          "label": "＋ صرف سُلفة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pay-new-salary",
+          "label": "＋ سجل أجر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pay-new-adjustment",
+          "label": "＋ حركة أجر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pay-cost-centers",
+          "label": "تقرير مراكز التكلفة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "pay-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تفاصيل ودفع",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-report"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "PDF",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-pdf",
+            "data-pay-month"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "Excel",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-xlsx",
+            "data-pay-month"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "ملف الموظف",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-file"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "سجل أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-salary"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حركة أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-adjust"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "ملف الموظف",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-file"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "سجل أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-salary"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حركة أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-adjust"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "ملف الموظف",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-file"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "سجل أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-salary"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حركة أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-adjust"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "ملف الموظف",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-file"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "سجل أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-salary"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حركة أجر",
+          "disabled": false,
+          "dataAttributes": [
+            "data-pay-adjust"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الإدارة والنظام",
+      "tab": "الإشعارات",
+      "title": "مركز الإشعارات وأحداث التشغيل",
+      "buttons": 3,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "not-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تحديد كمقروء",
+          "disabled": false,
+          "dataAttributes": [
+            "data-id"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تحديد كمقروء",
+          "disabled": false,
+          "dataAttributes": [
+            "data-id"
+          ]
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الإدارة والنظام",
+      "tab": "الحسابات والأجهزة",
+      "title": "الحسابات",
+      "buttons": 12,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 1,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": null,
+          "id": "create-button",
+          "label": "＋ إضافة حساب",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الحسابات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الأجهزة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "التعارضات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الاعتمادات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تقارير التشخيص",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "الإصدارات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "سجل النشاط",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "search",
+          "id": "admin-search",
+          "label": "بحث باسم الدخول",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "admin-role-filter",
+          "label": "الدوركل الأدوارأدمنالورشةمندوب",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إيقاف",
+          "disabled": true,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إيقاف",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "السابق",
+          "disabled": true,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "التالي",
+          "disabled": true,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الإدارة والنظام",
+      "tab": "صحة النظام",
+      "title": "",
+      "buttons": 9,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "hc-refresh",
+          "label": "إعادة الفحص",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "hc-emergency-reconcile",
+          "label": "تخطيط المصالحة الطارئة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "hc-file-integrity",
+          "label": "فحص سلامة المخزن",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "hc-deleted-links",
+          "label": "المرفقات المحذوفة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "unlinked-files-preview",
+          "label": "معاينة السجلات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "orphan-blobs-preview",
+          "label": "جرد الملفات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "quarantine-blobs-refresh",
+          "label": "تحديث الحجر",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "file-review-refresh",
+          "label": "تحديث القائمة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-support-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "admin",
+      "hub": "الإدارة والنظام",
+      "tab": "إعدادات الشركة",
+      "title": "إعدادات النظام والشركة",
+      "buttons": 2,
+      "forms": 2,
+      "selects": 1,
+      "inputs": 8,
+      "hasErrorCard": false,
+      "overflow": false,
+      "controls": [
+        {
+          "tag": "form",
+          "type": null,
+          "id": "settings-form",
+          "label": "حفظ الإعداد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "set-scope",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "set-key",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "set-val",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": null,
+          "label": "حفظ الإعداد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "form",
+          "type": null,
+          "id": "rule-form",
+          "label": "عام (0) فئة (1) خامة (2) عميل (3) طلب (4) حفظ القاعدة",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "rule-key",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": "rule-scope",
+          "label": "عام (0) فئة (1) خامة (2) عميل (3) طلب (4)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "rule-ref",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": "rule-priority",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "rule-label",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "text",
+          "id": "rule-value",
+          "label": "",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": null,
+          "label": "حفظ القاعدة",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "operations",
+      "hub": "الورشة والإنتاج",
+      "tab": "أوامر الشغل",
+      "buttons": 17,
+      "forms": 0,
+      "selects": 1,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "controls": [
+        {
+          "tag": "select",
+          "type": null,
+          "id": "wk-status-filter",
+          "label": "كل الحالات في الانتظار قيد التنفيذ جاهز للتسليم تم التسليم",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "wk-cut-plan",
+          "label": "تخطيط القص (SVG + DXF)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "wk-open-changes",
+          "label": "أوامر التغيير والفروق",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "wk-open-defects",
+          "label": "حالات العيوب",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "موعد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-deadline"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عاجل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-urgent"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المؤقت",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-timer",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "المراحل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-stage",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "إنهاء",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "موعد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-deadline"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عاجل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-urgent"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تأكيد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-qty"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "موعد التسليم",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-deadline"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عاجل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver",
+            "data-wk-urgent"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تعيين عامل",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "استلام",
+          "disabled": false,
+          "dataAttributes": [
+            "data-wk-action",
+            "data-wk-id",
+            "data-wk-ver"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-cut1d-open",
+          "label": "حاسبة قص البروفيلات 1D",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "erp-tpl-new",
+          "label": "حفظ قالب شغل",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "operations",
+      "hub": "الورشة والإنتاج",
+      "tab": "قوالب القص (DXF)",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "ct-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "operations",
+      "hub": "الورشة والإنتاج",
+      "tab": "مساحة الفني",
+      "buttons": 1,
+      "forms": 0,
+      "selects": 0,
+      "inputs": 0,
+      "hasErrorCard": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "tech-refresh",
+          "label": "تحديث",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    },
+    {
+      "role": "operations",
+      "hub": "الورشة والإنتاج",
+      "tab": "إدارة التسعير والعمليات",
+      "buttons": 9,
+      "forms": 3,
+      "selects": 6,
+      "inputs": 6,
+      "hasErrorCard": false,
+      "controls": [
+        {
+          "tag": "button",
+          "type": "button",
+          "id": "v5-refresh-btn",
+          "label": "تحديث البيانات",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "أوامر التغيير والفروق",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "عجز الخامات",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "مراجعة الخامات والبواقي",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "حالات العيوب وفقد الشحن",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "button",
+          "type": "button",
+          "id": null,
+          "label": "تخصيص أعمدة الجداول",
+          "disabled": false,
+          "dataAttributes": [
+            "data-v5-tab"
+          ]
+        },
+        {
+          "tag": "form",
+          "type": null,
+          "id": "v5-co-form",
+          "label": "طلب أمر تغيير مرتبط بأمر ورشة أمر الورشةاختر أمر الورشة…WO-2026-101 (in_progress)WO-2026-102 (ready)WO-2026-103 (queued)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "أمر الورشةاختر أمر الورشة…WO-2026-101 (in_progress)WO-2026-102 (ready)WO-2026-103 (queued)WO-2026-104 (delivered)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": null,
+          "id": null,
+          "label": "عنوان التغيير",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": null,
+          "id": null,
+          "label": "وصف التغيير",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "فرق الكمية (اختياري)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": null,
+          "label": "تسجيل أمر التغيير",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "form",
+          "type": null,
+          "id": "v5-reassign-form",
+          "label": "سجل إعادة إسناد الفنيين أمر الورشةاختر أمر الورشة…WO-2026-101 (in_progress)WO-2026-102 (ready)WO-2026-103 (queued)WO-202",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "أمر الورشةاختر أمر الورشة…WO-2026-101 (in_progress)WO-2026-102 (ready)WO-2026-103 (queued)WO-2026-104 (delivered)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "الفني السابق (اختياري)غير معيّنEMP-001 — طارق السيد (إدارة)EMP-002 — كريم أحمد (مشرف ورشة)EMP-003 — أحمد محمد (مندوب)EMP",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "الفني الجديداختر الموظف…EMP-001 — طارق السيد (إدارة)EMP-002 — كريم أحمد (مشرف ورشة)EMP-003 — أحمد محمد (مندوب)EMP-004 — ",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": null,
+          "id": null,
+          "label": "سبب إعادة الإسناد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": null,
+          "label": "توثيق إعادة الإسناد",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "form",
+          "type": null,
+          "id": "v5-var-form",
+          "label": "تسجيل فروق الإنتاج والهالك وإعادة التشغيل أمر الورشةاختر أمر الورشة…WO-2026-101 (in_progress)WO-2026-102 (ready)WO-2026-",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "أمر الورشةاختر أمر الورشة…WO-2026-101 (in_progress)WO-2026-102 (ready)WO-2026-103 (queued)WO-2026-104 (delivered)",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "select",
+          "type": null,
+          "id": null,
+          "label": "نوع الفرقكمية زائدةعجز كميةإعادة تشغيلهالك تصنيع",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": "number",
+          "id": null,
+          "label": "الكمية",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "input",
+          "type": null,
+          "id": null,
+          "label": "الوصف",
+          "disabled": false,
+          "dataAttributes": []
+        },
+        {
+          "tag": "button",
+          "type": "submit",
+          "id": null,
+          "label": "تسجيل فرق الإنتاج",
+          "disabled": false,
+          "dataAttributes": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
-import { assertFullQuantityDelivery } from '../core/v54-policy-enforcement.mjs';
+import {
+  assertFullQuantityDelivery,
+  assertUrgentChangeAuthorized,
+  proposeCustomerHoldReschedule
+} from '../core/v54-policy-enforcement.mjs';
 import { cancelSalesInvoice, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -66,6 +70,27 @@ function requireAdmin(actor) {
   }
 }
 
+function requirePlanner(actor) {
+  requireEntity(actor);
+  const allowedApps = actor && actor.role === 'admin' ? ['web', 'windows', 'admin-android'] : ['web', 'windows'];
+  if (!actor || !['admin', 'operations'].includes(actor.role) || actor.requiredPermission !== 'workshop.production'
+      || !UUID_RE.test(actor.userId ?? '') || !UUID_RE.test(actor.deviceId ?? '')
+      || !allowedApps.includes(actor.appCode)) {
+    throw new DomainError('WORKSHOP_FORBIDDEN', 403, 'تعديل مواعيد وأولوية الطلب متاح للمالك أو مسؤول الورشة فقط.');
+  }
+}
+
+function validDeadlineDate(value) {
+  if (typeof value !== 'string' || !DATE_RE.test(value)) {
+    throw new DomainError('WORKSHOP_DEADLINE_INVALID', 400, 'موعد التسليم لازم يكون تاريخًا صحيحًا.');
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
+    throw new DomainError('WORKSHOP_DEADLINE_INVALID', 400, 'موعد التسليم لازم يكون تاريخًا صحيحًا.');
+  }
+  return value;
+}
+
 async function requireEmployee(tx, employeeId) {
   const result = await tx.query("SELECT id FROM employees WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR SHARE", [employeeId]);
   if (!result.rows[0]) throw new DomainError('WORKER_INACTIVE', 409, 'ملف العامل غير نشط؛ مش ممكن تنفيذ أمر الورشة.');
@@ -90,6 +115,9 @@ export async function listWorkerOrders(db, principal) {
   const result = await db.query(`
     SELECT wo.id, wo.display_number, wo.status, wo.version,
       wo.responsible_employee_id AS employee_id,
+      wo.delivery_deadline::text AS delivery_deadline,
+      wo.is_urgent,
+      wo.on_hold,
       COALESCE(wo.accepted_scope->'stageNames','[]'::jsonb) AS stage_names,
       COALESCE(jsonb_agg(jsonb_build_object('description',qi.description,'quantity',qi.quantity::text,
         'components',COALESCE((SELECT jsonb_agg(jsonb_build_object('materialCode',m.code,'materialName',m.name,'dimensions',ic.dimensions)
@@ -103,7 +131,12 @@ export async function listWorkerOrders(db, principal) {
     LEFT JOIN quote_items qi ON qi.quote_version_id=qv.id
     WHERE wo.status IN ('approved','queued','in_progress','quality_review','ready')
       AND (wo.responsible_employee_id IS NULL OR wo.responsible_employee_id=$1 OR wo.status='queued')
-    GROUP BY wo.id ORDER BY CASE wo.status WHEN 'in_progress' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END, wo.approved_at, wo.display_number
+    GROUP BY wo.id
+    ORDER BY wo.is_urgent DESC,
+      CASE wo.status WHEN 'in_progress' THEN 0 WHEN 'queued' THEN 1 ELSE 2 END,
+      wo.delivery_deadline ASC NULLS LAST,
+      wo.approved_at,
+      wo.display_number
   `, [principal.employeeId]);
   return Object.freeze(result.rows.map((row) => {
     const items = row.items.map((item) => Object.freeze({
@@ -122,6 +155,9 @@ export async function listWorkerOrders(db, principal) {
     return Object.freeze({
       id: row.id, displayNumber: row.display_number, status: row.status, version: Number(row.version),
       assignedToCurrentWorker: row.employee_id === principal.employeeId,
+      deliveryDeadline: row.delivery_deadline ?? null,
+      isUrgent: row.is_urgent === true,
+      onHold: row.on_hold === true,
       items: Object.freeze(items), stageNames: Object.freeze(stageNames),
       workSeconds: Number(row.work_seconds), timerRunning: row.timer_running
     });
@@ -539,6 +575,288 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     requiredQuantity, excessQuantity: deliveryCheck.excessQuantity,
     entityVersion: Number(updated.rows[0].version)
   });
+}
+
+/** D015 / D089: Manually set an order's delivery deadline; changing an overdue deadline requires admin approval. */
+export async function setWorkshopOrderDeadline(tx, actor, request) {
+  requirePlanner(actor);
+  if (!request || typeof request !== 'object' || Array.isArray(request)
+      || Object.keys(request).some((key) => !['workOrderId', 'deliveryDeadline'].includes(key))
+      || request.workOrderId !== actor.entityId) {
+    throw new DomainError('WORKSHOP_DEADLINE_INVALID', 400, 'بيانات موعد التسليم غير صالحة.');
+  }
+  const deadline = request.deliveryDeadline === null ? null : validDeadlineDate(request.deliveryDeadline);
+  const prior = await tx.query(
+    "SELECT after_data FROM audit_log WHERE operation_id=$1 AND action='workshop.order.deadline-set' LIMIT 1",
+    [actor.operationId]
+  );
+  if (prior.rows[0]) {
+    const after = prior.rows[0].after_data ?? {};
+    if (after.workOrderId !== actor.entityId || (after.deliveryDeadline ?? null) !== deadline) {
+      throw new DomainError('WORKSHOP_OPERATION_REUSED', 409, 'معرّف العملية مستخدم بتفاصيل مختلفة.');
+    }
+    return Object.freeze({
+      status: 'applied', duplicate: true, workOrderId: actor.entityId,
+      deliveryDeadline: deadline, entityVersion: after.entityVersion
+    });
+  }
+  const order = (await tx.query(
+    'SELECT id, status, delivery_deadline::text AS delivery_deadline, on_hold, version FROM workshop_orders WHERE id=$1 FOR UPDATE',
+    [actor.entityId]
+  )).rows[0];
+  if (!order) throw new DomainError('WORKSHOP_ORDER_NOT_FOUND', 404, 'أمر الورشة مش موجود.');
+  if (['delivered', 'cancelled'].includes(order.status)) {
+    throw new DomainError('WORKSHOP_ORDER_CLOSED', 409, 'أمر الورشة مغلق؛ لا يمكن تعديل موعد التسليم.');
+  }
+  if (order.on_hold) {
+    throw new DomainError('WORKSHOP_HOLD_PENDING', 409, 'يوجد طلب توقف/تأجيل معلق على الأمر؛ احسمه أولًا.');
+  }
+  const today = cairoToday();
+  const wasOverdue = Boolean(order.delivery_deadline && order.delivery_deadline < today);
+  if (wasOverdue && actor.role !== 'admin' && deadline !== order.delivery_deadline) {
+    throw new DomainError('WORKSHOP_OVERDUE_APPROVAL_REQUIRED', 409, 'تعديل موعد طلب متأخر يحتاج اعتماد المالك.');
+  }
+  const updated = await tx.query(
+    'UPDATE workshop_orders SET delivery_deadline=$2, version=version+1 WHERE id=$1 RETURNING version',
+    [actor.entityId, deadline]
+  );
+  const entityVersion = Number(updated.rows[0].version);
+  const details = {
+    workOrderId: actor.entityId,
+    previousDeadline: order.delivery_deadline ?? null,
+    deliveryDeadline: deadline,
+    overdueApproval: wasOverdue,
+    entityVersion
+  };
+  await tx.query(`
+    INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, before_data, after_data)
+    VALUES ($1,$2,$3,$4,'workshop.order.deadline-set','workshop_order',$5,NOW(),$6::jsonb,$7::jsonb)
+  `, [randomUUID(), actor.userId, actor.deviceId, actor.operationId, actor.entityId,
+    JSON.stringify({ deliveryDeadline: order.delivery_deadline ?? null }),
+    JSON.stringify(details)]);
+  return Object.freeze({ status: 'applied', duplicate: false, ...details, details });
+}
+
+/** D025 / D059: Only admin or workshop supervisor marks an order urgent, with actor and timestamp audit. */
+export async function setWorkshopOrderUrgency(tx, actor, request) {
+  requirePlanner(actor);
+  if (!request || typeof request !== 'object' || Array.isArray(request)
+      || Object.keys(request).some((key) => !['workOrderId', 'isUrgent'].includes(key))
+      || request.workOrderId !== actor.entityId || typeof request.isUrgent !== 'boolean') {
+    throw new DomainError('WORKSHOP_URGENCY_INVALID', 400, 'بيانات أولوية الطلب غير صالحة.');
+  }
+  assertUrgentChangeAuthorized(actor, request.isUrgent);
+  const prior = await tx.query(
+    "SELECT after_data FROM audit_log WHERE operation_id=$1 AND action='workshop.order.urgency-changed' LIMIT 1",
+    [actor.operationId]
+  );
+  if (prior.rows[0]) {
+    const after = prior.rows[0].after_data ?? {};
+    if (after.workOrderId !== actor.entityId || after.isUrgent !== request.isUrgent) {
+      throw new DomainError('WORKSHOP_OPERATION_REUSED', 409, 'معرّف العملية مستخدم بتفاصيل مختلفة.');
+    }
+    return Object.freeze({
+      status: 'applied', duplicate: true, workOrderId: actor.entityId,
+      isUrgent: request.isUrgent, changedBy: after.changedBy, changedAt: after.changedAt,
+      entityVersion: after.entityVersion
+    });
+  }
+  const order = (await tx.query(
+    'SELECT id, status, is_urgent, version FROM workshop_orders WHERE id=$1 FOR UPDATE',
+    [actor.entityId]
+  )).rows[0];
+  if (!order) throw new DomainError('WORKSHOP_ORDER_NOT_FOUND', 404, 'أمر الورشة مش موجود.');
+  if (['delivered', 'cancelled'].includes(order.status)) {
+    throw new DomainError('WORKSHOP_ORDER_CLOSED', 409, 'أمر الورشة مغلق؛ لا يمكن تغيير أولويته.');
+  }
+  if (order.is_urgent === request.isUrgent) {
+    return Object.freeze({
+      status: 'applied', duplicate: true, workOrderId: actor.entityId,
+      isUrgent: request.isUrgent, changedBy: null, changedAt: null,
+      entityVersion: Number(order.version)
+    });
+  }
+  const updated = await tx.query(`
+    UPDATE workshop_orders
+    SET is_urgent=$2, urgent_changed_by=$3, urgent_changed_at=NOW(), version=version+1
+    WHERE id=$1 RETURNING version, urgent_changed_at
+  `, [actor.entityId, request.isUrgent, actor.userId]);
+  const entityVersion = Number(updated.rows[0].version);
+  const changedAt = updated.rows[0].urgent_changed_at instanceof Date
+    ? updated.rows[0].urgent_changed_at.toISOString()
+    : String(updated.rows[0].urgent_changed_at ?? new Date().toISOString());
+  const details = {
+    workOrderId: actor.entityId,
+    previousIsUrgent: order.is_urgent === true,
+    isUrgent: request.isUrgent,
+    changedBy: actor.userId,
+    changedAt,
+    entityVersion
+  };
+  await tx.query(`
+    INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, before_data, after_data)
+    VALUES ($1,$2,$3,$4,'workshop.order.urgency-changed','workshop_order',$5,NOW(),$6::jsonb,$7::jsonb)
+  `, [randomUUID(), actor.userId, actor.deviceId, actor.operationId, actor.entityId,
+    JSON.stringify({ isUrgent: order.is_urgent === true }),
+    JSON.stringify({ ...details, changedBy: actor.userId, changedAt })]);
+  return Object.freeze({ status: 'applied', duplicate: false, ...details, details });
+}
+
+/** D087 / D088: Record a customer-caused hold and propose a rescheduled deadline for admin approval. */
+export async function requestWorkshopOrderHold(tx, actor, request) {
+  requirePlanner(actor);
+  if (!request || typeof request !== 'object' || Array.isArray(request)
+      || Object.keys(request).some((key) => !['workOrderId', 'reason', 'holdDays'].includes(key))
+      || request.workOrderId !== actor.entityId) {
+    throw new DomainError('WORKSHOP_HOLD_INVALID', 400, 'بيانات توقف الطلب غير صالحة.');
+  }
+  const reason = typeof request.reason === 'string' ? request.reason.trim() : '';
+  if (reason.length < 3 || reason.length > 500) {
+    throw new DomainError('HOLD_REASON_REQUIRED', 400, 'سبب توقف الطلب مطلوب (3 أحرف على الأقل).');
+  }
+  const holdDays = request.holdDays;
+  if (!Number.isInteger(holdDays) || holdDays < 1 || holdDays > 365) {
+    throw new DomainError('WORKSHOP_HOLD_INVALID', 400, 'مدة التوقف لازم تكون عدد أيام صحيح بين 1 و365.');
+  }
+  const prior = await tx.query(
+    "SELECT after_data FROM audit_log WHERE operation_id=$1 AND action='workshop.order.hold-requested' LIMIT 1",
+    [actor.operationId]
+  );
+  if (prior.rows[0]) {
+    const after = prior.rows[0].after_data ?? {};
+    if (after.workOrderId !== actor.entityId || after.reason !== reason || Number(after.holdDays) !== holdDays) {
+      throw new DomainError('WORKSHOP_OPERATION_REUSED', 409, 'معرّف العملية مستخدم بتفاصيل مختلفة.');
+    }
+    return Object.freeze({ status: 'applied', duplicate: true, ...after, details: after });
+  }
+  const order = (await tx.query(
+    `SELECT id, status, delivery_deadline::text AS delivery_deadline, on_hold, version
+     FROM workshop_orders WHERE id=$1 FOR UPDATE`,
+    [actor.entityId]
+  )).rows[0];
+  if (!order) throw new DomainError('WORKSHOP_ORDER_NOT_FOUND', 404, 'أمر الورشة مش موجود.');
+  if (['delivered', 'cancelled'].includes(order.status)) {
+    throw new DomainError('WORKSHOP_ORDER_CLOSED', 409, 'أمر الورشة مغلق؛ لا يمكن تسجيل توقف عليه.');
+  }
+  if (order.on_hold) {
+    throw new DomainError('WORKSHOP_HOLD_PENDING', 409, 'يوجد طلب توقف معلق على الأمر بالفعل.');
+  }
+  if (!order.delivery_deadline) {
+    throw new DomainError('WORKSHOP_DEADLINE_REQUIRED', 409, 'حدّد موعد التسليم أولًا قبل تسجيل توقف.');
+  }
+  const proposal = proposeCustomerHoldReschedule({
+    originalDeadline: order.delivery_deadline,
+    holdDays,
+    reason
+  });
+  const holdId = randomUUID();
+  await tx.query(`
+    INSERT INTO workshop_order_holds
+      (id, workshop_order_id, reason, hold_days, original_deadline, proposed_deadline, status,
+       requested_by, requested_at, operation_id)
+    VALUES ($1,$2,$3,$4,$5,$6,'pending_admin_approval',$7,NOW(),$8)
+  `, [holdId, actor.entityId, proposal.reason, proposal.holdDays, proposal.originalDeadline,
+    proposal.proposedDeadline, actor.userId, actor.operationId]);
+  const updated = await tx.query(
+    'UPDATE workshop_orders SET on_hold=TRUE, version=version+1 WHERE id=$1 RETURNING version',
+    [actor.entityId]
+  );
+  const entityVersion = Number(updated.rows[0].version);
+  const details = {
+    holdId,
+    workOrderId: actor.entityId,
+    reason: proposal.reason,
+    holdDays: proposal.holdDays,
+    originalDeadline: proposal.originalDeadline,
+    proposedDeadline: proposal.proposedDeadline,
+    requiresAdminApproval: true,
+    autoApplied: false,
+    onHold: true,
+    entityVersion
+  };
+  await tx.query(`
+    INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
+    VALUES ($1,$2,$3,$4,'workshop.order.hold-requested','workshop_order',$5,NOW(),$6::jsonb)
+  `, [randomUUID(), actor.userId, actor.deviceId, actor.operationId, actor.entityId, JSON.stringify(details)]);
+  return Object.freeze({ status: 'applied', duplicate: false, ...details, details });
+}
+
+/** D088 / D089: Admin explicitly approves or rejects a customer hold's proposed deadline. */
+export async function decideWorkshopOrderHold(tx, actor, request) {
+  requireAdmin(actor);
+  if (!request || typeof request !== 'object' || Array.isArray(request)
+      || Object.keys(request).some((key) => !['holdId', 'decision', 'note'].includes(key))
+      || !UUID_RE.test(request.holdId ?? '')
+      || !['approve', 'reject'].includes(request.decision)) {
+    throw new DomainError('WORKSHOP_HOLD_INVALID', 400, 'بيانات قرار التوقف غير صالحة.');
+  }
+  const note = request.note === undefined || request.note === null ? null : String(request.note).trim().slice(0, 500);
+  const prior = await tx.query(
+    "SELECT after_data FROM audit_log WHERE operation_id=$1 AND action='workshop.order.hold-decided' LIMIT 1",
+    [actor.operationId]
+  );
+  if (prior.rows[0]) {
+    const after = prior.rows[0].after_data ?? {};
+    if (after.workOrderId !== actor.entityId || after.holdId !== request.holdId || after.decision !== request.decision) {
+      throw new DomainError('WORKSHOP_OPERATION_REUSED', 409, 'معرّف العملية مستخدم بتفاصيل مختلفة.');
+    }
+    return Object.freeze({ status: 'applied', duplicate: true, ...after, details: after });
+  }
+  const hold = (await tx.query(`
+    SELECT id, workshop_order_id, reason, hold_days, original_deadline::text AS original_deadline,
+           proposed_deadline::text AS proposed_deadline, status, requested_by
+    FROM workshop_order_holds
+    WHERE id=$1 AND workshop_order_id=$2
+    FOR UPDATE
+  `, [request.holdId, actor.entityId])).rows[0];
+  if (!hold) throw new DomainError('WORKSHOP_HOLD_NOT_FOUND', 404, 'طلب التوقف مش موجود.');
+  if (hold.status !== 'pending_admin_approval') {
+    throw new DomainError('WORKSHOP_HOLD_ALREADY_DECIDED', 409, 'طلب التوقف محسوم بالفعل.');
+  }
+  const order = (await tx.query(
+    `SELECT id, status, delivery_deadline::text AS delivery_deadline, on_hold, version
+     FROM workshop_orders WHERE id=$1 FOR UPDATE`,
+    [actor.entityId]
+  )).rows[0];
+  if (!order) throw new DomainError('WORKSHOP_ORDER_NOT_FOUND', 404, 'أمر الورشة مش موجود.');
+  if (['delivered', 'cancelled'].includes(order.status)) {
+    throw new DomainError('WORKSHOP_ORDER_CLOSED', 409, 'أمر الورشة مغلق؛ لا يمكن تعديل موعده.');
+  }
+  const approved = request.decision === 'approve';
+  const holdStatus = approved ? 'approved' : 'rejected';
+  const appliedDeadline = approved ? hold.proposed_deadline : (order.delivery_deadline ?? hold.original_deadline);
+  await tx.query(`
+    UPDATE workshop_order_holds
+    SET status=$2, decided_by=$3, decided_at=NOW(), decision_note=$4
+    WHERE id=$1
+  `, [hold.id, holdStatus, actor.userId, note]);
+  const updated = await tx.query(
+    'UPDATE workshop_orders SET delivery_deadline=$2, on_hold=FALSE, version=version+1 WHERE id=$1 RETURNING version',
+    [actor.entityId, appliedDeadline]
+  );
+  const entityVersion = Number(updated.rows[0].version);
+  const details = {
+    holdId: hold.id,
+    workOrderId: actor.entityId,
+    decision: request.decision,
+    holdStatus,
+    reason: hold.reason,
+    holdDays: Number(hold.hold_days),
+    originalDeadline: hold.original_deadline,
+    proposedDeadline: hold.proposed_deadline,
+    deliveryDeadline: appliedDeadline,
+    decidedBy: actor.userId,
+    note,
+    onHold: false,
+    entityVersion
+  };
+  await tx.query(`
+    INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, before_data, after_data)
+    VALUES ($1,$2,$3,$4,'workshop.order.hold-decided','workshop_order',$5,NOW(),$6::jsonb,$7::jsonb)
+  `, [randomUUID(), actor.userId, actor.deviceId, actor.operationId, actor.entityId,
+    JSON.stringify({ holdId: hold.id, status: hold.status, deliveryDeadline: order.delivery_deadline ?? null, onHold: order.on_hold === true }),
+    JSON.stringify(details)]);
+  return Object.freeze({ status: 'applied', duplicate: false, ...details, details });
 }
 
 /**

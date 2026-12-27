@@ -94,24 +94,22 @@ export async function postOffcutCutCost(db, actor, request) {
     if (!sourceAllocation || sourceAllocation.amount !== confirmation.source_value) {
       throw new DomainError('OFFCUT_COST_SOURCE_INVALID', 409, 'تخصيص تكلفة الباقي الأصلي محتاج مراجعة.');
     }
-    if (confirmation.remainder_offcut_id) {
-      const remainderOffcut = (await tx.query(`SELECT id, material_id, source_purchase_id, book_value_piasters::text AS book_value_piasters
-        FROM offcuts WHERE id=$1 FOR UPDATE`, [confirmation.remainder_offcut_id])).rows[0];
-      if (!remainderOffcut || remainderOffcut.material_id !== confirmation.material_id
-          || remainderOffcut.source_purchase_id !== confirmation.source_purchase_id
-          || remainderOffcut.book_value_piasters !== confirmation.remainder_value) {
-        throw new DomainError('OFFCUT_COST_REMAINDER_INVALID', 409, 'قيمة أو مصدر الباقي الجديد مش متطابق مع تأكيد القص.');
-      }
-      if (BigInt(confirmation.remainder_value) === 0n) {
-        await tx.query('UPDATE offcuts SET source_purchase_id=NULL WHERE id=$1', [confirmation.remainder_offcut_id]);
-      }
-    } else if (BigInt(confirmation.remainder_value) !== 0n) {
+    let pieces=(await tx.query(`SELECT o.id,o.material_id,o.source_purchase_id,o.book_value_piasters::text AS value,
+      o.width::text AS width,o.length::text AS length FROM offcut_cut_remainders r JOIN offcuts o ON o.id=r.offcut_id
+      WHERE r.confirmation_id=$1 ORDER BY r.position FOR UPDATE OF o`,[confirmationId])).rows;
+    if (!pieces.length && confirmation.remainder_offcut_id) {
+      pieces=(await tx.query(`SELECT id,material_id,source_purchase_id,book_value_piasters::text AS value,
+        width::text AS width,length::text AS length FROM offcuts WHERE id=$1 FOR UPDATE`,[confirmation.remainder_offcut_id])).rows;
+    }
+    if (pieces.some(p=>p.material_id!==confirmation.material_id || p.source_purchase_id!==confirmation.source_purchase_id)
+        || pieces.reduce((sum,p)=>sum+BigInt(p.value),0n)!==remainderValue) {
       throw new DomainError('OFFCUT_COST_REMAINDER_INVALID', 409, 'فيه قيمة باقية من غير سجل مخزني مطابق.');
     }
     const sourceWidth = parseFixed(confirmation.source_width, DIMENSION_SCALE, 6);
     const sourceLength = parseFixed(confirmation.source_length, DIMENSION_SCALE, 6);
     const sourceArea = areaScaled(sourceWidth, sourceLength);
-    const remainderArea = parseFixed(confirmation.remainder_area, AREA_SCALE, 8);
+    const remainderArea = pieces.filter(p=>BigInt(p.value)>0n).reduce((sum,p)=>sum+
+      areaScaled(parseFixed(p.width,DIMENSION_SCALE,6),parseFixed(p.length,DIMENSION_SCALE,6)),0n);
     const sourceQuantity = parseFixed(sourceAllocation.quantity, QTY_SCALE, 4);
     const remainderQuantity = remainderValue === 0n ? 0n : roundRatio(sourceQuantity, remainderArea, sourceArea);
     const consumedQuantity = sourceQuantity - remainderQuantity;
@@ -127,12 +125,21 @@ export async function postOffcutCutCost(db, actor, request) {
       VALUES ($1,$2,$3,'consumption',$4,$5,$6,$7,$8,$9,NOW(),'posted',$10)`,
     [randomUUID(), confirmation.source_purchase_id, confirmation.material_id, confirmation.workshop_order_id,
       formatQuantity(consumedQuantity), consumedValue.toString(), 'Confirmed offcut consumption', randomUUID(), actor.userId, sourceAllocation.id]);
-    if (confirmation.remainder_offcut_id && remainderValue > 0n) {
+    let remainingQuantity=remainderQuantity, remainingArea=remainderArea;
+    for (const [index,piece] of pieces.entries()) {
+      const area=areaScaled(parseFixed(piece.width,DIMENSION_SCALE,6),parseFixed(piece.length,DIMENSION_SCALE,6));
+      if (BigInt(piece.value)===0n) {
+        await tx.query('UPDATE offcuts SET source_purchase_id=NULL WHERE id=$1',[piece.id]);
+        continue;
+      }
+      const quantity=area===remainingArea ? remainingQuantity : roundRatio(remainingQuantity,area,remainingArea);
+      remainingQuantity-=quantity; remainingArea-=area;
+      if (quantity<=0n) throw new DomainError('OFFCUT_COST_SPLIT_PRECISION',409,'كمية الباقي أدق من دقة التسجيل.');
       await tx.query(`INSERT INTO workshop_material_cost_allocations (id, purchase_id, material_id, allocation_kind, offcut_id,
           quantity, amount_piasters, reason, operation_id, allocated_by, allocated_at, status, reversal_of)
         VALUES ($1,$2,$3,'offcut',$4,$5,$6,$7,$8,$9,NOW(),'posted',$10)`,
-      [randomUUID(), confirmation.source_purchase_id, confirmation.material_id, confirmation.remainder_offcut_id,
-        formatQuantity(remainderQuantity), remainderValue.toString(), 'Confirmed usable remainder', randomUUID(), actor.userId, sourceAllocation.id]);
+      [randomUUID(), confirmation.source_purchase_id, confirmation.material_id, piece.id,
+        formatQuantity(quantity), piece.value, 'Confirmed usable remainder', randomUUID(), actor.userId, sourceAllocation.id]);
     }
     await insertConsumptionJournal(tx, { actor, periodId, workshopOrderId: confirmation.workshop_order_id,
       amountPiasters: consumedValue, expenseAccount, inventoryAccount });

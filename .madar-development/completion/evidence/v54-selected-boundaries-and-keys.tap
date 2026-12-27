@@ -1,0 +1,14 @@
+✔ file key provider stores only protected bytes and refuses a different Windows user context (107.7095ms)
+✔ Windows DPAPI file keys fail closed outside Windows and reject an escaped key path (6.8044ms)
+✔ all permitted runtime paths stay under madar-v3 (4.1406ms)
+✔ only fixed loopback web and API endpoints are accepted (0.501ms)
+✔ runtime config rejects V2-style external database and deploy variables (1.387ms)
+✔ the default local V3 database is a fresh application target, not the legacy local database (1.328ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2991.5917

@@ -125,6 +125,40 @@ function computeDiscount(eligibleBase, discount, field) {
   return amount;
 }
 
+// Compatible products share the same fixed-orientation rectangular grid. No drawing is rotated.
+function sharedSheetCharges(input) {
+  const allocations=new Map();
+  if (input.shareCompatibleSheets!==true) return allocations;
+  const groups=new Map();
+  for (const [pi,p] of input.products.entries()) for (const [mi,m] of (Array.isArray(p?.materials) ? p.materials : []).entries()) {
+    if (!m || m.customerOwned || !m.materialId || !m.sheetWidthMm || !m.sheetLengthMm || !m.partWidthMm || !m.partLengthMm) continue;
+    const count=(p.quantity ?? 1)*(m.partsPerProduct ?? 1);
+    if (!Number.isSafeInteger(count) || count<1) continue;
+    const key=JSON.stringify([m.materialId,m.sheetWidthMm,m.sheetLengthMm,m.partWidthMm,m.partLengthMm,
+      m.marginMm ?? 0,m.kerfMm ?? 0,String(m.referenceUnitPricePiasters),String(m.actualUnitCostPiasters ?? m.referenceUnitPricePiasters)]);
+    const group=groups.get(key) || []; group.push({pi,mi,m,count}); groups.set(key,group);
+  }
+  for (const group of groups.values()) {
+    if (new Set(group.map(x=>x.pi)).size<2) continue;
+    const total=group.reduce((n,x)=>n+x.count,0);
+    if (!Number.isSafeInteger(total)) throw invalid('PRODUCT_QUANTITY_INVALID','products','إجمالي القطع أكبر من النطاق المسموح.');
+    const m=group[0].m, base={sheetWidthMm:m.sheetWidthMm,sheetLengthMm:m.sheetLengthMm,partWidthMm:m.partWidthMm,
+      partLengthMm:m.partLengthMm,quantity:total,marginMm:m.marginMm ?? 0,kerfMm:m.kerfMm ?? 0};
+    const ref=calculateExactSheetGrid({...base,sheetUnitCostPiasters:m.referenceUnitPricePiasters});
+    const actual=calculateExactSheetGrid({...base,sheetUnitCostPiasters:m.actualUnitCostPiasters ?? m.referenceUnitPricePiasters});
+    const weights=group.map(x=>BigInt(x.count));
+    const refShares=allocateProportionally(BigInt(ref.materialChargePiasters),weights).shares;
+    const actualShares=allocateProportionally(BigInt(actual.materialChargePiasters),weights).shares;
+    const sheetShares=allocateProportionally(BigInt(ref.pulledSheets)*10000n,weights).shares;
+    if (sheetShares.some(n=>n===0n)) throw invalid('SHARED_SHEET_PRECISION','products','توزيع الألواح أدق من دقة تسجيل الكميات.');
+    for (const [i,x] of group.entries()) allocations.set(`${x.pi}:${x.mi}`,{
+      reference:refShares[i],actual:actualShares[i],sheetEquivalent:`${sheetShares[i]/10000n}.${(sheetShares[i]%10000n).toString().padStart(4,'0')}`,
+      totalPieces:total,pulledSheets:ref.pulledSheets,groupMaterialId:m.materialId
+    });
+  }
+  return allocations;
+}
+
 /**
  * Authoritative MADAR V3 Unified Pricing Engine (D002, D003, D011, D012, D019, D020, D027, D050, D051, D052, D058, D073, D079–D082).
  * Pure BigInt integer-piaster calculations. Supports unlimited products and materials.
@@ -157,6 +191,7 @@ export function calculateUnifiedQuote(input = {}) {
     overheadRatio = { num: fixed, den: budget };
   }
 
+  const shared=sharedSheetCharges(input);
   const products = input.products.map((p, idx) => {
     const quantity = p.quantity ?? 1;
     if (!Number.isSafeInteger(quantity) || quantity < 1) {
@@ -196,9 +231,11 @@ export function calculateUnifiedQuote(input = {}) {
           sheetUnitCostPiasters: actUnit.toString(),
           marginMm: m.marginMm ?? 0, kerfMm: m.kerfMm ?? 0
         });
-        materialRef += BigInt(refGrid.materialChargePiasters);
-        materialActual += BigInt(actGrid.materialChargePiasters);
-        grids.push({ materialId: m.materialId ?? null, grid: refGrid });
+        const share=shared.get(`${idx}:${mi}`);
+        materialRef += share?.reference ?? BigInt(refGrid.materialChargePiasters);
+        materialActual += share?.actual ?? BigInt(actGrid.materialChargePiasters);
+        grids.push({ materialIndex:mi, materialId: m.materialId ?? null, grid:share ? {...refGrid,materialChargePiasters:share.reference.toString(),
+          sharedSheetEquivalent:share.sheetEquivalent,sharedTotalPieces:share.totalPieces,sharedPulledSheets:share.pulledSheets} : refGrid });
       } else {
         materialRef += refUnit;
         materialActual += actUnit;

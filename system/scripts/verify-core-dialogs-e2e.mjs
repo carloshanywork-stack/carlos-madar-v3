@@ -7,10 +7,11 @@ import assert from 'node:assert/strict';
  * MADAR V3 — Core Hub Dialogs, Filters, Light/Dark Themes & Action Verification
  * 100% socket-free over intercepted https://preview.invalid on headless Edge.
  */
-const root = resolve('.artifacts/vercel-preview');
+const root = resolve('.artifacts', process.env.MADAR_PREVIEW_NAME || 'vercel-preview');
 const origin = 'https://preview.invalid';
 const browser = await chromium.launch({
   headless: true,
+  args: ['--disable-background-networking','--disable-component-update','--disable-sync','--disable-breakpad','--host-resolver-rules=MAP * ~NOTFOUND'],
   ...(process.env.PREVIEW_BROWSER_CHANNEL ? { channel: process.env.PREVIEW_BROWSER_CHANNEL } : {})
 });
 const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });

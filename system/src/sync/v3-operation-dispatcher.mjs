@@ -1,4 +1,13 @@
 import { applyDeviceDecision } from '../auth/device-approval.mjs';
+import { decideWorkshopFinalCost } from '../workshop/cost-approval-service.mjs';
+import { savePricingPolicy } from '../workshop/pricing-policy-service.mjs';
+import { saveFinanceReportSnapshot } from '../finance/finance-report-service.mjs';
+import { reportMaterialQuality, decideMaterialQuality } from '../finance/material-quality-service.mjs';
+import { saveAccountCatalogEntry, initializeAccountCatalog } from '../finance/account-catalog-service.mjs';
+import { reassignWorkshopServiceExpense } from '../finance/workshop-service-expenses-service.mjs';
+import {
+  createRecurringExpense, changeRecurringExpenseRate, generateRecurringExpenseObligations, payRecurringExpense
+} from '../finance/recurring-expense-service.mjs';
 import {
   advanceCashCustody,
   consumeMaterialCustody,
@@ -11,7 +20,7 @@ import {
   returnMaterialCustody,
   setReferenceMaterialPrice
 } from '../finance/inventory-custody-service.mjs';
-import { createManualOffcut, releaseOffcutReservation, reserveOffcut, sellOffcutAndDeposit } from '../finance/offcut-service.mjs';
+import { createManualOffcut, reviewOffcutOutline, releaseOffcutReservation, reserveOffcut, sellOffcutAndDeposit } from '../finance/offcut-service.mjs';
 import { createCustodySettlementDraft, postCustodySettlement } from '../finance/custody-settlement-service.mjs';
 import { allocateWorkshopMaterialCost, createWorkshopMaterialPurchase } from '../finance/workshop-material-service.mjs';
 import { confirmOffcutCut } from '../workshop/offcut-cut-service.mjs';
@@ -24,8 +33,12 @@ import {
   completeWorkshopOrder,
   completeWorkshopStage,
   confirmWorkshopDelivery,
+  decideWorkshopOrderHold,
   pauseWorkshopSession,
+  requestWorkshopOrderHold,
   resumeWorkshopSession,
+  setWorkshopOrderDeadline,
+  setWorkshopOrderUrgency,
   startWorkshopSession,
   startWorkshopStage,
   submitWorkshopExtraCost,
@@ -57,7 +70,15 @@ import {
   createDirectoryMachine,
   createDirectorySite
 } from '../maintenance/directory-service.mjs';
-import { approveQuotationAndConvert, createQuickQuotation, presentQuotation } from '../workshop/quotation-approval-service.mjs';
+import {
+  approveQuotationAndConvert,
+  cloneQuotation,
+  createQuickQuotation,
+  presentQuotation,
+  rejectQuotation,
+  reviseQuotation,
+  updateQuotationClient
+} from '../workshop/quotation-approval-service.mjs';
 import {
   createDefectReviewCase,
   createRefundObligation,
@@ -109,6 +130,13 @@ export function getV3OperationRegistry() {
     'inventory.warehouse.create': { requiredPermission: 'finance.manage', handle: createMaintenanceWarehouse },
     'inventory.reference-price.set': { requiredPermission: 'finance.manage', handle: setReferenceMaterialPrice },
     'inventory.offcut.create': { requiredPermission: 'finance.manage', handle: createManualOffcut },
+    'inventory.offcut.outline.review': { requiredPermission: 'finance.manage', handle: reviewOffcutOutline },
+    'inventory.quality.report': { requiredPermission: 'workshop.production', handle: reportMaterialQuality },
+    'inventory.quality.decide': { requiredPermission: 'finance.manage', handle: decideMaterialQuality },
+    'finance.catalog.save': { requiredPermission: 'finance.manage', handle: saveAccountCatalogEntry },
+    'finance.catalog.initialize': { requiredPermission: 'finance.manage', handle: initializeAccountCatalog },
+    'pricing.policy.save': { requiredPermission: 'finance.manage', handle: savePricingPolicy },
+    'finance.report.snapshot': { requiredPermission: 'finance.manage', handle: saveFinanceReportSnapshot },
     'inventory.offcut.reserve': { requiredPermission: 'finance.manage', handle: reserveOffcut },
     'inventory.offcut.release': { requiredPermission: 'finance.manage', handle: releaseOffcutReservation },
     'inventory.offcut.sell': { requiredPermission: 'finance.manage', handle: sellOffcutAndDeposit },
@@ -149,8 +177,22 @@ export function getV3OperationRegistry() {
     'workshop.extra-cost.approve': { requiredPermission: 'finance.manage', handle: approveWorkshopExtraCost },
     'workshop.extra-cost.reject': { requiredPermission: 'finance.manage', handle: rejectWorkshopExtraCost },
     'workshop.delivery.confirm': { requiredPermission: 'workshop.production', handle: confirmWorkshopDelivery },
+    'workshop.order.deadline.set': { requiredPermission: 'workshop.production', handle: setWorkshopOrderDeadline },
+    'workshop.order.urgency.change': { requiredPermission: 'workshop.production', handle: setWorkshopOrderUrgency },
+    'workshop.order.hold.request': { requiredPermission: 'workshop.production', handle: requestWorkshopOrderHold },
+    'workshop.order.hold.decide': { requiredPermission: 'finance.manage', handle: decideWorkshopOrderHold },
+    'workshop.cost.decide': { requiredPermission: 'finance.manage', handle: decideWorkshopFinalCost },
+    'workshop.expense.reassign': { requiredPermission: 'finance.manage', handle: reassignWorkshopServiceExpense },
+    'finance.recurring.create': { requiredPermission: 'finance.manage', handle: createRecurringExpense },
+    'finance.recurring.rate': { requiredPermission: 'finance.manage', handle: changeRecurringExpenseRate },
+    'finance.recurring.generate': { requiredPermission: 'finance.manage', handle: generateRecurringExpenseObligations },
+    'finance.recurring.pay': { requiredPermission: 'finance.manage', handle: payRecurringExpense },
     'quotation.create': { requiredPermission: 'finance.manage', handle: createQuickQuotation },
+    'quotation.client.change': { requiredPermission: 'finance.manage', handle: updateQuotationClient },
     'quotation.present': { requiredPermission: 'finance.manage', handle: presentQuotation },
+    'quotation.revise': { requiredPermission: 'finance.manage', handle: reviseQuotation },
+    'quotation.clone': { requiredPermission: 'finance.manage', handle: cloneQuotation },
+    'quotation.reject': { requiredPermission: 'finance.manage', handle: rejectQuotation },
     'quotation.approve': { requiredPermission: 'finance.manage', handle: approveQuotationAndConvert },
     'inventory.revaluation.record': { requiredPermission: 'finance.manage', handle: persistInventoryRevaluation },
     'workshop.shortage.record': { requiredPermission: 'workshop.production', handle: recordMaterialShortage },

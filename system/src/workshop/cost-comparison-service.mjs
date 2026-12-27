@@ -1,4 +1,5 @@
 import { DomainError } from '../core/api-errors.mjs';
+import { evaluateOrderProfitLifecycle } from '../core/v54-policy-enforcement.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -23,7 +24,8 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
     SELECT wo.id, wo.display_number, wo.status, wo.approved_at,
            cs.total_cost_piasters::bigint AS expected_cost_piasters,
            COALESCE((
-             SELECT SUM(qi.quantity * qi.selling_price_piasters)::bigint
+             -- quote_items stores the exact extended line total in this column.
+             SELECT SUM(qi.selling_price_piasters)::bigint
              FROM quote_items qi
              WHERE qi.quote_version_id = wo.approved_quote_version_id
            ), 0)::bigint AS quoted_revenue_piasters,
@@ -50,16 +52,49 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
     LIMIT 60
   `, [workshopOrderId || null]);
 
+  const tables = (await db.query("SELECT to_regclass('workshop_cost_approvals') AS approvals, to_regclass('workshop_defect_cases') AS defects, to_regclass('workshop_production_variances') AS variances")).rows[0];
+  const ids = ordersRes.rows.map((r) => r.id);
+  const approvals = tables.approvals && ids.length ? (await db.query(`
+    SELECT DISTINCT ON (workshop_order_id) workshop_order_id, action,
+      revenue_piasters::text AS revenue, cost_piasters::text AS cost
+    FROM workshop_cost_approvals WHERE workshop_order_id=ANY($1::uuid[])
+    ORDER BY workshop_order_id, sequence_number DESC
+  `, [ids])).rows : [];
+  const latestApproval = new Map(approvals.map((a) => [a.workshop_order_id, a]));
+  const recordedCosts = new Map();
+  if (ids.length && tables.defects) {
+    const rows = (await db.query(`SELECT workshop_order_id, SUM(company_cost_piasters)::text AS cost
+      FROM workshop_defect_cases WHERE workshop_order_id=ANY($1::uuid[]) AND status IN ('decided','closed')
+      GROUP BY workshop_order_id`, [ids])).rows;
+    for (const r of rows) recordedCosts.set(r.workshop_order_id, BigInt(r.cost ?? 0));
+  }
+  if (ids.length && tables.variances) {
+    const rows = (await db.query(`SELECT workshop_order_id, SUM(company_cost_piasters)::text AS cost
+      FROM workshop_production_variances WHERE workshop_order_id=ANY($1::uuid[])
+      GROUP BY workshop_order_id`, [ids])).rows;
+    for (const r of rows) recordedCosts.set(r.workshop_order_id, (recordedCosts.get(r.workshop_order_id) ?? 0n) + BigInt(r.cost ?? 0));
+  }
+
   const rows = ordersRes.rows.map((r) => {
     const expected = BigInt(r.expected_cost_piasters ?? 0);
     const material = BigInt(r.actual_material_piasters ?? 0);
     const extra = BigInt(r.approved_extra_piasters ?? 0);
     const service = BigInt(r.service_expense_piasters ?? 0);
-    const actual = material + extra + service;
+    const recorded = recordedCosts.get(r.id) ?? 0n;
+    const actual = material + extra + service + recorded;
     const revenue = BigInt(r.quoted_revenue_piasters ?? 0);
     const variance = actual - expected;
     const variancePercent = expected > 0n ? Number(((Number(variance) / Number(expected)) * 100).toFixed(1)) : 0;
     const actualProfit = revenue - actual;
+    const approval = latestApproval.get(r.id);
+    const finalized = approval?.action === 'finalized'
+      && BigInt(approval.revenue) === revenue && BigInt(approval.cost) === actual;
+    const profitLifecycle = evaluateOrderProfitLifecycle({
+      estimatedProfitPiasters: (revenue - expected).toString(),
+      actualRevenuePiasters: revenue.toString(),
+      actualCostPiasters: actual.toString(),
+      costFinalized: finalized
+    });
 
     return {
       workshopOrderId: r.id,
@@ -69,11 +104,15 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
       actualMaterialPiasters: material.toString(),
       approvedExtraPiasters: extra.toString(),
       serviceExpensePiasters: service.toString(),
+      recordedLossAndDefectPiasters: recorded.toString(),
       actualTotalCostPiasters: actual.toString(),
       variancePiasters: variance.toString(),
       variancePercent,
       quotedRevenuePiasters: revenue.toString(),
       actualProfitPiasters: actualProfit.toString(),
+      estimatedProfitPiasters: profitLifecycle.estimatedProfitPiasters,
+      profitVariancePiasters: profitLifecycle.variancePiasters,
+      profitState: profitLifecycle.profitState,
       overBudget: variance > 0n
     };
   });

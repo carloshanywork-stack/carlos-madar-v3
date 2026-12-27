@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DomainError } from '../core/api-errors.mjs';
 import { cairoBusinessMonth, computeWorkshopTargetKpi } from './workshop-target-kpi.mjs';
 import { computeDeliveryDebtAging } from '../finance/sales-invoice-service.mjs';
+import { evaluateDeliveryDeadlineAlert } from '../core/v54-policy-enforcement.mjs';
 
 const moduleDir = dirname(fileURLToPath(import.meta.url));
 const migrationPath = resolve(moduleDir, '../../db/migrations/001-command-center.sql');
@@ -603,12 +604,71 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
         FROM workshop_orders
       `);
       const r = wk.rows[0] ?? {};
+      const todayRes = await db.query("SELECT (NOW() AT TIME ZONE 'Africa/Cairo')::date::text AS today");
+      const todayDate = todayRes.rows[0]?.today || new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date());
+      // D016: pre-delivery reminder lead time is configurable through decision_rules (default 1 day).
+      let leadDays = 1;
+      try {
+        const leadRes = await db.query(`
+          SELECT threshold_value FROM decision_rules
+          WHERE rule_key = 'delivery_alert_lead_days' AND active = TRUE
+          ORDER BY specificity DESC, priority DESC, updated_at DESC
+          LIMIT 1
+        `);
+        const raw = leadRes.rows[0]?.threshold_value;
+        const candidate = Array.isArray(raw) ? raw[0] : (raw && typeof raw === 'object' ? (raw.days ?? raw.leadDays) : raw);
+        const parsedDays = Number(candidate);
+        if (Number.isSafeInteger(parsedDays) && parsedDays > 0) leadDays = parsedDays;
+      } catch {
+        leadDays = 1;
+      }
+      const activeRes = await db.query(`
+        SELECT id, display_number, status, delivery_deadline::text AS delivery_deadline, is_urgent, on_hold
+        FROM workshop_orders
+        WHERE status IN ('approved', 'queued', 'in_progress', 'quality_review', 'ready')
+      `);
+      const lateOrders = [];
+      const dueSoonOrders = [];
+      let urgentOrders = 0;
+      let onHoldOrders = 0;
+      for (const row of activeRes.rows) {
+        if (row.is_urgent === true) urgentOrders += 1;
+        if (row.on_hold === true) onHoldOrders += 1;
+        const evaluation = evaluateDeliveryDeadlineAlert({
+          deliveryDeadline: row.delivery_deadline,
+          todayDate,
+          status: row.status,
+          leadDays
+        });
+        const summary = {
+          id: row.id,
+          displayNumber: row.display_number,
+          status: row.status,
+          deliveryDeadline: row.delivery_deadline ?? null,
+          isUrgent: row.is_urgent === true,
+          onHold: row.on_hold === true,
+          daysRemaining: evaluation.daysRemaining
+        };
+        if (evaluation.alert === 'overdue') {
+          lateOrders.push({ ...summary, daysOverdue: Math.abs(evaluation.daysRemaining) });
+        } else if (evaluation.alert === 'due_soon') {
+          dueSoonOrders.push(summary);
+        }
+      }
       return {
         queued: Number(r.queued ?? 0),
         inProgress: Number(r.in_progress ?? 0),
         ready: Number(r.ready ?? 0),
         delivered: Number(r.delivered ?? 0),
-        qualityReview: Number(r.quality_review ?? 0)
+        qualityReview: Number(r.quality_review ?? 0),
+        deliveryToday: todayDate,
+        deliveryAlertLeadDays: leadDays,
+        lateOrders,
+        dueSoonOrders,
+        urgentOrders,
+        onHoldOrders
       };
     }),
 
@@ -749,6 +809,43 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
       occurredAt: workshopSrc.checkedAt,
       targetSection: 'workshop',
       targetFilter: 'quality_review'
+    });
+  }
+  if (workshopSrc.status === 'ok' && (workshopSrc.data.lateOrders?.length ?? 0) > 0) {
+    const late = workshopSrc.data.lateOrders;
+    const mostOverdue = late.reduce((max, order) => Math.max(max, Number(order.daysOverdue ?? 0)), 0);
+    attention.push({
+      id: 'late-workshop-orders',
+      kind: 'metric_alert',
+      severity: 'critical',
+      source: 'الورشة',
+      title: `${late.length} أمر ورشة متأخر عن موعد التسليم`,
+      reason: 'أوامر تجاوزت موعد التسليم المعتمد ولم تُسلّم بعد',
+      limit: `أقصى تأخير ${mostOverdue} يوم`,
+      value: late.length,
+      valueType: 'count',
+      impact: 'تظهر متأخرة حتى التسليم أو اعتماد موعد جديد من المالك',
+      occurredAt: workshopSrc.checkedAt,
+      targetSection: 'workshop',
+      targetFilter: 'late'
+    });
+  }
+  if (workshopSrc.status === 'ok' && (workshopSrc.data.dueSoonOrders?.length ?? 0) > 0) {
+    const dueSoon = workshopSrc.data.dueSoonOrders;
+    attention.push({
+      id: 'due-soon-workshop-orders',
+      kind: 'metric_alert',
+      severity: 'warning',
+      source: 'الورشة',
+      title: `${dueSoon.length} أمر ورشة موعده قريب`,
+      reason: `تذكير قبل التسليم بـ ${workshopSrc.data.deliveryAlertLeadDays} يوم`,
+      limit: `تنبيه قابل للتعديل عبر قاعدة delivery_alert_lead_days`,
+      value: dueSoon.length,
+      valueType: 'count',
+      impact: 'أوامر تحتاج جدولة تسليم قريبة',
+      occurredAt: workshopSrc.checkedAt,
+      targetSection: 'workshop',
+      targetFilter: 'due_soon'
     });
   }
 

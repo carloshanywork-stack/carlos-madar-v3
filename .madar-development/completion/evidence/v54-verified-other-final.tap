@@ -1,0 +1,290 @@
+✔ admin access APIs authenticate, validate filters, and delegate safe account and device operations (51.1663ms)
+✔ admin diagnostic APIs delegate scoped filters, manual imports, and status decisions (30.0966ms)
+✔ admin diagnostic APIs reject bad filters, unauthenticated callers, and unsupported routes (4.509ms)
+✔ emergency API authenticates, records an approved peer heartbeat, and returns a read-only reconciliation plan (23.7196ms)
+✔ emergency reconciliation integration requires management permission and does not trust caller role/approval (5.7292ms)
+✔ admin release APIs delegate scoped filters, creation, and status decisions (44.2888ms)
+✔ admin release APIs reject bad filters, unauthenticated callers, and unsupported routes (11.7255ms)
+✔ admin approval APIs authenticate, validate filters, and delegate decisions (45.5181ms)
+✔ rep maintenance work API authenticates and delegates only supported paging filters (33.393ms)
+✔ rep maintenance work API reports missing integration and requires authentication (2.6063ms)
+✔ admin audit listing validates filters, pages by a stable cursor, and bounds large before/after values (17.7615ms)
+✔ audit listing is restricted to online-capable admins with the server permission (0.8461ms)
+✔ admin audit API authenticates, delegates filters, and rejects duplicate query parameters (31.2148ms)
+✔ login source rate limit uses the socket peer, ignores forwarded headers, and leaves other sources independent (47.6701ms)
+✔ trusted proxy IP parsing and rightmost-untrusted X-Forwarded-For resolution (11.2257ms)
+✔ trusted proxy gives each forwarded client its own source bucket without locking other users (19.8535ms)
+✔ per-account bucket blocks the same login across different sources after 20 failures (25.5404ms)
+✔ device approval code endpoint applies the same source rate limit (18.1718ms)
+✔ admin conflict APIs authenticate, validate paging filters, and delegate one decision (44.2423ms)
+✔ cut plan API returns an authenticated review-only rectangle proposal and SVG (184.4686ms)
+✔ cut plan API requires a V3 admin session and workshop permission (4.0933ms)
+✔ device approval code resolves with local-test default only outside production (2.3586ms)
+✔ device approval code comparison is hash based and handles differing lengths (2.1886ms)
+✔ approve-by-code fails closed with 503 in production when the approval code is missing or weak (29.816ms)
+✔ approve-by-code rejects a wrong code with 403 in production and never queries the database (2.7231ms)
+✔ approve-by-code approves an allowed pending device with the local-test default code (10998.4038ms)
+✔ approve-by-code refuses to approve a web device for a rep user even with the correct code (8045.6802ms)
+✔ maintenance directory API authenticates, delegates filters, and rejects bad query shapes (61.8348ms)
+✔ file transfer API validates sessions, JSON metadata, binary chunks and resume offsets (59.3386ms)
+✔ admin unlinked-file preview route accepts only a bounded limit and returns a read-only preview (5.0315ms)
+✔ admin orphan blob routes strictly page inventory and require empty explicit quarantine or restore commands (9.4259ms)
+✔ admin file-content review routes page pending files and reject unapproved review inputs (13.4461ms)
+✔ GPS playback endpoint authenticates and rejects unknown or repeated filters (33.8998ms)
+✔ machine history API authenticates, validates paging filters, and delegates the UUID path (25.3562ms)
+✔ maintenance cycle API authenticates and strictly validates cycle creation and area publication requests (58.7243ms)
+✔ cycle integrations enforce maintenance.manage before deriving trusted service actor permissions (7.0392ms)
+✔ maintenance report API authenticates, creates idempotent drafts, lists versions and reads one version (44.568ms)
+✔ offcut candidate endpoint validates filters and delegates an authenticated request (31.5741ms)
+✔ offcut candidate endpoint requires an authenticated finance administrator (2.4779ms)
+✔ operation receipt lookup is bound to both authenticated user and device (48.0968ms)
+✔ operation receipt endpoint authenticates, validates the ID, and returns only the projected receipt (57.6925ms)
+✔ pricing calculation endpoint authenticates the admin and returns exact piaster snapshots (58.6703ms)
+✔ pricing calculation endpoint denies unauthenticated and non-admin callers and rejects route filters (7.0928ms)
+✔ packaging estimate endpoint authenticates an admin and rejects unknown paths and duplicate roll types (9.8697ms)
+✔ saved quote version route and reference preview use authenticated admin integrations (4.8056ms)
+✔ remaining-route proposal API authenticates and accepts exactly one duty session id (40.3929ms)
+✔ customer sales statement JSON/PDF routes authenticate callers and reject filters (36.102ms)
+✔ overdue invoice route authenticates and validates the bounded result filter (2.6678ms)
+✔ sales invoice document route can retrieve an immutable numbered version and rejects ambiguous version filters (5.7801ms)
+✖ Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders (12294.7731ms)
+✖ Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice (7261.8244ms)
+✔ sync pull uses the authenticated principal and rejects duplicate or unknown filters (38.8248ms)
+✔ sync pull requires authentication and an explicitly injected integration (2.6678ms)
+✔ sync push API uses server-resolved identity and returns bounded JSON errors (49.6ms)
+✔ sync push API rejects non-JSON, malformed JSON, and oversized bodies (11.4394ms)
+✔ auth session routes delegate identity and decisions to the injected auth service (7.3534ms)
+✔ sync secret comparison requires configured secret and tolerates different lengths (9.1284ms)
+✔ JSON content type and payload detection (6.5524ms)
+✔ non-JSON origin gateway errors are converted to structured ORIGIN_OFFLINE JSON (0.9474ms)
+✔ Vercel proxy module wires the hardened guard helpers (56.1364ms)
+✔ local API serves the V3 web shell and fixed assets with restrictive headers (189.9783ms)
+✔ local API serves every module the V3 web shell imports (92.9235ms)
+✔ GPS track presentation module is served for the web shell (18.2369ms)
+✔ auth profile endpoint returns only the current session profile projection (12.3128ms)
+✔ first-admin setup API exposes setup status and delegates a one-time local request (7.3679ms)
+✔ navigation contract gives each role one entry point and denies the field rep web (5.4663ms)
+✔ navigation contract keeps old links and deep-link routes working (2.4844ms)
+✔ web shell keeps the petrol visual contract without inline styles or external assets (56.3389ms)
+✔ local API serves deep links as the SPA shell and keeps unknown routes 404 (56.9601ms)
+✔ worker order list authenticates the device and rejects route filters (44.529ms)
+✔ admin access provisions role-bound accounts, lists safe device data, and revokes disabled sessions (9504.838ms)
+✔ admin access checks role, permission, and strict filters before reading data (8.7445ms)
+✔ Card 06: unauthenticated requests to file downloads and exports are rejected with 401 (39.6485ms)
+✔ Card 06: FORBIDDEN errors from export/file services propagate with 403 (6.1579ms)
+✔ first V3 admin setup is one-time, provisions only the local web device, and supports login (8843.5241ms)
+✖ RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep (9916.7648ms)
+▶ session authentication binds app, role, device approval, expiry, and server-side permissions
+  ✔ uses salted password hashes and refuses invalid policy inputs (428.2242ms)
+  ✔ limits repeated failures and clears the counter after a valid credential (781.1515ms)
+  ✔ stores only a hash for an unknown login and does not grow it during the lock window (793.115ms)
+  ✔ auto-registers a new device directly under D009 and logs audit entry (318.2512ms)
+  ✔ resolves trusted role/permissions and rejects disabled employee sessions (48.431ms)
+  ✔ allows direct new-device login under D009 while enforcing role-to-app boundaries (266.8929ms)
+  ✔ enforces admin Android online-only and revocation (554.9125ms)
+✔ session authentication binds app, role, device approval, expiry, and server-side permissions (14558.9485ms)
+✔ resolveEffectiveRule applies most specific scope and rejects equal-priority ties (5.886ms)
+✔ command center layouts persist per user and device without cross-account leakage (9862.0623ms)
+✔ non-admin operations role is denied command center and sees only workshop counters in overview (7186.5569ms)
+✔ command center reconciles invoice creation, partial collection, and cancellation (11664.2174ms)
+✔ dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset (15156.3075ms)
+✔ Phase 2 V2 screens: serves /assets/v2-screens.mjs and requires auth on all endpoints (89.6843ms)
+✔ Phase 2 V2 screens: technician workspace excludes pricing fields (1.5752ms)
+✔ local schema bootstrap initializes only an empty target, seeds auth, and rejects silent drift (11257.9534ms)
+✔ local schema bootstrap refuses an untracked non-empty database (5357.9926ms)
+✔ local schema v1 to v2 migration only changes report note-selection checks and is repeatable (11546.5719ms)
+✔ PostgreSQL transaction adapter pins every async query to one checked-out client (13.8067ms)
+✔ PostgreSQL transaction adapter rolls back a failed callback and always releases its client (16.3471ms)
+✔ PostgreSQL transaction adapter isolates nested transactions with savepoints (24.7568ms)
+✔ PostgreSQL adapter requires an injected pool and never creates a connection itself (0.7255ms)
+✔ all V3 PostgreSQL design modules run only in memory and enforce declared constraints (12561.2914ms)
+✔ manual diagnostic import validates the report, redacts again, and is idempotent (11579.2024ms)
+✔ admin status changes require a resolution note, reject stale transitions, and create audit history (10954.4574ms)
+✔ Android and Windows diagnostics are safely projected and paged; non-admin callers are denied (7754.0342ms)
+✔ diagnostic report includes allowlisted device, version, resource, sync and health fields only (14.6582ms)
+✔ free-text details require review and redact credentials, contact details, coordinates, amounts, and paths (15.1494ms)
+✔ diagnostic inputs reject unknown fields, screenshots, invalid counts, and free-form history (1.7704ms)
+✔ diagnostic export requires a one-time preview and writes only after the user picks a JSON path (7.9629ms)
+✔ cancelled, invalid, expired, and existing-file exports do not claim a saved report (8.9498ms)
+✔ diagnostic export writes only inside a temporary V3 profile and refuses to overwrite an existing file (71.1746ms)
+✔ offcut barcode generates deterministic CSP-safe SVG with Western digits (99.5131ms)
+✔ 1D profile cut planner reuses remnants first and accounts for kerf (168.7961ms)
+✔ M3 DB services: stock count, cost comparison, job templates, targets, service expenses, custody, support (13137.4406ms)
+✔ local map tiles support MADAR_MAP_TILES_ROOT, block path traversal, and return null when missing (71.4717ms)
+✔ local file store encrypts, deduplicates, and verifies content inside the V3 data root (208.3371ms)
+✔ local file store refuses invalid keys, escaping roots, and malformed content keys (6.3309ms)
+✔ encrypted local file store inventories and quarantines orphan blobs with safe restore (461.0963ms)
+✔ file metadata index deduplicates encrypted content and keeps unscanned files pending (21303.0931ms)
+✔ resumable encrypted file transfers verify chunks, idempotency, device ownership and final hash (13316.5171ms)
+✔ admin orphan blob reconciliation rechecks references, audits quarantine, and restores without overwrite (9548.0444ms)
+✔ rep file links follow assigned visits, soft-delete only the link and preview safe restore (9190.9115ms)
+✔ file upload rejects unauthorized users, invalid ranges and mismatched final hashes (9585.2227ms)
+✔ uploaded file stays blocked through scanner failure, then audited clean review enables linked download (30890.4005ms)
+✔ assigned maintenance work is paged, actor-scoped, and limited to an explicit safe projection (11218.8234ms)
+✔ assigned maintenance work rejects wrong role, app, permission, and malformed filters before querying (12.3991ms)
+✔ normalizeEgyptianPhone unifies Egyptian mobile, prefixes, punctuation, and Arabic digits (3.9522ms)
+✔ client master enforces unique normalized phones, branches, unified profile, and duplicate review (12868.1154ms)
+✔ maintenance cycles and area publication are CIB-only, idempotent, and month-aware (11476.131ms)
+✔ maintenance directory read supports scoped filters, allowlisted fields, and stable keyset pages (9249.2436ms)
+✔ maintenance directory separates same-named areas by client and records machine identity history (9797.654ms)
+✔ duty GPS opens and closes once, accepts delayed points only inside duty, and deduplicates device events (9759.4796ms)
+✔ GPS playback is admin-only, distinguishes gaps from stops, and reports straight-line distance as an estimate (8228.437ms)
+✔ GPS track presentation collapses stationary jitter without modifying source points (19.4203ms)
+✔ GPS track presentation breaks gaps before jitter filtering (1.2265ms)
+✔ GPS presentation rejects invalid coordinates and invalid jitter thresholds (1.9406ms)
+✔ machine history is admin-only, allowlists identity fields, and pages by event time (12.2552ms)
+✔ machine history rejects unauthorized actors, missing machines, and invalid filters (7.802ms)
+✔ Maintenance catalog seeds 7 categories / 5 action types, enforces countable quantity + justification, and audits changes (10782.1728ms)
+✔ Image rotation persists on file_links, Sharp rotates in memory, and CIB PPTX renders Machine Index without internal notes (7968.9817ms)
+✔ report photo previews are normalized to bounded JPEG thumbnails (77.8722ms)
+✔ PDF and PowerPoint render Arabic and selected photos, and PowerPoint omits private notes (4751.6917ms)
+✔ API report export revalidates selected image link, scan state, stored digest and bytes before PDF generation (2311.5249ms)
+✔ monthly report versions snapshot selected photos and public content while keeping internal notes out of PowerPoint (10772.74ms)
+✔ PDF internal notes require an explicit admin selection after a card photo is selected and remain absent from PowerPoint (8449.4996ms)
+✔ report draft refuses non-admins, non-CIB reports, and photos from outside the selected month (6681.1154ms)
+✔ route proposal groups a geocoded site, keeps individual machine locations separate, excludes completed cards and writes nothing (10574.5368ms)
+✔ nearest-neighbor estimate is deterministic and refuses missing origins (18.9205ms)
+✔ Supervisor Radar enforces admin-only access, Card 05 tenant isolation, overdue attendance, and 8-metric route analysis (10845.4055ms)
+✔ Location correction updates site atomically, approve-all fails atomically on reshoot (409), and Excel exports valid xlsx (8599.6117ms)
+✔ trip folder ZIP parsing rejects zip-slip and symlinks, excludes .incoming, and matches Arabic folders (330.3828ms)
+✔ trip ZIP import stores encrypted photos, persists unmatched folders, and links them in one audited step (23484.7786ms)
+✔ area analysis, area notes, machine note history, and Excel export respect area ordering and privacy (12544.7426ms)
+✔ machine import previews and applies CSV/XLSX atomically by stable code without deleting IDs (10406.2139ms)
+✔ maintenance report versions isolate public notes from internal secrets, render DOCX numbered notes, and add PPTX month dividers (14430.282ms)
+✔ Card 04 split, merge, finance, stock, file, credential and outbox patterns stay review-only (11131.9558ms)
+✔ all source catalog tables without an approved synthetic rule are classified as review-only (9286.2608ms)
+✔ synthetic import maps stable IDs, is repeatable, and reports unknown fields without storing values (10834.0333ms)
+✔ quarantines prototype-named tables and records each duplicate source row without importing either (7258.7311ms)
+✔ synthetic importer rejects non-synthetic manifests and changed content under the same batch key (5387.1832ms)
+✔ rebuilds two isolated targets with identical synthetic imports and idempotent replays (14103.8612ms)
+✔ DEFECT 01 & 02 contract: Android envelope shape passes backend operation engine validation and persists GPS duty + points (8713.2924ms)
+✔ admin approvals apply once, preserve stale requests, and update receipts, pull, and audit atomically (8231.4376ms)
+✔ approval review requires an online web admin with the database permission (30.3785ms)
+✔ pull returns only safe actor-scoped operation outcomes with a resumable server cursor (13.4191ms)
+✔ pull rejects missing permission, malformed cursors, and out-of-scope adapter rows (3.6067ms)
+✔ pull limits page size and rejects unknown filters (0.7952ms)
+✔ shared material snapshots use a strict projection, keyset cursor, version, and tombstone (1.894ms)
+✔ shared snapshots deny reps and unknown entity types before querying (0.9869ms)
+✔ admin conflict review projects safe values, applies a current-version decision, and updates receipt plus pull (6134.8722ms)
+✔ accepting the current value closes a conflict without changing the entity and emits a rejection receipt (2964.1419ms)
+✔ site conflict merges stay inside the machine client and failed decisions remain open (2899.8062ms)
+✔ conflict details and decisions require the online web admin permission (1.8191ms)
+✔ evaluates all 5 emergency operating modes deterministically (1.8675ms)
+✔ elects approved Windows peer as temporary coordinator and fails over on missed heartbeat (241.97ms)
+✔ resolves split-brain deterministically by epoch then priority/role/deviceId (2.9738ms)
+✔ encrypts and authenticates LAN envelopes while rejecting tampering and stale epochs (38.1185ms)
+✔ guards offline invoice counter against rollback and exhaustion (0.697ms)
+✔ evaluates quota exhaustion and low-storage fallback modes (0.5859ms)
+✔ coordinator runtime manages peer heartbeats, failover, network outage, and quota state (4.6662ms)
+✔ reconciliation planner deduplicates operations and isolates version conflicts (1.4845ms)
+✔ local queue writes a safe mutation and its operation atomically and idempotently (9.7357ms)
+✔ dependent operations wait for applied receipts; receipts remain stored after server acknowledgement (3.9204ms)
+✔ network retry uses backoff without changing the operation id and expired send leases recover (1.5815ms)
+✔ financial operations offline remain unnumbered drafts and authority fields never enter the queue (2.763ms)
+✔ server receipts must match an in-flight operation and use a known result state (2.0684ms)
+✔ sync worker times out safely, preserves the operation id, and applies a later receipt (18.202ms)
+✔ sync worker applies a saved receipt on the next local pass without resending it (1.2073ms)
+▶ sync operation engine authenticates, applies once, and records safe outcomes in ephemeral PostgreSQL
+  ✔ applies a mutation once and replays the stored receipt (63.8092ms)
+  ✔ rejects a changed payload under a previously used operation id (7.6723ms)
+  ✔ rolls back partial domain writes for an accepted business rejection (13.3134ms)
+  ✔ stores conflicts without returning entity values to the client (16.743ms)
+  ✔ records an explicit pending admin approval (12.7534ms)
+  ✔ accepts concurrent work from ten separately authenticated representatives (248.3851ms)
+  ✔ rejects authority fields and non-JSON values before creating an operation (2.5829ms)
+  ✔ rechecks server permissions, session, and device state against the database (20.1389ms)
+  ✔ dispatches only server-registered commands and binds the command into idempotency (19.7493ms)
+  ✔ sanitizes unexpected errors and allow-lists public details (0.4618ms)
+✔ sync operation engine authenticates, applies once, and records safe outcomes in ephemeral PostgreSQL (6596.3282ms)
+✔ Phase 3 Card 05/08: QueuedDownloadManager supports resume offsets and SHA-256 verification (6.1823ms)
+✔ Phase 3 Card 08: offline invoice counter recovery and reconciliation handle replay and collisions (0.8206ms)
+✔ Phase 3 Card 27: Health Center returns encrypted file, DPAPI key, and backup destination inventory (0.9792ms)
+✔ health center rejects unauthorized principals (2.5563ms)
+✔ health center reports isolated DB, integrity, and recovery evidence from a synthetic adapter (3.6098ms)
+✔ release creation validates input, stores targets, rejects duplicates, and audits (4457.8671ms)
+✔ release status transitions enforce readiness, allowed paths, stale checks, and audit history (4101.5719ms)
+✔ release listing filters and pages results; invalid filters and unauthorized callers are rejected (4453.1855ms)
+ℹ tests 204
+ℹ suites 0
+ℹ pass 201
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 703174.7979
+
+✖ failing tests:
+
+test at test\api\slice-03-zero-price-and-lifecycle.test.mjs:138:1
+✖ Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders (12294.7731ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'rejected'
+  - 'applied'
+
+      at TestContext.<anonymous> (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/test/api/slice-03-zero-price-and-lifecycle.test.mjs:164:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'rejected',
+    expected: 'applied',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\api\slice-03-zero-price-and-lifecycle.test.mjs:178:1
+✖ Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice (7261.8244ms)
+  AssertionError [ERR_ASSERTION]: {"index":0,"operationId":"4a443c70-3e82-43d5-b142-b696aa376610","response":{"operationId":"4a443c70-3e82-43d5-b142-b696aa376610","entityType":"quotation","entityId":"31000000-0000-4000-8000-000000000201","status":"rejected","errorCode":"QUOTE_NOT_PRESENTED"}}
+  + actual - expected
+
+  + 'rejected'
+  - 'applied'
+
+      at TestContext.<anonymous> (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/test/api/slice-03-zero-price-and-lifecycle.test.mjs:189:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'rejected',
+    expected: 'applied',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\auth\rbac-privacy-audit.test.mjs:35:1
+✖ RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep (9916.7648ms)
+  error: relation "workshop_order_holds" does not exist
+      at de.Oe (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-7O2IVZZB.js:1:18305)
+      at de.et (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-7O2IVZZB.js:1:15690)
+      at de.parse (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-7O2IVZZB.js:1:14364)
+      at z.Ie (file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-PURHYGXJ.js:5:1761)
+      at file:///C:/Users/Carlos.wok/Desktop/carlos-madar-v3/system/node_modules/@electric-sql/pglite/dist/chunk-PURHYGXJ.js:5:1153
+      at wasm://wasm/0241bbbe:wasm-function[11422]:0x565b8b
+      at wasm://wasm/0241bbbe:wasm-function[3764]:0x22c9dc
+      at wasm://wasm/0241bbbe:wasm-function[3805]:0x233356
+      at wasm://wasm/0241bbbe:wasm-function[3815]:0x23358b
+      at wasm://wasm/0241bbbe:wasm-function[10408]:0x5137a4 {
+    length: 120,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '643',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'parse_relation.c',
+    line: '1493',
+    routine: 'parserOpenTable',
+    query: "\n    SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version,\n           w.delivery_deadline::text AS delivery_deadline, w.is_urgent, w.on_hold,\n           w.urgent_changed_by, w.urgent_changed_at,\n           e.full_name AS employee_name,\n           ph.id AS pending_hold_id, ph.reason AS pending_hold_reason,\n           ph.hold_days AS pending_hold_days,\n           ph.proposed_deadline::text AS pending_hold_proposed_deadline\n    FROM workshop_orders w\n    LEFT JOIN employees e ON e.id = w.responsible_employee_id\n    LEFT JOIN LATERAL (\n      SELECT h.id, h.reason, h.hold_days, h.proposed_deadline\n      FROM workshop_order_holds h\n      WHERE h.workshop_order_id = w.id AND h.status = 'pending_admin_approval'\n      ORDER BY h.requested_at DESC\n      LIMIT 1\n    ) ph ON TRUE\n    WHERE 1=1\n    ORDER BY w.is_urgent DESC, w.delivery_deadline ASC NULLS LAST, w.approved_at DESC, w.display_number DESC\n    LIMIT $1\n  ",
+    params: [ 50 ],
+    queryOptions: undefined
+  }

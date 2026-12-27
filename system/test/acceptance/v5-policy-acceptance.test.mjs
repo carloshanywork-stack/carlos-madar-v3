@@ -18,6 +18,18 @@ import { computeDeliveryDebtAging } from '../../src/finance/sales-invoice-servic
 import { resolveRefundSettlement } from '../../src/finance/refund-obligation.mjs';
 import { computeWorkshopTargetKpi } from '../../src/dashboard/workshop-target-kpi.mjs';
 
+test('D075 compatible fixed-orientation products share a sheet without double charging',()=>{
+  const material={materialId:'material-1',sheetWidthMm:100,sheetLengthMm:100,partWidthMm:20,partLengthMm:50,
+    referenceUnitPricePiasters:'100000',actualUnitCostPiasters:'80000'};
+  const products=[{description:'A',quantity:9,materials:[material]},{description:'B',quantity:1,materials:[material]}];
+  const independent=calculateUnifiedQuote({products});
+  const shared=calculateUnifiedQuote({products,shareCompatibleSheets:true});
+  assert.equal(independent.products.reduce((n,p)=>n+BigInt(p.materialRefPiasters),0n),110000n);
+  assert.equal(shared.products.reduce((n,p)=>n+BigInt(p.materialRefPiasters),0n),100000n);
+  assert.equal(shared.products.reduce((n,p)=>n+BigInt(p.materialActualPiasters),0n),80000n);
+  assert.deepEqual(shared.products.map(p=>p.grids[0].grid.sharedSheetEquivalent),['0.9000','0.1000']);
+});
+
 test('V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture', () => {
   const quote = calculateUnifiedQuote({
     products: [

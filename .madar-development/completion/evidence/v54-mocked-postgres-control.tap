@@ -1,0 +1,16 @@
+✔ ensureLocalPostgres skips pg_ctl when the local port is already open (9.9017ms)
+✔ ensureLocalPostgres fails clearly when pg_ctl or the data directory is missing (10.3577ms)
+✔ ensureLocalPostgres starts PostgreSQL when the port is closed and waits for readiness (3.0961ms)
+✔ runPgCtl resolves on process exit even if stdio pipes stay open (2.9056ms)
+✔ ensureLocalPostgres clears a stale postmaster.pid before starting (81.6235ms)
+✔ ensureLocalPostgres refuses to start a second server over a live pid with a closed port (29.8715ms)
+✔ ensureLocalPostgres surfaces pg_ctl failures with exit code detail (2.3689ms)
+✔ waitForPort returns false when the deadline passes without an open port (1.5876ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 559.3267

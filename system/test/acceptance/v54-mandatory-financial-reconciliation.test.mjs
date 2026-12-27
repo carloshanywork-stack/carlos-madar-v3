@@ -291,7 +291,8 @@ test('V5.4 Rounding reconciliation: 1,000 EGP divided across 3 units stays EXACT
     await adapter.transaction((tx) => presentQuotation(tx, adminActor('quotation', quoteId), { quotationId: quoteId }));
     const converted = await adapter.transaction((tx) => approveQuotationAndConvert(tx, { ...adminActor('quotation', quoteId), operationId: approveOp2 }, {
       quotationId: quoteId,
-      approvalDate: '2026-12-16'
+      approvalDate: '2026-12-16',
+      depositExemptionReason: 'موافقة اختبار التقريب'
     }));
     assert.equal(converted.invoiceTotalPiasters, 100000, 'Generated invoice MUST be EXACTLY 1,000.00 EGP (100,000 piasters, NEVER 99,999)');
 

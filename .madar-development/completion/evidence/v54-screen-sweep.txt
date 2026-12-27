@@ -1,0 +1,36 @@
+SWEPT 33 screens across admin (9 hubs) & operations (1 hub)
+OVERFLOW WIDTHS on overview: NONE
+ERRORS: 0 (fatal: 0), BLOCKED: 0
+  [admin] الرئيسية > (root): btns=25 forms=0 sel=1 inp=0
+  [admin] العملاء والمواقع > العملاء: btns=10 forms=0 sel=1 inp=1
+  [admin] العملاء والمواقع > المناطق: btns=4 forms=0 sel=1 inp=1
+  [admin] العملاء والمواقع > المواقع: btns=4 forms=0 sel=2 inp=1
+  [admin] العملاء والمواقع > الماكينات: btns=24 forms=0 sel=4 inp=3
+  [admin] المبيعات > عروض الأسعار: btns=26 forms=0 sel=1 inp=0
+  [admin] المبيعات > الفواتير والتحصيل: btns=35 forms=0 sel=1 inp=0
+  [admin] الورشة والإنتاج > أوامر الشغل: btns=23 forms=0 sel=1 inp=0
+  [admin] الورشة والإنتاج > قوالب القص (DXF): btns=1 forms=0 sel=0 inp=0
+  [admin] الورشة والإنتاج > مساحة الفني: btns=1 forms=0 sel=0 inp=0
+  [admin] الورشة والإنتاج > إدارة التسعير والعمليات: btns=22 forms=1 sel=4 inp=19
+  [admin] المخزون والمشتريات > المخزون والبواقي والعُهد: btns=22 forms=0 sel=0 inp=0
+  [admin] المخزون والمشتريات > المشتريات والموردون: btns=1 forms=0 sel=0 inp=0
+  [admin] المالية والمحاسبة > الخزنة: btns=9 forms=0 sel=0 inp=0
+  [admin] المالية والمحاسبة > دفتر الأستاذ العام: btns=1 forms=0 sel=0 inp=1
+  [admin] الصيانة الميدانية > دورات الصيانة: btns=8 forms=0 sel=2 inp=4
+  [admin] الصيانة الميدانية > التقارير (PDF/PPTX/DOCX): btns=3 forms=0 sel=2 inp=3
+  [admin] الصيانة الميدانية > مراجعة الصور: btns=1 forms=0 sel=0 inp=0
+  [admin] الصيانة الميدانية > رادار المشرف: btns=17 forms=0 sel=2 inp=6
+  [admin] الصيانة الميدانية > GPS والمسارات: btns=1 forms=1 sel=0 inp=2
+  [admin] الصيانة الميدانية > الأرشيف: btns=1 forms=0 sel=0 inp=0
+  [admin] الصيانة الميدانية > أسباب الأعطال والإجراءات: btns=5 forms=1 sel=4 inp=3
+  [admin] الموظفون والرواتب > الموظفون: btns=1 forms=0 sel=0 inp=0
+  [admin] الموظفون والرواتب > الحضور والورديات: btns=1 forms=0 sel=0 inp=1
+  [admin] الموظفون والرواتب > الرواتب والسُلف: btns=21 forms=0 sel=0 inp=0
+  [admin] الإدارة والنظام > الإشعارات: btns=3 forms=0 sel=0 inp=0
+  [admin] الإدارة والنظام > الحسابات والأجهزة: btns=12 forms=0 sel=1 inp=1
+  [admin] الإدارة والنظام > صحة النظام: btns=9 forms=0 sel=0 inp=0
+  [admin] الإدارة والنظام > إعدادات الشركة: btns=2 forms=2 sel=1 inp=8
+  [operations] الورشة والإنتاج > أوامر الشغل: btns=17 forms=0 sel=1 inp=0
+  [operations] الورشة والإنتاج > قوالب القص (DXF): btns=1 forms=0 sel=0 inp=0
+  [operations] الورشة والإنتاج > مساحة الفني: btns=1 forms=0 sel=0 inp=0
+  [operations] الورشة والإنتاج > إدارة التسعير والعمليات: btns=9 forms=3 sel=6 inp=6

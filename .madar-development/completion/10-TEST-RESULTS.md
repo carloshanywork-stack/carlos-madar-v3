@@ -1,5 +1,7 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> The results below are historical. See [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md) and the V5.4 evidence files for the current local runs, exclusions and fixture corrections.
+
 ## Full Dynamic Discovery (`system/test/**/*.test.mjs`)
 - **Total test files discovered:** **112**
 - **Isolated test files executed:** **107** (3 sequential-inside-batch UTF-8 TAP runs; zero sockets, zero localhost, zero access to persistent DBs)

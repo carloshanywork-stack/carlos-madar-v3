@@ -1,5 +1,7 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
+> Current takeover evidence and limitations are in [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md). Historical readiness columns are not proof of full integration. In particular, check the limited scope of D075, D077 and the control evidence before treating a row as accepted.
+
 > Generated directly from `.madar-development/MADAR-V3-STANDALONE-PROMPT-V5.md` and actual workspace verification on 2026-12-27.
 > Readiness states are strictly separated: `CODE IMPLEMENTED`, `VERIFIED LOCALLY`, `VERIFIED IN ISOLATED BROWSER`, `VERIFIED ON VERCEL` (PENDING — no local CLI/auth), `VERIFIED ON PHYSICAL DEVICE` (BLOCKED — no device), `OWNER ACCEPTED` (PENDING).
 
@@ -19,19 +21,19 @@
 | D010 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D011 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
 | D012 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
-| D013 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D014 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D015 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D016 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D013 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_change_orders`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
+| D014 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
+| D015 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
+| D016 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D017 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_defect_cases`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D018 | 09 | `system/src/finance/sales-invoice-service.mjs; command-center-service.mjs` | YES (`deliveries` + `decision_rules`) | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (configurable thresholds) |
 | D019 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D020 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D021 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D022 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D023 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D023 | 09 | `system/apps/api/server.mjs` (negative boundary) | N/A | YES (absent) | YES (absent) | YES | YES (verified absent) | NO | NO | N/A | VERIFIED LOCALLY (prohibited flow absent) |
 | D024 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | YES | YES | PARTIAL | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
-| D025 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D025 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit policy) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D026 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D027 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D028 | 08 | `system/src/finance/v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
@@ -55,25 +57,25 @@
 | D046 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D047 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D048 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D049 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D049 | 06 | `system/src/workshop/pricing-policy-service.mjs; system/src/workshop/quotation-approval-service.mjs; v5-workflows.mjs` | YES | YES | YES | YES | YES | PARTIAL | NO | N/A | VERIFIED LOCALLY: versioned policy, draft repricing and frozen presented quotes; policy activation exercised in UI |
 | D050 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D051 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D052 | 11 | `system/src/dashboard/workshop-target-kpi.mjs; command-center-service.mjs; app.mjs` | YES | YES (`?month=`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (Cairo month KPI card) |
-| D053 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D053 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (no double count) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D054 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D055 | 09 | `system/src/finance/open-period.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D056 | 02 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D057 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D058 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D059 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D059 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (RBAC unit) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
 | D060 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D061 | 07 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`quotation_draft_autosaves`) | YES (sync op + overview) | YES (save + restore) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D062 | 00 | `.madar-development/completion/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D063 | 03 | `system/src/maintenance/client-master-service.mjs; v5-workflows.mjs` | YES (`client_phones` + `audit_log`) | YES (`merge` + `phone-history`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (atomic merge + history) |
 | D064 | 03 | `system/src/maintenance/client-master-service.mjs; v5-workflows.mjs` | YES (`client_phones` + `audit_log`) | YES (`merge` + `phone-history`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (soft-delete + history) |
-| D065 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D066 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D067 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D065 | 07 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
+| D066 | 07 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
+| D067 | 07 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
 | D068 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D069 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D070 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
@@ -81,42 +83,42 @@
 | D072 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D073 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D074 | 05 | `system/src/workshop/owner-policy-v2.mjs; rectangular-cut-planner.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D075 | 05 | `system/src/workshop/owner-policy-v2.mjs; rectangular-cut-planner.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D076 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D077 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D078 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D075 | 05 | `system/src/workshop/unified-pricing-engine.mjs; rectangular-cut-planner.mjs` | PARTIAL | PARTIAL | YES | PARTIAL | PARTIAL | NO | NO | N/A | PARTIAL: shared fixed-orientation identical geometry only; general mixed geometry remains open |
+| D076 | 04 | `system/src/workshop/offcut-cut-service.mjs; system/db/migrations/013-multiple-cut-remainders.sql` | YES | YES | YES | PARTIAL | YES | NO | NO | N/A | PARTIAL: independent right/bottom pieces supported; arbitrary multiple pieces and full UI flow remain open |
+| D077 | 04 | `system/src/finance/offcut-service.mjs; app.mjs` | YES | YES | YES | PARTIAL | YES | NO | NO | N/A | PARTIAL: validated manual outline and review; irregular automatic reservation excluded |
+| D078 | 04 | `system/src/finance/material-quality-service.mjs; v5-workflows.mjs` | YES | YES | YES | YES | YES | YES | NO | N/A | VERIFIED LOCALLY: quality hold and release; admin UI observed with disposable DB |
 | D079 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D080 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D081 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D082 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D083 | 04 | `system/src/finance/workshop-material-service.mjs; offcut-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D083 | 04 | `system/src/finance/unit-conversion.mjs; workshop-material-service.mjs; app.mjs` | YES | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY: compatible units and precision guard; UI interaction pending |
 | D084 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D085 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D086 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D087 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D088 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D089 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D086 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_worker_reassignments`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
+| D087 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
+| D088 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
+| D089 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D090 | 08 | `system/src/workshop/work-order-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D091 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D092 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D093 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D094 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D091 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_production_variances`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
+| D092 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
+| D093 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_production_variances`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
+| D094 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_change_orders`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D095 | 08 | `system/src/workshop/work-order-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D096 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D096 | 08 | `system/src/workshop/unified-pricing-engine.mjs; sales-invoice-service.mjs` | YES (`invoice_versions.snapshot`) | YES | YES (300/200=100) | YES | YES (12-layer E2E) | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
 | D097 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_defect_cases`) | YES (sync op) | YES (carrier_claim + cost) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
-| D098 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D099 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D098 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
+| D099 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
 | D100 | 09 | `system/src/finance/sales-invoice-service.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
-| D101 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D101 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D102 | 09 | `system/src/finance/refund-obligation.mjs; work-order-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D103 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D104 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D105 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D106 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D105 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
+| D106 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D107 | 09 | `system/src/finance/sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D108 | 09 | `system/src/finance/open-period.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D109 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D110 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D108 | 09 | `system/src/finance/finance-report-service.mjs; app.mjs; system/db/migrations/012-financial-report-snapshots.sql` | YES | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY: immutable saved report and live comparison; UI interaction pending |
+| D109 | 12A | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
+| D110 | 12A | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
 | D111 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D112 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D113 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
@@ -127,11 +129,11 @@
 | D118 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D119 | 02 | `system/src/` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D120 | 13 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D121 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D121 | 11 | `system/src/dashboard/command-center-service.mjs` | YES (`readSafeSource`) | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (unavailable fallback) |
 | D122 | 12B | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs; app.mjs` | YES (`user_table_preferences`) | YES (sync op + overview) | YES (bound to `invoices`/`workshop_orders`/`quotations`) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + 3 tables bound) |
 | D123 | 12B | `system/src/dashboard/global-search-service.mjs; v5-workflows.mjs; app.mjs` | YES (assignment join) | YES (`GET /api/v3/search`) | YES (dropdown) | YES | YES (2-rep isolation) | NO | NO | N/A | VERIFIED LOCALLY (strict RBAC isolation) |
-| D124 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D125 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D124 | 11 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
+| D125 | 11 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D126 | 01 | `system/scripts/build-vercel-preview.mjs; app.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D127 | 01 | `system/scripts/build-vercel-preview.mjs; app.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
 | D128 | 00 | `.madar-development/completion/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY |
