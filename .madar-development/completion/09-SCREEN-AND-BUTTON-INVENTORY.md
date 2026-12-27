@@ -6,13 +6,14 @@
 
 | File | Lines | Buttons | Forms | Dropdowns (`<select>`) | Inputs | File Uploads | Total Controls |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `app.mjs` | 7,719 | 219 | 15 | 35 | 93 | 3 | **365** |
+| `app.mjs` | 7,744 | 176 | 10 | 21 | 87 | 3 | **294** |
 | `v2-screens.mjs` | 1,355 | 49 | 6 | 10 | 29 | 0 | **94** |
+| `v5-workflows.mjs` | 652 | 31 | 9 | 4 | 39 | 1 | **83** |
 | `erp-panels.mjs` | 377 | 11 | 0 | 0 | 0 | 0 | **11** |
 | `supervisor-map.mjs` | 325 | 6 | 0 | 1 | 1 | 0 | **8** |
 | `navigation.mjs` | 149 | 0 | 0 | 0 | 0 | 0 | **0** |
 | `gps-track-presentation.mjs` | 56 | 0 | 0 | 0 | 0 | 0 | **0** |
-| **TOTAL LIVE** | **9,981** | **285** | **21** | **46** | **123** | **3** | **478** |
+| **TOTAL LIVE** | **10,658** | **273** | **25** | **36** | **156** | **4** | **490** |
 
 ## Navigation Entry Points (`navigation.mjs`)
 - `admin` → `overview` (الرئيسية / مركز القيادة — 9 right-side RTL groups)

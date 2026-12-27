@@ -1378,3 +1378,6 @@ tbody tr:hover { background: var(--surface-2); }
 #topbar-search-form {
   position: relative;
 }
+.is-col-hidden {
+  display: none;
+}

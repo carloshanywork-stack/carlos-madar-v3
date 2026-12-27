@@ -435,3 +435,38 @@ export async function mergeClients(db, principal, targetClientId, input = {}) {
     });
   });
 }
+
+/**
+ * D063 / D064: Read complete phone history & merge audit trail for a client.
+ * Never exposes deleted unrelated clients; preserves prior phone numbers across merges.
+ */
+export async function listClientPhoneHistory(db, principal, clientId) {
+  assertClientManager(principal);
+  await ensureClientMasterSchema(db);
+  if (!UUID_RE.test(clientId ?? '')) throw new DomainError('INVALID_CLIENT_ID', 400, 'معرّف العميل غير صالح.');
+  const clientRes = await db.query(
+    `SELECT id, client_code, name, phone, deleted_at FROM clients WHERE id = $1`,
+    [clientId]
+  );
+  if (!clientRes.rows[0]) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل غير موجود.');
+  const phonesRes = await db.query(
+    `SELECT id, raw_phone, normalized_phone, label, is_primary, created_by, created_at
+     FROM client_phones
+     WHERE client_id = $1
+     ORDER BY is_primary DESC, created_at ASC`,
+    [clientId]
+  );
+  const mergesRes = await db.query(
+    `SELECT id, actor_id, occurred_at, before_data, after_data
+     FROM audit_log
+     WHERE action = 'client.merged' AND entity_id = $1
+     ORDER BY occurred_at DESC
+     LIMIT 50`,
+    [clientId]
+  );
+  return Object.freeze({
+    client: clientRes.rows[0],
+    phones: phonesRes.rows,
+    mergeHistory: mergesRes.rows
+  });
+}

@@ -6,7 +6,7 @@
 | B — Cancellation (before & after start + `D102`) | YES | **YES** (`stage10-cancel-and-delivery.test.mjs`) | NO | NO | N/A | Unpaid refund liability wired into `work-order-service.mjs` |
 | C — Financial Integrity (`D001` overpayment blocked) | YES | **YES** (`sales-invoice-service.test.mjs`) | PARTIAL (manual alloc) | NO | N/A | Zero overpayment credit; historical audit rows preserved |
 | D — Inventory Revaluation (500 frozen / 700 revalued) | YES | **YES** (`v5-persistence-e2e.test.mjs`) | NO | NO | N/A | Writes `inventory_revaluation_history` & `audit_log` |
-| E — Payroll (`D033/034/037/039/040/043/006/030/036/044`) | YES | **YES** (engine + DB import/conflict) | NO | NO | N/A | Web Excel upload UI remaining |
+| E — Payroll (`D033/034/037/039/040/043/006/030/036/044`) | YES | **YES** (engine + offline `.xlsx`/CSV + `D006` corrections) | YES (local static) | NO | N/A | Full `v5-workflows` Attendance & Corrections UI wired |
 | F — Maintenance (CIB cycle → archive) | PARTIAL | **YES** (local contracts & tests) | PARTIAL (CIB setup) | NO | **BLOCKED** | Physical device/GPS separate |
-| G — Role Privacy (`admin` / `operations` / `rep`) | YES | **YES** (`rbac-privacy-audit.test.mjs` + redaction) | PARTIAL | NO | **BLOCKED** | Rep web denied; shortage & defect cost hidden from `operations` |
-| H — UI Acceptance (478 live controls) | PARTIAL | PARTIAL | PARTIAL (`verify-preview-workflows.mjs`) | NO | N/A | Remaining untested controls pending automated sweep |
+| G — Role Privacy (`admin` / `operations` / `rep`) | YES | **YES** (`rbac-privacy-audit` + 2-rep `D123` + cost redaction) | YES (local static) | NO | **BLOCKED** | Rep web denied; shortage & defect cost hidden from `operations`; reps see only assigned machines |
+| H — UI Acceptance (490 live controls) | PARTIAL | **YES** (static 0-inline/0-localhost audit) | PARTIAL (`verify-preview-workflows.mjs`) | NO | N/A | Full individual control interaction sweep pending |

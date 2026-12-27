@@ -91,6 +91,7 @@ import {
   addClientBranch,
   addClientPhone,
   getClientUnifiedProfile,
+  listClientPhoneHistory,
   mergeClients,
   quickCreateClient,
   reviewDuplicateLegacyPhones
@@ -99,6 +100,7 @@ import { calculateExactSheetGrid, calculateWorkshopPriceV2, compareCuttingPlansV
 import { calculateUnifiedQuote } from '../../src/workshop/unified-pricing-engine.mjs';
 import { executeGlobalSearch } from '../../src/dashboard/global-search-service.mjs';
 import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
+import { parseAttendanceXlsxBuffer } from '../../src/payroll/xlsx-attendance-parser.mjs';
 import { getDashboardOverview, getTreasuryOverview, listSalesInvoicesOverview, listWorkshopExtraCosts, listWorkshopOrdersAdmin } from '../../src/dashboard/overview-query-service.mjs';
 import {
   activateDashboardLayout,
@@ -421,11 +423,18 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     },
     globalSearch: (principal, query, options) => executeGlobalSearch(db, principal, query, options),
     getV5WorkflowsOverview: (principal) => getV5WorkflowsOverview(db, principal),
+    parseAttendanceXlsx: async (principal, input) => {
+      if (!principal || principal.role !== 'admin') throw new DomainError('FORBIDDEN', 403, 'استيراد Excel متاح للأدمن فقط.');
+      const b64 = String(input?.base64 ?? '').trim();
+      if (!b64) throw new DomainError('XLSX_EMPTY', 400, 'محتوى ملف Excel مطلوب.');
+      return parseAttendanceXlsxBuffer(Buffer.from(b64, 'base64'));
+    },
     getDashboardOverview: (principal) => getDashboardOverview(db, principal),
     quickCreateClient: (principal, input) => quickCreateClient(db, principal, input),
     addClientPhone: (principal, clientId, input) => addClientPhone(db, principal, clientId, input),
     addClientBranch: (principal, clientId, input) => addClientBranch(db, principal, clientId, input),
     getClientUnifiedProfile: (principal, clientId) => getClientUnifiedProfile(db, principal, clientId),
+    listClientPhoneHistory: (principal, clientId) => listClientPhoneHistory(db, principal, clientId),
     mergeClients: (principal, targetClientId, input) => mergeClients(db, principal, targetClientId, input),
     reviewDuplicateLegacyPhones: (principal) => reviewDuplicateLegacyPhones(db, principal),
     getCommandCenterSummary: (principal, options) => getCommandCenterSummary(db, principal, options),

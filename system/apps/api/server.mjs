@@ -345,6 +345,21 @@ export function createApiHandler(env = process.env, integrations = {}) {
       }
       return;
     }
+    if (request.method === 'POST' && request.url === '/api/v3/payroll/attendance/parse-xlsx') {
+      try {
+        if (typeof integrations.resolvePrincipal !== 'function' || typeof integrations.parseAttendanceXlsx !== 'function') {
+          throw new DomainError('PAYROLL_NOT_CONFIGURED', 503, 'قارئ ملفات Excel غير متاح في بيئة V3 دي.');
+        }
+        const principal = await integrations.resolvePrincipal(request);
+        if (!principal) throw new DomainError('UNAUTHENTICATED', 401, 'سجّل الدخول الأول.');
+        const body = await readJsonBody(request);
+        sendJson(response, 200, await integrations.parseAttendanceXlsx(principal, body));
+      } catch (error) {
+        const safe = toApiError(error, randomUUID());
+        sendJson(response, safe.status, safe.body);
+      }
+      return;
+    }
     if (request.method === 'GET' && request.url.startsWith('/api/v3/search')) {
       try {
         if (typeof integrations.resolvePrincipal !== 'function' || typeof integrations.globalSearch !== 'function') {
@@ -596,6 +611,12 @@ export function createApiHandler(env = process.env, integrations = {}) {
         } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/branches$/i.test(url.pathname)) {
           const clientId = url.pathname.split('/')[4];
           sendJson(response, 201, await integrations.addClientBranch(principal, clientId, await readJsonBody(request)));
+        } else if (request.method === 'GET' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/phone-history$/i.test(url.pathname)) {
+          if (typeof integrations.listClientPhoneHistory !== 'function') {
+            throw new DomainError('CLIENTS_NOT_CONFIGURED', 503, 'سجل هواتف العميل مش متاح في بيئة V3 دي.');
+          }
+          const clientId = url.pathname.split('/')[4];
+          sendJson(response, 200, await integrations.listClientPhoneHistory(principal, clientId));
         } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/merge$/i.test(url.pathname)) {
           if (typeof integrations.mergeClients !== 'function') {
             throw new DomainError('CLIENTS_NOT_CONFIGURED', 503, 'خدمة دمج العملاء مش متاحة في بيئة V3 دي.');

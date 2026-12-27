@@ -803,6 +803,14 @@ async function route(url, method = 'GET', rawBody = null) {
       quotationAutosaves: isAdmin ? (v5.quotationAutosaves || []).filter((d) => d.user_id === profile.userId) : []
     });
   }
+  if (/^\/api\/v3\/clients\/[^/]+\/phone-history$/.test(path) && method === 'GET') {
+    const denied = requireAdminRole(profile, 'سجل هواتف العميل متاح للمالك فقط.');
+    if (denied) return denied;
+    const cid = path.split('/')[4];
+    const c = db.clients.find((x) => x.id === cid);
+    if (!c) return errJson('CLIENT_NOT_FOUND', 'العميل غير موجود.', 404);
+    return json({ client: c, phones: c.phones || [], mergeHistory: c.mergeHistory || [] });
+  }
   if (/^\/api\/v3\/clients\/[^/]+\/merge$/.test(path) && method === 'POST') {
     const denied = requireAdminRole(profile, 'دمج العملاء متاح للمالك فقط.');
     if (denied) return denied;

@@ -12,7 +12,7 @@
 | D003 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D004 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D005 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D006 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
+| D006 | 12A | `system/src/payroll/attendance-service.mjs; v5-persistence-service.mjs; v5-workflows.mjs` | YES (`payroll_adjustments`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D007 | 09 | `system/src/finance/open-period.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D008 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D009 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
@@ -23,8 +23,8 @@
 | D014 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D015 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D016 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D017 | 08 | `system/src/finance/v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D018 | 09 | `system/src/finance/sales-invoice-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
+| D017 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_defect_cases`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
+| D018 | 09 | `system/src/finance/sales-invoice-service.mjs; command-center-service.mjs` | YES (`deliveries` + `decision_rules`) | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (configurable thresholds) |
 | D019 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D020 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D021 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
@@ -36,7 +36,7 @@
 | D027 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D028 | 08 | `system/src/finance/v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D029 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D030 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
+| D030 | 12A | `system/src/payroll/xlsx-attendance-parser.mjs; attendance-service.mjs; v5-workflows.mjs` | YES (`attendance_records`) | YES (`parse-xlsx` + sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (offline XLSX + CSV) |
 | D031 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D032 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D033 | 12A | `system/src/payroll/calculator.mjs; attendance-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
@@ -58,7 +58,7 @@
 | D049 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D050 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D051 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D052 | 11 | `system/src/dashboard/workshop-target-kpi.mjs; command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
+| D052 | 11 | `system/src/dashboard/workshop-target-kpi.mjs; command-center-service.mjs; app.mjs` | YES | YES (`?month=`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (Cairo month KPI card) |
 | D053 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D054 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D055 | 09 | `system/src/finance/open-period.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
@@ -67,10 +67,10 @@
 | D058 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D059 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D060 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D061 | 07 | `system/src/finance/v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
+| D061 | 07 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`quotation_draft_autosaves`) | YES (sync op + overview) | YES (save + restore) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D062 | 00 | `.madar-development/completion/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D063 | 03 | `system/src/maintenance/client-master-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D064 | 03 | `system/src/maintenance/client-master-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D063 | 03 | `system/src/maintenance/client-master-service.mjs; v5-workflows.mjs` | YES (`client_phones` + `audit_log`) | YES (`merge` + `phone-history`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (atomic merge + history) |
+| D064 | 03 | `system/src/maintenance/client-master-service.mjs; v5-workflows.mjs` | YES (`client_phones` + `audit_log`) | YES (`merge` + `phone-history`) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (soft-delete + history) |
 | D065 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D066 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D067 | 07 | `system/src/workshop/quotation-approval-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
@@ -103,7 +103,7 @@
 | D094 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D095 | 08 | `system/src/workshop/work-order-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D096 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D097 | 08 | `system/src/finance/v5-persistence-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D097 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_defect_cases`) | YES (sync op) | YES (carrier_claim + cost) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D098 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D099 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D100 | 09 | `system/src/finance/sales-invoice-service.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
@@ -128,8 +128,8 @@
 | D119 | 02 | `system/src/` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D120 | 13 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D121 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
-| D122 | 12B | `system/src/finance/v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D123 | 12B | `system/src/` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D122 | 12B | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`user_table_preferences`) | YES (sync op + overview) | YES (save/display + helper) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (legacy table binding pending) |
+| D123 | 12B | `system/src/dashboard/global-search-service.mjs; v5-workflows.mjs; app.mjs` | YES (assignment join) | YES (`GET /api/v3/search`) | YES (dropdown) | YES | YES (2-rep isolation) | NO | NO | N/A | VERIFIED LOCALLY (strict RBAC isolation) |
 | D124 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D125 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D126 | 01 | `system/scripts/build-vercel-preview.mjs; app.mjs` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
@@ -152,13 +152,13 @@ Total Decisions Tracked: **128**
 | FIX-008 | See V5 | VERIFIED LOCALLY — Quote-level commercial rounding (`D011/012`) replaced unit ceiling | Incorrect commercial rounding at unit level. |
 | FIX-009 | See V5 | PARTIAL — `unified-pricing-engine.mjs` added; legacy deprecation remaining | Legacy and new pricing policy conflicts. |
 | FIX-010 | See V5 | PARTIAL — Both `sheetPricing` and `unifiedPricing` persisted in `cost_snapshots` | Incompatibility between sheetPricing and pricingInput snapshots. |
-| FIX-011 | See V5 | PARTIAL — `unifiedPricing` supports multi-product backend; web UI builder pending | Multi-material calculations restricted to one quotation product. |
+| FIX-011 | See V5 | VERIFIED LOCALLY — `unifiedPricing` backend + `v5-workflows.mjs` multi-product/multi-material UI builder wired | Multi-material calculations restricted to one quotation product. |
 | FIX-012 | See V5 | VERIFIED LOCALLY — Hardcoded 100-material & 50-item caps removed | Hardcoded or unexplained material limits. |
 | FIX-013 | See V5 | VERIFIED IN ISOLATED BROWSER — Deposit exemption reason enforced when deposit=0 | Missing authoritative deposit exemption enforcement. |
 | FIX-014 | See V5 | VERIFIED LOCALLY — `assertLowMarginApproval` enforced inside `quotation-approval-service.mjs` | Missing recorded low-margin approval. |
 | FIX-015 | See V5 | VERIFIED IN ISOLATED BROWSER — `source: workshop_quote` & `work_order_id` linking fixed | Incorrect invoice and workshop-order linkage in the preview. |
 | FIX-016 | See V5 | VERIFIED LOCALLY — Unique sequences & `operation_id` replay guard | Duplicate document numbers and concurrent submission risks. |
-| FIX-017 | See V5 | VERIFIED LOCALLY — `deliveries.delivered_at` + `computeDeliveryDebtAging` integrated in `listOverdueSalesInvoices` & `command-center-service.mjs` | Incorrect debt aging based only on due_date. |
+| FIX-017 | See V5 | VERIFIED LOCALLY — `deliveries.delivered_at` + `computeDeliveryDebtAging` integrated with configurable `decision_rules` (`debt_aging_days`) | Incorrect debt aging based only on due_date. |
 | FIX-018 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Workshop assignment requiring Administrator access. |
 | FIX-019 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Supervisor responsibility mixed with worker assignment. |
 | FIX-020 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Manufacturing receipt incorrectly triggering execution state. |
@@ -189,7 +189,7 @@ Total Defects Tracked: **36**
 | B — Cancellation (before & after start) | VERIFIED LOCALLY | `stage10-cancel-and-delivery.test.mjs` + `D102` unpaid refund obligation wired |
 | C — Fundamental Financial Integrity | VERIFIED LOCALLY | `D001` overpayment blocked, invoice!=cash, treasury balance guard verified |
 | D — Inventory Revaluation | VERIFIED LOCALLY | `persistInventoryRevaluation` writes `inventory_revaluation_history` (500 frozen / 700 revalued / +200) |
-| E — Payroll | VERIFIED LOCALLY (UI pending) | `calculator.mjs` + `attendance-service.mjs` + `importAttendanceBatch` verified |
+| E — Payroll | VERIFIED LOCALLY (DB + API + UI) | `calculator.mjs` + `attendance-service.mjs` + offline `.xlsx` (`jszip`) + `D006` salary corrections wired |
 | F — Maintenance | PARTIAL / PHYSICAL DEVICE BLOCKED | CIB cycle verified locally; physical device/GPS pending |
 | G — Role Privacy | VERIFIED LOCALLY | `rbac-privacy-audit.test.mjs` + `recordMaterialShortage` + `createDefectReviewCase` redaction |
-| H — UI Acceptance | IN PROGRESS | 478 live control constructors discovered; full interaction sweep pending |
+| H — UI Acceptance | IN PROGRESS | 490 live control constructors discovered / 0 inline styles; static audit passed; full browser sweep pending |

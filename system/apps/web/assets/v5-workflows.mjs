@@ -363,6 +363,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         <h3>استيراد الحضور (CSV / Excel) وحسم التعارضات (D030 / D036 / D044)</h3>
         <label><span>معرّف الموظف (UUID)</span><input name="employeeId" class="input" required></label>
         <label><span>الراتب الشهري (ج.م)</span><input name="salaryEgp" class="input" type="number" min="1" value="9000" required></label>
+        <label><span>ملف Excel (.xlsx) للحضور — معالجة محلية بدون اتصال</span><input id="v5-att-xlsx" class="input" type="file" accept=".xlsx,.csv"></label>
         <label><span>ملف CSV أو صفوف (employeeId,YYYY-MM-DD,HH:MM,HH:MM)</span><textarea name="csvText" class="input" rows="4" placeholder="emp-uuid,2026-12-01,09:00,17:00"></textarea></label>
         <button type="submit" class="button button-primary">استيراد وفحص التكرار والتعارض</button>
       </form>
@@ -385,6 +386,30 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <table class="data-table"><thead><tr><th>التاريخ</th><th>المبلغ</th><th>السبب</th></tr></thead>
       <tbody>${corrections.length ? corrections.map((r) => `<tr><td>${esc(r.adjustment_date)}</td><td>${fmtEgp(r.amount_piasters)}</td><td>${esc(r.reason)}</td></tr>`).join('') : '<tr><td colspan="3">لا توجد تصحيحات مسجلة بعد.</td></tr>'}</tbody></table>
     `;
+    bodyEl.querySelector('#v5-att-xlsx')?.addEventListener('change', async (ev) => {
+      const file = ev.currentTarget.files?.[0];
+      if (!file) return;
+      const csvBox = bodyEl.querySelector('#v5-att-form textarea[name="csvText"]');
+      try {
+        if (/\.xlsx$/i.test(file.name)) {
+          const buf = new Uint8Array(await file.arrayBuffer());
+          let bin = '';
+          for (let i = 0; i < buf.length; i += 1) bin += String.fromCharCode(buf[i]);
+          const parsed = await apiRequest('/api/v3/payroll/attendance/parse-xlsx', {
+            method: 'POST',
+            body: JSON.stringify({ base64: btoa(bin) })
+          });
+          const lines = (parsed.rows || []).map((r) => `${r.employeeId},${r.workDate},${r.checkIn || ''},${r.checkOut || ''}`);
+          if (csvBox) csvBox.value = lines.join('\n');
+          notify(`تم استخراج ${lines.length} صفًا من ملف Excel (متخطى: ${(parsed.skipped || []).length}). راجعها ثم اضغط استيراد.`);
+        } else {
+          if (csvBox) csvBox.value = await file.text();
+          notify('تم تحميل ملف CSV في صندوق المراجعة.');
+        }
+      } catch (e) {
+        notify(`تعذر قراءة الملف: ${e.message}`);
+      }
+    });
     bodyEl.querySelector('#v5-att-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const f = ev.currentTarget;
@@ -482,8 +507,18 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         <label><span>العميل الأساسي (الباقي — UUID)</span><input name="targetClientId" class="input" required></label>
         <label><span>العميل المكرر (المدمج — UUID)</span><input name="sourceClientId" class="input" required></label>
         <label><span>سبب الدمج</span><input name="reason" class="input" required minlength="3"></label>
-        <button type="submit" class="button button-primary">تنفيذ الدمج الموثق</button>
+        <div class="toolbar-row">
+          <button type="submit" class="button button-primary">تنفيذ الدمج الموثق</button>
+          <button type="button" class="button button-quiet" id="v5-scan-dups">فحص الأرقام المكررة</button>
+        </div>
       </form>
+      <div id="v5-dups-box" class="muted"></div>
+      <form id="v5-phone-hist-form" class="form-grid v5-subsection">
+        <h3>سجل أرقام العميل وتاريخ الدمج (D063 / D064)</h3>
+        <label><span>معرّف العميل (UUID)</span><input name="clientId" class="input" required></label>
+        <button type="submit" class="button button-quiet">عرض السجل الكامل</button>
+      </form>
+      <div id="v5-phone-hist-box"></div>
     `;
     bodyEl.querySelector('#v5-merge-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -495,6 +530,34 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         });
         notify('تم دمج العميلين مع الحفاظ على كامل السجل والمستندات.');
       } catch (e) { notify(`تعذر الدمج: ${e.message}`); }
+    });
+    bodyEl.querySelector('#v5-scan-dups').addEventListener('click', async () => {
+      const box = bodyEl.querySelector('#v5-dups-box');
+      try {
+        const res = await apiRequest('/api/v3/clients/duplicates-review');
+        const dups = res?.duplicates || [];
+        box.innerHTML = dups.length
+          ? dups.map((g) => `<div class="card"><strong>${esc(g.normalizedPhone)}</strong> (${g.count} عملاء): ${g.clients.map((c) => esc(`${c.client_code} — ${c.name}`)).join(' | ')}</div>`).join('')
+          : 'لا توجد أرقام هواتف مكررة.';
+      } catch (e) { notify(`خطأ فحص المكرر: ${e.message}`); }
+    });
+    bodyEl.querySelector('#v5-phone-hist-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const box = bodyEl.querySelector('#v5-phone-hist-box');
+      const cid = ev.currentTarget.clientId.value.trim();
+      try {
+        const res = await apiRequest(`/api/v3/clients/${encodeURIComponent(cid)}/phone-history`);
+        const phones = res?.phones || [];
+        const merges = res?.mergeHistory || [];
+        box.innerHTML = `
+          <h4>الهواتف المسجلة (${phones.length})</h4>
+          <table class="data-table"><thead><tr><th>الرقم</th><th>الموحّد</th><th>الوسم</th><th>التاريخ</th></tr></thead>
+          <tbody>${phones.length ? phones.map((p) => `<tr><td>${esc(p.raw_phone)}</td><td>${esc(p.normalized_phone)}</td><td>${esc(p.label ?? (p.is_primary ? 'أساسي' : 'إضافي'))}</td><td>${esc(p.created_at)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد أرقام إضافية محفوظة.</td></tr>'}</tbody></table>
+          <h4>سجل الدمج (${merges.length})</h4>
+          <table class="data-table"><thead><tr><th>التاريخ</th><th>العميل المدمج</th><th>السبب</th></tr></thead>
+          <tbody>${merges.length ? merges.map((m) => `<tr><td>${esc(m.occurred_at)}</td><td>${esc(m.before_data?.sourceCode ?? m.before_data?.sourceClientId ?? '—')}</td><td>${esc(m.after_data?.reason ?? '—')}</td></tr>`).join('') : '<tr><td colspan="3">لا توجد عمليات دمج سابقة لهذا العميل.</td></tr>'}</tbody></table>
+        `;
+      } catch (e) { notify(`خطأ قراءة السجل: ${e.message}`); }
     });
   }
 
@@ -545,6 +608,14 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
   });
 
   loadOverview().then(() => showTab(activeTab));
+}
+
+export function applyTableColumnPreferences(tableEl, visibleColumns) {
+  if (!tableEl || !Array.isArray(visibleColumns) || !visibleColumns.length) return;
+  const allowed = new Set(visibleColumns.map((c) => String(c).trim()).filter(Boolean));
+  tableEl.querySelectorAll('[data-col-key]').forEach((cell) => {
+    cell.classList.toggle('is-col-hidden', !allowed.has(cell.dataset.colKey));
+  });
 }
 
 export function attachGlobalSearchResults(form, input, { apiRequest, onSelectResult }) {
