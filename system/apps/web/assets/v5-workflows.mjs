@@ -1070,6 +1070,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     const records = cachedOverview.attendanceRecords || [];
     const corrections = cachedOverview.salaryCorrections || [];
     const policies = cachedOverview.attendancePolicies || [];
+    const calendar = cachedOverview.attendanceCalendar || [];
     const emps = getCatalogs().employees || [];
     const dayStatusLabel = {
       present: 'حضور',
@@ -1078,7 +1079,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       absent_proposed: 'غياب مقترح',
       paid_leave: 'إجازة مدفوعة',
       unpaid_leave: 'إجازة بدون راتب',
-      rest_or_holiday: 'عطلة رسمية'
+      rest_or_holiday: 'راحة أو عطلة', holiday_work_needs_review:'عمل في عطلة يحتاج مراجعة'
     };
     bodyEl.innerHTML = `
       <form id="attendance-policy-form" class="form-grid">
@@ -1093,6 +1094,23 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <table class="data-table"><thead><tr><th>النطاق</th><th>اليوم</th><th>المواعيد</th><th>السماح</th></tr></thead><tbody>
         ${policies.map(p=>`<tr><td>${esc(p.employee_id?lookupLabel(emps,p.employee_id,e=>e.full_name):'الشركة')}</td><td>${esc(p.work_date??'عام')}</td><td>${esc(p.shift_start)} – ${esc(p.shift_end)} ${p.rest_day?'· راحة':''}</td><td>${esc(p.grace_minutes)}</td></tr>`).join('')}
       </tbody></table>
+      <form id="attendance-calendar-form" class="form-grid">
+        <h3>تقويم الراحة والعطلات</h3>
+        <label>النوع<select name="kind"><option value="weekly_rest">راحة أسبوعية</option><option value="official_holiday">عطلة رسمية للشركة</option></select></label>
+        <label>الموظف للراحة الأسبوعية<select name="employee"><option value="">الشركة</option>${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.full_name)}</option>`).join('')}</select></label>
+        <label>يوم الأسبوع<select name="weekday">${['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'].map((d,i)=>`<option value="${i+1}">${d}</option>`).join('')}</select></label>
+        <label>تاريخ العطلة الرسمية<input name="date" type="date"></label>
+        <label><input name="active" type="checkbox" checked> القاعدة فعالة</label>
+        <label>السبب<input name="reason" minlength="3" required></label><button class="button button-primary">حفظ التقويم</button>
+      </form>
+      <ul>${calendar.map(c=>`<li>${esc(c.rule_kind==='weekly_rest'?'راحة أسبوعية '+c.weekday:'عطلة '+c.work_date)} · ${esc(c.employee_id?lookupLabel(emps,c.employee_id,e=>e.full_name):'الشركة')} · ${c.active?'فعالة':'موقوفة'}</li>`).join('')}</ul>
+      <form id="attendance-manual-form" class="form-grid">
+        <h3>تسجيل يوم حضور يدويًا</h3>
+        <label>الموظف<select name="employee" required>${employeeOptions()}</select></label>
+        <label>التاريخ<input name="date" type="date" required></label>
+        <label>الدخول<input name="checkIn" type="time"></label><label>الخروج<input name="checkOut" type="time"></label>
+        <button class="button button-primary">حفظ اليوم للمراجعة</button>
+      </form>
       <form id="v5-att-form" class="form-grid">
         <h3>استيراد الحضور وحسم التعارضات</h3>
         <label><span>الموظف</span><select name="employeeId" class="input" required>${employeeOptions()}</select></label>
@@ -1109,7 +1127,8 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <tbody>${records.slice(0, 20).map((r) => `<tr><td>${esc(lookupLabel(emps, r.employee_id, (e) => e.full_name))}</td><td>${esc(r.work_date)}</td><td>${esc(r.check_in ?? '—')}</td><td>${esc(r.check_out ?? '—')}</td><td>${esc(dayStatusLabel[r.day_status] || r.day_status)}</td><td>${fmtEgp(r.proposed_late_piasters)}</td><td>${r.approval_id ? 'معتمد' : `<button type="button" class="button button-quiet" data-att-approve="${esc(r.id)}">مراجعة</button>`}</td></tr>`).join('')}</tbody></table>
       <form id="attendance-approval-form" class="form-grid" hidden>
         <h4>اعتماد أثر الحضور على الراتب</h4><input name="attendanceId" type="hidden">
-        <label>القرار<select name="decision" class="input"><option value="present">حضور</option><option value="review_resolved">حسم سجل ناقص بتفسير معتمد</option><option value="unpaid_leave">إجازة بدون أجر</option><option value="paid_leave">إجازة مدفوعة</option><option value="rest_or_holiday">راحة أو عطلة</option></select></label>
+        <label>القرار<select name="decision" class="input"><option value="present">حضور</option><option value="review_resolved">حسم سجل ناقص بتفسير معتمد</option><option value="unpaid_leave">إجازة بدون أجر</option><option value="paid_leave">إجازة مدفوعة</option><option value="rest_or_holiday">راحة أو عطلة</option><option value="paid_permission">إذن مدفوع</option><option value="unpaid_permission">إذن بدون أجر</option><option value="holiday_work">عمل في عطلة</option></select></label>
+        <label>مدة الإذن بالدقائق<input name="permissionMinutes" type="number" min="0" max="1440" value="0" required></label>
         <label>خصم الغياب (ج.م)<input name="absence" type="number" min="0" step="0.01" value="0" required></label>
         <label>خصم التأخير (ج.م)<input name="late" type="number" min="0" step="0.01" value="0" required></label>
         <label>الإضافي المعتمد (ج.م)<input name="overtime" type="number" min="0" step="0.01" value="0" required></label>
@@ -1121,6 +1140,23 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <tbody>${corrections.length ? corrections.map((r) => `<tr><td>${esc(lookupLabel(emps, r.employee_id, (e) => e.full_name))}</td><td>${esc(r.adjustment_date)}</td><td>${fmtEgp(r.amount_piasters)}</td><td>${esc(r.reason)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد تصحيحات مسجلة بعد.</td></tr>'}</tbody></table>
     `;
 
+    bodyEl.querySelector('#attendance-manual-form')?.addEventListener('submit',async ev=>{
+      ev.preventDefault(); const f=ev.currentTarget.elements;
+      try {
+        await submitOp('payroll.attendance.import','attendance',makeUuid(),{employeeId:f.employee.value,monthlySalaryPiasters:0,
+          rows:[{employeeId:f.employee.value,workDate:f.date.value,checkIn:f.checkIn.value||null,checkOut:f.checkOut.value||null}]});
+        notify('تم تسجيل اليوم للمراجعة.'); await loadOverview(); renderAttendanceTab();
+      } catch(error) { notify(`خطأ: ${error.message}`); }
+    });
+    bodyEl.querySelector('#attendance-calendar-form')?.addEventListener('submit',async ev=>{
+      ev.preventDefault(); const f=ev.currentTarget.elements, weekly=f.kind.value==='weekly_rest';
+      try {
+        await submitOp('payroll.attendance.calendar.save','attendance_calendar',makeUuid(),{
+          kind:f.kind.value,employeeId:weekly?(f.employee.value||null):null,weekday:weekly?Number(f.weekday.value):null,
+          workDate:weekly?null:f.date.value,active:f.active.checked,reason:f.reason.value.trim()});
+        notify('تم حفظ تقويم الحضور.'); await loadOverview(); renderAttendanceTab();
+      } catch(error) { notify(`خطأ: ${error.message}`); }
+    });
     bodyEl.querySelector('#attendance-policy-form')?.addEventListener('submit',async ev=>{
       ev.preventDefault(); const f=ev.currentTarget.elements;
       try {
@@ -1137,7 +1173,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       if (!record) return;
       approvalForm.reset(); approvalForm.hidden=false;
       approvalForm.elements.attendanceId.value=record.id;
-      approvalForm.elements.decision.value=record.day_status==='needs_review'?'review_resolved':'present';
+      approvalForm.elements.decision.value=record.day_status==='needs_review'?'review_resolved':record.day_status==='holiday_work_needs_review'?'holiday_work':'present';
       approvalForm.elements.absence.value=String(Number(record.proposed_absence_piasters)/100);
       approvalForm.elements.late.value=String(Number(record.proposed_late_piasters)/100);
     }));
@@ -1148,7 +1184,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         if (!amounts.every(Number.isSafeInteger)) throw new Error('راجع المبالغ.');
         await submitOp('payroll.attendance.approve','attendance_approval',makeUuid(),{
           attendanceId:f.attendanceId.value,decision:f.decision.value,absencePiasters:amounts[0],latePiasters:amounts[1],
-          overtimePiasters:amounts[2],reason:f.reason.value.trim()
+          overtimePiasters:amounts[2],permissionMinutes:Number(f.permissionMinutes.value),reason:f.reason.value.trim()
         });
         notify('تم اعتماد أثر الحضور على الراتب.'); await loadOverview(); renderAttendanceTab();
       } catch (error) { notify(`خطأ: ${error.message}`); }

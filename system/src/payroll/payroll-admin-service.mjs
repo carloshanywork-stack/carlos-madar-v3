@@ -11,7 +11,7 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const ADJUSTMENT_KINDS = new Set(['overtime', 'deduction', 'bonus', 'absence']);
 const KIND_LABELS = Object.freeze({
-  overtime: 'ساعات إضافية', deduction: 'خصم نقدي', bonus: 'مكافأة', absence: 'غياب', correction: 'تصحيح يدوي'
+  overtime: 'ساعات إضافية', approved_overtime:'مقابل إضافي معتمد', deduction: 'خصم نقدي', bonus: 'مكافأة', absence: 'غياب', correction: 'تصحيح يدوي'
 });
 const STATUS_LABELS = Object.freeze({
   draft: 'مسودة', prepared: 'جاهز للاعتماد', approved: 'معتمد', partially_paid: 'مدفوع جزئيًا', paid: 'مدفوع',
@@ -93,26 +93,32 @@ async function audit(tx, actor, action, entityType, afterData, entityId = actor.
 export async function approveSalaryHistory(tx, actor, request) {
   requirePayrollActor(actor);
   if (!tx || typeof tx.query !== 'function') throw new TypeError('payroll salary requires a transaction query adapter');
-  assertKeys(request, ['employeeId', 'effectiveMonth', 'basicPiasters', 'reason']);
+  assertKeys(request, ['employeeId', 'effectiveMonth', 'effectiveDate', 'basicPiasters', 'reason']);
   if (!UUID_RE.test(request.employeeId ?? '')) throw invalid('EMPLOYEE_ID_INVALID', 'employeeId', 'الموظف غير صالح.');
-  const effectiveMonth = validMonth(request.effectiveMonth, 'effectiveMonth');
+  const effectiveMonth = validMonth(request.effectiveMonth ?? request.effectiveDate?.slice(0,7), 'effectiveMonth');
+  const effectiveDate=validDate(request.effectiveDate??effectiveMonth+'-01','effectiveDate');
+  if (effectiveDate.slice(0,7)!==effectiveMonth) throw invalid('SALARY_DATE_INVALID','effectiveDate','تاريخ السريان خارج الشهر المحدد.');
   const basicPiasters = safeInt(request.basicPiasters, 'basicPiasters', { min: 1 });
   const reason = text(request.reason, 'reason', { min: 0, max: 300 });
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',['madar_v3_payroll_month:'+effectiveMonth]);
 
   const prior = await tx.query(`
-    SELECT id, employee_id, effective_month, basic_piasters FROM salary_history WHERE id=$1
+    SELECT id, employee_id, effective_month, COALESCE(effective_date,(effective_month||'-01')::date)::text AS effective_date, basic_piasters FROM salary_history WHERE id=$1
   `, [actor.entityId]);
   if (prior.rows[0]) {
     const row = prior.rows[0];
-    if (row.employee_id === request.employeeId && row.effective_month === effectiveMonth && Number(row.basic_piasters) === basicPiasters) {
+    if (row.employee_id === request.employeeId && row.effective_date === effectiveDate && Number(row.basic_piasters) === basicPiasters) {
       const details = { duplicate: true, salaryHistoryId: row.id, employeeId: request.employeeId, effectiveMonth, basicPiasters };
       return Object.freeze({ status: 'applied', ...details, details, entityVersion: 1 });
     }
     throw new DomainError('SALARY_HISTORY_ID_REUSED', 409, 'معرّف سجل الأجر مستخدم بقيم مختلفة.');
   }
-  const employee = await tx.query("SELECT id FROM employees WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR SHARE", [request.employeeId]);
+  const employee = await tx.query("SELECT id FROM employees WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR UPDATE", [request.employeeId]);
   if (!employee.rows[0]) throw new DomainError('EMPLOYEE_INACTIVE', 409, 'الموظف مش نشط لتسجيل الأجر.');
-  const existing = await tx.query('SELECT id, basic_piasters FROM salary_history WHERE employee_id=$1 AND effective_month=$2 FOR UPDATE', [request.employeeId, effectiveMonth]);
+  if ((await tx.query(`SELECT r.id FROM payroll_runs r JOIN payroll_lines l ON l.payroll_run_id=r.id
+    WHERE l.employee_id=$1 AND r.month >= $2 LIMIT 1`,[request.employeeId,effectiveMonth])).rows[0])
+    throw new DomainError('PAYROLL_HISTORY_REQUIRES_CORRECTION',409,'فيه مسير مجهز أو مصروف للفترة. سجل التصحيح بمستند مستقل بعد المراجعة.');
+  const existing = await tx.query("SELECT id, basic_piasters FROM salary_history WHERE employee_id=$1 AND COALESCE(effective_date,(effective_month||'-01')::date)=$2::date FOR UPDATE", [request.employeeId, effectiveDate]);
   if (existing.rows[0]) {
     if (Number(existing.rows[0].basic_piasters) === basicPiasters) {
       const details = { duplicate: true, salaryHistoryId: existing.rows[0].id, employeeId: request.employeeId, effectiveMonth, basicPiasters };
@@ -121,11 +127,11 @@ export async function approveSalaryHistory(tx, actor, request) {
     throw new DomainError('SALARY_HISTORY_EXISTS', 409, 'فيه سجل أجر معتمد لنفس الموظف والشهر بقيمة مختلفة.');
   }
   await tx.query(`
-    INSERT INTO salary_history (id, employee_id, effective_month, basic_piasters, approved_by, created_at)
-    VALUES ($1,$2,$3,$4,$5,NOW())
-  `, [actor.entityId, request.employeeId, effectiveMonth, basicPiasters, actor.userId]);
+    INSERT INTO salary_history (id, employee_id, effective_month, effective_date, basic_piasters, approved_by, created_at)
+    VALUES ($1,$2,$3,$4,$5,$6,NOW())
+  `, [actor.entityId, request.employeeId, effectiveMonth, effectiveDate, basicPiasters, actor.userId]);
   await audit(tx, actor, 'payroll.salary.approved', 'salary_history', {
-    employeeId: request.employeeId, effectiveMonth, basicPiasters, reason
+    employeeId: request.employeeId, effectiveMonth, effectiveDate, basicPiasters, reason
   });
   const details = { duplicate: false, salaryHistoryId: actor.entityId, employeeId: request.employeeId, effectiveMonth, basicPiasters };
   return Object.freeze({ status: 'applied', ...details, details, entityVersion: 1 });
@@ -151,7 +157,7 @@ function normalizeAdjustment(request) {
     const value = Number(request.hours);
     if (!Number.isSafeInteger(value) || value < 1 || value > 1000) throw invalid('PAYROLL_HOURS_INVALID', 'hours', 'الساعات الإضافية لازم تكون ساعات كاملة موجبّة.');
     hours = value;
-    if (request.amountPiasters !== undefined) amountPiasters = safeInt(request.amountPiasters, 'amountPiasters');
+    amountPiasters = safeInt(request.amountPiasters, 'amountPiasters', { min: 1 });
   } else if (request.kind === 'absence') {
     const value = Number(request.days);
     if (!Number.isFinite(value) || value <= 0 || value > 30 || Math.abs(value * 2 - Math.round(value * 2)) > 0.0001) {
@@ -167,6 +173,7 @@ export async function recordPayrollAdjustment(tx, actor, request) {
   requirePayrollActor(actor);
   if (!tx || typeof tx.query !== 'function') throw new TypeError('payroll adjustment requires a transaction query adapter');
   const adjustment = normalizeAdjustment(request);
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',['madar_v3_payroll_month:'+adjustment.adjustmentDate.slice(0,7)]);
   const prior = await tx.query(`
     SELECT id, employee_id, adjustment_date::text AS adjustment_date, kind, amount_piasters::text AS amount_piasters
     FROM payroll_adjustments WHERE operation_id=$1
@@ -183,6 +190,8 @@ export async function recordPayrollAdjustment(tx, actor, request) {
   }
   const employee = await tx.query("SELECT id FROM employees WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR SHARE", [adjustment.employeeId]);
   if (!employee.rows[0]) throw new DomainError('EMPLOYEE_INACTIVE', 409, 'الموظف مش نشط لتسجيل حركة أجر.');
+  if ((await tx.query('SELECT id FROM payroll_runs WHERE month=$1',[adjustment.adjustmentDate.slice(0,7)])).rows[0])
+    throw new DomainError('PAYROLL_MONTH_ALREADY_PREPARED',409,'الشهر له مسير بالفعل؛ راجع التصحيح المالي منفصلًا.');
   await tx.query(`
     INSERT INTO payroll_adjustments (id, employee_id, adjustment_date, kind, amount_piasters, days, hours, reason, operation_id, created_by, created_at)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW())
@@ -252,7 +261,8 @@ export async function settlePayrollLine(db, actor, request) {
   return withTransaction(db, async (tx) => {
     const prior = await tx.query('SELECT id, payroll_line_id, settled_piasters FROM payroll_settlements WHERE operation_id=$1', [actor.operationId]);
     if (prior.rows[0]) {
-      if (prior.rows[0].id !== actor.entityId || prior.rows[0].payroll_line_id !== request.payrollLineId) {
+      if (prior.rows[0].id !== actor.entityId || prior.rows[0].payroll_line_id !== request.payrollLineId ||
+          (requested!==undefined && BigInt(prior.rows[0].settled_piasters)!==BigInt(requested))) {
         throw new DomainError('PAYROLL_SETTLEMENT_ID_REUSED', 409, 'معرّف التسوية مستخدم بطلب مختلف.');
       }
       const details = { duplicate: true, settlementId: prior.rows[0].id, payrollLineId: prior.rows[0].payroll_line_id,
@@ -328,7 +338,8 @@ function money(piasters) {
 
 function mapRunRow(row) {
   return {
-    id: row.id, month: row.month, status: row.status, statusLabel: STATUS_LABELS[row.status] ?? row.status,
+    id: row.id, month: row.month, status: row.status, settledWithoutCash:row.settled_without_cash===true,
+    statusLabel: row.settled_without_cash ? 'تمت التسوية بدون صرف' : STATUS_LABELS[row.status] ?? row.status,
     preparedAt: row.prepared_at, approvedAt: row.approved_at,
     lineCount: Number(row.line_count ?? 0),
     totalBasicPiasters: Number(row.total_basic ?? 0), totalAdditionsPiasters: Number(row.total_additions ?? 0),
@@ -342,7 +353,7 @@ export async function getPayrollRunReport(db, principal, runId) {
   requirePayrollPrincipal(principal);
   if (!UUID_RE.test(runId ?? '')) throw invalid('PAYROLL_RUN_INVALID', 'runId', 'كشف الأجر غير صالح.');
   const runResult = await db.query(`
-    SELECT r.id, r.month, r.status, r.prepared_at, r.approved_at,
+    SELECT r.id, r.month, r.status, r.prepared_at, r.approved_at, r.settled_without_cash,
       COUNT(l.id)::int AS line_count,
       COALESCE(SUM(l.basic_piasters),0)::bigint AS total_basic,
       COALESCE(SUM(l.additions_piasters),0)::bigint AS total_additions,
@@ -474,9 +485,10 @@ export async function getPayrollEmployeeFile(db, principal, employeeId) {
   `, [employeeId]);
   if (!employeeResult.rows[0]) throw new DomainError('EMPLOYEE_NOT_FOUND', 404, 'الموظف مش موجود.');
   const salaries = await db.query(`
-    SELECT s.id, s.effective_month, s.basic_piasters::text AS basic_piasters, s.created_at, u.login AS approved_by_login
+    SELECT s.id, s.effective_month, COALESCE(s.effective_date,(s.effective_month||'-01')::date)::text AS effective_date,
+      s.basic_piasters::text AS basic_piasters, s.created_at, u.login AS approved_by_login
     FROM salary_history s LEFT JOIN users u ON u.id=s.approved_by
-    WHERE s.employee_id=$1 ORDER BY s.effective_month DESC, s.created_at DESC
+    WHERE s.employee_id=$1 ORDER BY COALESCE(s.effective_date,(s.effective_month||'-01')::date) DESC
   `, [employeeId]);
   const adjustments = await db.query(`
     SELECT id, adjustment_date::text AS adjustment_date, kind, amount_piasters::text AS amount_piasters,
@@ -525,7 +537,7 @@ export async function getPayrollEmployeeFile(db, principal, employeeId) {
   return Object.freeze({
     employee,
     salaryHistory: Object.freeze(salaries.rows.map((row) => ({
-      id: row.id, effectiveMonth: row.effective_month, basicPiasters: Number(row.basic_piasters),
+      id: row.id, effectiveMonth: row.effective_month, effectiveDate:row.effective_date, basicPiasters: Number(row.basic_piasters),
       approvedByLogin: row.approved_by_login, createdAt: row.created_at
     }))),
     adjustments: Object.freeze(adjustments.rows.map((row) => ({

@@ -1,0 +1,19 @@
+✔ V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging (6056.3006ms)
+✔ payroll calculator matches the approved piaster examples and halts ambiguous cases (2.9487ms)
+✔ payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id (1.5491ms)
+✔ payroll entitlement uses the 30-day month and stops for a day-31 start (1.8384ms)
+✔ advance plans cover a single first salary, count, and fixed amount without piaster loss (1.2848ms)
+✔ zero net is approved once without a cash voucher, including concurrent attempts (7093.2095ms)
+✔ attendance calendar, leave, permission, missing records and approved overtime affect payroll (5260.5967ms)
+✔ excess advance blocks preparation until reviewed rescheduling, and concurrent payout cannot duplicate cash (5438.7368ms)
+✔ employee exit holds final payroll until recovery is chosen and closes after settlement (8007.8649ms)
+✔ dated salary changes, mid-month hires and reviewed day 31 amounts retain separate snapshots (6399.6267ms)
+✔ payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports (10371.1948ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51761.5545

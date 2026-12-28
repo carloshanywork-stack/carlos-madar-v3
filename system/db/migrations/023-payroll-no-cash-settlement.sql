@@ -1,0 +1,1 @@
+ALTER TABLE payroll_runs ADD COLUMN IF NOT EXISTS settled_without_cash BOOLEAN NOT NULL DEFAULT FALSE;

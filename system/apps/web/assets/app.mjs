@@ -7913,6 +7913,7 @@ async function renderPayrollConsole() {
     const runs = data.runs ?? [];
     const advances = data.advances ?? [];
     const employees = data.employees ?? [];
+    const exits = data.exits ?? [];
     content.innerHTML =
       '<section class="panel">' +
         '<div class="panel-head">' +
@@ -7935,7 +7936,7 @@ async function renderPayrollConsole() {
                 '<td>' + escapeHtmlSafe(r.line_count ?? 0) + '</td>' +
                 '<td>' + fmtEgp(r.total_net_piasters) + '</td>' +
                 '<td>' + fmtEgp(r.total_paid_piasters) + '</td>' +
-                '<td><span class="badge">' + escapeHtmlSafe(r.status) + '</span></td>' +
+                '<td><span class="badge">' + escapeHtmlSafe(r.settled_without_cash ? 'تمت التسوية بدون صرف' : r.status) + '</span></td>' +
                 '<td><div class="v3-toolbar">' +
                   (r.status === 'prepared'
                     ? '<button type="button" class="button button-primary" data-pay-approve="' + escapeHtmlSafe(r.id) + '">اعتماد المسير</button>'
@@ -7949,12 +7950,19 @@ async function renderPayrollConsole() {
           '</tbody>' +
         '</table></div>' +
         '<div id="pay-run-detail" class="v3-section-gap"></div>' +
+        '<div class="panel-head v3-section-gap"><h3>تسويات نهاية الخدمة</h3></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>الموظف</th><th>التاريخ</th><th>السلف المتبقية</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>' +
+          exits.map(x=>'<tr><td>'+escapeHtmlSafe(x.full_name)+'</td><td>'+escapeHtmlSafe(x.exit_date)+'</td><td>'+fmtEgp(x.balance)+'</td><td>'+
+            escapeHtmlSafe(x.status==='pending'?'بانتظار التسوية':x.status==='closed'?'مغلق':'معتمد')+'</td><td>'+
+            (x.status!=='closed'?'<button type="button" class="button button-quiet" data-exit-decide="'+escapeHtmlSafe(x.id)+'">تحديد طريقة التسوية</button>':'')+
+            (x.status==='approved'?'<button type="button" class="button button-quiet" data-exit-close="'+escapeHtmlSafe(x.id)+'">إغلاق نهاية الخدمة</button>':'')+'</td></tr>').join('')+
+          '</tbody></table></div>' +
         '<div class="panel-head v3-section-gap"><div><p class="eyebrow">السُلف المفتوحة</p><h3>سجل السُلف (' + advances.length + ')</h3></div></div>' +
         '<div class="table-wrap"><table class="data-table">' +
-          '<thead><tr><th>الموظف</th><th>المبلغ</th><th>الحالة</th><th>تاريخ الصرف</th></tr></thead>' +
+          '<thead><tr><th>الموظف</th><th>المبلغ</th><th>الحالة</th><th>تاريخ الصرف</th><th>إجراء</th></tr></thead>' +
           '<tbody>' +
             (advances.length ? advances.map((adv) =>
-              '<tr><td>' + escapeHtmlSafe(adv.employee_name ?? '—') + '</td><td>' + fmtEgp(adv.principal_piasters) + '</td><td><span class="badge">' + escapeHtmlSafe(adv.status) + '</span></td><td>' + escapeHtmlSafe(String(adv.issued_at ?? '').slice(0, 10)) + '</td></tr>'
+              '<tr><td>' + escapeHtmlSafe(adv.employee_name ?? '—') + '</td><td>' + fmtEgp(adv.principal_piasters) + '</td><td><span class="badge">' + escapeHtmlSafe(adv.status) + '</span></td><td>' + escapeHtmlSafe(String(adv.issued_at ?? '').slice(0, 10)) + '</td><td><button type="button" class="button button-quiet" data-advance-revise="' + escapeHtmlSafe(adv.id) + '">إعادة جدولة</button></td></tr>'
             ).join('') : '<tr><td colspan="4">لا توجد سُلف مسجلة.</td></tr>') +
           '</tbody>' +
         '</table></div>' +
@@ -7968,6 +7976,7 @@ async function renderPayrollConsole() {
                 '<button type="button" class="button button-quiet" data-pay-file="' + escapeHtmlSafe(emp.id) + '">ملف الموظف</button>' +
                 '<button type="button" class="button button-quiet" data-pay-salary="' + escapeHtmlSafe(emp.id) + '">سجل أجر</button>' +
                 '<button type="button" class="button button-quiet" data-pay-adjust="' + escapeHtmlSafe(emp.id) + '">حركة أجر</button>' +
+                '<button type="button" class="button button-quiet" data-pay-exit="' + escapeHtmlSafe(emp.id) + '">طلب نهاية خدمة</button>' +
               '</div></td></tr>'
             ).join('') : '<tr><td colspan="3">لا يوجد موظفون نشطون.</td></tr>') +
           '</tbody>' +
@@ -7976,15 +7985,63 @@ async function renderPayrollConsole() {
         '<div id="pay-cost-center-report" class="v3-section-gap"></div>' +
       '</section>';
     document.querySelector('#pay-refresh')?.addEventListener('click', renderPayrollConsole);
+    document.querySelectorAll('[data-pay-exit]').forEach(btn=>btn.addEventListener('click',()=>openSimpleActionDialog({
+      title:'طلب نهاية خدمة',submitLabel:'تسجيل الطلب',fields:[
+        {name:'date',label:'تاريخ نهاية الخدمة',type:'date'},{name:'reason',label:'السبب',type:'text'}],
+      onSubmit:async v=>{await submitV3SyncOperation('payroll.employee-exit.request','employee_exit',crypto.randomUUID(),{
+        employeeId:btn.dataset.payExit,exitDate:v.date,reason:v.reason});await renderPayrollConsole();}
+    })));
+    document.querySelectorAll('[data-exit-decide]').forEach(btn=>btn.addEventListener('click',()=>openSimpleActionDialog({
+      title:'اعتماد طريقة تسوية السلف',submitLabel:'اعتماد',fields:[{name:'method',label:'الطريقة',type:'select',options:[
+        {value:'no_outstanding',label:'لا توجد سلف متبقية'},{value:'cash_return',label:'رد السلف نقدًا للخزنة'},
+        {value:'final_salary_deduction',label:'خصم من الراتب النهائي'}]}],
+      onSubmit:async v=>{await submitV3SyncOperation('payroll.employee-exit.decide','employee_exit',btn.dataset.exitDecide,
+        {exitId:btn.dataset.exitDecide,method:v.method});await renderPayrollConsole();}
+    })));
+    document.querySelectorAll('[data-exit-close]').forEach(btn=>btn.addEventListener('click',async()=>{
+      if (!confirm('تأكيد إغلاق نهاية الخدمة بعد تسوية الراتب؟')) return;
+      try { await submitV3SyncOperation('payroll.employee-exit.close','employee_exit',btn.dataset.exitClose,{exitId:btn.dataset.exitClose});
+        await renderPayrollConsole(); } catch(error) { alert(error.message); }
+    }));
+    document.querySelectorAll('[data-advance-revise]').forEach(btn=>btn.addEventListener('click',()=>{
+      const advanceId=btn.dataset.advanceRevise;
+      openSimpleActionDialog({title:'إعادة جدولة السلفة',submitLabel:'اعتماد الجدول',fields:[
+        {name:'month',label:'أول شهر للقسط (YYYY-MM)',type:'text',value:new Date().toISOString().slice(0,7)},
+        {name:'count',label:'عدد الأقساط المتبقية',type:'number',value:'1'},
+        {name:'reason',label:'سبب إعادة الجدولة',type:'text'}],onSubmit:async v=>{
+          await submitV3SyncOperation('payroll.advance.schedule.revise','advance_revision',crypto.randomUUID(),{
+            advanceId,firstDueMonth:String(v.month).trim(),installmentCount:Number(v.count),reason:String(v.reason).trim()});
+          await renderPayrollConsole();
+        }});
+    }));
     document.querySelector('#pay-new-run')?.addEventListener('click', () => {
       openSimpleActionDialog({
         title: 'تحضير مسير رواتب شهر',
         submitLabel: 'تحضير المسير',
-        fields: [{ name: 'month', label: 'الشهر (YYYY-MM)', type: 'text', value: new Date().toISOString().slice(0, 7) }],
+        fields: [{ name: 'month', label: 'الشهر (YYYY-MM)', type: 'text', value: new Date().toISOString().slice(0, 7) },
+          {name:'manualReview',label:'مراجعة استحقاق يدوي عند الحاجة',type:'select',options:[
+            {value:'no',label:'حساب تلقائي'},{value:'yes',label:'إدخال قيم معتمدة للمراجعة'}]}],
         onSubmit: async (vals) => {
-          const runId = crypto.randomUUID();
-          await submitV3SyncOperation('payroll.run.prepare', 'payroll_run', runId, { month: String(vals.month || '').trim() });
-          await renderPayrollConsole();
+          const month=String(vals.month||'').trim();
+          const special=employees.filter(e=>String(e.start_date||'')===month+'-31');
+          const prepare=async (manual,salary={},reason='')=>{
+            await submitV3SyncOperation('payroll.run.prepare','payroll_run',crypto.randomUUID(),{
+              month,manualEntitlementHalfDaysByEmployee:manual,manualSalaryEntitlementsByEmployee:salary,manualSalaryReviewReason:reason});
+            await renderPayrollConsole();
+          };
+          if (!special.length && vals.manualReview!=='yes') return prepare({});
+          openSimpleActionDialog({title:'مراجعة الاستحقاق',submitLabel:'تحضير المسير',
+            fields:[...special.map(e=>({name:'half_'+e.id,label:e.full_name+' · عدد أنصاف الأيام (0–60)',type:'number'})),
+            ...(vals.manualReview==='yes'?[...employees.map(e=>({name:'salary_'+e.id,label:e.full_name+' · استحقاق الفترة المعتمد (ج.م)',type:'number',required:false})),
+              {name:'salaryReason',label:'سبب مراجعة الاستحقاق',type:'text',required:false}]:[])],
+            onSubmit:async values=>{
+              const manual={}; for (const e of special) { const n=Number(values['half_'+e.id]);
+                if (!Number.isInteger(n)||n<0||n>60) throw new Error('راجع عدد أنصاف الأيام.'); manual[e.id]=n; }
+              const salary={}; for (const e of employees) if (values['salary_'+e.id]?.trim()) {
+                const n=Math.round(Number(values['salary_'+e.id])*100); if (!Number.isSafeInteger(n)||n<0) throw new Error('راجع مبلغ الاستحقاق.'); salary[e.id]=n;
+              }
+              await prepare(manual,salary,String(values.salaryReason||'').trim());
+            }});
         }
       });
     });
@@ -8007,11 +8064,13 @@ async function renderPayrollConsole() {
           const piasters = Math.round(Number(vals.amountEgp) * 100);
           if (!Number.isSafeInteger(piasters) || piasters <= 0) throw new Error('أدخل مبلغًا صحيحًا أكبر من صفر.');
           const mode = String(vals.mode || 'first_available_salary');
+          const existing=Number(employees.find(e=>e.id===vals.employeeId)?.advance_balance_piasters??0);
+          if (existing>0 && !confirm('إجمالي السلف القائمة ' + fmtEgp(existing) + '. هل تعتمد سلفة جديدة؟')) return;
           const payload = {
             employeeId: vals.employeeId,
             amountPiasters: piasters,
             firstDueMonth: String(vals.firstDueMonth || '').trim(),
-            mode,
+            mode, acknowledgeExisting:existing>0,
             ...(vals.reason ? { reason: String(vals.reason).trim() } : {})
           };
           if (mode === 'fixed_installment_count') payload.installmentCount = Math.max(1, Math.round(Number(vals.installments) || 1));
@@ -8030,7 +8089,7 @@ async function renderPayrollConsole() {
         submitLabel: 'اعتماد الأجر',
         fields: [
           ...(known ? [] : [{ name: 'employeeId', label: 'الموظف', type: 'select', options: employees.map((e) => ({ value: e.id, label: e.full_name + ' (' + e.employee_code + ')' })) }]),
-          { name: 'effectiveMonth', label: 'شهر السريان (YYYY-MM)', type: 'text', value: new Date().toISOString().slice(0, 7) },
+          { name: 'effectiveDate', label: 'تاريخ سريان الأجر', type: 'date', value: new Date().toISOString().slice(0, 10) },
           { name: 'basicEgp', label: 'الأجر الأساسي (ج.م)', type: 'number', placeholder: '6000' },
           { name: 'reason', label: 'السبب / ملاحظة', type: 'text', value: 'اعتماد عقد' }
         ],
@@ -8040,7 +8099,7 @@ async function renderPayrollConsole() {
           if (!Number.isSafeInteger(piasters) || piasters <= 0) throw new Error('أدخل أجرًا صحيحًا أكبر من صفر.');
           const response = await submitV3SyncOperation('payroll.salary.approve', 'salary_history', crypto.randomUUID(), {
             employeeId: targetEmployeeId,
-            effectiveMonth: String(vals.effectiveMonth || '').trim(),
+            effectiveMonth: String(vals.effectiveDate || '').slice(0,7), effectiveDate:String(vals.effectiveDate||''),
             basicPiasters: piasters,
             reason: String(vals.reason || '').trim()
           });
@@ -8062,7 +8121,7 @@ async function renderPayrollConsole() {
             { value: 'bonus', label: 'مكافأة' }, { value: 'deduction', label: 'خصم نقدي' },
             { value: 'overtime', label: 'ساعات إضافية' }, { value: 'absence', label: 'غياب (أيام)' }
           ] },
-          { name: 'amountEgp', label: 'المبلغ للمكافأة/الخصم (ج.م)', type: 'text', required: false, placeholder: '300' },
+          { name: 'amountEgp', label: 'المبلغ المعتمد للمكافأة أو الخصم أو الإضافي (ج.م)', type: 'text', required: false, placeholder: '300' },
           { name: 'hours', label: 'الساعات الإضافية', type: 'text', required: false, placeholder: '9' },
           { name: 'days', label: 'أيام الغياب (نصف يوم مسموح)', type: 'text', required: false, placeholder: '1.5' },
           { name: 'reason', label: 'السبب', type: 'text', placeholder: 'مكافأة أداء' }
@@ -8084,6 +8143,9 @@ async function renderPayrollConsole() {
             const hours = Number(vals.hours);
             if (!Number.isSafeInteger(hours) || hours <= 0) throw new Error('أدخل عدد ساعات صحيحًا أكبر من صفر.');
             payload.hours = hours;
+            const amount=Math.round(Number(vals.amountEgp)*100);
+            if (!Number.isSafeInteger(amount)||amount<=0) throw new Error('أدخل قيمة مقابل الإضافي المعتمدة.');
+            payload.amountPiasters=amount;
           } else if (kind === 'absence') {
             const days = Number(vals.days);
             if (!Number.isFinite(days) || days <= 0) throw new Error('أدخل أيام غياب صحيحة أكبر من صفر.');
@@ -8271,7 +8333,7 @@ async function renderPayrollConsole() {
           '<h4>سجل الأجور (' + salaries.length + ')</h4>' +
           '<div class="table-wrap"><table class="data-table"><thead><tr><th>شهر السريان</th><th>الأساسي الشهري</th><th>اعتمده</th><th>تاريخ الاعتماد</th></tr></thead><tbody>' +
             (salaries.length ? salaries.map((row) =>
-              '<tr><td>' + escapeHtmlSafe(row.effectiveMonth) + '</td><td>' + fmtEgp(row.basicPiasters) + '</td><td>' + escapeHtmlSafe(row.approvedByLogin || '—') + '</td><td>' + escapeHtmlSafe(String(row.createdAt || '').slice(0, 10)) + '</td></tr>'
+              '<tr><td>' + escapeHtmlSafe(row.effectiveDate || row.effectiveMonth) + '</td><td>' + fmtEgp(row.basicPiasters) + '</td><td>' + escapeHtmlSafe(row.approvedByLogin || '—') + '</td><td>' + escapeHtmlSafe(String(row.createdAt || '').slice(0, 10)) + '</td></tr>'
             ).join('') : '<tr><td colspan="4">لا يوجد سجل أجور معتمد.</td></tr>') +
           '</tbody></table></div>' +
           '<h4>حركات الأجر (' + adjustments.length + ')</h4>' +

@@ -3,6 +3,7 @@ import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
 import { calculateEntitlementHalfDays, calculatePayroll } from './calculator.mjs';
 import { previewPayrollRecoveries, confirmPayrollRecoveries } from './overpayment-recovery-service.mjs';
+import { salaryEntitlementForPeriod } from './salary-entitlement.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -50,6 +51,7 @@ function toAmount(value, field) {
 function sumAdjustments(rows) {
   let absenceHalfDays = 0;
   let overtimeHours = 0;
+  let approvedOvertimePiasters = 0;
   let bonusPiasters = 0;
   let cashDeductionsPiasters = 0;
   for (const row of rows) {
@@ -68,6 +70,11 @@ function sumAdjustments(rows) {
         throw new DomainError('PAYROLL_ADJUSTMENT_REVIEW_REQUIRED', 409, 'الساعات الإضافية لازم تكون ساعات كاملة.');
       }
       overtimeHours += hours;
+      const amount=toSafePiasters(row.amount_piasters,'approvedOvertimePiasters');
+      if (!amount) throw new DomainError('PAYROLL_ADJUSTMENT_REVIEW_REQUIRED',409,'الإضافي القديم محتاج اعتماد قيمة المقابل.');
+      approvedOvertimePiasters+=amount;
+    } else if (row.kind === 'approved_overtime') {
+      approvedOvertimePiasters+=toSafePiasters(row.amount_piasters,'approvedOvertimePiasters');
     } else if (row.kind === 'bonus') {
       bonusPiasters += toSafePiasters(row.amount_piasters, 'bonusPiasters');
     } else if (row.kind === 'deduction') {
@@ -76,12 +83,12 @@ function sumAdjustments(rows) {
       throw new DomainError('PAYROLL_ADJUSTMENT_REVIEW_REQUIRED', 409, 'نوع حركة الأجر محتاج مراجعة.');
     }
   }
-  for (const amount of [absenceHalfDays, overtimeHours, bonusPiasters, cashDeductionsPiasters]) {
+  for (const amount of [absenceHalfDays, overtimeHours, approvedOvertimePiasters, bonusPiasters, cashDeductionsPiasters]) {
     if (!Number.isSafeInteger(amount)) {
       throw new DomainError('PAYROLL_ADJUSTMENT_REVIEW_REQUIRED', 409, 'إجمالي حركات الأجر أكبر من النطاق المدعوم.');
     }
   }
-  return { absenceHalfDays, overtimeHours, bonusPiasters, cashDeductionsPiasters };
+  return { absenceHalfDays, overtimeHours, approvedOvertimePiasters, bonusPiasters, cashDeductionsPiasters };
 }
 
 function validateManualEntitlements(value) {
@@ -150,7 +157,7 @@ function allocateAdvances(advances, amountPiasters) {
   return Object.freeze(applications);
 }
 
-async function loadEmployeeInputs(tx, employee, month, manualEntitlements) {
+async function loadEmployeeInputs(tx, employee, month, manualEntitlements, manualSalaryEntitlements) {
   if (!employee.start_date_text) {
     throw new DomainError('EMPLOYEE_START_DATE_REQUIRED', 409, 'تاريخ بداية العمل مطلوب قبل تجهيز كشف الأجر.');
   }
@@ -162,22 +169,22 @@ async function loadEmployeeInputs(tx, employee, month, manualEntitlements) {
   const manualEntitlementHalfDays = Object.hasOwn(manualEntitlements, employee.id)
     ? manualEntitlements[employee.id]
     : undefined;
-  const entitlement = calculateEntitlementHalfDays({ startDay, manualEntitlementHalfDays });
+  if (employee.exit_date && (employee.exit_status!=='approved' || employee.exit_date.slice(0,7)<month))
+    throw new DomainError('EMPLOYEE_EXIT_SETTLEMENT_REQUIRED',409,'حدد طريقة استرداد السلفة وأكمل تسوية نهاية الخدمة أولًا.');
+  const endDay=employee.exit_date?.slice(0,7)===month?Number(employee.exit_date.slice(8,10)):30;
+  const entitlement = calculateEntitlementHalfDays({ startDay, endDay, manualEntitlementHalfDays });
   if (entitlement.status !== 'ready') {
     throw new DomainError('PAYROLL_REVIEW_REQUIRED', 409, 'الحساب محتاج قرار يدوي قبل تجهيز كشف الأجر.');
   }
 
   const salaryResult = await tx.query(`
-    SELECT s.id, s.basic_piasters,
-      (SELECT COUNT(*)::int FROM salary_history v
-       WHERE v.employee_id=s.employee_id AND v.effective_month <= $2 AND v.approved_by IS NOT NULL) AS salary_version
-    FROM salary_history s
-    WHERE s.employee_id=$1 AND s.effective_month <= $2 AND s.approved_by IS NOT NULL
-    ORDER BY s.effective_month DESC, s.id DESC
-    LIMIT 1
-    FOR SHARE OF s
-  `, [employee.id, month]);
-  const salary = salaryResult.rows[0];
+    SELECT s.id,s.basic_piasters,COALESCE(s.effective_date,(s.effective_month||'-01')::date)::text AS date
+    FROM salary_history s WHERE s.employee_id=$1 AND s.approved_by IS NOT NULL
+      AND COALESCE(s.effective_date,(s.effective_month||'-01')::date) <=
+        COALESCE($3::date,(($2||'-01')::date+INTERVAL '1 month - 1 day')::date)
+    ORDER BY COALESCE(s.effective_date,(s.effective_month||'-01')::date),s.id FOR SHARE OF s
+  `, [employee.id, month, employee.exit_date?.slice(0,7)===month?employee.exit_date:null]);
+  const salary = salaryResult.rows.at(-1);
   if (!salary) {
     throw new DomainError('SALARY_HISTORY_REQUIRED', 409, 'الأجر الأساسي المعتمد للشهر مطلوب قبل التجهيز.');
   }
@@ -185,7 +192,7 @@ async function loadEmployeeInputs(tx, employee, month, manualEntitlements) {
   if (monthlySalaryPiasters === 0) {
     throw new DomainError('SALARY_HISTORY_REQUIRED', 409, 'الأجر الأساسي المعتمد للشهر مطلوب قبل التجهيز.');
   }
-  const salaryVersion = Number(salary.salary_version);
+  const salaryVersion = salaryResult.rows.length;
   if (!Number.isSafeInteger(salaryVersion) || salaryVersion < 1) {
     throw new DomainError('SALARY_HISTORY_INVALID', 409, 'تاريخ الأجر الأساسي محتاج مراجعة.');
   }
@@ -204,19 +211,27 @@ async function loadEmployeeInputs(tx, employee, month, manualEntitlements) {
   if (!Number.isSafeInteger(advanceBalancePiasters)) {
     throw new DomainError('ADVANCE_HISTORY_REVIEW_REQUIRED', 409, 'إجمالي أقساط السلف محتاج مراجعة.');
   }
+  const salaryEntitlement=salaryEntitlementForPeriod(salaryResult.rows,month,startDay,endDay,
+    manualSalaryEntitlements[employee.id]);
+  if (salaryEntitlement?.source==='dated_salary_history' && (adjustments.absenceHalfDays || adjustments.overtimeHours))
+    throw new DomainError('SALARY_ENTITLEMENT_REVIEW_REQUIRED',409,'راجع استحقاق الشهر يدويًا مع تغير الأجر ووجود حركات وقت قديمة.');
   const calculated = calculatePayroll({
     monthlySalaryPiasters,
     salaryVersion,
     startDay,
     entitlementHalfDays: entitlement.entitlementHalfDays,
+    entitlementPiastersOverride:salaryEntitlement?.amount,
     manualEntitlementHalfDays,
     absenceHalfDays: adjustments.absenceHalfDays,
     overtimeHours: adjustments.overtimeHours,
+    approvedOvertimePiasters:adjustments.approvedOvertimePiasters,
     bonusPiasters: adjustments.bonusPiasters,
     cashDeductionsPiasters: adjustments.cashDeductionsPiasters,
     advanceBalancePiasters
   });
   if (calculated.status !== 'ready') {
+    if (calculated.reviewCode==='DEDUCTIONS_EXCEED_EARNED_BASE')
+      throw new DomainError('PAYROLL_DEDUCTIONS_EXCEED_EARNED',409,'الخصومات وأقساط السلف أكبر من الاستحقاق. راجع التسوية أو أعد جدولة السلفة.');
     throw new DomainError('PAYROLL_REVIEW_REQUIRED', 409, 'الحساب محتاج قرار يدوي قبل تجهيز كشف الأجر.');
   }
   const advanceApplications = allocateAdvances(advances, calculated.advanceAppliedPiasters);
@@ -239,6 +254,7 @@ async function loadEmployeeInputs(tx, employee, month, manualEntitlements) {
     advancePiasters: calculated.advanceAppliedPiasters,
     cashDuePiasters: calculated.cashDuePiasters,
     salaryHistoryId: salary.id,
+    salaryEntitlement,
     salaryVersion,
     startDate: employee.start_date_text,
     ...calculated,
@@ -254,6 +270,13 @@ export async function preparePayrollRun(db, actor, request) {
     throw new DomainError('PAYROLL_MONTH_INVALID', 400, 'شهر كشف الأجر لازم يكون بصيغة YYYY-MM.');
   }
   const manualEntitlements = validateManualEntitlements(request.manualEntitlementHalfDaysByEmployee);
+  const manualSalaryEntitlements=request.manualSalaryEntitlementsByEmployee??{};
+  if (!manualSalaryEntitlements || typeof manualSalaryEntitlements!=='object' || Array.isArray(manualSalaryEntitlements) ||
+      Object.entries(manualSalaryEntitlements).some(([id,n])=>!UUID_RE.test(id)||!Number.isSafeInteger(n)||n<0))
+    throw new DomainError('SALARY_ENTITLEMENT_INVALID',400,'راجع قيم الاستحقاق اليدوية.');
+  const manualSalaryReviewReason=typeof request.manualSalaryReviewReason==='string' ? request.manualSalaryReviewReason.trim() : '';
+  if (Object.keys(manualSalaryEntitlements).length && (manualSalaryReviewReason.length<3 || manualSalaryReviewReason.length>300))
+    throw new DomainError('SALARY_ENTITLEMENT_REASON_REQUIRED',400,'سجّل سبب اعتماد استحقاق الأجر اليدوي.');
 
   return withTransaction(db, async (tx) => {
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['madar_v3_payroll_month:' + request.month]);
@@ -269,20 +292,21 @@ export async function preparePayrollRun(db, actor, request) {
 
     const period = { rows: [{ id: await ensureOpenAccountingPeriod(tx, request.month, actor?.userId) }] };
     const employees = await tx.query(`
-      SELECT id, to_char(start_date, 'YYYY-MM-DD') AS start_date_text
-      FROM employees
-      WHERE status='active' AND deleted_at IS NULL
-      ORDER BY id
-      FOR SHARE
-    `);
+      SELECT e.id, to_char(e.start_date, 'YYYY-MM-DD') AS start_date_text, x.exit_date::text AS exit_date,x.status AS exit_status
+      FROM employees e LEFT JOIN employee_exit_settlements x ON x.employee_id=e.id
+      WHERE e.status='active' AND e.deleted_at IS NULL
+        AND (e.start_date IS NULL OR e.start_date < (($1 || '-01')::date + INTERVAL '1 month')::date)
+      ORDER BY e.id
+      FOR SHARE OF e
+    `,[request.month]);
     const activeIds = new Set(employees.rows.map((employee) => employee.id));
-    if (Object.keys(manualEntitlements).some((employeeId) => !activeIds.has(employeeId))) {
+    if ([...Object.keys(manualEntitlements),...Object.keys(manualSalaryEntitlements)].some((employeeId) => !activeIds.has(employeeId))) {
       throw new DomainError('PAYROLL_INPUT_INVALID', 400, 'فيه قرار يدوي لموظف مش نشط في الكشف.');
     }
     if (employees.rows.length === 0) throw new DomainError('PAYROLL_NO_ACTIVE_EMPLOYEES', 409, 'مفيش موظفين نشطين لتجهيز كشف الأجر.');
 
     const lines = [];
-    for (const employee of employees.rows) lines.push(await loadEmployeeInputs(tx, employee, request.month, manualEntitlements));
+    for (const employee of employees.rows) lines.push(await loadEmployeeInputs(tx, employee, request.month, manualEntitlements, manualSalaryEntitlements));
     const runId = actor.entityId;
     await tx.query(`
       INSERT INTO payroll_runs (id, operation_id, month, status, prepared_by, prepared_at, created_at)
@@ -291,6 +315,8 @@ export async function preparePayrollRun(db, actor, request) {
     for (const line of lines) {
       const snapshot = {
         salaryHistoryId: line.salaryHistoryId,
+        salaryEntitlement:line.salaryEntitlement?.source==='manual_review'
+          ? {...line.salaryEntitlement,reason:manualSalaryReviewReason,approvedBy:actor.userId} : line.salaryEntitlement,
         salaryVersion: line.salaryVersion,
         startDate: line.startDate,
         entitlementHalfDays: line.entitlementHalfDays,
@@ -474,9 +500,9 @@ export async function approvePayrollRun(db, actor, request) {
     const recoveryPiasters = await confirmPayrollRecoveries(tx, linesResult.rows, actor.operationId);
     const recoveryAccount = recoveryPiasters ? await approvedAccount(tx, 'payroll_overpayment_receivable', 'asset') : null;
     if (appliedAdvances !== advancePiasters) throw new DomainError('PAYROLL_SNAPSHOT_INVALID', 409, 'إجمالي خصم السلف مش مطابق للّقطة.');
-    const expenseAccount = await approvedAccount(tx, 'payroll_expense', 'expense');
-    const payableAccount = await approvedAccount(tx, 'payroll_payable', 'liability');
-    const advancesAccount = await approvedAccount(tx, 'employee_advances', 'asset');
+    const expenseAccount = payablePiasters || advancePiasters || recoveryPiasters ? await approvedAccount(tx, 'payroll_expense', 'expense') : null;
+    const payableAccount = payablePiasters ? await approvedAccount(tx, 'payroll_payable', 'liability') : null;
+    const advancesAccount = advancePiasters ? await approvedAccount(tx, 'employee_advances', 'asset') : null;
     await postPayrollAccrual(tx, {
       periodId: period.rows[0].id,
       runId: run.id,
@@ -490,13 +516,14 @@ export async function approvePayrollRun(db, actor, request) {
     const nextStatus = payablePiasters === 0 ? 'paid' : 'approved';
     const updated = await tx.query(`
       UPDATE payroll_runs
-      SET status=$2, approved_by=$3, approved_at=NOW(), approved_operation_id=$4, version=version+1
+      SET status=$2, approved_by=$3, approved_at=NOW(), approved_operation_id=$4, settled_without_cash=($2='paid'), version=version+1
       WHERE id=$1 RETURNING version
     `, [run.id, nextStatus, actor.userId, actor.operationId]);
     await tx.query(`
       INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
       VALUES ($1, $2, $3, 'payroll.run.approved', 'payroll_run', $4, NOW(), $5::jsonb)
-    `, [randomUUID(), actor.userId, actor.operationId, run.id, JSON.stringify({ month: run.month, employeeCount: linesResult.rows.length, status: nextStatus })]);
-    return Object.freeze({ status: 'applied', duplicate: false, payrollRunId: run.id, entityVersion: updated.rows[0].version });
+    `, [randomUUID(), actor.userId, actor.operationId, run.id, JSON.stringify({ month: run.month, employeeCount: linesResult.rows.length, status: nextStatus,
+      settlement: payablePiasters===0?'settled_no_cash':'payable' })]);
+    return Object.freeze({ status: 'applied', duplicate: false, payrollRunId: run.id, settlement:payablePiasters===0?'settled_no_cash':'payable', entityVersion: updated.rows[0].version });
   });
 }

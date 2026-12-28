@@ -4,6 +4,9 @@ import { savePricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { saveFinanceReportSnapshot } from '../finance/finance-report-service.mjs';
 import { requestPostStockValuation, postOffcutValuation } from '../finance/stock-valuation-service.mjs';
 import { createPayrollRecovery } from '../payroll/overpayment-recovery-service.mjs';
+import { reviseAdvanceSchedule } from '../payroll/advance-revision-service.mjs';
+import { saveAttendanceCalendarRule } from '../payroll/attendance-calendar-service.mjs';
+import { requestEmployeeExit, decideEmployeeExit, closeEmployeeExit } from '../payroll/employee-exit-service.mjs';
 import { approveAttendancePayroll, saveAttendancePolicy } from '../payroll/attendance-approval-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
 import { reportMaterialQuality, decideMaterialQuality } from '../finance/material-quality-service.mjs';
@@ -213,12 +216,17 @@ export function getV3OperationRegistry() {
       status:'applied',entityVersion:1,details:await importAttendanceBatch(tx,actor,p) }) },
     'payroll.attendance.approve': { requiredPermission: 'payroll.manage', handle: approveAttendancePayroll },
     'payroll.attendance.policy.save': { requiredPermission: 'payroll.manage', handle: saveAttendancePolicy },
+    'payroll.attendance.calendar.save': { requiredPermission: 'payroll.manage', handle: saveAttendanceCalendarRule },
     'payroll.attendance.conflict.resolve': { requiredPermission: 'payroll.manage', handle: async (tx,actor,p) => ({
       ...await resolveAttendanceConflict(tx,actor,p),entityVersion:1 }) },
     'payroll.salary-correction.record': { requiredPermission: 'payroll.manage', handle: () => {
       throw new DomainError('PAYROLL_CORRECTION_REQUIRES_ORIGIN',409,'استخدم تسوية الزيادة من سطر الراتب المصروف وحدد طريقة التسوية.');
     } },
     'payroll.overpayment.create': { requiredPermission: 'payroll.manage', handle: createPayrollRecovery },
+    'payroll.advance.schedule.revise': { requiredPermission: 'payroll.manage', handle: reviseAdvanceSchedule },
+    'payroll.employee-exit.request': { requiredPermission: 'payroll.manage', handle: requestEmployeeExit },
+    'payroll.employee-exit.decide': { requiredPermission: 'payroll.manage', handle: decideEmployeeExit },
+    'payroll.employee-exit.close': { requiredPermission: 'payroll.manage', handle: closeEmployeeExit },
     'workshop.defect-case.create': { requiredPermission: 'workshop.production', handle: createDefectReviewCase },
     'workshop.defect-case.decide': { requiredPermission: 'finance.manage', handle: decideDefectReviewCase },
     'workshop.change-order.create': { requiredPermission: 'workshop.production', handle: createWorkshopChangeOrder },

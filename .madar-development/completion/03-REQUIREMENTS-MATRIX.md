@@ -201,3 +201,6 @@ Total Defects Tracked: **36**
 ## Current local integration review
 
 See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.
+# R4 payroll follow-up
+
+See [26-R4-PAYROLL-ATTENDANCE-REVIEW.md](26-R4-PAYROLL-ATTENDANCE-REVIEW.md) for individual D029–D045 and D109–D116 evidence boundaries. Historical matrix statuses do not imply complete visual acceptance.

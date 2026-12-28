@@ -80,6 +80,8 @@ export async function createRefundObligation(tx, actor, { clientId, invoiceId, w
  */
 export async function importAttendanceBatch(tx, actor, { employeeId, monthlySalaryPiasters, rows, graceMinutes = 10 }) {
   requireAdmin(actor, 'استيراد الحضور متاح للأدمن فقط.');
+  const employee=(await tx.query("SELECT id FROM employees WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR UPDATE",[employeeId])).rows[0];
+  if (!employee) throw new DomainError('EMPLOYEE_INACTIVE',409,'اختار موظفًا نشطًا لاستيراد الحضور.');
   const existing = (await tx.query(
     `SELECT employee_id AS "employeeId", work_date::text AS "workDate", check_in AS "checkIn", check_out AS "checkOut"
      FROM attendance_records WHERE employee_id=$1`,
@@ -89,8 +91,11 @@ export async function importAttendanceBatch(tx, actor, { employeeId, monthlySala
   for (const r of reconciled.toInsert) {
     if (r.employeeId!==employeeId) throw new DomainError('ATTENDANCE_EMPLOYEE_MISMATCH',400,'الموظف في الصف لا يطابق الموظف المختار.');
     const policy=await getAttendancePolicy(tx,employeeId,r.workDate);
-    const salary=(await tx.query(`SELECT basic_piasters FROM salary_history WHERE employee_id=$1 AND effective_month<=$2
-      AND approved_by IS NOT NULL ORDER BY effective_month DESC,id DESC LIMIT 1`,[employeeId,r.workDate.slice(0,7)])).rows[0];
+    const salary=(await tx.query(`SELECT basic_piasters FROM salary_history WHERE employee_id=$1
+      AND COALESCE(effective_date,(effective_month||'-01')::date)<=$2::date AND approved_by IS NOT NULL
+      ORDER BY COALESCE(effective_date,(effective_month||'-01')::date) DESC LIMIT 1`,[employeeId,r.workDate])).rows[0];
+    if (!salary && (!Number.isSafeInteger(monthlySalaryPiasters) || monthlySalaryPiasters<=0))
+      throw new DomainError('SALARY_HISTORY_REQUIRED',409,'سجل الأجر المعتمد مطلوب لحساب الحضور.');
     const evalDay = evaluateAttendanceDay({
       monthlySalaryPiasters:salary ? Number(salary.basic_piasters) : monthlySalaryPiasters,
       checkIn: r.checkIn,
@@ -108,18 +113,25 @@ export async function importAttendanceBatch(tx, actor, { employeeId, monthlySala
       ]
     );
   }
+  let newConflicts=0;
   for (const c of reconciled.conflicts) {
+    const duplicate=(await tx.query(`SELECT id FROM attendance_import_conflicts WHERE employee_id=$1 AND work_date=$2
+      AND existing_check_in IS NOT DISTINCT FROM $3 AND existing_check_out IS NOT DISTINCT FROM $4
+      AND imported_check_in IS NOT DISTINCT FROM $5 AND imported_check_out IS NOT DISTINCT FROM $6 LIMIT 1`,
+    [c.employeeId,c.workDate,c.existing.checkIn,c.existing.checkOut,c.imported.checkIn,c.imported.checkOut])).rows[0];
+    if (duplicate) continue;
     await tx.query(
       `INSERT INTO attendance_import_conflicts
         (id, employee_id, work_date, existing_check_in, existing_check_out, imported_check_in, imported_check_out, status, created_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,'pending_review',NOW())`,
       [randomUUID(), c.employeeId, c.workDate, c.existing.checkIn, c.existing.checkOut, c.imported.checkIn, c.imported.checkOut]
     );
+    newConflicts++;
   }
   return Object.freeze({
     insertedCount: reconciled.toInsert.length,
     duplicatesSkippedCount: reconciled.duplicatesSkipped.length,
-    conflictsCount: reconciled.conflicts.length
+    conflictsCount: newConflicts
   });
 }
 
@@ -560,8 +572,9 @@ export async function resolveAttendanceConflict(tx, actor, { conflictId, resolut
     if (approved) throw new DomainError('ATTENDANCE_ALREADY_APPROVED',409,'اليوم معتمد ماليًا؛ راجع التصحيح منفصلًا.');
     const date=c.work_date_text;
     const policy=await getAttendancePolicy(tx,c.employee_id,date);
-    const salary=(await tx.query(`SELECT basic_piasters FROM salary_history WHERE employee_id=$1 AND effective_month<=$2
-      AND approved_by IS NOT NULL ORDER BY effective_month DESC,id DESC LIMIT 1`,[c.employee_id,date.slice(0,7)])).rows[0];
+    const salary=(await tx.query(`SELECT basic_piasters FROM salary_history WHERE employee_id=$1
+      AND COALESCE(effective_date,(effective_month||'-01')::date)<=$2::date AND approved_by IS NOT NULL
+      ORDER BY COALESCE(effective_date,(effective_month||'-01')::date) DESC LIMIT 1`,[c.employee_id,date])).rows[0];
     const evaluation=salary ? evaluateAttendanceDay({monthlySalaryPiasters:Number(salary.basic_piasters),...policy,
       checkIn:c.imported_check_in,checkOut:c.imported_check_out}) : null;
     await tx.query(
@@ -685,6 +698,7 @@ export async function getV5WorkflowsOverview(db, principal) {
     accountMappings: isAdmin ? await safeQuery('SELECT mapping_key,account_id,approved FROM account_mappings ORDER BY mapping_key').then(rows =>
       [...rows, ...ACCOUNT_MAPPING_KEYS.filter(key => !rows.some(row => row.mapping_key === key)).map(key => ({mapping_key:key,account_id:null,approved:false}))]) : [],
     attendancePolicies: isAdmin ? await safeQuery('SELECT scope_key,employee_id,work_date::text AS work_date,shift_start,shift_end,grace_minutes,rest_day FROM attendance_policies ORDER BY scope_key') : [],
+    attendanceCalendar: isAdmin ? await safeQuery('SELECT scope_key,employee_id,rule_kind,work_date::text AS work_date,weekday,active,reason FROM attendance_calendar_rules ORDER BY scope_key') : [],
     materialQualityReviews: canOps ? await safeQuery(`SELECT id,purchase_id,offcut_id,quantity::text AS quantity,
       observations,reason,status,reported_at,decision_reason FROM material_quality_reviews ORDER BY reported_at DESC LIMIT 100`) : [],
     qualityPurchaseOptions: canOps ? await safeQuery(`SELECT p.id,m.name,p.quantity::text AS quantity FROM workshop_material_purchases p

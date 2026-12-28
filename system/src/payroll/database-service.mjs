@@ -111,6 +111,13 @@ export async function issueEmployeeAdvance(db, actor, request) {
 
     const employee = await tx.query("SELECT id FROM employees WHERE id=$1 AND status='active' AND deleted_at IS NULL FOR UPDATE", [request.employeeId]);
     if (!employee.rows[0]) throw new DomainError('EMPLOYEE_INACTIVE', 409, 'الموظف مش نشط لصرف سلفة.');
+    if ((await tx.query("SELECT id FROM employee_exit_settlements WHERE employee_id=$1 AND status IN ('pending','approved')",[request.employeeId])).rows[0])
+      throw new DomainError('EMPLOYEE_EXIT_SETTLEMENT_REQUIRED',409,'الموظف له تسوية نهاية خدمة مفتوحة.');
+    const outstanding=(await tx.query(`SELECT COALESCE(SUM(a.issued_piasters-COALESCE((SELECT SUM(e.amount_piasters)
+      FROM advance_events e WHERE e.advance_id=a.id AND e.event_type IN ('repaid','payroll_applied')),0)),0)::text AS balance
+      FROM advances a WHERE a.employee_id=$1`,[request.employeeId])).rows[0].balance;
+    if (BigInt(outstanding)>0n && request.acknowledgeExisting!==true)
+      throw new DomainError('ADVANCE_ACKNOWLEDGEMENT_REQUIRED',409,'راجع إجمالي السلف القائمة واعتمد السلفة الجديدة صراحة.');
 
     await lockTreasury(tx);
     const available = await treasuryBalance(tx);

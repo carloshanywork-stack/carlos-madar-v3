@@ -58,7 +58,8 @@ export function calculatePayroll(input) {
   assertNonNegativeInteger(entitlementHalfDays, 'entitlementHalfDays', { max: 60 });
   assertNonNegativeInteger(input.absenceHalfDays, 'absenceHalfDays', { max: 60 });
 
-  const entitlementPiasters = roundRatio(BigInt(input.monthlySalaryPiasters) * BigInt(entitlementHalfDays), 60);
+  if (input.entitlementPiastersOverride!==undefined) assertNonNegativeInteger(input.entitlementPiastersOverride,'entitlementPiastersOverride');
+  const entitlementPiasters = input.entitlementPiastersOverride ?? roundRatio(BigInt(input.monthlySalaryPiasters) * BigInt(entitlementHalfDays), 60);
   const absenceDeductionPiasters = roundRatio(BigInt(input.monthlySalaryPiasters) * BigInt(input.absenceHalfDays), 60);
   if (input.absenceHalfDays > entitlementHalfDays || absenceDeductionPiasters > entitlementPiasters) {
     return review('ABSENCE_EXCEEDS_ENTITLEMENT', { salaryVersion: input.salaryVersion, entitlementPiasters, absenceDeductionPiasters });
@@ -67,11 +68,15 @@ export function calculatePayroll(input) {
     return review('DEDUCTIONS_EXCEED_EARNED_BASE', { salaryVersion: input.salaryVersion, entitlementPiasters, absenceDeductionPiasters });
   }
 
-  const overtimePiasters = roundRatio(BigInt(input.monthlySalaryPiasters) * BigInt(input.overtimeHours), 270);
+  if (input.approvedOvertimePiasters!==undefined) assertNonNegativeInteger(input.approvedOvertimePiasters,'approvedOvertimePiasters');
+  const overtimePiasters = input.approvedOvertimePiasters ?? roundRatio(BigInt(input.monthlySalaryPiasters) * BigInt(input.overtimeHours), 270);
   const netBeforeAdvancePiasters = entitlementPiasters - absenceDeductionPiasters
     + overtimePiasters + input.bonusPiasters - input.cashDeductionsPiasters;
   if (netBeforeAdvancePiasters < 0) {
     return review('NON_POSITIVE_NET_REQUIRES_REVIEW', { salaryVersion: input.salaryVersion, netBeforeAdvancePiasters });
+  }
+  if (input.advanceBalancePiasters > netBeforeAdvancePiasters) {
+    return review('DEDUCTIONS_EXCEED_EARNED_BASE', { salaryVersion: input.salaryVersion, netBeforeAdvancePiasters });
   }
 
   const advanceAppliedPiasters = Math.min(input.advanceBalancePiasters, netBeforeAdvancePiasters);
@@ -125,8 +130,8 @@ export function applyPayrollPayment(payroll, payments, payment) {
   const remaining = payroll.cashDuePiasters - paidBefore;
   if (remaining < 0) throw new DomainError('PAYROLL_PAYMENT_TOTAL_INVALID', 409, 'إجمالي دفعات الأجر عدى صافي المستحق.');
   if (payment.amountPiasters > remaining) throw new DomainError('PAYROLL_PAYMENT_EXCEEDS_BALANCE', 409, 'الدفعة أكبر من الرصيد المتبقي للأجر.');
-  // D037: Full net salary disbursement only unless caller explicitly opts into legacy partial mode.
-  if (payment.requireFullPayment !== false && payment.amountPiasters !== remaining) {
+  // D037: Every disbursement must cover the entire outstanding net salary.
+  if (payment.amountPiasters !== remaining) {
     throw new DomainError('PAYROLL_PARTIAL_PAYMENT_FORBIDDEN', 409, 'صرف صافي الراتب لازم يكون كاملًا بدون دفعات جزئية.');
   }
   if (payment.amountPiasters > payment.treasuryAvailablePiasters) throw new DomainError('TREASURY_INSUFFICIENT', 409, 'رصيد الخزنة لا يغطي الدفعة كاملة.');
