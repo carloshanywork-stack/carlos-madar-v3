@@ -1,0 +1,18 @@
+✔ V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging (5031.4044ms)
+✔ latest purchase revalues remaining stock without rewriting prior issues or reference prices (4559.785ms)
+✔ cash custody accounts remain independent and rejected or repeated advances do not move money (2935.3619ms)
+✔ cash and material custody keeps treasury, inventory, and consumed cost separate across months (3060.4726ms)
+✔ workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once (4062.2174ms)
+✔ payroll calculator matches the approved piaster examples and halts ambiguous cases (1.8902ms)
+✔ payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id (0.9057ms)
+✔ payroll entitlement uses the 30-day month and stops for a day-31 start (1.0651ms)
+✔ advance plans cover a single first salary, count, and fixed amount without piaster loss (1.0306ms)
+✔ payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports (10561.926ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32679.5749

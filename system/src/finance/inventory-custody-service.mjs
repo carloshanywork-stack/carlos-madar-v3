@@ -3,6 +3,7 @@ import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
 import { repriceQuotationsForMaterial } from '../workshop/quotation-material-repricing.mjs';
 import { revalueOffcutsAfterPurchase } from './inventory-revaluation-service.mjs';
+import { lockMaterialValuation, revalueWarehouseStock } from './stock-valuation-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -212,13 +213,15 @@ export async function createMaintenanceWarehouse(db, actor, request) {
 }
 
 async function lockStock(tx, warehouseId, materialId) {
+  await lockMaterialValuation(tx, materialId);
   await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`madar_v3_stock:${warehouseId}:${materialId}`]);
 }
 
 async function stockPosition(tx, warehouseId, materialId) {
   const result = await tx.query(`
     SELECT COALESCE(SUM(quantity_delta),0)::text AS quantity,
-           COALESCE(SUM(CASE WHEN quantity_delta > 0 THEN amount_piasters ELSE -amount_piasters END),0)::text AS value_piasters,
+           (COALESCE(SUM(CASE WHEN quantity_delta > 0 THEN amount_piasters ELSE -amount_piasters END),0)
+             + COALESCE((SELECT SUM(delta_piasters) FROM stock_valuation_adjustments WHERE warehouse_id=$1 AND material_id=$2),0))::text AS value_piasters,
            COUNT(*) FILTER (WHERE amount_piasters IS NULL)::int AS unvalued
     FROM stock_movements WHERE warehouse_id=$1 AND material_id=$2
   `, [warehouseId, materialId]);
@@ -636,7 +639,9 @@ export async function createInventoryPurchase(db, actor, request) {
         amount: line.totalPiasters, sourceType: 'purchase', sourceId: actor.entityId, occurredAt
       });
       await setLastActualPrice(tx, line.materialId, line.unit, line.unitCostPiasters, actor.userId);
-      await revalueOffcutsAfterPurchase(tx, actor, line.materialId, line.unitCostPiasters, line.unit);
+      await revalueWarehouseStock(tx, actor, { materialId:line.materialId, unit:line.unit,
+        unitPricePiasters:line.unitCostPiasters, sourceId:actor.entityId, date:normalized.purchaseDate });
+      await revalueOffcutsAfterPurchase(tx, actor, line.materialId, line.unitCostPiasters, line.unit, normalized.purchaseDate);
     }
     if (normalized.paidFrom === 'custody') {
       await insertCustodyMovement(tx, actor, {
@@ -708,6 +713,10 @@ export async function issueMaterialCustody(db, actor, request) {
     await validateMaterial(tx, data.materialId);
     const account = await lockCustodyAccount(tx, data.custodyAccountId, ['material', 'tool']);
     await validateWarehouse(tx, account.warehouse_id, 'custody');
+    const latest = (await tx.query(`SELECT price_piasters::text AS price, unit FROM material_prices
+      WHERE material_id=$1 AND price_kind='actual' AND effective_to IS NULL ORDER BY effective_from DESC LIMIT 1`, [data.materialId])).rows[0];
+    if (latest && BigInt(latest.price)>0n) await revalueWarehouseStock(tx, actor, { materialId:data.materialId, unit:latest.unit,
+      unitPricePiasters:latest.price, sourceId:actor.entityId, date:data.movementDate });
     const central = await stockPosition(tx, data.warehouseId, data.materialId);
     if (central.unvalued) throw new DomainError('INVENTORY_VALUATION_REQUIRED', 409, 'في حركات مخزون بلا تقييم؛ راجعها قبل الصرف.');
     if (central.quantity <= 0n || central.valuePiasters < 0n) throw new DomainError('INVENTORY_BALANCE_INVALID', 409, 'رصيد المخزن محتاج مراجعة.');
@@ -824,6 +833,10 @@ export async function returnMaterialCustody(db, actor, request) {
       accountId: account.id, materialId: data.materialId, direction: 'out', quantity: data.quantity, amount, order,
       sourceType: 'warehouse_return', sourceId: source.sourceId, occurredAt
     });
+    const price = (await tx.query(`SELECT price_piasters::text AS price, unit FROM material_prices
+      WHERE material_id=$1 AND price_kind='actual' AND effective_to IS NULL ORDER BY effective_from DESC LIMIT 1`, [data.materialId])).rows[0];
+    if (price && BigInt(price.price)>0n) await revalueWarehouseStock(tx, actor, { materialId:data.materialId, unit:price.unit,
+      unitPricePiasters:price.price, sourceId:actor.entityId, date:data.movementDate });
     await recordAudit(tx, actor, 'custody.material.return', 'custody_movement', actor.entityId, {
       custodyAccountId: account.id, materialId: data.materialId, quantity: formatQuantity(data.quantity), amountPiasters: amount.toString(), sourceId: source.sourceId
     });

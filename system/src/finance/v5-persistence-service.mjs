@@ -3,6 +3,8 @@ import { getPricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
 import { resolveShortageCost } from './inventory-valuation.mjs';
 import { revalueStoredOffcuts } from './inventory-revaluation-service.mjs';
+import { ACCOUNT_MAPPING_KEYS } from './account-catalog-service.mjs';
+import { getAttendancePolicy } from '../payroll/attendance-approval-service.mjs';
 import { evaluateAttendanceDay, reconcileAttendanceImport } from '../payroll/attendance-service.mjs';
 
 function requireAdmin(principal, msg = 'هذا الإجراء متاح للأدمن فقط.') {
@@ -85,11 +87,15 @@ export async function importAttendanceBatch(tx, actor, { employeeId, monthlySala
   )).rows;
   const reconciled = reconcileAttendanceImport(existing, rows);
   for (const r of reconciled.toInsert) {
+    if (r.employeeId!==employeeId) throw new DomainError('ATTENDANCE_EMPLOYEE_MISMATCH',400,'الموظف في الصف لا يطابق الموظف المختار.');
+    const policy=await getAttendancePolicy(tx,employeeId,r.workDate);
+    const salary=(await tx.query(`SELECT basic_piasters FROM salary_history WHERE employee_id=$1 AND effective_month<=$2
+      AND approved_by IS NOT NULL ORDER BY effective_month DESC,id DESC LIMIT 1`,[employeeId,r.workDate.slice(0,7)])).rows[0];
     const evalDay = evaluateAttendanceDay({
-      monthlySalaryPiasters,
+      monthlySalaryPiasters:salary ? Number(salary.basic_piasters) : monthlySalaryPiasters,
       checkIn: r.checkIn,
       checkOut: r.checkOut,
-      graceMinutes
+      ...policy
     });
     await tx.query(
       `INSERT INTO attendance_records
@@ -544,14 +550,25 @@ export async function resolveAttendanceConflict(tx, actor, { conflictId, resolut
   if (!['kept_existing', 'accepted_imported'].includes(resolution)) {
     throw new DomainError('ATTENDANCE_CONFLICT_INVALID', 400, 'قرار حسم التعارض غير صالح.');
   }
-  const c = (await tx.query('SELECT * FROM attendance_import_conflicts WHERE id=$1 FOR UPDATE', [conflictId])).rows[0];
+  const c = (await tx.query('SELECT *,work_date::text AS work_date_text FROM attendance_import_conflicts WHERE id=$1 FOR UPDATE', [conflictId])).rows[0];
   if (!c || c.status !== 'pending_review') {
     throw new DomainError('ATTENDANCE_CONFLICT_UNAVAILABLE', 409, 'التعارض غير موجود أو محسوم بالفعل.');
   }
   if (resolution === 'accepted_imported') {
+    const approved=(await tx.query(`SELECT p.id FROM attendance_payroll_approvals p JOIN attendance_records a ON a.id=p.attendance_id
+      WHERE a.employee_id=$1 AND a.work_date=$2`,[c.employee_id,c.work_date])).rows[0];
+    if (approved) throw new DomainError('ATTENDANCE_ALREADY_APPROVED',409,'اليوم معتمد ماليًا؛ راجع التصحيح منفصلًا.');
+    const date=c.work_date_text;
+    const policy=await getAttendancePolicy(tx,c.employee_id,date);
+    const salary=(await tx.query(`SELECT basic_piasters FROM salary_history WHERE employee_id=$1 AND effective_month<=$2
+      AND approved_by IS NOT NULL ORDER BY effective_month DESC,id DESC LIMIT 1`,[c.employee_id,date.slice(0,7)])).rows[0];
+    const evaluation=salary ? evaluateAttendanceDay({monthlySalaryPiasters:Number(salary.basic_piasters),...policy,
+      checkIn:c.imported_check_in,checkOut:c.imported_check_out}) : null;
     await tx.query(
-      'UPDATE attendance_records SET check_in=$3, check_out=$4 WHERE employee_id=$1 AND work_date=$2',
-      [c.employee_id, c.work_date, c.imported_check_in, c.imported_check_out]
+      `UPDATE attendance_records SET check_in=$3,check_out=$4,day_status=$5,proposed_absence_piasters=$6,
+       proposed_late_piasters=$7,proposed_overtime_minutes=$8 WHERE employee_id=$1 AND work_date=$2`,
+      [c.employee_id,c.work_date,c.imported_check_in,c.imported_check_out,evaluation?.status??'needs_review',
+       evaluation?.proposedAbsenceDeductionPiasters??0,evaluation?.proposedLateDeductionPiasters??0,evaluation?.proposedOvertimeMinutes??0]
     );
   }
   await tx.query(
@@ -630,7 +647,10 @@ export async function getV5WorkflowsOverview(db, principal) {
       ? 'SELECT id, workshop_order_id, material_id, shortage_quantity::text AS shortage_quantity, cost_status, estimated_cost_piasters::text AS estimated_cost_piasters, status, recorded_at FROM material_shortages ORDER BY recorded_at DESC LIMIT 50'
       : 'SELECT id, workshop_order_id, material_id, shortage_quantity::text AS shortage_quantity, cost_status, status, recorded_at FROM material_shortages ORDER BY recorded_at DESC LIMIT 50') : Promise.resolve([]),
     isAdmin ? safeQuery('SELECT id, invoice_id, workshop_order_id, amount_piasters::text AS amount_piasters, paid_piasters::text AS paid_piasters, status, reason, created_at FROM refund_obligations ORDER BY created_at DESC LIMIT 50') : Promise.resolve([]),
-    isAdmin ? safeQuery('SELECT id, employee_id, work_date::text AS work_date, check_in, check_out, day_status, proposed_absence_piasters::text AS proposed_absence_piasters, proposed_late_piasters::text AS proposed_late_piasters, proposed_overtime_minutes FROM attendance_records ORDER BY work_date DESC LIMIT 100') : Promise.resolve([]),
+    isAdmin ? safeQuery(`SELECT a.id,a.employee_id,a.work_date::text AS work_date,a.check_in,a.check_out,a.day_status,
+      a.proposed_absence_piasters::text AS proposed_absence_piasters,a.proposed_late_piasters::text AS proposed_late_piasters,
+      a.proposed_overtime_minutes,p.id AS approval_id FROM attendance_records a LEFT JOIN attendance_payroll_approvals p ON p.attendance_id=a.id
+      ORDER BY a.work_date DESC LIMIT 100`) : Promise.resolve([]),
     isAdmin ? safeQuery('SELECT id, employee_id, work_date::text AS work_date, existing_check_in, existing_check_out, imported_check_in, imported_check_out, status, created_at FROM attendance_import_conflicts ORDER BY created_at DESC LIMIT 50') : Promise.resolve([]),
     isAdmin ? safeQuery("SELECT id, employee_id, adjustment_date::text AS adjustment_date, amount_piasters::text AS amount_piasters, reason, created_at FROM payroll_adjustments WHERE kind = 'correction' ORDER BY created_at DESC LIMIT 50") : Promise.resolve([]),
     canOps ? safeQuery(isAdmin
@@ -662,7 +682,9 @@ export async function getV5WorkflowsOverview(db, principal) {
     pricingPolicy: isAdmin ? await getPricingPolicy(db).catch(() => null) : null,
     accountCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_type,parent_id,active,is_fixed_expense FROM accounts ORDER BY code') : [],
     expenseCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_id,active,is_fixed FROM expense_categories ORDER BY code') : [],
-    accountMappings: isAdmin ? await safeQuery('SELECT mapping_key,account_id,approved FROM account_mappings ORDER BY mapping_key') : [],
+    accountMappings: isAdmin ? await safeQuery('SELECT mapping_key,account_id,approved FROM account_mappings ORDER BY mapping_key').then(rows =>
+      [...rows, ...ACCOUNT_MAPPING_KEYS.filter(key => !rows.some(row => row.mapping_key === key)).map(key => ({mapping_key:key,account_id:null,approved:false}))]) : [],
+    attendancePolicies: isAdmin ? await safeQuery('SELECT scope_key,employee_id,work_date::text AS work_date,shift_start,shift_end,grace_minutes,rest_day FROM attendance_policies ORDER BY scope_key') : [],
     materialQualityReviews: canOps ? await safeQuery(`SELECT id,purchase_id,offcut_id,quantity::text AS quantity,
       observations,reason,status,reported_at,decision_reason FROM material_quality_reviews ORDER BY reported_at DESC LIMIT 100`) : [],
     qualityPurchaseOptions: canOps ? await safeQuery(`SELECT p.id,m.name,p.quantity::text AS quantity FROM workshop_material_purchases p

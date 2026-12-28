@@ -20,6 +20,7 @@ import {
 } from '../../src/finance/inventory-custody-service.mjs';
 import { getInventoryOverview } from '../../src/finance/inventory-query-service.mjs';
 import { getV3OperationRegistry } from '../../src/sync/v3-operation-dispatcher.mjs';
+import { requestPostStockValuation } from '../../src/finance/stock-valuation-service.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schemaFiles = [
@@ -84,6 +85,7 @@ async function seedDatabase() {
     INSERT INTO treasury_entries (id, direction, kind, amount_piasters, source_type, source_id, operation_id, occurred_at, status)
     VALUES ($1,'in','synthetic_opening_fund',5000,'test',$2,$3,NOW(),'posted')
   `, [randomUUID(), randomUUID(), randomUUID()]);
+  await applyPendingSqlMigrations(db);
   return { db, ids, accountIds };
 }
 
@@ -91,10 +93,53 @@ function purchaseActor(adminId, id = randomUUID(), operationId = randomUUID()) {
   return actor(adminId, id, operationId);
 }
 
+test('latest purchase revalues remaining stock without rewriting prior issues or reference prices', async (t) => {
+  const { db, ids } = await seedDatabase(); t.after(() => db.close());
+  await db.query(`INSERT INTO treasury_entries (id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,status)
+    VALUES ($1,'in','synthetic',1000000,'test',$2,$3,NOW(),'posted')`, [randomUUID(),randomUUID(),randomUUID()]);
+  const account = randomUUID();
+  await openCustodyAccount(db, actor(ids.admin,account), { employeeId:ids.employee, kind:'material' });
+  await setReferenceMaterialPrice(db, actor(ids.admin), { materialId:ids.tool, unit:'piece', pricePiasters:110000, reason:'Approved reference' });
+  const buy = async (quantity, unitCostPiasters, who=actor(ids.admin)) => createInventoryPurchase(db, who, {
+    warehouseId:ids.centralWarehouse, purchaseDate:'2026-12-14', paidFrom:'treasury',
+    lines:[{ materialId:ids.tool, quantity, unit:'piece', unitCostPiasters }]
+  });
+  const issue = async (who=actor(ids.admin)) => issueMaterialCustody(db, who, {
+    custodyAccountId:account, warehouseId:ids.centralWarehouse, materialId:ids.tool, quantity:'1', movementDate:'2026-12-14'
+  });
+  await buy('2',100000); const first = await issue(); assert.equal(first.amountPiasters,'100000');
+  const purchase = actor(ids.admin); await buy('1',140000,purchase); await buy('1',140000,purchase);
+  const adjustment = (await db.query(`SELECT quantity::text AS qty,previous_piasters::text AS old,new_piasters::text AS next,
+    delta_piasters::text AS delta,posting_status FROM stock_valuation_adjustments WHERE source_id=$1`,[purchase.entityId])).rows;
+  assert.deepEqual(adjustment,[{qty:'2.0000',old:'240000',next:'280000',delta:'40000',posting_status:'pending_mapping'}]);
+  const second = await issue(); assert.equal(second.amountPiasters,'140000');
+  const lower = actor(ids.admin); await buy('1',80000,lower);
+  assert.equal((await db.query('SELECT delta_piasters::text AS delta FROM stock_valuation_adjustments WHERE source_id=$1',[lower.entityId])).rows[0].delta,'-60000');
+  const old = (await db.query('SELECT amount_piasters::text AS amount FROM custody_movements WHERE id=$1',[first.movementId])).rows[0];
+  assert.equal(old.amount,'100000');
+  assert.equal((await db.query("SELECT price_piasters::text AS value FROM material_prices WHERE material_id=$1 AND price_kind='reference' AND effective_to IS NULL",[ids.tool])).rows[0].value,'110000');
+  assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM journal_entries WHERE source_type='stock_valuation'")).rows[0].n,0);
+  const gain=randomUUID(), loss=randomUUID();
+  await db.query(`INSERT INTO accounts (id,code,name,account_type,active,created_at) VALUES
+    ($1,'VAL-G','Synthetic gain','revenue',TRUE,NOW()),($2,'VAL-L','Synthetic loss','expense',TRUE,NOW())`,[gain,loss]);
+  await db.query(`INSERT INTO account_mappings (id,mapping_key,account_id,approved,updated_at) VALUES
+    ($1,'inventory_revaluation_gain',$2,TRUE,NOW()),($3,'inventory_revaluation_loss',$4,TRUE,NOW())`,[randomUUID(),gain,randomUUID(),loss]);
+  const idsToPost=(await db.query('SELECT id FROM stock_valuation_adjustments ORDER BY delta_piasters DESC')).rows;
+  const treasuryBefore=(await db.query('SELECT COUNT(*)::int AS n FROM treasury_entries')).rows[0].n;
+  for (const item of idsToPost) {
+    await db.transaction(tx=>requestPostStockValuation(tx,actor(ids.admin,item.id)));
+    await db.transaction(tx=>requestPostStockValuation(tx,actor(ids.admin,item.id)));
+  }
+  assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM journal_entries WHERE source_type='stock_valuation'")).rows[0].n,2);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM treasury_entries')).rows[0].n,treasuryBefore);
+  const balance=(await db.query(`SELECT SUM(l.debit_piasters)::text AS d,SUM(l.credit_piasters)::text AS c
+    FROM journal_lines l JOIN journal_entries j ON j.id=l.journal_entry_id WHERE j.source_type='stock_valuation'`)).rows[0];
+  assert.equal(balance.d,balance.c);
+});
+
 test('cash custody accounts remain independent and rejected or repeated advances do not move money', async (t) => {
   const { db, ids } = await seedDatabase();
   t.after(() => db.close());
-  await applyPendingSqlMigrations(db);
   const secondEmployee = randomUUID();
   await db.query(`INSERT INTO employees (id, employee_code, full_name, status, created_at, updated_at)
     VALUES ($1,'REP-INV-02','Synthetic second rep','active',NOW(),NOW())`, [secondEmployee]);

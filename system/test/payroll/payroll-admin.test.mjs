@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { randomUUID } from 'node:crypto';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
+import { exercisePayrollRecoveryUi } from '../helpers/exercise-payroll-recovery-ui.mjs';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
@@ -84,6 +86,7 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
   const pg = new PGlite();
   try {
     for (const file of schemaFiles) await pg.exec(await readFile(resolve('db/design', file), 'utf8'));
+    await applyPendingSqlMigrations(pg);
     await seedSystemAuthorization(pg);
     const target = await setupPayroll(pg);
 
@@ -259,6 +262,78 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     assert.equal(actions['payroll.run.approved'], 1);
     assert.equal(actions['payroll.line.settled'] ?? 0, 0);
     assert.equal(actions['payroll.payment'], 2);
+
+    const receivable=randomUUID(), offset=randomUUID();
+    await pg.query(`INSERT INTO accounts (id,code,name,account_type,active,created_at) VALUES
+      ($1,'TEST-REC','Synthetic recovery','asset',TRUE,NOW()),($2,'TEST-OFF','Synthetic correction','expense',TRUE,NOW())`,[receivable,offset]);
+    await pg.query(`INSERT INTO account_mappings (id,mapping_key,account_id,approved,updated_at) VALUES
+      ($1,'payroll_overpayment_receivable',$2,TRUE,NOW()),($3,'payroll_correction_offset',$4,TRUE,NOW())`,[randomUUID(),receivable,randomUUID(),offset]);
+    const original=async ()=>(await pg.query('SELECT id,net_piasters::text AS net,snapshot FROM payroll_lines WHERE payroll_run_id=$1 ORDER BY id',[runId])).rows;
+    const frozen=await original(), before=BigInt(await treasuryBalance());
+    const recovery=(line,amount,method)=>op('payroll.overpayment.create','payroll_overpayment',randomUUID(),{
+      payrollLineId:line,amountPiasters:amount,method,effectiveMonth:'2027-01',correctionDate:'2027-01-15',reason:'Synthetic confirmed overpayment'
+    },randomUUID());
+    const captured=[];
+    const uiRequest=async (path,options)=>{
+      assert.equal(path,'/api/v3/sync/push');
+      const operations=JSON.parse(options.body).operations; captured.push(operations[0]);
+      return target.dispatch(target.principal,operations);
+    };
+    const formValues={amount:'100',method:'future_salary_deduction',month:'2027-01',date:'2027-01-15',reason:'Synthetic confirmed overpayment'};
+    await exercisePayrollRecoveryUi(uiRequest,workerLine.id,formValues);
+    await exercisePayrollRecoveryUi(uiRequest,adminLine.id,{...formValues,amount:'200',method:'cash_return_to_treasury'});
+    const [future,cash]=captured;
+    for (const operation of [future,cash,future,cash]) {
+      const result=(await target.dispatch(target.principal,[operation])).results[0].response;
+      assert.equal(result?.status,'applied',JSON.stringify(result));
+    }
+    assert.equal(BigInt(await treasuryBalance()),before+20000n);
+    const excessive=(await target.dispatch(target.principal,[recovery(workerLine.id,600000,'future_salary_deduction')])).results[0].response;
+    assert.equal(excessive?.errorCode,'PAYROLL_RECOVERY_EXCEEDS_PAID');
+    const legacy=op('payroll.salary-correction.record','payroll_adjustment',randomUUID(),{
+      employeeId:ids.workerEmp,amountPiasters:100,reason:'Synthetic legacy correction'
+    },randomUUID());
+    assert.equal((await target.dispatch(target.principal,[legacy])).results[0].response?.errorCode,'PAYROLL_CORRECTION_REQUIRES_ORIGIN');
+    const policy=op('payroll.attendance.policy.save','attendance_policy',randomUUID(),{
+      employeeId:ids.adminEmp,workDate:'2027-01-10',shiftStart:'09:00',shiftEnd:'17:00',graceMinutes:20,restDay:false
+    },randomUUID());
+    assert.equal((await target.dispatch(target.principal,[policy])).results[0].response?.status,'applied');
+    const attendanceRow={employeeId:ids.adminEmp,workDate:'2027-01-10',checkIn:'09:30',checkOut:'18:00'};
+    const imported=op('payroll.attendance.import','attendance_import',randomUUID(),{
+      employeeId:ids.adminEmp,monthlySalaryPiasters:600000,rows:[attendanceRow,attendanceRow]
+    },randomUUID());
+    assert.equal((await target.dispatch(target.principal,[imported])).results[0].response?.status,'applied');
+    const attendanceId=(await pg.query("SELECT id FROM attendance_records WHERE employee_id=$1 AND work_date='2027-01-10'",[ids.adminEmp])).rows[0].id;
+    assert.equal((await pg.query('SELECT proposed_late_piasters::text AS amount FROM attendance_records WHERE id=$1',[attendanceId])).rows[0].amount,'417');
+    const conflict=op('payroll.attendance.import','attendance_import',randomUUID(),{
+      employeeId:ids.adminEmp,monthlySalaryPiasters:600000,rows:[{...attendanceRow,checkIn:'09:40'}]
+    },randomUUID());
+    assert.equal((await target.dispatch(target.principal,[conflict])).results[0].response?.status,'applied');
+    const conflictId=(await pg.query('SELECT id FROM attendance_import_conflicts WHERE employee_id=$1',[ids.adminEmp])).rows[0].id;
+    const attendanceApproval=op('payroll.attendance.approve','attendance_approval',randomUUID(),{
+      attendanceId,decision:'present',absencePiasters:0,latePiasters:1000,overtimePiasters:2000,reason:'Synthetic reviewed attendance'
+    },randomUUID());
+    assert.equal((await target.dispatch(target.principal,[attendanceApproval])).results[0].response?.errorCode,'ATTENDANCE_CONFLICT_PENDING');
+    const resolveConflict=op('payroll.attendance.conflict.resolve','attendance_conflict',conflictId,{conflictId,resolution:'accepted_imported'},randomUUID());
+    assert.equal((await target.dispatch(target.principal,[resolveConflict])).results[0].response?.status,'applied');
+    // A rejected operation is immutable, so submit the reviewed decision under a new ID.
+    attendanceApproval.envelope.operationId=randomUUID();
+    for (let i=0;i<2;i++) assert.equal((await target.dispatch(target.principal,[attendanceApproval])).results[0].response?.status,'applied');
+    assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM attendance_payroll_approvals')).rows[0].n,1);
+    const nextRun=randomUUID();
+    assert.equal((await target.dispatch(target.principal,[op('payroll.run.prepare','payroll_run',nextRun,{month:'2027-01'},randomUUID())])).results[0].response?.status,'applied');
+    const alreadyPrepared=(await target.dispatch(target.principal,[recovery(workerLine.id,100,'future_salary_deduction')])).results[0].response;
+    assert.equal(alreadyPrepared?.errorCode,'PAYROLL_MONTH_ALREADY_PREPARED');
+    const nextLine=(await pg.query('SELECT id,net_piasters::text AS net FROM payroll_lines WHERE payroll_run_id=$1 AND employee_id=$2',[nextRun,ids.workerEmp])).rows[0];
+    assert.equal(nextLine.net,'490000');
+    assert.equal((await pg.query('SELECT net_piasters::text AS net FROM payroll_lines WHERE payroll_run_id=$1 AND employee_id=$2',[nextRun,ids.adminEmp])).rows[0].net,'601000');
+    const approveNext=op('payroll.run.approve','payroll_run',nextRun,{payrollRunId:nextRun},randomUUID());
+    for (let i=0;i<2;i++) assert.equal((await target.dispatch(target.principal,[approveNext])).results[0].response?.status,'applied');
+    assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM payroll_overpayment_applications')).rows[0].n,2);
+    assert.equal(BigInt(await treasuryBalance()),before+20000n);
+    assert.deepEqual(await original(),frozen);
+    const balanced=(await pg.query(`SELECT SUM(debit_piasters)::text AS d,SUM(credit_piasters)::text AS c FROM journal_lines`)).rows[0];
+    assert.equal(balanced.d,balanced.c);
   } finally {
     await pg.close();
   }

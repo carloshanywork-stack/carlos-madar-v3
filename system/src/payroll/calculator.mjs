@@ -70,7 +70,7 @@ export function calculatePayroll(input) {
   const overtimePiasters = roundRatio(BigInt(input.monthlySalaryPiasters) * BigInt(input.overtimeHours), 270);
   const netBeforeAdvancePiasters = entitlementPiasters - absenceDeductionPiasters
     + overtimePiasters + input.bonusPiasters - input.cashDeductionsPiasters;
-  if (netBeforeAdvancePiasters <= 0) {
+  if (netBeforeAdvancePiasters < 0) {
     return review('NON_POSITIVE_NET_REQUIRES_REVIEW', { salaryVersion: input.salaryVersion, netBeforeAdvancePiasters });
   }
 

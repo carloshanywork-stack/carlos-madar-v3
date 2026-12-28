@@ -2,6 +2,10 @@ import { applyDeviceDecision } from '../auth/device-approval.mjs';
 import { decideWorkshopFinalCost } from '../workshop/cost-approval-service.mjs';
 import { savePricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { saveFinanceReportSnapshot } from '../finance/finance-report-service.mjs';
+import { requestPostStockValuation, postOffcutValuation } from '../finance/stock-valuation-service.mjs';
+import { createPayrollRecovery } from '../payroll/overpayment-recovery-service.mjs';
+import { approveAttendancePayroll, saveAttendancePolicy } from '../payroll/attendance-approval-service.mjs';
+import { DomainError } from '../core/api-errors.mjs';
 import { reportMaterialQuality, decideMaterialQuality } from '../finance/material-quality-service.mjs';
 import { saveAccountCatalogEntry, initializeAccountCatalog } from '../finance/account-catalog-service.mjs';
 import { reassignWorkshopServiceExpense } from '../finance/workshop-service-expenses-service.mjs';
@@ -92,7 +96,6 @@ import {
   persistInventoryRevaluation,
   recordMaterialShortage,
   recordProductionVariance,
-  recordSalaryCorrection,
   recordWorkerReassignment,
   recordWorkshopChangeOrderCustomerDecision,
   resolveAttendanceConflict,
@@ -201,12 +204,21 @@ export function getV3OperationRegistry() {
     'quotation.reject': { requiredPermission: 'finance.manage', handle: rejectQuotation },
     'quotation.approve': { requiredPermission: 'finance.manage', handle: approveQuotationAndConvert },
     'inventory.revaluation.record': { requiredPermission: 'finance.manage', handle: persistInventoryRevaluation },
+    'inventory.valuation.post': { requiredPermission: 'finance.manage', handle: requestPostStockValuation },
+    'inventory.offcut-valuation.post': { requiredPermission: 'finance.manage', handle: (tx,actor) => postOffcutValuation(tx,actor,actor.entityId,true) },
     'workshop.shortage.record': { requiredPermission: 'workshop.production', handle: recordMaterialShortage },
     'finance.refund-obligation.create': { requiredPermission: 'finance.manage', handle: createRefundObligation },
     'finance.refund-obligation.settle': { requiredPermission: 'finance.manage', handle: settleRefundObligation },
-    'payroll.attendance.import': { requiredPermission: 'payroll.manage', handle: importAttendanceBatch },
-    'payroll.attendance.conflict.resolve': { requiredPermission: 'payroll.manage', handle: resolveAttendanceConflict },
-    'payroll.salary-correction.record': { requiredPermission: 'payroll.manage', handle: recordSalaryCorrection },
+    'payroll.attendance.import': { requiredPermission: 'payroll.manage', handle: async (tx,actor,p) => ({
+      status:'applied',entityVersion:1,details:await importAttendanceBatch(tx,actor,p) }) },
+    'payroll.attendance.approve': { requiredPermission: 'payroll.manage', handle: approveAttendancePayroll },
+    'payroll.attendance.policy.save': { requiredPermission: 'payroll.manage', handle: saveAttendancePolicy },
+    'payroll.attendance.conflict.resolve': { requiredPermission: 'payroll.manage', handle: async (tx,actor,p) => ({
+      ...await resolveAttendanceConflict(tx,actor,p),entityVersion:1 }) },
+    'payroll.salary-correction.record': { requiredPermission: 'payroll.manage', handle: () => {
+      throw new DomainError('PAYROLL_CORRECTION_REQUIRES_ORIGIN',409,'استخدم تسوية الزيادة من سطر الراتب المصروف وحدد طريقة التسوية.');
+    } },
+    'payroll.overpayment.create': { requiredPermission: 'payroll.manage', handle: createPayrollRecovery },
     'workshop.defect-case.create': { requiredPermission: 'workshop.production', handle: createDefectReviewCase },
     'workshop.defect-case.decide': { requiredPermission: 'finance.manage', handle: decideDefectReviewCase },
     'workshop.change-order.create': { requiredPermission: 'workshop.production', handle: createWorkshopChangeOrder },

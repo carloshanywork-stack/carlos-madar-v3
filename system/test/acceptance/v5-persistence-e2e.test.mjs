@@ -76,6 +76,17 @@ test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, 
     assert.equal((await dispatch(principal, [operation])).results[0].response.status, 'applied');
     assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM inventory_revaluation_history WHERE operation_id=$1', [operation.envelope.operationId])).rows[0].n, 1);
     assert.equal((await pg.query('SELECT original_cost_piasters::text AS value FROM inventory_revaluation_history WHERE operation_id=$1', [operation.envelope.operationId])).rows[0].value, '50000');
+    const asset=randomUUID(),gain=randomUUID(),loss=randomUUID();
+    await pg.query(`INSERT INTO accounts (id,code,name,account_type,active,created_at) VALUES
+      ($1,'OFF-A','Synthetic offcuts','asset',TRUE,NOW()),($2,'OFF-G','Synthetic gain','revenue',TRUE,NOW()),($3,'OFF-L','Synthetic loss','expense',TRUE,NOW())`,[asset,gain,loss]);
+    for (const [key,account] of [['inventory_offcuts',asset],['inventory_revaluation_gain',gain],['inventory_revaluation_loss',loss]])
+      await pg.query('INSERT INTO account_mappings (id,mapping_key,account_id,approved,updated_at) VALUES ($1,$2,$3,TRUE,NOW())',[randomUUID(),key,account]);
+    const history=(await pg.query('SELECT id FROM inventory_revaluation_history WHERE offcut_id=$1',[offcutId])).rows;
+    for (const item of history) {
+      const post={command:'inventory.offcut-valuation.post',envelope:{...operation.envelope,operationId:randomUUID(),entityId:item.id},payload:{}};
+      for (let i=0;i<2;i++) assert.equal((await dispatch(principal,[post])).results[0].response?.status,'applied');
+    }
+    assert.equal((await pg.query("SELECT COUNT(*)::int AS n FROM journal_entries WHERE source_type='offcut_valuation'")).rows[0].n,2);
 
     // 2. D046/090 shortage: unknown stays NULL; supervisor does NOT see estimated cost
     const woId = (await pg.query('SELECT id FROM workshop_orders LIMIT 1')).rows[0].id;

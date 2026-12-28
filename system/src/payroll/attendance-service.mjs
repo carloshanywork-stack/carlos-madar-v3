@@ -1,5 +1,4 @@
 import { DomainError } from '../core/api-errors.mjs';
-import { calculateLateDeductionPiasters } from './calculator.mjs';
 
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -148,14 +147,13 @@ export function evaluateAttendanceDay({
   if (sStart === null || sEnd === null || cIn === null || cOut === null || sEnd <= sStart) {
     throw new DomainError('ATTENDANCE_TIME_INVALID', 400, 'أوقات الوردية أو الحضور غير صالحة.');
   }
-  const dailyHours = Math.max(1, Math.round((sEnd - sStart) / 60));
+  if (!Number.isSafeInteger(monthlySalaryPiasters) || monthlySalaryPiasters<=0 || !Number.isSafeInteger(graceMinutes) || graceMinutes<0 || graceMinutes>480)
+    throw new DomainError('ATTENDANCE_POLICY_INVALID',400,'راجع الراتب وفترة السماح.');
   const lateMinutes = Math.max(0, cIn - sStart);
-  const late = calculateLateDeductionPiasters({
-    monthlySalaryPiasters,
-    dailyWorkingHours: dailyHours,
-    lateMinutes,
-    graceMinutes
-  });
+  const chargeableMinutes=Math.max(0,lateMinutes-graceMinutes);
+  const denominator=BigInt(30*(sEnd-sStart));
+  const numerator=BigInt(monthlySalaryPiasters)*BigInt(chargeableMinutes);
+  const late={chargeableMinutes,deductionPiasters:Number((numerator+denominator/2n)/denominator)};
   const overtimeMinutes = Math.max(0, cOut - sEnd);
   return Object.freeze({
     status: late.chargeableMinutes > 0 || overtimeMinutes > 0 ? 'present_with_review' : 'present',

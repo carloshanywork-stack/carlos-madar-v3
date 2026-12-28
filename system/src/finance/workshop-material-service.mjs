@@ -5,6 +5,7 @@ import { purchaseAvailableAfterQuality, proportionalQualityValue } from './mater
 import { convertInventoryQuantity } from './unit-conversion.mjs';
 import { assertWorkshopMaterialAvailable, lockWorkshopMaterial } from './workshop-material-availability.mjs';
 import { revalueOffcutsAfterPurchase } from './inventory-revaluation-service.mjs';
+import { lockMaterialValuation, revalueWarehouseStock } from './stock-valuation-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const QTY_SCALE = 10_000n;
@@ -224,6 +225,7 @@ export async function createWorkshopMaterialPurchase(db, actor, request) {
       custody = await lockCashCustody(tx, data.custodyAccountId);
       if (await cashCustodyBalance(tx, custody.id) < data.totalPiasters) throw new DomainError('CUSTODY_CASH_INSUFFICIENT', 409, 'باقي العهدة النقدية ما يغطيش قيمة الشراء.');
     }
+    await lockMaterialValuation(tx, data.materialId);
     const periodId = await openPeriod(tx, data.purchaseDate);
     const unallocatedAccount = await mappedAccount(tx, 'workshop_materials_unallocated', 'asset');
     const fundingAccount = data.paidFrom === 'treasury'
@@ -249,7 +251,9 @@ export async function createWorkshopMaterialPurchase(db, actor, request) {
       actorId: actor.userId, description: 'Workshop material purchase, unallocated', debitAccount: unallocatedAccount,
       creditAccount: fundingAccount, amountPiasters: data.totalPiasters });
     await setActualPrice(tx, actor, data.materialId, data.unit, unitCostPiasters);
-    const offcutValuation = await revalueOffcutsAfterPurchase(tx, actor, data.materialId, unitCostPiasters, data.unit);
+    await revalueWarehouseStock(tx, actor, { materialId:data.materialId, unit:data.unit,
+      unitPricePiasters:unitCostPiasters, sourceId:actor.entityId, date:data.purchaseDate });
+    const offcutValuation = await revalueOffcutsAfterPurchase(tx, actor, data.materialId, unitCostPiasters, data.unit, data.purchaseDate);
     await audit(tx, actor, 'workshop.material_purchase.create', 'workshop_material_purchase', actor.entityId, {
       materialId: data.materialId, quantity: formatQuantity(data.purchasedQuantity), unit: data.unit,
       totalPiasters: data.totalPiasters.toString(), unitCostPiasters: unitCostPiasters.toString(),

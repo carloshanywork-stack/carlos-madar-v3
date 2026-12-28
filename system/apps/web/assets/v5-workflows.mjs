@@ -1069,6 +1069,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     const conflicts = cachedOverview.attendanceConflicts || [];
     const records = cachedOverview.attendanceRecords || [];
     const corrections = cachedOverview.salaryCorrections || [];
+    const policies = cachedOverview.attendancePolicies || [];
     const emps = getCatalogs().employees || [];
     const dayStatusLabel = {
       present: 'حضور',
@@ -1080,6 +1081,18 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       rest_or_holiday: 'عطلة رسمية'
     };
     bodyEl.innerHTML = `
+      <form id="attendance-policy-form" class="form-grid">
+        <h3>مواعيد العمل وفترة السماح</h3>
+        <label>الموظف<select name="employee" class="input"><option value="">الشركة بالكامل</option>${emps.map(e=>`<option value="${esc(e.id)}">${esc(e.full_name)}</option>`).join('')}</select></label>
+        <label>استثناء يوم محدد<input name="date" type="date" class="input"></label>
+        <label>بداية العمل<input name="start" type="time" value="09:00" required></label>
+        <label>نهاية العمل<input name="end" type="time" value="17:00" required></label>
+        <label>السماح بالدقائق<input name="grace" type="number" min="0" max="480" value="10" required></label>
+        <label><input name="rest" type="checkbox"> يوم راحة</label><button class="button button-primary">حفظ القاعدة</button>
+      </form>
+      <table class="data-table"><thead><tr><th>النطاق</th><th>اليوم</th><th>المواعيد</th><th>السماح</th></tr></thead><tbody>
+        ${policies.map(p=>`<tr><td>${esc(p.employee_id?lookupLabel(emps,p.employee_id,e=>e.full_name):'الشركة')}</td><td>${esc(p.work_date??'عام')}</td><td>${esc(p.shift_start)} – ${esc(p.shift_end)} ${p.rest_day?'· راحة':''}</td><td>${esc(p.grace_minutes)}</td></tr>`).join('')}
+      </tbody></table>
       <form id="v5-att-form" class="form-grid">
         <h3>استيراد الحضور وحسم التعارضات</h3>
         <label><span>الموظف</span><select name="employeeId" class="input" required>${employeeOptions()}</select></label>
@@ -1092,22 +1105,54 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <table class="data-table"><thead><tr><th>الموظف</th><th>التاريخ</th><th>الحالي</th><th>المستورد</th><th>إجراء</th></tr></thead>
       <tbody>${conflicts.length ? conflicts.map((c) => `<tr><td>${esc(lookupLabel(emps, c.employee_id, (e) => e.full_name))}</td><td>${esc(c.work_date)}</td><td>${esc(c.existing_check_in)}–${esc(c.existing_check_out)}</td><td>${esc(c.imported_check_in)}–${esc(c.imported_check_out)}</td><td>${c.status === 'pending_review' ? `<button type="button" class="button button-quiet" data-res-conf="${esc(c.id)}:kept_existing">إبقاء الحالي</button> <button type="button" class="button button-quiet" data-res-conf="${esc(c.id)}:accepted_imported">اعتماد المستورد</button>` : esc(c.status === 'kept_existing' ? 'تم إبقاء الحالي' : 'تم اعتماد المستورد')}</td></tr>`).join('') : '<tr><td colspan="5">لا توجد تعارضات حضور.</td></tr>'}</tbody></table>
       <h4>أحدث سجلات الحضور (${records.length})</h4>
-      <table class="data-table"><thead><tr><th>الموظف</th><th>التاريخ</th><th>دخول</th><th>خروج</th><th>الحالة</th><th>خصم تأخير مقترح</th></tr></thead>
-      <tbody>${records.slice(0, 20).map((r) => `<tr><td>${esc(lookupLabel(emps, r.employee_id, (e) => e.full_name))}</td><td>${esc(r.work_date)}</td><td>${esc(r.check_in ?? '—')}</td><td>${esc(r.check_out ?? '—')}</td><td>${esc(dayStatusLabel[r.day_status] || r.day_status)}</td><td>${fmtEgp(r.proposed_late_piasters)}</td></tr>`).join('')}</tbody></table>
-      <form id="v5-salary-corr-form" class="form-grid v5-subsection">
-        <h3>تصحيح راتب بعد الصرف</h3>
-        <label><span>الموظف</span><select name="employeeId" class="input" required>${employeeOptions()}</select></label>
-        <label><span>نوع التسوية</span><select name="direction" class="input"><option value="credit">مستحق إضافي للموظف</option><option value="debit">خصم تصحيحي</option></select></label>
-        <label><span>المبلغ (ج.م)</span><input name="amountEgp" class="input" type="number" min="0.01" step="0.01" required></label>
-        <label><span>التاريخ</span><input name="adjustmentDate" class="input" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
-        <label><span>السبب الموثق</span><input name="reason" class="input" minlength="3" required></label>
-        <button type="submit" class="button button-primary">تسجيل قيد التصحيح</button>
+      <table class="data-table"><thead><tr><th>الموظف</th><th>التاريخ</th><th>دخول</th><th>خروج</th><th>الحالة</th><th>خصم تأخير مقترح</th><th>مراجعة</th></tr></thead>
+      <tbody>${records.slice(0, 20).map((r) => `<tr><td>${esc(lookupLabel(emps, r.employee_id, (e) => e.full_name))}</td><td>${esc(r.work_date)}</td><td>${esc(r.check_in ?? '—')}</td><td>${esc(r.check_out ?? '—')}</td><td>${esc(dayStatusLabel[r.day_status] || r.day_status)}</td><td>${fmtEgp(r.proposed_late_piasters)}</td><td>${r.approval_id ? 'معتمد' : `<button type="button" class="button button-quiet" data-att-approve="${esc(r.id)}">مراجعة</button>`}</td></tr>`).join('')}</tbody></table>
+      <form id="attendance-approval-form" class="form-grid" hidden>
+        <h4>اعتماد أثر الحضور على الراتب</h4><input name="attendanceId" type="hidden">
+        <label>القرار<select name="decision" class="input"><option value="present">حضور</option><option value="review_resolved">حسم سجل ناقص بتفسير معتمد</option><option value="unpaid_leave">إجازة بدون أجر</option><option value="paid_leave">إجازة مدفوعة</option><option value="rest_or_holiday">راحة أو عطلة</option></select></label>
+        <label>خصم الغياب (ج.م)<input name="absence" type="number" min="0" step="0.01" value="0" required></label>
+        <label>خصم التأخير (ج.م)<input name="late" type="number" min="0" step="0.01" value="0" required></label>
+        <label>الإضافي المعتمد (ج.م)<input name="overtime" type="number" min="0" step="0.01" value="0" required></label>
+        <label>سبب القرار<input name="reason" minlength="3" required></label><button class="button button-primary">اعتماد الأثر</button>
       </form>
+      <p class="muted">لتسوية زيادة راتب مصروف، افتح تفاصيل المسير في شاشة الرواتب واختر تسوية زيادة راتب من سطر الموظف.</p>
       <h4>أحدث تصحيحات الرواتب (${corrections.length})</h4>
       <table class="data-table"><thead><tr><th>الموظف</th><th>التاريخ</th><th>المبلغ</th><th>السبب</th></tr></thead>
       <tbody>${corrections.length ? corrections.map((r) => `<tr><td>${esc(lookupLabel(emps, r.employee_id, (e) => e.full_name))}</td><td>${esc(r.adjustment_date)}</td><td>${fmtEgp(r.amount_piasters)}</td><td>${esc(r.reason)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد تصحيحات مسجلة بعد.</td></tr>'}</tbody></table>
     `;
 
+    bodyEl.querySelector('#attendance-policy-form')?.addEventListener('submit',async ev=>{
+      ev.preventDefault(); const f=ev.currentTarget.elements;
+      try {
+        await submitOp('payroll.attendance.policy.save','attendance_policy',makeUuid(),{
+          employeeId:f.employee.value||null,workDate:f.date.value||null,shiftStart:f.start.value,shiftEnd:f.end.value,
+          graceMinutes:Number(f.grace.value),restDay:f.rest.checked
+        });
+        notify('تم حفظ قاعدة الحضور.'); await loadOverview(); renderAttendanceTab();
+      } catch (error) { notify(`خطأ: ${error.message}`); }
+    });
+    const approvalForm=bodyEl.querySelector('#attendance-approval-form');
+    bodyEl.querySelectorAll('[data-att-approve]').forEach(button => button.addEventListener('click', () => {
+      const record=records.find(r=>r.id===button.dataset.attApprove);
+      if (!record) return;
+      approvalForm.reset(); approvalForm.hidden=false;
+      approvalForm.elements.attendanceId.value=record.id;
+      approvalForm.elements.decision.value=record.day_status==='needs_review'?'review_resolved':'present';
+      approvalForm.elements.absence.value=String(Number(record.proposed_absence_piasters)/100);
+      approvalForm.elements.late.value=String(Number(record.proposed_late_piasters)/100);
+    }));
+    approvalForm?.addEventListener('submit',async ev=>{
+      ev.preventDefault(); const f=approvalForm.elements;
+      try {
+        const amounts=[f.absence.value,f.late.value,f.overtime.value].map(egpToPiasters);
+        if (!amounts.every(Number.isSafeInteger)) throw new Error('راجع المبالغ.');
+        await submitOp('payroll.attendance.approve','attendance_approval',makeUuid(),{
+          attendanceId:f.attendanceId.value,decision:f.decision.value,absencePiasters:amounts[0],latePiasters:amounts[1],
+          overtimePiasters:amounts[2],reason:f.reason.value.trim()
+        });
+        notify('تم اعتماد أثر الحضور على الراتب.'); await loadOverview(); renderAttendanceTab();
+      } catch (error) { notify(`خطأ: ${error.message}`); }
+    });
     bodyEl.querySelector('#v5-att-xlsx')?.addEventListener('change', async (ev) => {
       const file = ev.currentTarget.files?.[0];
       if (!file) return;
@@ -1143,22 +1188,6 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           rows
         });
         notify(`تم استيراد ${rows.length} صفًا مع فحص التكرار والتعارض.`);
-        await loadOverview(); renderAttendanceTab();
-      } catch (e) { notify(`خطأ: ${e.message}`); }
-    });
-
-    bodyEl.querySelector('#v5-salary-corr-form').addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const f = ev.currentTarget;
-      try {
-        await submitOp('payroll.salary-correction.record', 'payroll_adjustment', makeUuid(), {
-          employeeId: f.employeeId.value,
-          direction: f.direction.value,
-          amountPiasters: egpToPiasters(f.amountEgp.value),
-          adjustmentDate: f.adjustmentDate.value,
-          reason: f.reason.value.trim()
-        });
-        notify('تم تسجيل تصحيح الراتب في سجل التسويات الموثق.');
         await loadOverview(); renderAttendanceTab();
       } catch (e) { notify(`خطأ: ${e.message}`); }
     });

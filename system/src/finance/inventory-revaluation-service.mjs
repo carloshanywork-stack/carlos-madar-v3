@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { revalueRemainingAndOffcuts } from './inventory-valuation.mjs';
+import { postOffcutValuation } from './stock-valuation-service.mjs';
 
 // Dimensions and remaining_area are stored in square millimetres for offcuts.
 // Read and lock the actual rows; caller-supplied costs and fractions are never authoritative.
-export async function revalueStoredOffcuts(tx, actor, { materialId, newLastPurchasePricePiasters }) {
+export async function revalueStoredOffcuts(tx, actor, { materialId, newLastPurchasePricePiasters }, valuationDate = null) {
   if (actor?.role !== 'admin' || !actor.userId || !actor.operationId) {
     throw new DomainError('FORBIDDEN', 403, 'إعادة تقييم البواقي متاحة للأدمن فقط.');
   }
@@ -33,15 +34,20 @@ export async function revalueStoredOffcuts(tx, actor, { materialId, newLastPurch
     offcuts.push({ offcutId: row.id, originalCostPiasters: original?.value ?? row.value,
       currentValuePiasters: row.value, fractionNumerator: area, fractionDenominator: sheetArea });
   }
-  const result = revalueRemainingAndOffcuts({ materialId, newLastPurchasePricePiasters, remainingOffcuts: offcuts });
+  const revaluedAt = valuationDate
+    ? (await tx.query("SELECT (($1::date::timestamp + time '12:00') AT TIME ZONE 'Africa/Cairo') AS at",[valuationDate])).rows[0].at
+    : new Date().toISOString();
+  const result = revalueRemainingAndOffcuts({ materialId, newLastPurchasePricePiasters, remainingOffcuts: offcuts, revaluedAt });
   for (const off of result.revaluedOffcuts) {
     if (off.deltaPiasters === '0') continue;
     await tx.query('UPDATE offcuts SET book_value_piasters=$2, version=version+1 WHERE id=$1', [off.offcutId, off.revaluedValuePiasters]);
+    const historyId=randomUUID();
     await tx.query(`INSERT INTO inventory_revaluation_history
       (id, material_id, offcut_id, valuation_basis, original_cost_piasters, previous_value_piasters, revalued_value_piasters, delta_piasters, last_purchase_price_piasters, revalued_at, actor_id, operation_id)
       VALUES ($1,$2,$3,'last_purchase_price',$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [randomUUID(), materialId, off.offcutId, off.originalCostPiasters, off.previousValuePiasters,
+    [historyId, materialId, off.offcutId, off.originalCostPiasters, off.previousValuePiasters,
       off.revaluedValuePiasters, off.deltaPiasters, result.newLastPurchasePricePiasters, result.revaluedAt, actor.userId, actor.operationId]);
+    await postOffcutValuation(tx,actor,historyId);
   }
   await tx.query(`INSERT INTO audit_log (id,actor_id,operation_id,action,entity_type,entity_id,occurred_at,after_data)
     VALUES ($1,$2,$3,'inventory.revalued_last_purchase','material',$4,NOW(),$5::jsonb)`,
@@ -54,7 +60,7 @@ export async function revalueStoredOffcuts(tx, actor, { materialId, newLastPurch
 
 // A purchase must still be recorded when a legacy material has no sheet dimensions.
 // Surface that case for review instead of inventing a valuation.
-export async function revalueOffcutsAfterPurchase(tx, actor, materialId, unitCostPiasters, unit) {
+export async function revalueOffcutsAfterPurchase(tx, actor, materialId, unitCostPiasters, unit, valuationDate) {
   const row = (await tx.query(`SELECT m.width, m.length, EXISTS (
     SELECT 1 FROM offcuts o WHERE o.material_id=m.id AND o.status IN ('available','reserved')
       AND o.quality IN ('usable','limited')) AS has_offcuts
@@ -66,6 +72,6 @@ export async function revalueOffcutsAfterPurchase(tx, actor, materialId, unitCos
     [randomUUID(), actor.userId, actor.operationId, materialId, JSON.stringify({ reason: 'sheet_dimensions_or_price_missing' })]);
     return { status: 'needs_review' };
   }
-  const result = await revalueStoredOffcuts(tx, actor, { materialId, newLastPurchasePricePiasters: unitCostPiasters });
+  const result = await revalueStoredOffcuts(tx, actor, { materialId, newLastPurchasePricePiasters: unitCostPiasters }, valuationDate);
   return { status: 'applied', deltaPiasters: result.totalRevaluationDeltaPiasters };
 }

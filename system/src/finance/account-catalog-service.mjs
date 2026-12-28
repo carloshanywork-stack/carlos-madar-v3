@@ -8,8 +8,11 @@ const MAPPINGS = Object.freeze({
   workshop_materials_unallocated:'asset',employee_advances:'asset',employee_custody_advances:'asset',
   sales_tax_payable:'liability',payroll_payable:'liability',main_account_transfer_clearing:'liability',
   sales_revenue:'revenue',operating_revenue:'revenue',inventory_disposal_gain:'revenue',
+  inventory_revaluation_gain:'revenue',inventory_revaluation_loss:'expense',inventory_offcuts:'asset',
+  payroll_overpayment_receivable:'asset',payroll_correction_offset:'expense',
   workshop_material_consumption:'expense',payroll_expense:'expense',inventory_disposal_loss:'expense'
 });
+export const ACCOUNT_MAPPING_KEYS = Object.freeze(Object.keys(MAPPINGS));
 const STARTER = Object.freeze([
   ['100','الخزنة الرئيسية','treasury_cash'],['101','البنك','primary_bank'],
   ['110','العملاء','accounts_receivable'],['120','مخزون الخامات','inventory_materials'],

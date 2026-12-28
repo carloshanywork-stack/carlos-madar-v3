@@ -2995,6 +2995,21 @@ function renderInventoryTab() {
       `${row.warehouseCode} · ${row.warehouseName}`, `${row.materialCode} · ${row.materialName}`,
       `${formatInventoryQuantity(row.quantity)} ${row.unit}`, formatPiasters(row.valuePiasters)
     ]), 'لا توجد أرصدة حالية في مخزن الصيانة.');
+    const valuationTitle = document.createElement('h2'); valuationTitle.className = 'inventory-section-title';
+    valuationTitle.textContent = 'مصالحة تقييم المخزون'; host.append(valuationTitle);
+    inventoryTable(host, ['الخامة / المخزن', 'التاريخ', 'المصدر', 'فرق التقييم', 'الترحيل'], (overview.stockValuations ?? []).map(row => [
+      `${row.materialCode} · ${row.warehouseCode}`, formatInventoryDate(row.valuedAt), row.sourceId,
+      formatPiasters(row.deltaPiasters), row.postingStatus === 'posted' ? 'مرحّل' : 'بانتظار ربط الحسابات'
+    ]), 'لا توجد فروق تقييم مسجلة.');
+    for (const row of overview.stockValuations ?? []) if (row.postingStatus === 'pending_mapping') {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'button button-quiet';
+      button.textContent = `ترحيل فرق ${row.materialCode} · ${row.warehouseCode}`;
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try { await submitV3SyncOperation(row.kind === 'offcut' ? 'inventory.offcut-valuation.post' : 'inventory.valuation.post', 'stock_valuation', row.id, {}); await loadInventoryOverview(); }
+        catch (error) { showToast(error.message || 'تعذر ترحيل فرق التقييم.'); button.disabled = false; }
+      }); host.append(button);
+    }
     if (overview.truncated.stockBalances) appendInventoryNote(host, 'نتائج أرصدة المخازن اتقصت عند 1000 صف.');
     const priceTitle = document.createElement('h2'); priceTitle.className = 'inventory-section-title'; priceTitle.textContent = 'آخر سعر شراء فعلي'; host.append(priceTitle);
     inventoryTable(host, ['الخامة', 'السعر للوحدة', 'ساري من'], overview.lastActualPrices.map((row) => [
@@ -7885,6 +7900,7 @@ async function renderQuotationsConsole(statusFilter = '') {
 }
 
 
+const payrollRecoveryAttempts = new Map();
 async function renderPayrollConsole() {
   const content = document.querySelector('.content');
   if (!content) return;
@@ -8115,6 +8131,7 @@ async function renderPayrollConsole() {
                       ? '<button type="button" class="button button-primary" data-line-pay="' + escapeHtmlSafe(line.id) + '" data-line-remaining="' + escapeHtmlSafe(line.remainingPiasters) + '" data-line-name="' + escapeHtmlSafe(line.employeeName) + '">دفع</button>' : '') +
                     (line.remainingPiasters > 0 && line.settledPiasters === 0 && ['approved', 'partially_paid'].includes(run.status)
                       ? '<button type="button" class="button button-quiet" data-line-settle="' + escapeHtmlSafe(line.id) + '" data-line-remaining="' + escapeHtmlSafe(line.remainingPiasters) + '" data-line-name="' + escapeHtmlSafe(line.employeeName) + '">تسوية نهائية</button>' : '') +
+                    (line.paidPiasters + line.settledPiasters > 0 ? '<button type="button" class="button button-quiet" data-line-recovery="' + escapeHtmlSafe(line.id) + '" data-line-name="' + escapeHtmlSafe(line.employeeName) + '">تسوية زيادة راتب</button>' : '') +
                     '<button type="button" class="button button-quiet" data-payslip-pdf="' + escapeHtmlSafe(line.employeeId) + '" data-payslip-month="' + escapeHtmlSafe(run.month) + '" data-payslip-name="' + escapeHtmlSafe(line.employeeCode) + '">كشف PDF</button>' +
                     '<button type="button" class="button button-quiet" data-payslip-xlsx="' + escapeHtmlSafe(line.employeeId) + '" data-payslip-month="' + escapeHtmlSafe(run.month) + '" data-payslip-name="' + escapeHtmlSafe(line.employeeCode) + '">كشف Excel</button>' +
                   '</div></td>' +
@@ -8136,6 +8153,35 @@ async function renderPayrollConsole() {
             const month = btn.getAttribute('data-month');
             try { await downloadAuthorizedFile('/api/v3/payroll/runs/' + encodeURIComponent(id) + '/report/xlsx', 'MADAR-V3-payroll-' + month + '.xlsx', 'تم تجهيز مسير الرواتب Excel.'); }
             catch (err) { alert(err.message || 'تعذر تحميل Excel.'); }
+          });
+        });
+        box.querySelectorAll('[data-line-recovery]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const lineId = btn.getAttribute('data-line-recovery'), name = btn.getAttribute('data-line-name');
+            openSimpleActionDialog({ title:'تسوية زيادة راتب — ' + name, submitLabel:'اعتماد التسوية', fields:[
+              { name:'amount', label:'الزيادة (ج.م)', type:'number' },
+              { name:'method', label:'طريقة الاسترداد', type:'select', options:[
+                {value:'future_salary_deduction',label:'خصم من راتب لاحق'}, {value:'cash_return_to_treasury',label:'رد نقدي للخزنة'}] },
+              { name:'month', label:'شهر الخصم (YYYY-MM)', type:'text', value:new Date().toISOString().slice(0,7) },
+              { name:'date', label:'تاريخ التسوية (YYYY-MM-DD)', type:'text', value:new Date().toISOString().slice(0,10) },
+              { name:'reason', label:'سبب الزيادة والتسوية', type:'text' }
+            ], onSubmit:async vals => {
+              const amount = Math.round(Number(vals.amount)*100);
+              if (!Number.isSafeInteger(amount) || amount<=0) throw new Error('أدخل مبلغًا صحيحًا.');
+              const payload = { payrollLineId:lineId, amountPiasters:amount, method:vals.method,
+                effectiveMonth:String(vals.month).trim(), correctionDate:String(vals.date).trim(), reason:String(vals.reason).trim() };
+              const signature = JSON.stringify(payload);
+              let attempt = payrollRecoveryAttempts.get(lineId);
+              if (attempt && attempt.signature !== signature) throw new Error('راجع نتيجة المحاولة السابقة قبل تغيير البيانات.');
+              if (!attempt) {
+                attempt = {signature, entityId:crypto.randomUUID(), envelope:{operationId:crypto.randomUUID(),occurredAt:new Date().toISOString()}};
+                payrollRecoveryAttempts.set(lineId,attempt);
+              }
+              try { await submitV3SyncOperation('payroll.overpayment.create','payroll_overpayment',attempt.entityId,payload,null,attempt.envelope); }
+              catch (error) { if (error.definitiveRejection) payrollRecoveryAttempts.delete(lineId); throw error; }
+              payrollRecoveryAttempts.delete(lineId);
+              showToast('تم اعتماد تسوية زيادة الراتب.'); await renderPayrollConsole();
+            }});
           });
         });
         box.querySelectorAll('[data-line-pay]').forEach((btn) => {

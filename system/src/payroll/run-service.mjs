@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
 import { calculateEntitlementHalfDays, calculatePayroll } from './calculator.mjs';
+import { previewPayrollRecoveries, confirmPayrollRecoveries } from './overpayment-recovery-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -223,7 +224,9 @@ async function loadEmployeeInputs(tx, employee, month, manualEntitlements) {
     throw new DomainError('ADVANCE_HISTORY_REVIEW_REQUIRED', 409, 'توزيع أقساط السلف محتاج مراجعة.');
   }
   const absenceDeductionPiasters = calculated.absenceDeductionPiasters;
-  const deductionsPiasters = absenceDeductionPiasters + adjustments.cashDeductionsPiasters;
+  const recoveryApplications = await previewPayrollRecoveries(tx, employee.id, month, calculated.cashDuePiasters);
+  const recoveryPiasters = recoveryApplications.reduce((sum, item) => sum + item.amountPiasters, 0);
+  const deductionsPiasters = absenceDeductionPiasters + adjustments.cashDeductionsPiasters + recoveryPiasters;
   const additionsPiasters = calculated.overtimePiasters + calculated.bonusPiasters;
   if (!Number.isSafeInteger(deductionsPiasters) || !Number.isSafeInteger(additionsPiasters)) {
     throw new DomainError('PAYROLL_DATA_REVIEW_REQUIRED', 409, 'إجمالي سطر الأجر أكبر من النطاق المدعوم.');
@@ -239,7 +242,8 @@ async function loadEmployeeInputs(tx, employee, month, manualEntitlements) {
     salaryVersion,
     startDate: employee.start_date_text,
     ...calculated,
-    advanceApplications
+    advanceApplications, recoveryApplications, recoveryPiasters,
+    cashDuePiasters: calculated.cashDuePiasters - recoveryPiasters
   });
 }
 
@@ -302,6 +306,8 @@ export async function preparePayrollRun(db, actor, request) {
         advanceAppliedPiasters: line.advanceAppliedPiasters,
         carryForwardAdvancePiasters: line.carryForwardAdvancePiasters,
         cashDuePiasters: line.cashDuePiasters,
+        recoveryApplications: line.recoveryApplications,
+        recoveryPiasters: line.recoveryPiasters,
         advanceApplications: line.advanceApplications
       };
       await tx.query(`
@@ -334,8 +340,9 @@ async function approvedAccount(tx, mappingKey, expectedType) {
   return account.id;
 }
 
-async function postPayrollAccrual(tx, { periodId, runId, actor, expenseAccount, payableAccount, advancesAccount, payablePiasters, advancePiasters }) {
-  const expensePiasters = payablePiasters + advancePiasters;
+async function postPayrollAccrual(tx, { periodId, runId, actor, expenseAccount, payableAccount, advancesAccount, payablePiasters, advancePiasters, recoveryAccount, recoveryPiasters = 0 }) {
+  const expensePiasters = payablePiasters + advancePiasters + recoveryPiasters;
+  if (expensePiasters === 0) return; // D043: no cash or accrual voucher for zero net.
   if (!Number.isSafeInteger(expensePiasters) || expensePiasters <= 0) {
     throw new DomainError('PAYROLL_TOTAL_INVALID', 409, 'إجمالي كشف الأجر محتاج مراجعة.');
   }
@@ -347,7 +354,8 @@ async function postPayrollAccrual(tx, { periodId, runId, actor, expenseAccount, 
   const lines = [
     { accountId: expenseAccount, debit: expensePiasters, credit: 0 },
     { accountId: payableAccount, debit: 0, credit: payablePiasters },
-    { accountId: advancesAccount, debit: 0, credit: advancePiasters }
+    { accountId: advancesAccount, debit: 0, credit: advancePiasters },
+    { accountId: recoveryAccount, debit: 0, credit: recoveryPiasters }
   ].filter((line) => line.debit > 0 || line.credit > 0);
   const debit = lines.reduce((sum, line) => sum + line.debit, 0);
   const credit = lines.reduce((sum, line) => sum + line.credit, 0);
@@ -455,7 +463,7 @@ export async function approvePayrollRun(db, actor, request) {
     const run = runResult.rows[0];
     if (!run || run.status !== 'prepared') throw new DomainError('PAYROLL_RUN_NOT_PREPARED', 409, 'جهّز كشف الأجر قبل الاعتماد، أو راجع حالته الحالية.');
     const period = { rows: [{ id: await ensureOpenAccountingPeriod(tx, run.month, actor?.userId) }] };
-    const linesResult = await tx.query('SELECT id, net_piasters, advance_piasters, snapshot FROM payroll_lines WHERE payroll_run_id=$1 ORDER BY employee_id FOR UPDATE', [run.id]);
+    const linesResult = await tx.query('SELECT id, employee_id, net_piasters, advance_piasters, snapshot FROM payroll_lines WHERE payroll_run_id=$1 ORDER BY employee_id FOR UPDATE', [run.id]);
     if (linesResult.rows.length === 0) throw new DomainError('PAYROLL_RUN_EMPTY', 409, 'كشف الأجر مفيهوش سطور.');
     const payablePiasters = linesResult.rows.reduce((sum, line) => sum + toSafePiasters(line.net_piasters, 'netPiasters'), 0);
     const advancePiasters = linesResult.rows.reduce((sum, line) => sum + toSafePiasters(line.advance_piasters, 'advancePiasters'), 0);
@@ -463,6 +471,8 @@ export async function approvePayrollRun(db, actor, request) {
       throw new DomainError('PAYROLL_TOTAL_INVALID', 409, 'إجمالي كشف الأجر محتاج مراجعة.');
     }
     const appliedAdvances = await confirmAdvanceApplications(tx, run.id, run.month, linesResult.rows, actor);
+    const recoveryPiasters = await confirmPayrollRecoveries(tx, linesResult.rows, actor.operationId);
+    const recoveryAccount = recoveryPiasters ? await approvedAccount(tx, 'payroll_overpayment_receivable', 'asset') : null;
     if (appliedAdvances !== advancePiasters) throw new DomainError('PAYROLL_SNAPSHOT_INVALID', 409, 'إجمالي خصم السلف مش مطابق للّقطة.');
     const expenseAccount = await approvedAccount(tx, 'payroll_expense', 'expense');
     const payableAccount = await approvedAccount(tx, 'payroll_payable', 'liability');
@@ -475,7 +485,7 @@ export async function approvePayrollRun(db, actor, request) {
       payableAccount,
       advancesAccount,
       payablePiasters,
-      advancePiasters
+      advancePiasters, recoveryAccount, recoveryPiasters
     });
     const nextStatus = payablePiasters === 0 ? 'paid' : 'approved';
     const updated = await tx.query(`

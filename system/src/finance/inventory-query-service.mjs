@@ -58,13 +58,23 @@ export async function getInventoryOverview(db, principal) {
         SELECT w.id AS "warehouseId", w.code AS "warehouseCode", w.name AS "warehouseName", w.kind AS "warehouseKind",
                m.id AS "materialId", m.code AS "materialCode", m.name AS "materialName", m.unit,
                SUM(sm.quantity_delta)::text AS quantity,
-               COALESCE(SUM(CASE WHEN sm.quantity_delta > 0 THEN sm.amount_piasters ELSE -sm.amount_piasters END),0)::text AS valuePiasters,
+               (COALESCE(SUM(CASE WHEN sm.quantity_delta > 0 THEN sm.amount_piasters ELSE -sm.amount_piasters END),0)
+                 + COALESCE((SELECT SUM(v.delta_piasters) FROM stock_valuation_adjustments v WHERE v.warehouse_id=w.id AND v.material_id=m.id),0))::text AS "valuePiasters",
                COUNT(*) FILTER (WHERE sm.amount_piasters IS NULL)::int AS unvaluedMovements
         FROM stock_movements sm JOIN warehouses w ON w.id=sm.warehouse_id JOIN materials m ON m.id=sm.material_id
         GROUP BY w.id, m.id
         HAVING SUM(sm.quantity_delta) <> 0 OR COALESCE(SUM(CASE WHEN sm.quantity_delta > 0 THEN sm.amount_piasters ELSE -sm.amount_piasters END),0) <> 0
         ORDER BY w.code, m.code LIMIT 1001
       `);
+    const valuations = await tx.query(`SELECT v.id, 'stock' AS kind, m.code AS "materialCode", w.code AS "warehouseCode",
+      v.source_id AS "sourceId", v.delta_piasters::text AS "deltaPiasters", v.previous_piasters::text AS "previousPiasters",
+      v.new_piasters::text AS "newPiasters", v.valued_at AS "valuedAt", v.posting_status AS "postingStatus"
+      FROM stock_valuation_adjustments v JOIN materials m ON m.id=v.material_id JOIN warehouses w ON w.id=v.warehouse_id
+      UNION ALL SELECT h.id, 'offcut' AS kind, m.code, COALESCE(w.code,'باقي'), h.operation_id,
+      h.delta_piasters::text,h.previous_value_piasters::text,h.revalued_value_piasters::text,h.revalued_at,h.posting_status
+      FROM inventory_revaluation_history h JOIN materials m ON m.id=h.material_id
+      LEFT JOIN offcuts o ON o.id=h.offcut_id LEFT JOIN warehouses w ON w.id=o.warehouse_id
+      ORDER BY "valuedAt" DESC,id DESC LIMIT 100`);
     const custodyAccounts = await tx.query(`
         SELECT ca.id, ca.employee_id AS "employeeId", e.employee_code AS "employeeCode", e.full_name AS "employeeName",
                ca.kind, ca.status, ca.opened_at AS "openedAt", ca.warehouse_id AS "warehouseId",
@@ -182,6 +192,7 @@ export async function getInventoryOverview(db, principal) {
           costCenters: costCenters.truncated, maintenanceOrders: maintenanceOrders.truncated, workshopOrders: workshopOrders.truncated })
       }),
       stockBalances: freezeRows(stock.rows),
+      stockValuations: freezeRows(valuations.rows),
       custodyAccounts: freezeRows(custodyAccounts.rows),
       custodyMaterials: freezeRows(custodyMaterials.rows),
       custodySettlements: freezeRows(custodySettlements.rows.slice(0, 1000)),
