@@ -1,5 +1,5 @@
 R1_EFFECTS [{"key":"quote-approve","role":"admin","actual":"Converted quotation to order and invoice with deposit"},{"key":"assign","role":"admin","actual":"Assigned selected employee in workshop order"},{"key":"accept","role":"operations","actual":"Receipt timestamp persisted"},{"key":"start","role":"operations","actual":"Manufacturing started and material issues created"},{"key":"issue-reconcile","role":"admin","actual":"Both material issues reconciled against posted costs"},{"key":"stage","role":"operations","actual":"Five stage completions persisted"},{"key":"complete","role":"operations","actual":"Order entered quality review"},{"key":"quality-photo","role":"admin","actual":"One linked quality image after interrupted upload and link retries"},{"key":"quality","role":"operations","actual":"One quality approval by operations; replay deduplicated"},{"key":"deliver","role":"admin","actual":"Partial delivery rejected; one full delivery, replay deduplicated and worker denied"},{"key":"collect","role":"admin","actual":"Overpayment rejected; lost receipt response retried with identical envelope; worker denied"}]
-✔ Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost (7335.0306ms)
+✔ Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost (7777.5391ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -7,4 +7,4 @@ R1_EFFECTS [{"key":"quote-approve","role":"admin","actual":"Converted quotation 
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 9177.2964
+ℹ duration_ms 10844.3562

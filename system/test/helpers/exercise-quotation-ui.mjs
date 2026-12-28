@@ -25,6 +25,7 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
     '#qt-sheet-overhead-pass':field('',false),'#qt-monthly-cost':field('500000'),
     '#qt-monthly-target':field('1500000'),'#qt-monthly-profit':field('500000'),
     '#qt-margin-approval':field('',false),'#qt-margin-reason':field(''),
+    '#qt-estimate-approval':field('',true),'#qt-estimate-reason':field('Synthetic owner estimate approval'),
     '[data-role="err"]':error
   }),addEventListener:(name,fn)=>{events[name]=fn;}};
   const products=[['a','Frame'],['b','Panel']].map(([key,description])=>({
@@ -54,7 +55,7 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
     '[data-parcel-max="heightMm"]':field('60'),'[data-sheet-cost="overheadPiasters"]':field('')}),
     querySelectorAll:selector=>selector==='[data-pack-roll]' ? [roll] : []};
   class FormData { get(key) { return {clientId,displayNumber:'Q-UI-INTEGRATION',validUntil:''}[key]; } }
-  const context={form,itemsHost:{querySelectorAll:()=>products},sheetRows:{querySelectorAll:()=>materials},
+  const context={draft:null,form,itemsHost:{querySelectorAll:()=>products},sheetRows:{querySelectorAll:()=>materials},
     sheetPanel:panel,sheetResult:{},
     sheetRevision:0,appliedSheetPricing:null,appliedSheetUnitPrice:null,appliedSheetTotals:null,
     apiRequest,submitV3SyncOperation:submitOperation,backdrop,FormData,crypto:{randomUUID:()=>quoteId},

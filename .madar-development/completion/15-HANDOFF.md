@@ -50,3 +50,7 @@ Read [29-R7-SAVED-CUT-PLAN-REVIEW.md](29-R7-SAVED-CUT-PLAN-REVIEW.md) and the fo
 # R8 handoff
 
 Read [30-R8-OFFCUT-SOURCE-REVIEW.md](30-R8-OFFCUT-SOURCE-REVIEW.md) for reviewed residual reuse, evidence and remaining limits. Continue with the strict offline isolation rules. General nonrectangular part nesting, posted-geometry correction and visual/physical acceptance remain open.
+
+## R9 scoped evidence
+
+See [31-R9-CLIENT-QUOTE-REVIEW.md](31-R9-CLIENT-QUOTE-REVIEW.md) for D063–D073 evidence and remaining limits. The quote-version approval interaction was exercised in a synthetic DOM with in-process dispatch. Other new controls and visual acceptance remain partially unverified.

@@ -68,6 +68,17 @@ function hasPerm(principal, code) {
   return perms.has(code);
 }
 
+// The normalized-phone unique index protects new numbers; legacy primary
+// numbers may predate that table and must also participate in the check.
+export async function assertClientPhoneAvailable(tx, normalizedPhone, clientId=null) {
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',[`client-phone:${normalizedPhone}`]);
+  const existing=(await tx.query('SELECT client_id FROM client_phones WHERE normalized_phone=$1',[normalizedPhone])).rows[0];
+  if(existing&&existing.client_id!==clientId) throw new DomainError('CLIENT_PHONE_EXISTS',409,'الرقم مسجل لعميل آخر بالفعل.');
+  const legacy=(await tx.query('SELECT id,phone FROM clients WHERE phone IS NOT NULL AND deleted_at IS NULL')).rows;
+  if(legacy.some(c=>c.id!==clientId&&normalizeEgyptianPhone(c.phone)===normalizedPhone))
+    throw new DomainError('CLIENT_PHONE_EXISTS',409,'الرقم مسجل لعميل آخر بالفعل.');
+}
+
 async function execSql(client, sql) {
   if (typeof client.exec === 'function') return client.exec(sql);
   return client.query(sql);
@@ -149,7 +160,7 @@ export async function quickCreateClient(db, principal, input = {}) {
 
   return db.transaction(async (tx) => {
     // Advisory lock per normalized phone prevents race conditions across concurrent requests
-    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`client-phone:${normalizedPhone}`]);
+    for(const phone of [...seenPhones].sort()) await assertClientPhoneAvailable(tx,phone);
     try {
       await tx.query(`
         INSERT INTO clients (id, client_code, name, phone, address, notes, status, created_at, updated_at, version)
@@ -212,6 +223,7 @@ export async function addClientPhone(db, principal, clientId, input = {}) {
   const label = typeof input.label === 'string' && input.label.trim() ? input.label.trim().slice(0, 80) : null;
 
   return db.transaction(async (tx) => {
+    await assertClientPhoneAvailable(tx,normalizedPhone,clientId);
     const c = await tx.query('SELECT id FROM clients WHERE id=$1 AND deleted_at IS NULL', [clientId]);
     if (!c.rows[0]) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل غير موجود.');
     const id = randomUUID();
@@ -227,6 +239,34 @@ export async function addClientPhone(db, principal, clientId, input = {}) {
       throw error;
     }
     return Object.freeze({ id, clientId, rawPhone, normalizedPhone, label, isPrimary: false });
+  });
+}
+
+export async function changeClientPrimaryPhone(db,principal,clientId,input={}) {
+  assertClientManager(principal);await ensureClientMasterSchema(db);
+  const phone=typeof input.phone==='string'?input.phone.trim():'', normalized=normalizeEgyptianPhone(phone);
+  const reason=typeof input.reason==='string'?input.reason.trim():'';
+  if(!UUID_RE.test(clientId??'')||!normalized||reason.length<3||reason.length>500)
+    throw new DomainError('CLIENT_PHONE_INVALID',400,'حدد الرقم الجديد وسبب التغيير.');
+  return db.transaction(async tx=>{
+    const client=(await tx.query('SELECT id,phone,version FROM clients WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[clientId])).rows[0];
+    if(!client) throw new DomainError('CLIENT_NOT_FOUND',404,'العميل غير موجود.');
+    if(!Number.isSafeInteger(input.expectedVersion)||Number(client.version)!==input.expectedVersion)
+      throw new DomainError('CLIENT_VERSION_CONFLICT',409,'بيانات العميل اتغيرت. حدّث الملف.');
+    await assertClientPhoneAvailable(tx,normalized,clientId);
+    const old=normalizeEgyptianPhone(client.phone);
+    if(old===normalized) return {status:'unchanged',version:Number(client.version)};
+    if(old) await tx.query(`INSERT INTO client_phones(id,client_id,raw_phone,normalized_phone,label,is_primary,created_by)
+      VALUES ($1,$2,$3,$4,'سابق',FALSE,$5) ON CONFLICT(normalized_phone) DO NOTHING`,[randomUUID(),clientId,client.phone,old,principal.userId]);
+    await tx.query('UPDATE client_phones SET is_primary=FALSE WHERE client_id=$1',[clientId]);
+    await tx.query(`INSERT INTO client_phones(id,client_id,raw_phone,normalized_phone,label,is_primary,created_by)
+      VALUES ($1,$2,$3,$4,'أساسي',TRUE,$5) ON CONFLICT(normalized_phone) DO UPDATE SET is_primary=TRUE,raw_phone=EXCLUDED.raw_phone`,
+      [randomUUID(),clientId,phone,normalized,principal.userId]);
+    const version=(await tx.query('UPDATE clients SET phone=$2,version=version+1,updated_at=NOW() WHERE id=$1 RETURNING version',[clientId,phone])).rows[0].version;
+    await tx.query(`INSERT INTO audit_log(id,actor_id,operation_id,action,entity_type,entity_id,occurred_at,before_data,after_data)
+      VALUES ($1,$2,$3,'client.phone.changed','client',$4,NOW(),$5::jsonb,$6::jsonb)`,
+      [randomUUID(),principal.userId,randomUUID(),clientId,JSON.stringify({phone:client.phone}),JSON.stringify({phone,reason,version})]);
+    return {status:'changed',version:Number(version)};
   });
 }
 
@@ -368,6 +408,7 @@ export async function mergeClients(db, principal, targetClientId, input = {}) {
   if (reason.length < 3 || reason.length > 500) {
     throw new DomainError('CLIENT_MERGE_REASON_REQUIRED', 400, 'سبب دمج العميلين مطلوب (3 أحرف على الأقل).');
   }
+  if(input.confirmed!==true) throw new DomainError('CLIENT_MERGE_APPROVAL_REQUIRED',409,'أكد موافقتك على دمج العميلين.');
 
   return db.transaction(async (tx) => {
     const orderedIds = [targetClientId, sourceClientId].sort();
@@ -379,6 +420,14 @@ export async function mergeClients(db, principal, targetClientId, input = {}) {
     const source = locked.rows.find((r) => r.id === sourceClientId);
     if (!target || target.deleted_at) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل الأساسي غير موجود أو محذوف.');
     if (!source || source.deleted_at) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل المكرر غير موجود أو تم دمجه بالفعل.');
+    const collisions=(await tx.query(`SELECT 'area' AS kind,a.normalized_name AS value FROM areas a
+      JOIN areas b ON b.normalized_name=a.normalized_name AND b.client_id=$1 AND b.deleted_at IS NULL
+      WHERE a.client_id=$2 AND a.deleted_at IS NULL
+      UNION ALL SELECT 'maintenance_cycle',a.month FROM maintenance_cycles a
+      JOIN maintenance_cycles b ON b.month=a.month AND b.client_id=$1 WHERE a.client_id=$2`,
+      [targetClientId,sourceClientId])).rows;
+    if(collisions.length) throw new DomainError('CLIENT_MERGE_CONFLICT',409,
+      'فيه مناطق أو دورات صيانة متطابقة. راجع التعارض قبل الدمج حفاظًا على المستندات.',{conflicts:collisions});
 
     // Transfer related records without deleting history
     const counts = {};
@@ -395,9 +444,20 @@ export async function mergeClients(db, principal, targetClientId, input = {}) {
       counts[table] = res.rowCount ?? 0;
     };
 
+    for(const [client,primary] of [[target,true],[source,false]]) {
+      const normalized=normalizeEgyptianPhone(client.phone);
+      if(normalized) {
+        const existing=(await tx.query('SELECT client_id FROM client_phones WHERE normalized_phone=$1',[normalized])).rows[0];
+        if(existing&&![targetClientId,sourceClientId].includes(existing.client_id))
+          throw new DomainError('CLIENT_PHONE_EXISTS',409,'الرقم مرتبط بعميل ثالث؛ راجع التكرار قبل الدمج.');
+        if(!existing) await tx.query(`INSERT INTO client_phones(id,client_id,raw_phone,normalized_phone,label,is_primary,created_by)
+          VALUES ($1,$2,$3,$4,$5,$6,$7)`,[randomUUID(),client.id,client.phone,normalized,primary?'أساسي':'سابق',primary,principal.userId]);
+      }
+    }
     await transfer('client_phones', 'client_id', ', is_primary = FALSE');
     await transfer('client_branches');
     await transfer('quotations');
+    await transfer('quote_versions');
     await transfer('invoices');
     await transfer('payments');
     await transfer('maintenance_cycles');
@@ -459,7 +519,7 @@ export async function listClientPhoneHistory(db, principal, clientId) {
   const mergesRes = await db.query(
     `SELECT id, actor_id, occurred_at, before_data, after_data
      FROM audit_log
-     WHERE action = 'client.merged' AND entity_id = $1
+     WHERE action IN ('client.merged','client.phone.changed') AND entity_id = $1
      ORDER BY occurred_at DESC
      LIMIT 50`,
     [clientId]

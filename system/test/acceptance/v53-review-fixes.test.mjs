@@ -256,7 +256,7 @@ test('V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5
   // POST /api/v3/clients/:id/merge transfers invoices from client 1 -> client 0 & soft-deletes client 1
   const mergeRes = await invokeInProcess(handler, 'POST', `/api/v3/clients/${clientIds[0]}/merge`, {
     token: 'adm',
-    body: { sourceClientId: clientIds[1], reason: 'عميل مكرر بنفس النشاط' }
+    body: { sourceClientId: clientIds[1], reason: 'عميل مكرر بنفس النشاط', confirmed:true }
   });
   assert.equal(mergeRes.statusCode, 200);
   assert.equal(mergeRes.json.status, 'merged');

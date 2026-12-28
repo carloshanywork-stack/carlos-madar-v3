@@ -89,7 +89,21 @@ const dashboardRecords=[
     state:'EFFECT_VERIFIED',artifact:dashboardArtifact,
     artifactSha256:hash(dashboardLog.toString('utf8').replaceAll('\r\n','\n'))};
 });
-const replacement=[record,...extra,...dashboardRecords,...workshopRecords], ids=new Set(replacement.map(r=>r.controlId));
+const r9=spawnSync(process.execPath,[
+  '--require','./scripts/offline-test-guard.cjs','--test','--test-name-pattern',
+  'R9 D063','test/acceptance/v54-quotation-lifecycle-integration.test.mjs'
+],{cwd:system,encoding:'utf8',maxBuffer:4*1024*1024});
+if(r9.error||r9.status!==0) throw new Error('R9 integration failed: '+(r9.error?.message??r9.stdout+' '+r9.stderr));
+const r9Log=Buffer.from((r9.stdout+'\n'+r9.stderr).trimEnd()+'\n');
+const r9Artifact='local-r9-client-quote.log';
+await writeFile(resolve(evidence,r9Artifact),r9Log);
+const approvalControl=workshopRecords.find(r=>r.variant==='quote-approve');
+if(!approvalControl) throw new Error('Missing quote approval control');
+const previousApproval={...approvalControl,variant:'quote-approve-previous',
+  expected:'Explicitly approve a previously presented version after reviewing its price and cost',
+  actual:'Production dialog confirmed the old version; dispatcher persisted the selected version, cost comparison and one order',
+  artifact:r9Artifact,artifactSha256:hash(r9Log.toString('utf8').replaceAll('\r\n','\n'))};
+const replacement=[record,...extra,...dashboardRecords,...workshopRecords,previousApproval], ids=new Set(replacement.map(r=>r.controlId));
 await writeFile(path,JSON.stringify([...records.filter(r=>!(ids.has(r.controlId) && r.interactionMode==='synthetic-dom')),...replacement],null,2)+'\n');
 const updated=await generateControlMatrix();
 console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

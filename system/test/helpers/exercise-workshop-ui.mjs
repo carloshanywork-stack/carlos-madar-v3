@@ -61,9 +61,9 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
   const session = new Map();
   let downloadedBlob;
   const context = {
-    document, FormData, File, TextEncoder, Blob, crypto: webcrypto, apiRequest, statusFilter: '',
+    document, FormData, File, TextEncoder, Blob, crypto: webcrypto, apiRequest, statusFilter: '',rows:[],
     URL: { createObjectURL(blob) { downloadedBlob = blob; return 'blob:synthetic'; }, revokeObjectURL() {} },
-    window: { setTimeout() {} },
+    window: { setTimeout() {}, confirm() { return true; } },
     state: { profile: { userId } },
     localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) },
     sessionStorage: { getItem: key=>session.get(key) ?? null, setItem:(key,value)=>session.set(key,value), removeItem:key=>session.delete(key) },
@@ -100,6 +100,10 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
 
   return {
     quote: (id, values) => clickAndSubmit('quote', { 'data-qt-approve': id }, values),
+    quoteWithVersions: (id,versions,values) => {
+      context.rows=[{id,versions}];
+      return clickAndSubmit('quote',{'data-qt-approve':id},values);
+    },
     stage: (id, version, stageName, op) => clickAndSubmit('stage', { 'data-wk-stage': id, 'data-wk-ver': String(version) }, { stageName, op }),
     order: (action, id, version, values = {}, extra = {}) => clickAndSubmit('order', {
       'data-wk-action': action, 'data-wk-id': id, 'data-wk-ver': String(version ?? 1), ...extra

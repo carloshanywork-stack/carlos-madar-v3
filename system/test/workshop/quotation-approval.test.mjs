@@ -177,6 +177,10 @@ test('quotation create + idempotent customer approval converts once to work orde
 
     const materialIds = ['20000000-0000-4000-8000-000000000061', '20000000-0000-4000-8000-000000000062'];
     await pg.query("INSERT INTO materials (id,code,name,unit,status,created_at,updated_at) VALUES ($1,'ACR','أكريليك','sheet','active',NOW(),NOW()),($2,'MDF','خشب','sheet','active',NOW(),NOW())", materialIds);
+    await pg.query(`INSERT INTO material_prices(id,material_id,price_kind,price_piasters,unit,effective_from,approved_by,operation_id)
+      SELECT gen_random_uuid(),m.id,p.kind,p.price,'sheet',NOW(),$2,gen_random_uuid()
+      FROM materials m CROSS JOIN (VALUES ('reference',100000),('actual',90000)) p(kind,price)
+      WHERE m.id=ANY($1::uuid[])`,[materialIds,adminId]);
     const sheetPricing = {
       quantity: 5, taxRatePercent: '14',
       materials: materialIds.map((materialId) => ({ materialId, sheetWidthMm: 1000, sheetLengthMm: 1000,

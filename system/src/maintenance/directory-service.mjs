@@ -1,5 +1,5 @@
 import { DomainError } from '../core/api-errors.mjs';
-import { normalizeEgyptianPhone } from './client-master-service.mjs';
+import { normalizeEgyptianPhone, assertClientPhoneAvailable } from './client-master-service.mjs';
 import { randomUUID } from 'node:crypto';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -69,6 +69,7 @@ export async function createDirectoryClient(tx, actor, payload) {
   const phone = optionalText(payload.phone, 64);
   const normalizedPhone = normalizeEgyptianPhone(phone);
   if (!normalizedPhone) throw new DomainError('INVALID_CLIENT_PHONE',400,'رقم الموبايل مطلوب بصيغة صحيحة.');
+  await assertClientPhoneAvailable(tx,normalizedPhone);
   const email = optionalText(payload.email, 200);
   const address = optionalText(payload.address, 500);
   const notes = optionalText(payload.notes, 2000);

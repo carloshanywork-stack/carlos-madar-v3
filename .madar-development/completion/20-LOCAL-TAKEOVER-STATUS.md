@@ -70,3 +70,7 @@ See [30-R8-OFFCUT-SOURCE-REVIEW.md](30-R8-OFFCUT-SOURCE-REVIEW.md) for offline e
 # V5.4.2 follow-up
 
 The latest local integration changes and limitations are recorded in [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md). The per-ID review register is `evidence/local-acceptance-review-v542.json`. It is not an acceptance certificate.
+
+## R9 scoped evidence
+
+See [31-R9-CLIENT-QUOTE-REVIEW.md](31-R9-CLIENT-QUOTE-REVIEW.md) for D063–D073 evidence and remaining limits. The quote-version approval interaction was exercised in a synthetic DOM with in-process dispatch. Other new controls and visual acceptance remain partially unverified.

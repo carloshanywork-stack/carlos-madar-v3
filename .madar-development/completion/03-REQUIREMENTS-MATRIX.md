@@ -218,3 +218,7 @@ See [29-R7-SAVED-CUT-PLAN-REVIEW.md](29-R7-SAVED-CUT-PLAN-REVIEW.md) for the ori
 ## R8 scoped evidence
 
 See [30-R8-OFFCUT-SOURCE-REVIEW.md](30-R8-OFFCUT-SOURCE-REVIEW.md) for D075–D077. Reviewed irregular residual reuse and rectangular offcut sources are now covered by focused offline tests. General nonrectangular part nesting, physical verification and browser visual acceptance remain unverified. Historical row statuses above are not full acceptance.
+
+## R9 scoped evidence
+
+See [31-R9-CLIENT-QUOTE-REVIEW.md](31-R9-CLIENT-QUOTE-REVIEW.md) for D063–D073 evidence and remaining limits. The quote-version approval interaction was exercised in a synthetic DOM with in-process dispatch. Other new controls and visual acceptance remain partially unverified.

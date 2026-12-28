@@ -92,6 +92,7 @@ import {
   presentQuotation,
   rejectQuotation,
   reviseQuotation,
+  saveQuotationDraft,
   updateQuotationClient
 } from '../workshop/quotation-approval-service.mjs';
 import {
@@ -210,6 +211,7 @@ export function getV3OperationRegistry() {
     'finance.recurring.generate': { requiredPermission: 'finance.manage', handle: generateRecurringExpenseObligations },
     'finance.recurring.pay': { requiredPermission: 'finance.manage', handle: payRecurringExpense },
     'quotation.create': { requiredPermission: 'finance.manage', handle: createQuickQuotation },
+    'quotation.draft.save': { requiredPermission: 'finance.manage', handle: saveQuotationDraft },
     'quotation.client.change': { requiredPermission: 'finance.manage', handle: updateQuotationClient },
     'quotation.present': { requiredPermission: 'finance.manage', handle: presentQuotation },
     'quotation.revise': { requiredPermission: 'finance.manage', handle: reviseQuotation },

@@ -242,12 +242,13 @@ export function calculateUnifiedQuote(input = {}) {
         throw invalid('MATERIAL_PRICE_MISSING', `products.${idx}.materials.${mi}`, 'لا يُسمح باعتبار سعر الخامة صفرًا تلقائيًا؛ أدخل سعرًا مرجعيًا أو تقديريًا.');
       }
       const refUnit = toBigIntNonNeg(m.referenceUnitPricePiasters, 'referenceUnitPricePiasters');
-      if (refUnit === 0n && m.allowZeroEstimate !== true) {
-        throw invalid('MATERIAL_PRICE_MISSING', `products.${idx}.materials.${mi}`, 'سعر الخامة المرجعي لا يمكن أن يكون صفرًا دون تأكيد صريح.');
+      if (refUnit === 0n) {
+        throw invalid('MATERIAL_PRICE_MISSING', `products.${idx}.materials.${mi}`, 'أدخل سعرًا مرجعيًا أو تقديريًا موجبًا للخامة.');
       }
       const actUnit = m.actualUnitCostPiasters !== undefined && m.actualUnitCostPiasters !== null
         ? toBigIntNonNeg(m.actualUnitCostPiasters, 'actualUnitCostPiasters')
         : refUnit;
+      if(actUnit===0n) throw invalid('MATERIAL_PRICE_MISSING',`products.${idx}.materials.${mi}`,'تكلفة الخامة لازم تكون موجبة.');
 
       if (m.sheetWidthMm && m.sheetLengthMm && m.partWidthMm && m.partLengthMm) {
         const refGrid = calculateExactSheetGrid({

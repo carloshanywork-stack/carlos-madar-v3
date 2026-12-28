@@ -102,7 +102,7 @@ test('D063/D064 client phone history preserves transferred phones and merge audi
   await pg.query(`INSERT INTO client_phones (id, client_id, raw_phone, normalized_phone, label, is_primary, created_by) VALUES ($1,$2,'01011112222','201011112222','أساسي',TRUE,$3)`, [randomUUID(), clientIds[0], meta.adminUserId]);
   await pg.query(`INSERT INTO client_phones (id, client_id, raw_phone, normalized_phone, label, is_primary, created_by) VALUES ($1,$2,'01233334444','201233334444','فرع آخر',TRUE,$3)`, [randomUUID(), clientIds[1], meta.adminUserId]);
 
-  await mergeClients(adapter, admin, clientIds[0], { sourceClientId: clientIds[1], reason: 'دمج لحفظ تاريخ الأرقام' });
+  await mergeClients(adapter, admin, clientIds[0], { sourceClientId: clientIds[1], reason: 'دمج لحفظ تاريخ الأرقام', confirmed:true });
 
   const env = { MADAR_V3_MODE: 'local-test', MADAR_V3_HOST: '127.0.0.1', MADAR_V3_API_PORT: '4174', MADAR_V3_WEB_PORT: '4173', MADAR_V3_DATA_ROOT: './.local-data' };
   const handler = createApiHandler(env, {
@@ -117,7 +117,8 @@ test('D063/D064 client phone history preserves transferred phones and merge audi
   assert.equal((await invokeInProcess(handler, 'GET', `/api/v3/clients/${clientIds[0]}/phone-history`, { token: 'ops' })).statusCode, 403);
   const res = await invokeInProcess(handler, 'GET', `/api/v3/clients/${clientIds[0]}/phone-history`, { token: 'adm' });
   assert.equal(res.statusCode, 200);
-  assert.equal(res.json.phones.length, 2, 'merged client phone must be preserved on target client');
+  assert.equal(res.json.phones.length, 4, 'both legacy primary phones and both recorded phones must survive the merge');
+  assert.ok(res.json.phones.some(p=>p.normalized_phone==='201233334444'));
   assert.equal(res.json.mergeHistory.length, 1, 'merge audit record must appear in history');
   assert.equal(res.json.mergeHistory[0].after_data.reason, 'دمج لحفظ تاريخ الأرقام');
   await adapter.end();

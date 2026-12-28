@@ -609,6 +609,9 @@ export function createApiHandler(env = process.env, integrations = {}) {
         } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/phones$/i.test(url.pathname)) {
           const clientId = url.pathname.split('/')[4];
           sendJson(response, 201, await integrations.addClientPhone(principal, clientId, await readJsonBody(request)));
+        } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/primary-phone$/i.test(url.pathname)) {
+          const clientId = url.pathname.split('/')[4];
+          sendJson(response, 200, await integrations.changeClientPrimaryPhone(principal, clientId, await readJsonBody(request)));
         } else if (request.method === 'POST' && /^\/api\/v3\/clients\/[0-9a-f-]{36}\/branches$/i.test(url.pathname)) {
           const clientId = url.pathname.split('/')[4];
           sendJson(response, 201, await integrations.addClientBranch(principal, clientId, await readJsonBody(request)));

@@ -4836,6 +4836,13 @@ async function openClientUnifiedProfileDialog(clientId) {
           <h3>${escapeHtmlSafe(c.name)} (${escapeHtmlSafe(c.client_code)})</h3>
           ${fin?.balanceAlert?.hasBalance ? `<div class="cc-decision-card"><div class="cc-decision-head"><strong>تنبيه رصيد مستحق: ${fmtEgp(fin.balanceAlert.outstandingPiasters)}</strong><span class="badge is-warn">لا يعطّل الطلب</span></div></div>` : ''}
           <div><strong>الأرقام المسجلة (${p.phones.length}):</strong> ${p.phones.length ? p.phones.map((ph) => `<span class="badge">${escapeHtmlSafe(ph.raw_phone)}${ph.label ? ` · ${escapeHtmlSafe(ph.label)}` : ''}</span>`).join(' ') : escapeHtmlSafe(c.phone || '—')}</div>
+          <button type="button" class="button button-quiet" id="cp-phone-history">سجل تغيير الأرقام والدمج</button>
+          <div id="cp-history" hidden></div>
+          <form id="cp-primary-phone" class="cc-toolbar">
+            <input name="phone" class="input" dir="ltr" placeholder="الرقم الأساسي الجديد" required>
+            <input name="reason" class="input" placeholder="سبب التغيير" minlength="3" required>
+            <button type="submit" class="button button-quiet">تغيير الأساسي مع حفظ السابق</button>
+          </form>
           <div><strong>الفروع والعناوين (${p.branches.length}):</strong> ${p.branches.length ? p.branches.map((br) => `<div>• <strong>${escapeHtmlSafe(br.label)}:</strong> ${escapeHtmlSafe(br.address)}</div>`).join('') : 'لا توجد فروع مضافة.'}</div>
           <div><strong>عروض الأسعار (${p.quotations.length}):</strong> ${p.quotations.length ? p.quotations.map((q) => escapeHtmlSafe(q.display_number)).join('، ') : 'لا توجد'}</div>
           <div><strong>دورات الصيانة (${p.maintenanceCycles.length}):</strong> ${p.maintenanceCycles.length ? p.maintenanceCycles.map((m) => escapeHtmlSafe(`${m.month} (${m.order_count})`)).join('، ') : 'لا توجد'}</div>
@@ -4850,10 +4857,50 @@ async function openClientUnifiedProfileDialog(clientId) {
             <input name="address" class="input" type="text" placeholder="العنوان النصي" required>
             <button type="submit" class="button button-quiet">＋ فرع</button>
           </form>
+          <form id="cp-merge" class="cc-toolbar">
+            <select name="source" class="input" required><option value="">اختار العميل المكرر للدمج هنا</option></select>
+            <input name="reason" class="input" placeholder="سبب الدمج" minlength="3" required>
+            <label><input type="checkbox" name="confirm" required> أوافق على نقل مستندات العميل المكرر</label>
+            <button type="submit" class="button button-quiet">اعتماد الدمج</button>
+          </form>
           <p id="cp-err" class="inline-error"></p>
           <div class="v3-toolbar"><button type="button" class="button button-quiet" id="cp-close">إغلاق</button></div>
         </div>`;
       card.querySelector('#cp-close')?.addEventListener('click', () => backdrop.remove());
+      card.querySelector('#cp-phone-history')?.addEventListener('click',async()=>{
+        const box=card.querySelector('#cp-history');
+        try {
+          const h=await apiRequest(`/api/v3/clients/${encodeURIComponent(clientId)}/phone-history`);
+          box.textContent=(h.mergeHistory||[]).map(e=>`${String(e.occurred_at).slice(0,10)} · ${JSON.stringify(e.before_data)} ← ${JSON.stringify(e.after_data)}`).join(' | ')||'لا توجد تغييرات مسجلة.';
+          box.hidden=false;
+        } catch(err){card.querySelector('#cp-err').textContent=err.message;}
+      });
+      card.querySelector('#cp-primary-phone')?.addEventListener('submit',async ev=>{
+        ev.preventDefault();const fd=new FormData(ev.currentTarget);
+        try {
+          await apiRequest(`/api/v3/clients/${encodeURIComponent(clientId)}/primary-phone`,{method:'POST',
+            body:JSON.stringify({phone:fd.get('phone'),reason:fd.get('reason'),expectedVersion:Number(c.version)})});
+          await renderProfile();
+        } catch(err){card.querySelector('#cp-err').textContent=err.message;}
+      });
+      const mergeForm=card.querySelector('#cp-merge');
+      try {
+        const candidates=(await apiRequest('/api/v3/sales/clients')).clients||[];
+        const select=mergeForm?.querySelector('[name="source"]');
+        for(const candidate of candidates.filter(x=>x.id!==clientId)) {
+          const option=document.createElement('option');option.value=candidate.id;option.textContent=candidate.name+' · '+(candidate.client_code||'');
+          select?.append(option);
+        }
+      } catch(err){card.querySelector('#cp-err').textContent=err.message;}
+      mergeForm?.addEventListener('submit',async ev=>{
+        ev.preventDefault();const fd=new FormData(ev.currentTarget);
+        if(!fd.get('confirm'))return;
+        try {
+          await apiRequest(`/api/v3/clients/${encodeURIComponent(clientId)}/merge`,{method:'POST',
+            body:JSON.stringify({sourceClientId:fd.get('source'),reason:fd.get('reason'),confirmed:true})});
+          await renderProfile();await loadDirectory();
+        } catch(err){card.querySelector('#cp-err').textContent=err.message;}
+      });
       card.querySelector('#cp-add-phone')?.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const fd = new FormData(ev.currentTarget);
@@ -7364,10 +7411,11 @@ async function renderQuotationsConsole(statusFilter = '') {
                 : '<span class="badge is-warning">غير محدد</span>';
               const actions = [];
               if (r.status === 'draft') actions.push('<button type="button" class="button button-quiet" data-qt-edit-client="' + escapeHtmlSafe(r.id) + '">تعديل العميل</button>');
+              if (r.status === 'draft') actions.push('<button type="button" class="button button-quiet" data-qt-edit-draft="' + escapeHtmlSafe(r.id) + '">تعديل البنود والتسعير</button>');
               if (['draft', 'presented'].includes(r.status)) actions.push('<button type="button" class="button button-quiet" data-qt-reject="' + escapeHtmlSafe(r.id) + '">تسجيل الرفض</button>');
               if (['presented', 'rejected'].includes(r.status)) actions.push('<button type="button" class="button button-quiet" data-qt-revise="' + escapeHtmlSafe(r.id) + '">نسخة جديدة</button>');
               actions.push('<button type="button" class="button button-quiet" data-qt-clone="' + escapeHtmlSafe(r.id) + '">نسخ العرض</button>');
-              const primaryAction = !r.work_order_id && r.status === 'presented'
+              const primaryAction = !r.work_order_id && (r.status === 'presented'||(['draft','rejected'].includes(r.status)&&(r.versions||[]).some(v=>v.presentedAt&&v.status==='superseded')))
                 ? '<button type="button" class="button button-primary" data-qt-approve="' + escapeHtmlSafe(r.id) + '">اعتماد وتحويل</button>'
                 : (r.work_order_id ? '<span class="muted">تم التحويل</span>' : '');
               return '<tr>' +
@@ -7393,6 +7441,7 @@ async function renderQuotationsConsole(statusFilter = '') {
                   '<div class="v3-toolbar">' +
                     primaryAction +
                     actions.join('') +
+                    '<button type="button" class="button button-quiet" data-qt-versions="' + escapeHtmlSafe(r.id) + '">الإصدارات والمرفقات</button>' +
                     '<button type="button" class="button button-quiet" data-qt-ref-diff="' + escapeHtmlSafe(r.id) + '" data-qt-num="' + escapeHtmlSafe(r.display_number) + '">فروق المرجع</button>' +
                     (r.sheet_pricing ? '<button type="button" class="button button-quiet" data-qt-sheet-view="' + escapeHtmlSafe(r.id) + '">تفاصيل حساب الخامات</button>' : '') +
                   '</div>' +
@@ -7402,6 +7451,35 @@ async function renderQuotationsConsole(statusFilter = '') {
           '</tbody>' +
         '</table></div>' +
       '</section>';
+    content.querySelectorAll('[data-qt-versions]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const quote=rows.find(r=>r.id===btn.dataset.qtVersions);if(!quote)return;
+      const backdrop=document.createElement('div');backdrop.className='modal-backdrop';
+      const card=document.createElement('div');card.className='modal-card';backdrop.append(card);document.body.append(backdrop);
+      card.innerHTML='<div class="form-grid"><h3>إصدارات العرض</h3><select class="input" data-version>'+
+        (quote.versions||[]).map(v=>'<option value="'+escapeHtmlSafe(v.id)+'">'+escapeHtmlSafe('نسخة '+v.version+' · '+v.status+' · '+fmtEgp(v.pricePiasters))+'</option>').join('')+
+        '</select><div data-version-files></div><button type="button" data-version-close>إغلاق</button></div>';
+      const select=card.querySelector('[data-version]'),host=card.querySelector('[data-version-files]');
+      const refresh=async()=>{
+        const version=(quote.versions||[]).find(v=>v.id===select.value);if(!version)return;
+        const links=(await apiRequest('/api/v3/files/links?entityType=quotation_version&entityId='+encodeURIComponent(version.id))).links||[];
+        host.innerHTML='<p>التكلفة التقديرية '+(version.costPiasters==null?'غير مسجلة':fmtEgp(version.costPiasters))+'</p>'+
+          links.map((l,i)=>'<div><button type="button" data-file="'+i+'">'+escapeHtmlSafe(l.displayName)+'</button> · '+
+            escapeHtmlSafe(l.scanState)+(version.status==='draft'?'<button type="button" data-detach="'+i+'">إزالة من المسودة</button>':'')+'</div>').join('')+
+          (version.status==='draft'?'<input type="file" data-upload><button type="button" data-upload-btn>إرفاق للنسخة</button>':'')+'<p data-file-error class="inline-error"></p>';
+        host.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>void downloadLinkedFile(links[Number(b.dataset.file)],'quotation_version',version.id));
+        host.querySelectorAll('[data-detach]').forEach(b=>b.onclick=async()=>{
+          try {b.disabled=true;await apiRequest('/api/v3/files/links/'+encodeURIComponent(links[Number(b.dataset.detach)].linkId)+'/detach',
+            {method:'POST',body:JSON.stringify({operationId:crypto.randomUUID()})});await refresh();}
+          catch(e){host.querySelector('[data-file-error]').textContent=e.message;b.disabled=false;}
+        });
+        const upload=host.querySelector('[data-upload-btn]');
+        if(upload)upload.onclick=async()=>{try{const file=host.querySelector('[data-upload]').files[0];if(!file)return;
+          upload.disabled=true;await uploadLinkedFile(file,'quotation_version',version.id,'attachment');await refresh();
+        }catch(e){host.querySelector('[data-file-error]').textContent=e.message;}finally{upload.disabled=false;}};
+      };
+      const load=()=>refresh().catch(e=>{host.textContent=e.message;});
+      select.onchange=load;card.querySelector('[data-version-close]').onclick=()=>backdrop.remove();await load();
+    }));
     document.querySelector('#qt-status-filter')?.addEventListener('change', (e) => renderQuotationsConsole(e.target.value));
     document.querySelector('#qt-open-multi')?.addEventListener('click', () => { state.v5InitialTab = 'pricing'; void openResolvedSection('v5-workflows'); });
     void applySavedTablePrefs('quotations', content.querySelector('[data-pref-table="quotations"]'));
@@ -7564,7 +7642,27 @@ async function renderQuotationsConsole(statusFilter = '') {
         }
       });
     });
+    function bindQuoteBranches(form,initial='') {
+      const client=form.querySelector('[name="clientId"]'),branch=form.querySelector('[name="clientBranchId"]');
+      if(!client||!branch)return;
+      let request=0;
+      const load=async()=>{
+        const seq=++request,id=client.value;branch.innerHTML='<option value="">المقر الرئيسي</option>';branch.disabled=true;
+        if(!id)return;
+        try {
+          const profile=await apiRequest('/api/v3/clients/'+encodeURIComponent(id)+'/profile');
+          if(seq!==request)return;
+          for(const b of (profile.branches||[]).filter(b=>b.active)) {
+            const option=document.createElement('option');option.value=b.id;option.textContent=b.label+' · '+b.address;branch.append(option);
+          }
+          if(initial)branch.value=initial;
+        } finally {if(seq===request){branch.disabled=false;initial='';}}
+      };
+      client.onchange=()=>{initial='';void load().catch(e=>showToast(e.message,true));};
+      void load().catch(e=>showToast(e.message,true));
+    }
     const openNewQuotationDialog = (defaults = null) => {
+      const draft=defaults?.draftQuote;
       document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
       const backdrop = document.createElement('div');
       backdrop.className = 'modal-backdrop';
@@ -7575,9 +7673,10 @@ async function renderQuotationsConsole(statusFilter = '') {
       const clientOptions = '<option value="">عميل نقدي / غير محدد</option>' +
         clients.map((c) => '<option value="' + escapeHtmlSafe(c.id) + '">' + escapeHtmlSafe((c.client_code ? c.client_code + ' · ' : '') + c.name) + '</option>').join('');
       form.innerHTML =
-        '<h3>إنشاء عرض سعر جديد (متعدد البنود)</h3>' +
+        '<h3>'+(draft?'تعديل مسودة العرض':'إنشاء عرض سعر جديد (متعدد البنود)')+'</h3>' +
         (defaults?.warning ? '<div class="inline-error full">' + escapeHtmlSafe(defaults.warning) + '</div>' : '') +
         '<label><span>العميل</span><select name="clientId" class="input">' + clientOptions + '</select></label>' +
+        '<label>فرع العميل<select name="clientBranchId" class="input"><option value="">المقر الرئيسي</option></select></label>' +
         '<label><span>رقم العرض</span><input name="displayNumber" class="input" type="text" required placeholder="Q-2026-101"></label>' +
         '<label><span>صالح حتى (اختياري)</span><input name="validUntil" class="input" type="date"></label>' +
         '<div class="full"><strong>بنود العرض</strong>' +
@@ -7622,6 +7721,8 @@ async function renderQuotationsConsole(statusFilter = '') {
             '</div></details>' +
             '<label><input type="checkbox" id="qt-margin-approval"> اعتماد المالك عند انخفاض الهامش</label>' +
             '<label>سبب اعتماد الهامش<input class="input" id="qt-margin-reason" type="text"></label>' +
+            '<label><input type="checkbox" id="qt-estimate-approval"> اعتماد المالك للأسعار التقديرية للخامات غير المسعرة</label>' +
+            '<label>سبب اعتماد السعر التقديري<input class="input" id="qt-estimate-reason" type="text"></label>' +
             '<button type="button" class="button button-primary" id="qt-sheet-calculate">احسب وطبّق على العرض</button>' +
             '<div id="qt-sheet-result" aria-live="polite"></div>' +
           '</div>' +
@@ -7632,6 +7733,12 @@ async function renderQuotationsConsole(statusFilter = '') {
           '<button type="button" class="button button-quiet" data-role="cancel">إلغاء</button>' +
         '</div>';
       dialog.append(form);
+      if(draft) {
+        form.querySelector('[name="clientId"]').value=draft.client_id||'';
+        const number=form.querySelector('[name="displayNumber"]');number.value=draft.display_number;number.readOnly=true;
+        form.querySelector('[name="validUntil"]').value=draft.valid_until?.slice(0,10)||'';
+      }
+      bindQuoteBranches(form,draft?.client_branch_id||'');
       backdrop.append(dialog);
       document.body.append(backdrop);
 
@@ -7893,7 +8000,16 @@ async function renderQuotationsConsole(statusFilter = '') {
         refreshSheetProducts();
         updateTotal();
       };
-      addItemRow(defaults ?? { quantity: '10' });
+      if(draft) {
+        for(const item of draft.quote_items||[]) addItemRow({description:item.description,quantity:String(item.quantity),
+          price:(Number(item.lineTotalPiasters)/Number(item.quantity)/100).toFixed(2)});
+        if(draft.unified_pricing||draft.sheet_pricing) {
+          const note=document.createElement('p');note.className='inline-error full';
+          note.textContent='أعد إدخال تسعير الخامات والتشغيل واحسبه قبل حفظ التعديل. النسخة المرسلة تظل محفوظة.';
+          form.prepend(note);
+          form.querySelector('#qt-sheet-toggle').click();
+        }
+      } else addItemRow(defaults ?? { quantity: '10' });
       form.querySelector('#qt-add-item').addEventListener('click', () => addItemRow({ quantity: '1' }));
       form.querySelector('[data-role="cancel"]').addEventListener('click', () => backdrop.remove());
       form.addEventListener('submit', async (e) => {
@@ -7912,7 +8028,9 @@ async function renderQuotationsConsole(statusFilter = '') {
             if (!Number.isSafeInteger(unitPricePiasters) || unitPricePiasters <= 0) throw new Error('سعر الوحدة لازم يكون أكبر من صفر.');
             items.push({ description, quantity, unitPricePiasters });
           });
-          const qId = crypto.randomUUID();
+          const qId = draft?.id||crypto.randomUUID();
+          if(draft&&(draft.unified_pricing||draft.sheet_pricing)&&!appliedSheetPricing)
+            throw new Error('أعد حساب تكلفة المسودة قبل حفظها.');
           if (!sheetPanel.hidden && !appliedSheetPricing) throw new Error('احسب تسعير الخامات قبل حفظ العرض.');
           if (appliedSheetPricing && (items.length !== appliedSheetPricing.products.length || items.some((item,i)=>
               item.quantity !== appliedSheetPricing.products[i].quantity || item.description !== appliedSheetPricing.products[i].description))) {
@@ -7920,15 +8038,21 @@ async function renderQuotationsConsole(statusFilter = '') {
           }
           const marginApproved=form.querySelector('#qt-margin-approval').checked;
           const marginReason=form.querySelector('#qt-margin-reason').value.trim();
+          const estimateApproved=form.querySelector('#qt-estimate-approval').checked;
+          const estimateReason=form.querySelector('#qt-estimate-reason').value.trim();
+          if(estimateApproved&&estimateReason.length<3) throw new Error('اكتب سبب اعتماد السعر التقديري.');
           if (marginApproved && marginReason.length<3) throw new Error('اكتب سبب اعتماد الهامش.');
-          const saved = await submitV3SyncOperation('quotation.create', 'quotation', qId, {
+          const saved = await submitV3SyncOperation(draft?'quotation.draft.save':'quotation.create', 'quotation', qId, {
+            ...(draft?{quotationId:qId,expectedVersion:Number(draft.version)}:{}),
             clientId: String(fd.get('clientId') || '').trim() || null,
+            clientBranchId: String(fd.get('clientBranchId') || '').trim() || null,
             displayNumber: String(fd.get('displayNumber') || '').trim(),
             validUntil: String(fd.get('validUntil') || '').trim() || null,
             items,
             ...(appliedSheetPricing ? { unifiedPricing: appliedSheetPricing } : {}),
             ...(appliedSheetExpected ? { expectedTotals: appliedSheetExpected } : {}),
             ...(marginApproved ? {lowMarginApproval:{approved:true,reason:marginReason}} : {})
+            ,...(estimateApproved ? {estimatedPriceApproval:{approved:true,reason:estimateReason}} : {})
           });
           if (saved?.status !== 'applied') throw new Error(saved?.errorCode || 'تعذر حفظ عرض السعر. راجع بيانات الحساب.');
           backdrop.remove();
@@ -7940,6 +8064,10 @@ async function renderQuotationsConsole(statusFilter = '') {
       });
     };
     document.querySelector('#qt-new')?.addEventListener('click', () => openNewQuotationDialog(null));
+    content.querySelectorAll('[data-qt-edit-draft]').forEach(btn=>btn.addEventListener('click',()=>{
+      const draft=rows.find(r=>r.id===btn.getAttribute('data-qt-edit-draft'));
+      if(draft)openNewQuotationDialog({draftQuote:draft});
+    }));
     content.querySelectorAll('[data-qt-present]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const qId = btn.getAttribute('data-qt-present');
@@ -7971,13 +8099,16 @@ async function renderQuotationsConsole(statusFilter = '') {
         if (!clients.length) { showToast('لا يوجد عملاء نشطون لتحديد العميل.', true); return; }
         openSimpleActionDialog({
           title: 'تعديل عميل عرض السعر (مسودة فقط)', submitLabel: 'حفظ العميل',
-          fields: [{ name: 'clientId', label: 'العميل', type: 'select', options: clients.map((c) => ({ value: c.id, label: `${c.client_code ? c.client_code + ' · ' : ''}${c.name}` })) }],
+          fields: [{ name: 'clientId', label: 'العميل', type: 'select', options: clients.map((c) => ({ value: c.id, label: `${c.client_code ? c.client_code + ' · ' : ''}${c.name}` })) },
+            {name:'clientBranchId',label:'الفرع',type:'select',options:[{value:'',label:'المقر الرئيسي'}]}],
           onSubmit: async (values) => {
-            await submitV3SyncOperation('quotation.client.change', 'quotation', qId, { quotationId: qId, clientId: values.clientId });
+            await submitV3SyncOperation('quotation.client.change', 'quotation', qId, { quotationId: qId, clientId: values.clientId,clientBranchId:values.clientBranchId||null });
             showToast('تم تحديث عميل العرض.');
             await renderQuotationsConsole(statusFilter);
           }
         });
+        const form=document.querySelector('.modal-card form'),q=rows.find(r=>r.id===qId);
+        if(form&&q){form.querySelector('[name="clientId"]').value=q.client_id||clients[0].id;bindQuoteBranches(form,q.client_branch_id||'');}
       });
     });
     content.querySelectorAll('[data-qt-reject]').forEach((btn) => {
@@ -8041,11 +8172,18 @@ async function renderQuotationsConsole(statusFilter = '') {
     content.querySelectorAll('[data-qt-approve]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const qId = btn.getAttribute('data-qt-approve');
+        const quote=rows.find(r=>r.id===qId),versions=quote?.versions||[],latest=versions[0];
+        const eligible=versions.filter(v=>v.presentedAt&&['presented','superseded'].includes(v.status));
         openSimpleActionDialog({
           title: 'اعتماد وتحويل العرض (أمر ورشة + فاتورة + عربون)',
           submitLabel: 'اعتماد وتحويل الآن',
           note: 'تُنفَّذ العملية داخل معاملة واحدة: أمر تشغيل + فاتورة + سند قبض للعربون (أو استثناء موثق بدون عربون).',
           fields: [
+            ...(eligible.length?[{name:'quoteVersionId',label:'النسخة التي وافق عليها العميل',type:'select',options:eligible.map(v=>({
+              value:v.id,label:'نسخة '+v.version+' · '+(v.clientName||'عميل غير محدد')+' · '+(v.branchName||'المقر الرئيسي')+' · السعر '+fmtEgp(v.pricePiasters)+
+              (v.id!==latest?.id?' · فرق السعر للأحدث '+fmtEgp(Number(latest.pricePiasters)-Number(v.pricePiasters))+
+                ' · فرق التكلفة '+(v.costPiasters!=null&&latest.costPiasters!=null?fmtEgp(Number(latest.costPiasters)-Number(v.costPiasters)):'غير معلوم'):'')
+            }))}]:[]),
             { name: 'depositEgp', label: 'العربون النقدي (ج.م — اتركه 0 للاستثناء)', type: 'number', value: '0' },
             { name: 'depositExemptionReason', label: 'سبب الاستثناء بدون عربون (عند إدخال 0)', type: 'text', required: false, placeholder: 'مثال: عميل معتمد بالآجل' }
           ],
@@ -8055,6 +8193,14 @@ async function renderQuotationsConsole(statusFilter = '') {
               throw new Error('قيمة العربون غير صالحة.');
             }
             const payload = { quotationId: qId, depositAmountPiasters };
+            if(values.quoteVersionId) {
+              payload.quoteVersionId=values.quoteVersionId;
+              if(values.quoteVersionId!==latest?.id) {
+                if(!window.confirm('العميل وافق على نسخة سابقة. هل تعتمد السعر المتفق عليه بعد مراجعة فروق السعر والتكلفة؟'))
+                  throw new Error('لم يتم اعتماد النسخة السابقة.');
+                payload.acknowledgePreviousVersion=true;
+              }
+            }
             const exemption = String(values.depositExemptionReason || '').trim();
             if (depositAmountPiasters === 0 && !exemption) throw new Error('سجل سبب الاستثناء عند التحويل بدون عربون.');
             if (depositAmountPiasters === 0 && exemption) payload.depositExemptionReason = exemption;

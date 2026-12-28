@@ -6,7 +6,8 @@ const ROLES = Object.freeze({
   visit: new Set(['before', 'after']),
   maintenance_card: new Set(['before', 'after', 'attachment']),
   sales_invoice: new Set(['attachment']),
-  workshop_order: new Set(['quality_final'])
+  workshop_order: new Set(['quality_final']),
+  quotation_version: new Set(['attachment'])
 });
 
 function requirePermission(principal, permission) {
@@ -55,7 +56,12 @@ async function assertEntityAccess(tx, principal, entityType, entityId) {
   validateEntity(entityType, entityId);
   if (principal.role === 'admin') {
     requirePermission(principal, entityType === 'workshop_order' ? 'workshop.production'
-      : entityType === 'sales_invoice' ? 'finance.manage' : 'maintenance.manage');
+      : ['sales_invoice','quotation_version'].includes(entityType) ? 'finance.manage' : 'maintenance.manage');
+    if(entityType==='quotation_version') {
+      if(!(await tx.query('SELECT id FROM quote_versions WHERE id=$1',[entityId])).rows.length)
+        throw new DomainError('FILE_ENTITY_NOT_FOUND',404,'نسخة العرض غير موجودة.');
+      return;
+    }
     if (entityType === 'workshop_order') {
       requirePermission(principal, 'workshop.production');
       if (!(await tx.query("SELECT id FROM workshop_orders WHERE id=$1", [entityId])).rows.length) {
@@ -78,6 +84,7 @@ async function assertEntityAccess(tx, principal, entityType, entityId) {
     }
     return;
   }
+  if(entityType==='quotation_version') throw new DomainError('FORBIDDEN',403,'مرفقات العروض متاحة للإدارة المالية فقط.');
   if (principal.role !== 'rep' || !Array.isArray(principal.permissionCodes) || !principal.permissionCodes.includes('visit.create')
       || !UUID_RE.test(principal.employeeId ?? '')) {
     throw new DomainError('FORBIDDEN', 403, 'صلاحية الكيان مش متاحة للحساب ده.');
@@ -92,6 +99,11 @@ async function assertEntityAccess(tx, principal, entityType, entityId) {
   if ((await tx.query(query, [entityId, principal.employeeId])).rows.length !== 1) {
     throw new DomainError('FILE_ENTITY_FORBIDDEN', 403, 'المرفق مش تابع لزيارة أو كارت مسند للحساب ده.');
   }
+}
+
+async function assertMutableQuoteLink(tx,entityType,entityId) {
+  if(entityType==='quotation_version'&&!(await tx.query("SELECT id FROM quote_versions WHERE id=$1 AND status='draft' FOR SHARE",[entityId])).rows.length)
+    throw new DomainError('QUOTE_VERSION_FROZEN',409,'مرفقات النسخة المرسلة محفوظة. أصدر نسخة جديدة للتعديل.');
 }
 
 async function readLink(tx, linkId) {
@@ -148,6 +160,7 @@ export async function attachFileLink(db, principal, input) {
       return projectLink(await readLink(tx, prior.details.link_id));
     }
     await assertEntityAccess(tx, principal, input.entityType, input.entityId);
+    await assertMutableQuoteLink(tx,input.entityType,input.entityId);
     if (input.entityType==='workshop_order' && !(await tx.query(`SELECT id FROM workshop_orders WHERE id=$1
       AND status IN ('in_progress','quality_review','ready') FOR SHARE`,[input.entityId])).rows.length) {
       throw new DomainError('FILE_ENTITY_CLOSED',409,'أمر الورشة مش متاح لإضافة صورة جودة.');
@@ -217,6 +230,7 @@ export async function detachFileLink(db, principal, linkId, operationId) {
     const prior = await priorOperation(tx, principal, operationId, 'detach', details);
     if (prior) return projectLink(await readLink(tx, linkId));
     await assertEntityAccess(tx, principal, first.entity_type, first.entity_id);
+    await assertMutableQuoteLink(tx,first.entity_type,first.entity_id);
     if (first.deleted_at) throw new DomainError('FILE_LINK_ALREADY_DELETED', 409, 'الرابط محذوف بالفعل.');
     if (principal.role !== 'admin' && first.created_by !== principal.userId) {
       throw new DomainError('FILE_LINK_FORBIDDEN', 403, 'الحساب مش مالك رابط الملف.');
@@ -236,6 +250,7 @@ function validateLimit(limit) {
 
 async function parentExists(tx, entityType, entityId) {
   if (!Object.hasOwn(ROLES, entityType)) return false;
+  if(entityType==='quotation_version') return (await tx.query('SELECT 1 FROM quote_versions WHERE id=$1',[entityId])).rows.length===1;
   if (entityType === 'workshop_order') return (await tx.query('SELECT 1 FROM workshop_orders WHERE id=$1', [entityId])).rows.length === 1;
   const query = entityType === 'visit'
     ? `SELECT 1 FROM visits v JOIN maintenance_cards c ON c.id=v.card_id WHERE v.id=$1 AND c.deleted_at IS NULL`
@@ -289,6 +304,7 @@ export async function restoreFileLink(db, principal, fileStore, linkId, operatio
     if (prior) return projectLink(await readLink(tx, linkId));
     if (!row.deleted_at) throw new DomainError('FILE_LINK_NOT_DELETED', 409, 'الرابط مش في سلة المحذوفات.');
     await assertEntityAccess(tx, principal, row.entity_type, row.entity_id);
+    await assertMutableQuoteLink(tx,row.entity_type,row.entity_id);
     const content = await fileStore.get(row.sha256.slice(0, 2) + '/' + row.sha256 + '.m3f', { sha256: row.sha256, byteSize: Number(row.byte_size) });
     if (!content || row.scan_state === 'rejected') throw new DomainError('FILE_RESTORE_UNAVAILABLE', 409, 'الملف مش متاح للاسترجاع الآمن.');
     const updated = await tx.query(`UPDATE file_links SET deleted_at=NULL WHERE id=$1 AND deleted_at IS NOT NULL RETURNING id`, [linkId]);

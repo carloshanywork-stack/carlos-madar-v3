@@ -90,6 +90,7 @@ import { createEmergencyCoordinatorRuntime } from '../../src/sync/emergency-coor
 import {
   addClientBranch,
   addClientPhone,
+  changeClientPrimaryPhone,
   getClientUnifiedProfile,
   listClientPhoneHistory,
   mergeClients,
@@ -435,6 +436,7 @@ export function createV3ApiIntegrations(db, { fileStore = null, transferStagingS
     getDashboardOverview: (principal) => getDashboardOverview(db, principal),
     quickCreateClient: (principal, input) => quickCreateClient(db, principal, input),
     addClientPhone: (principal, clientId, input) => addClientPhone(db, principal, clientId, input),
+    changeClientPrimaryPhone: (principal, clientId, input) => changeClientPrimaryPhone(db, principal, clientId, input),
     addClientBranch: (principal, clientId, input) => addClientBranch(db, principal, clientId, input),
     getClientUnifiedProfile: (principal, clientId) => getClientUnifiedProfile(db, principal, clientId),
     listClientPhoneHistory: (principal, clientId) => listClientPhoneHistory(db, principal, clientId),

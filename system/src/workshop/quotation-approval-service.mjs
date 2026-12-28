@@ -33,6 +33,21 @@ function cairoToday() {
   }).format(new Date());
 }
 
+async function requireEstimatedPriceApproval(tx,actor,materials,approval) {
+  const ids=[...new Set(materials.filter(m=>m.customerOwned!==true&&UUID_RE.test(m.materialId??'')).map(m=>m.materialId))];
+  const anonymous=materials.filter(m=>m.customerOwned!==true&&!UUID_RE.test(m.materialId??'')).length;
+  if(!ids.length&&!anonymous)return null;
+  const rows=(await tx.query(`SELECT material_id,price_kind FROM material_prices WHERE material_id=ANY($1::uuid[])
+    AND price_kind IN ('reference','actual') AND approved_by IS NOT NULL AND price_piasters>0
+    AND effective_from<=NOW() AND (effective_to IS NULL OR effective_to>NOW())`,[ids])).rows;
+  const missing=ids.filter(id=>!['reference','actual'].every(kind=>rows.some(r=>r.material_id===id&&r.price_kind===kind)));
+  if(!missing.length&&!anonymous)return null;
+  const reason=String(approval?.reason??'').trim();
+  if(actor.role!=='admin'||approval?.approved!==true||reason.length<3||reason.length>500)
+    throw new DomainError('MATERIAL_ESTIMATE_APPROVAL_REQUIRED',409,'خامة بدون سعر معتمد تحتاج سعرًا تقديريًا موجبًا وموافقة المالك مع السبب.');
+  return {materialIds:missing,anonymousMaterials:anonymous,approvedBy:actor.userId,reason};
+}
+
 export { ensureWalkInClient };
 
 function buildAutoInvoiceItems(rows) {
@@ -62,11 +77,31 @@ function requireFinanceAdmin(actor) {
 }
 
 export async function createQuickQuotation(tx, actor, request) {
+  return buildQuotation(tx,actor,request);
+}
+
+export async function saveQuotationDraft(tx,actor,request) {
+  requireFinanceAdmin(actor);
+  const id=request?.quotationId??actor.entityId;
+  if(!UUID_RE.test(id??'')) throw new DomainError('QUOTE_ID_INVALID',400,'معرّف العرض غير صالح.');
+  const draft=await latestQuotationForUpdate(tx,id);
+  if(!draft||draft.status!=='draft'||draft.version_status!=='draft')
+    throw new DomainError('QUOTE_REVISION_REQUIRED',409,'عدّل العرض في المسودة فقط أو أصدر نسخة جديدة.');
+  if(request.expectedVersion!==Number(draft.version))
+    throw new DomainError('QUOTE_VERSION_CONFLICT',409,'العرض اتغير. حدّث البيانات قبل الحفظ.');
+  if(draft.selected_cost_snapshot_id&&!request.unifiedPricing&&!request.sheetPricing)
+    throw new DomainError('QUOTE_PRICING_REQUIRED',409,'أعد حساب تكلفة العرض قبل حفظ التعديل.');
+  return buildQuotation(tx,actor,{...request,displayNumber:draft.display_number},draft);
+}
+
+async function buildQuotation(tx, actor, request, draft=null) {
   requireFinanceAdmin(actor);
   if (request?.clientId !== undefined && request?.clientId !== null && request?.clientId !== '' && !UUID_RE.test(request.clientId)) {
     throw new DomainError('QUOTE_INVALID', 400, 'معرّف العميل غير صالح.');
   }
   const clientId = request?.clientId || null;
+  const clientBranchId=await requireQuoteBranch(tx,clientId,request?.clientBranchId);
+  if(clientId) await requireActiveClient(tx,clientId);
   const displayNumber = String(request?.displayNumber ?? '').trim();
   if (!displayNumber || displayNumber.length > 64) {
     throw new DomainError('QUOTE_INVALID', 400, 'رقم عرض السعر مطلوب.');
@@ -79,6 +114,7 @@ export async function createQuickQuotation(tx, actor, request) {
 
   let unifiedCalculation = null;
   let unifiedPricing = request?.unifiedPricing;
+  let estimatedPriceApproval=null;
   if (request?.unifiedPricing !== undefined) {
     await tx.query("SELECT pg_advisory_xact_lock_shared(hashtext('madar-pricing-policy'))");
     unifiedPricing = await resolveWorkshopOverheadBasis(tx,applyPricingPolicy(unifiedPricing, await getPricingPolicy(tx)));
@@ -98,6 +134,7 @@ export async function createQuickQuotation(tx, actor, request) {
         throw new DomainError('QUOTE_MATERIAL_UNAVAILABLE', 409, 'خامة من العرض غير نشطة أو وحدتها غير مناسبة.');
       }
     }
+    estimatedPriceApproval=await requireEstimatedPriceApproval(tx,actor,unifiedPricing.products.flatMap(p=>p.materials??[]),request.estimatedPriceApproval);
     // Reject stale or mismatched totals before saving
     assertConsistentQuoteCalculation(unifiedCalculation, request.expectedTotals);
     // D050 / FIX-014: Authoritative server guard for margin < 25%
@@ -158,6 +195,9 @@ export async function createQuickQuotation(tx, actor, request) {
 
   let sheetCalculation = null;
   if (request?.sheetPricing !== undefined) {
+    if(request.sheetPricing?.materials?.some(m=>!(Number(m.referenceUnitPricePiasters)>0)||m.actualUnitCostPiasters!=null&&!(Number(m.actualUnitCostPiasters)>0)))
+      throw new DomainError('MATERIAL_PRICE_MISSING',400,'أدخل تكلفة موجبة للخامة.');
+    estimatedPriceApproval=await requireEstimatedPriceApproval(tx,actor,request.sheetPricing?.materials??[],request.estimatedPriceApproval);
     sheetCalculation = calculateSheetQuote(request.sheetPricing);
     // D050 / FIX-014: Enforce low-margin approval on sheet quote path too
     assertLowMarginApproval(sheetCalculation.price, actor, request.lowMarginApproval);
@@ -173,19 +213,27 @@ export async function createQuickQuotation(tx, actor, request) {
     }
   }
 
-  const quotationId = UUID_RE.test(actor.entityId ?? '') ? actor.entityId : randomUUID();
-  const versionId = randomUUID();
+  const quotationId = draft?.id??(UUID_RE.test(actor.entityId ?? '') ? actor.entityId : randomUUID());
+  const versionId = draft?.version_id??randomUUID();
   const lineTotalPiasters = normalizedItems.reduce((sum, item) => sum + item.lineTotalPiasters, 0);
 
+  if(draft) {
+    await tx.query('UPDATE quote_versions SET selected_cost_snapshot_id=NULL,client_id=$2,client_branch_id=$3,valid_until=$4 WHERE id=$1',
+      [versionId,clientId,clientBranchId,validUntil]);
+    await tx.query('DELETE FROM item_components WHERE quote_item_id IN (SELECT id FROM quote_items WHERE quote_version_id=$1)',[versionId]);
+    await tx.query('DELETE FROM quote_items WHERE quote_version_id=$1',[versionId]);
+    await tx.query('UPDATE quotations SET client_id=$2,version=version+1 WHERE id=$1',[quotationId,clientId]);
+  } else {
   await tx.query(`
     INSERT INTO quotations (id, client_id, display_number, status, created_by, created_at, version)
     VALUES ($1, $2, $3, 'draft', $4, NOW(), 1)
   `, [quotationId, clientId, displayNumber, actor.userId]);
 
   await tx.query(`
-    INSERT INTO quote_versions (id, quotation_id, version, status, valid_until, created_at, created_by)
-    VALUES ($1, $2, 1, 'draft', $3, NOW(), $4)
-  `, [versionId, quotationId, validUntil, actor.userId]);
+    INSERT INTO quote_versions (id, quotation_id, version, status, valid_until, created_at, created_by,client_id,client_branch_id)
+    VALUES ($1, $2, 1, 'draft', $3, NOW(), $4,$5,$6)
+  `, [versionId, quotationId, validUntil, actor.userId,clientId,clientBranchId]);
+  }
 
   let firstItemId;
   for (let i = 0; i < normalizedItems.length; i += 1) {
@@ -229,7 +277,7 @@ export async function createQuickQuotation(tx, actor, request) {
       INSERT INTO cost_snapshots (id, quote_version_id, formula_version, input_snapshot, total_cost_piasters, calculated_at, calculated_by)
       VALUES ($1,$2,$3,$4::jsonb,$5,NOW(),$6)
     `, [snapshotId, versionId, unifiedCalculation.policyVersion,
-      JSON.stringify({ unifiedPricing, calculation: unifiedCalculation, lowMarginApproval: request.lowMarginApproval ?? null }),
+      JSON.stringify({ unifiedPricing, calculation: unifiedCalculation, lowMarginApproval: request.lowMarginApproval ?? null,estimatedPriceApproval }),
       unifiedCalculation.estimatedCostPiasters, actor.userId]);
     await tx.query('UPDATE quote_versions SET selected_cost_snapshot_id=$2 WHERE id=$1', [versionId, snapshotId]);
   }
@@ -249,14 +297,14 @@ export async function createQuickQuotation(tx, actor, request) {
       INSERT INTO cost_snapshots (id, quote_version_id, formula_version, input_snapshot, total_cost_piasters, calculated_at, calculated_by)
       VALUES ($1,$2,$3,$4::jsonb,$5,NOW(),$6)
     `, [snapshotId, versionId, sheetCalculation.price.formulaVersion,
-      JSON.stringify({ sheetPricing: request.sheetPricing, calculation: sheetCalculation }),
+      JSON.stringify({ sheetPricing: request.sheetPricing, calculation: sheetCalculation,estimatedPriceApproval }),
       sheetCalculation.price.estimatedCostPiasters, actor.userId]);
     await tx.query('UPDATE quote_versions SET selected_cost_snapshot_id=$2 WHERE id=$1', [versionId, snapshotId]);
   }
 
   await tx.query(`
     INSERT INTO audit_log (id, actor_id, device_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
-    VALUES ($1, $2, $3, $4, 'quotation.created', 'quotation', $5, NOW(), $6::jsonb)
+    VALUES ($1, $2, $3, $4, $7, 'quotation', $5, NOW(), $6::jsonb)
   `, [randomUUID(), actor.userId, actor.deviceId, actor.operationId, quotationId,
     JSON.stringify({
       displayNumber,
@@ -266,11 +314,11 @@ export async function createQuickQuotation(tx, actor, request) {
       unitPricePiasters: normalizedItems[0].unitPricePiasters,
       lineTotalPiasters,
       validUntil
-    })]);
+    }),draft?'quotation.draft_updated':'quotation.created']);
 
   return Object.freeze({
     status: 'applied',
-    entityVersion: 1,
+    entityVersion: draft?Number(draft.version)+1:1,
     quotationId,
     quoteVersionId: versionId,
     displayNumber,
@@ -287,7 +335,7 @@ export async function presentQuotation(tx, actor, request) {
     throw new DomainError('QUOTE_INVALID', 400, 'بيانات تقديم العرض غير صالحة.');
   }
   const quote = (await tx.query(`
-    SELECT q.id, q.client_id, q.status, q.version, qv.id AS version_id, qv.status AS version_status, qv.selected_cost_snapshot_id
+    SELECT q.id, q.client_id, q.status, q.version, qv.id AS version_id, qv.status AS version_status, qv.selected_cost_snapshot_id,qv.client_branch_id
     FROM quotations q JOIN quote_versions qv ON qv.quotation_id=q.id
     WHERE q.id=$1 ORDER BY qv.version DESC LIMIT 1 FOR UPDATE OF q,qv
   `, [quotationId])).rows[0];
@@ -306,13 +354,19 @@ export async function presentQuotation(tx, actor, request) {
   }
   // D069: Presenting requires an identified client; drafts may remain provisional.
   assertQuotationClientBeforePresent({ clientId: quote.client_id });
+  await requireActiveClient(tx,quote.client_id);
+  await requireQuoteBranch(tx,quote.client_id,quote.client_branch_id);
+  if((await tx.query(`SELECT 1 FROM file_links l JOIN files f ON f.id=l.file_id WHERE l.entity_type='quotation_version'
+    AND l.entity_id=$1 AND l.deleted_at IS NULL AND (f.scan_state<>'accepted' OR NOT EXISTS(
+      SELECT 1 FROM file_locations x WHERE x.file_id=f.id AND x.status='verified' AND x.verified_sha256=f.sha256)) LIMIT 1`,[quote.version_id])).rows.length)
+    throw new DomainError('QUOTE_ATTACHMENT_PENDING',409,'راجع سلامة مرفقات العرض قبل تقديمه.');
   const snapshot = quote.selected_cost_snapshot_id
     ? (await tx.query('SELECT input_snapshot FROM cost_snapshots WHERE id=$1',[quote.selected_cost_snapshot_id])).rows[0]?.input_snapshot : null;
   if (snapshot?.calculation?.ownerApprovalRequired) {
     assertLowMarginApproval(snapshot.calculation, actor, request?.lowMarginApproval ?? snapshot.lowMarginApproval);
   }
   await tx.query("UPDATE quotations SET status='presented',version=version+1 WHERE id=$1", [quotationId]);
-  await tx.query("UPDATE quote_versions SET status='presented' WHERE id=$1", [quote.version_id]);
+  await tx.query("UPDATE quote_versions SET status='presented',presented_at=NOW(),client_id=$2 WHERE id=$1", [quote.version_id,quote.client_id]);
   const version = Number(quote.version) + 1;
   await tx.query(`
     INSERT INTO audit_log (id,actor_id,device_id,operation_id,action,entity_type,entity_id,occurred_at,before_data,after_data)
@@ -327,7 +381,7 @@ async function latestQuotationForUpdate(tx, quotationId) {
   const result = await tx.query(`
     SELECT q.id, q.client_id, q.display_number, q.status, q.version,
            qv.id AS version_id, qv.version AS version_num, qv.status AS version_status,
-           qv.selected_cost_snapshot_id
+           qv.selected_cost_snapshot_id,qv.client_id AS version_client_id,qv.client_branch_id
     FROM quotations q
     JOIN quote_versions qv ON qv.quotation_id = q.id
     WHERE q.id = $1
@@ -345,6 +399,20 @@ async function requireActiveClient(tx, clientId) {
   )).rows[0];
   if (!row) throw new DomainError('QUOTE_CLIENT_NOT_FOUND', 404, 'العميل المحدد غير موجود أو غير نشط.');
   return row.id;
+}
+
+async function requireQuoteBranch(tx,clientId,branchId) {
+  if(branchId===undefined||branchId===null||branchId==='')return null;
+  if(!UUID_RE.test(clientId??'')||!UUID_RE.test(branchId??'')) throw new DomainError('QUOTE_BRANCH_INVALID',400,'حدد العميل والفرع الصحيحين.');
+  const row=(await tx.query('SELECT id FROM client_branches WHERE id=$1 AND client_id=$2 AND active=TRUE FOR SHARE',[branchId,clientId])).rows[0];
+  if(!row) throw new DomainError('QUOTE_BRANCH_INVALID',409,'الفرع لا يتبع العميل أو غير نشط.');
+  return row.id;
+}
+
+async function copyVersionAttachments(tx,sourceId,targetId,actor) {
+  await tx.query(`INSERT INTO file_links(id,file_id,entity_type,entity_id,role,display_position,created_by,created_at)
+    SELECT gen_random_uuid(),file_id,'quotation_version',$2,role,display_position,$3,NOW() FROM file_links
+    WHERE entity_type='quotation_version' AND entity_id=$1 AND deleted_at IS NULL`,[sourceId,targetId,actor.userId]);
 }
 
 async function copySnapshotForVersion(tx, sourceSnapshotId, targetVersionId, actor, override = null) {
@@ -401,7 +469,7 @@ export async function updateQuotationClient(tx, actor, request) {
   const quotationId = request?.quotationId ?? actor.entityId;
   const clientId = request?.clientId;
   if (!request || typeof request !== 'object' || Array.isArray(request)
-      || Object.keys(request).some((key) => !['quotationId', 'clientId'].includes(key))
+      || Object.keys(request).some((key) => !['quotationId', 'clientId','clientBranchId'].includes(key))
       || !UUID_RE.test(quotationId ?? '') || !UUID_RE.test(clientId ?? '')) {
     throw new DomainError('QUOTE_INVALID', 400, 'بيانات تعديل عميل عرض السعر غير صالحة.');
   }
@@ -412,7 +480,8 @@ export async function updateQuotationClient(tx, actor, request) {
     throw new DomainError('QUOTE_STATE_INVALID', 409, 'لا يمكن تعديل عميل هذا الإصدار في حالته الحالية.');
   }
   await requireActiveClient(tx, clientId);
-  if (quote.client_id === clientId) {
+  const branchId=await requireQuoteBranch(tx,clientId,request.clientBranchId);
+  if (quote.client_id === clientId && (quote.client_branch_id??null)===branchId) {
     return Object.freeze({ status: 'applied', duplicate: true, quotationId, clientId, entityVersion: Number(quote.version) });
   }
   const updated = await tx.query(
@@ -420,6 +489,7 @@ export async function updateQuotationClient(tx, actor, request) {
     [quotationId, clientId]
   );
   const version = Number(updated.rows[0].version);
+  await tx.query('UPDATE quote_versions SET client_id=$2,client_branch_id=$3 WHERE id=$1',[quote.version_id,clientId,branchId]);
   await tx.query(`
     INSERT INTO audit_log (id,actor_id,device_id,operation_id,action,entity_type,entity_id,occurred_at,before_data,after_data)
     VALUES ($1,$2,$3,$4,'quotation.client_changed','quotation',$5,NOW(),$6::jsonb,$7::jsonb)
@@ -481,7 +551,7 @@ export async function reviseQuotation(tx, actor, request) {
   requireFinanceAdmin(actor);
   const quotationId = request?.quotationId ?? actor.entityId;
   if (!request || typeof request !== 'object' || Array.isArray(request)
-      || Object.keys(request).some((key) => !['quotationId', 'clientId', 'validUntil'].includes(key))
+      || Object.keys(request).some((key) => !['quotationId', 'clientId', 'clientBranchId','validUntil'].includes(key))
       || !UUID_RE.test(quotationId ?? '')) {
     throw new DomainError('QUOTE_INVALID', 400, 'بيانات إصدار نسخة جديدة من العرض غير صالحة.');
   }
@@ -500,10 +570,12 @@ export async function reviseQuotation(tx, actor, request) {
   }
   const newVersionNumber = Number(quote.version_num) + 1;
   const newVersionId = randomUUID();
+  const branchId=await requireQuoteBranch(tx,clientId,request.clientBranchId===undefined&&clientId===quote.client_id?quote.client_branch_id:request.clientBranchId);
   await tx.query(`
-    INSERT INTO quote_versions (id, quotation_id, version, status, valid_until, created_at, created_by)
-    VALUES ($1,$2,$3,'draft',$4,NOW(),$5)
-  `, [newVersionId, quotationId, newVersionNumber, validUntil, actor.userId]);
+    INSERT INTO quote_versions (id, quotation_id, version, status, valid_until, created_at, created_by,client_id,client_branch_id)
+    VALUES ($1,$2,$3,'draft',$4,NOW(),$5,$6,$7)
+  `, [newVersionId, quotationId, newVersionNumber, validUntil, actor.userId,clientId,branchId]);
+  await copyVersionAttachments(tx,quote.version_id,newVersionId,actor);
   await copyQuoteItemsAndComponents(tx, quote.version_id, newVersionId);
   await copySnapshotForVersion(tx, quote.selected_cost_snapshot_id, newVersionId, actor);
   await tx.query("UPDATE quote_versions SET status='superseded' WHERE id=$1", [quote.version_id]);
@@ -532,7 +604,7 @@ async function currentMaterialPrices(tx, materialIds) {
     SELECT DISTINCT ON (material_id, price_kind)
            material_id, price_kind, price_piasters::text AS price_piasters
     FROM material_prices
-    WHERE material_id = ANY($1::uuid[]) AND effective_to IS NULL AND effective_from <= NOW()
+    WHERE material_id = ANY($1::uuid[]) AND approved_by IS NOT NULL AND price_piasters>0 AND effective_to IS NULL AND effective_from <= NOW()
     ORDER BY material_id, price_kind, effective_from DESC
   `, [ids])).rows;
   const map = new Map();
@@ -545,7 +617,7 @@ async function currentMaterialPrices(tx, materialIds) {
 /** D066: Clone a quotation into an independent draft using either its historical prices or current prices. */
 export async function cloneQuotation(tx, actor, request) {
   requireFinanceAdmin(actor);
-  const allowedKeys = ['sourceQuotationId', 'displayNumber', 'priceMode', 'validUntil', 'clientId', 'lowMarginApproval'];
+  const allowedKeys = ['sourceQuotationId', 'displayNumber', 'priceMode', 'validUntil', 'clientId','clientBranchId', 'lowMarginApproval'];
   if (!request || typeof request !== 'object' || Array.isArray(request)
       || Object.keys(request).some((key) => !allowedKeys.includes(key))
       || !UUID_RE.test(request.sourceQuotationId ?? '')) {
@@ -647,14 +719,16 @@ export async function cloneQuotation(tx, actor, request) {
 
   const quotationId = randomUUID();
   const versionId = randomUUID();
+  const branchId=await requireQuoteBranch(tx,clientId,request.clientBranchId===undefined&&clientId===source.client_id?source.client_branch_id:request.clientBranchId);
   await tx.query(`
     INSERT INTO quotations (id, client_id, display_number, status, created_by, created_at, version, cloned_from_id)
     VALUES ($1,$2,$3,'draft',$4,NOW(),1,$5)
   `, [quotationId, clientId, displayNumber, actor.userId, source.id]);
   await tx.query(`
-    INSERT INTO quote_versions (id, quotation_id, version, status, valid_until, created_at, created_by)
-    VALUES ($1,$2,1,'draft',$3,NOW(),$4)
-  `, [versionId, quotationId, validUntil, actor.userId]);
+    INSERT INTO quote_versions (id, quotation_id, version, status, valid_until, created_at, created_by,client_id,client_branch_id)
+    VALUES ($1,$2,1,'draft',$3,NOW(),$4,$5,$6)
+  `, [versionId, quotationId, validUntil, actor.userId,clientId,branchId]);
+  await copyVersionAttachments(tx,source.version_id,versionId,actor);
   for (let index = 0; index < normalizedItems.length; index += 1) {
     const item = normalizedItems[index];
     const itemId = randomUUID();
@@ -731,17 +805,21 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   if (!UUID_RE.test(quotationId ?? '')) {
     throw new DomainError('QUOTE_ID_INVALID', 400, 'معرّف عرض السعر غير صالح.');
   }
+  if(request?.quoteVersionId!=null&&!UUID_RE.test(request.quoteVersionId))
+    throw new DomainError('QUOTE_VERSION_INVALID',400,'حدد نسخة عرض صحيحة.');
 
   const qRes = await tx.query(`
-    SELECT q.id, q.client_id, q.display_number, q.status, q.version,
-           qv.id AS version_id, qv.version AS version_num, qv.status AS version_status
+    SELECT q.id, CASE WHEN qv.version=(SELECT MAX(v.version) FROM quote_versions v WHERE v.quotation_id=q.id)
+      THEN q.client_id ELSE qv.client_id END AS client_id, q.display_number, q.status, q.version,
+           qv.id AS version_id, qv.version AS version_num, qv.status AS version_status,qv.presented_at,qv.client_branch_id,
+           (SELECT MAX(v.version) FROM quote_versions v WHERE v.quotation_id=q.id) AS latest_number
     FROM quotations q
     JOIN quote_versions qv ON qv.quotation_id = q.id
-    WHERE q.id = $1
+    WHERE q.id = $1 AND ($2::uuid IS NULL OR qv.id=$2)
     ORDER BY qv.version DESC
     LIMIT 1
     FOR UPDATE OF q, qv
-  `, [quotationId]);
+  `, [quotationId,request?.quoteVersionId??null]);
   const quote = qRes.rows[0];
   if (!quote) {
     throw new DomainError('QUOTE_NOT_FOUND', 404, 'عرض السعر مش موجود.');
@@ -786,11 +864,32 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     };
     return Object.freeze({ ...details, details });
   }
-  if (quote.status !== 'presented' || quote.version_status !== 'presented') {
+  const previous=Number(quote.version_num)<Number(quote.latest_number);
+  if(previous&&request?.acknowledgePreviousVersion!==true)
+    throw new DomainError('QUOTE_PREVIOUS_VERSION_CONFIRMATION',409,'أكد اختيار النسخة السابقة بعد مراجعة فرق التكلفة والسعر.');
+  if ((previous ? !quote.presented_at||quote.version_status!=='superseded'||!['draft','presented','rejected'].includes(quote.status)
+    : quote.status !== 'presented' || quote.version_status !== 'presented')) {
     throw new DomainError('QUOTE_NOT_PRESENTED', 409, 'قدّم العرض أولًا قبل تحويله لأمر ورشة وفاتورة.');
   }
   // D069: Conversion requires a client selected on the quotation before presenting/converting.
   assertQuotationClientBeforePresent({ clientId: quote.client_id });
+  await requireActiveClient(tx,quote.client_id);
+  await requireQuoteBranch(tx,quote.client_id,quote.client_branch_id);
+  if((await tx.query(`SELECT 1 FROM workshop_orders w JOIN quote_versions v ON v.id=w.approved_quote_version_id
+    WHERE v.quotation_id=$1 LIMIT 1`,[quotationId])).rows.length)
+    throw new DomainError('QUOTE_ALREADY_CONVERTED',409,'العرض اتحول بالفعل لأمر تشغيل.');
+  let versionComparison=null;
+  if(previous) {
+    const compare=(await tx.query(`SELECT v.id,v.version,cs.total_cost_piasters::text AS cost,
+      COALESCE(cs.input_snapshot->'calculation'->>'grandTotalWithTaxPiasters',
+        cs.input_snapshot->'calculation'->>'totalPiasters',
+        (SELECT COALESCE(SUM(i.selling_price_piasters),0)::text FROM quote_items i WHERE i.quote_version_id=v.id)) AS price
+      FROM quote_versions v LEFT JOIN cost_snapshots cs ON cs.id=v.selected_cost_snapshot_id
+      WHERE v.quotation_id=$1 AND (v.id=$2 OR v.version=$3) ORDER BY v.version`,[quotationId,quote.version_id,quote.latest_number])).rows;
+    versionComparison={accepted:compare[0],latest:compare.at(-1),
+      costDifferencePiasters:compare[0].cost!=null&&compare.at(-1).cost!=null?(BigInt(compare.at(-1).cost)-BigInt(compare[0].cost)).toString():null,
+      priceDifferencePiasters:(BigInt(compare.at(-1).price)-BigInt(compare[0].price)).toString()};
+  }
 
   const depositAmountPiasters = request?.depositAmountPiasters == null ? 0 : Number(request.depositAmountPiasters);
   if (!Number.isSafeInteger(depositAmountPiasters) || depositAmountPiasters < 0) {
@@ -860,7 +959,8 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     : [...DEFAULT_STAGES];
 
   await tx.query(`UPDATE quote_versions SET status = 'approved' WHERE id = $1`, [quote.version_id]);
-  await tx.query(`UPDATE quotations SET status = 'converted', version = version + 1 WHERE id = $1`, [quote.id]);
+  await tx.query("UPDATE quote_versions SET status='superseded' WHERE quotation_id=$1 AND id<>$2 AND status IN ('draft','presented','rejected')",[quote.id,quote.version_id]);
+  await tx.query(`UPDATE quotations SET status = 'converted', client_id=$2, version = version + 1 WHERE id = $1`, [quote.id,quote.client_id]);
 
   // Worker accepted_scope transfers ALL products, components, materials, dimensions & quantities — ZERO financial/private data!
   const scopeItems = items.map((it, idx) => ({
@@ -885,6 +985,7 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   }));
   const totalQuantity = scopeItems.reduce((s, it) => s + Number(it.quantity || 0), 0);
   const acceptedScope = {
+    clientBranchId:quote.client_branch_id??null,
     itemDescription: scopeItems.length > 1 ? `${firstItem.description} (+${scopeItems.length - 1} منتجات أخرى)` : firstItem.description,
     quantity: totalQuantity,
     totalItemsCount: scopeItems.length,
@@ -980,6 +1081,7 @@ export async function approveQuotationAndConvert(tx, actor, request) {
       quoteVersionId: quote.version_id, workOrderId, workOrderNumber, approvalId,
       invoiceId: invoice.invoiceId, documentNumber: invoice.documentNumber,
       approvalDate, dueDate,
+      acceptedPreviousVersion:previous,versionComparison,
       depositAmountPiasters,
       depositReceiptNumber: depositReceipt?.receiptNumber ?? null,
       depositExemptionReason: depositAmountPiasters === 0 && depositExemptionReason ? depositExemptionReason : null
@@ -1030,7 +1132,20 @@ export async function listQuotationsOverview(db, principal, { status = '', limit
            q.rejection_reason, q.rejected_at, q.cloned_from_id,
            c.id AS client_id, c.name AS client_name,
            qv.id AS latest_version_id, qv.version AS latest_version, qv.valid_until,
+           qv.client_branch_id, b.label AS client_branch_label,
+           (SELECT COALESCE(jsonb_agg(jsonb_build_object('id',v.id,'version',v.version,'status',v.status,
+             'presentedAt',v.presented_at,'clientId',v.client_id,'branchId',v.client_branch_id,
+             'clientName',(SELECT name FROM clients WHERE id=v.client_id),
+             'branchName',(SELECT label FROM client_branches WHERE id=v.client_branch_id),
+             'costPiasters',z.total_cost_piasters::text,'pricePiasters',COALESCE(
+               z.input_snapshot->'calculation'->>'grandTotalWithTaxPiasters',
+               z.input_snapshot->'calculation'->>'totalPiasters',
+               (SELECT COALESCE(SUM(i.selling_price_piasters),0)::text FROM quote_items i WHERE i.quote_version_id=v.id)),
+             'attachments',(SELECT COUNT(*)::int FROM file_links l WHERE l.entity_type='quotation_version'
+               AND l.entity_id=v.id AND l.deleted_at IS NULL)) ORDER BY v.version DESC),'[]'::jsonb)
+             FROM quote_versions v LEFT JOIN cost_snapshots z ON z.id=v.selected_cost_snapshot_id WHERE v.quotation_id=q.id) AS versions,
            qi.item_description, qi.quantity, qi.line_total_piasters, qi.items_count,
+           qi.items AS quote_items,
            cs.input_snapshot->'sheetPricing' AS sheet_pricing,
            CASE WHEN cs.input_snapshot ? 'sheetPricing' THEN cs.input_snapshot->'calculation' END AS sheet_calculation,
            cs.input_snapshot->'unifiedPricing' AS unified_pricing,
@@ -1043,21 +1158,27 @@ export async function listQuotationsOverview(db, principal, { status = '', limit
     FROM quotations q
     LEFT JOIN clients c ON c.id = q.client_id
     LEFT JOIN LATERAL (
-      SELECT id, version, valid_until, selected_cost_snapshot_id FROM quote_versions WHERE quotation_id = q.id ORDER BY version DESC LIMIT 1
+      SELECT id, version, valid_until, selected_cost_snapshot_id,client_branch_id FROM quote_versions WHERE quotation_id = q.id ORDER BY version DESC LIMIT 1
     ) qv ON TRUE
+    LEFT JOIN client_branches b ON b.id=qv.client_branch_id
     LEFT JOIN cost_snapshots cs ON cs.id=qv.selected_cost_snapshot_id
     LEFT JOIN LATERAL (
       SELECT MIN(description) FILTER (WHERE display_position = 1) AS item_description,
              MIN(quantity) FILTER (WHERE display_position = 1) AS quantity,
              COALESCE(SUM(selling_price_piasters), 0)::bigint AS line_total_piasters,
-             COUNT(*)::int AS items_count
+             COUNT(*)::int AS items_count,
+             COALESCE(jsonb_agg(jsonb_build_object('description',description,'quantity',quantity,
+               'lineTotalPiasters',selling_price_piasters) ORDER BY display_position),'[]'::jsonb) AS items
       FROM quote_items WHERE quote_version_id = qv.id
     ) qi ON TRUE
-    LEFT JOIN workshop_orders wo ON wo.approved_quote_version_id = qv.id
+    LEFT JOIN LATERAL (
+      SELECT w.* FROM workshop_orders w JOIN quote_versions v ON v.id=w.approved_quote_version_id
+      WHERE v.quotation_id=q.id ORDER BY v.version DESC LIMIT 1
+    ) wo ON TRUE
     LEFT JOIN LATERAL (
       SELECT i.id, i.document_number, i.status
       FROM invoices i JOIN invoice_versions v ON v.invoice_id=i.id
-      WHERE COALESCE(v.snapshot->'linkage'->>'quoteVersionId', v.snapshot->>'quoteVersionId')=qv.id::text
+      WHERE COALESCE(v.snapshot->'linkage'->>'quoteVersionId', v.snapshot->>'quoteVersionId')=COALESCE(wo.approved_quote_version_id,qv.id)::text
         AND COALESCE(v.snapshot->'linkage'->>'extraCostId', v.snapshot->>'extraCostId','')=''
         AND i.deleted_at IS NULL
       ORDER BY v.version DESC LIMIT 1
