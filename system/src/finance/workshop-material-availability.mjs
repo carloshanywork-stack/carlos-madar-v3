@@ -32,7 +32,11 @@ export async function availableWorkshopMaterial(tx,materialId,exceptOrderId=null
         WHERE s.issue_id=i.id AND a.reversal_of=original.id)
     ),0),0)),0)::text AS quantity FROM workshop_material_issues i
     WHERE i.material_id=$1 AND i.status='open' AND ($2::uuid IS NULL OR i.workshop_order_id<>$2)`,[materialId,exceptOrderId])).rows[0];
-  const held=quantity(reserved.quantity);
+  const queued=(await tx.query(`SELECT COALESCE(SUM(s.source_quantity),0)::text AS quantity FROM workshop_cut_plan_sources s
+    JOIN workshop_cut_plan_revisions p ON p.id=s.plan_id WHERE s.material_id=$1 AND s.source_kind='purchase' AND s.status='reserved'
+    AND ($2::uuid IS NULL OR p.workshop_order_id<>$2) AND NOT EXISTS(SELECT 1 FROM workshop_material_issues i
+      WHERE i.workshop_order_id=p.workshop_order_id AND i.material_id=s.material_id AND i.status='open')`,[materialId,exceptOrderId])).rows[0].quantity;
+  const held=quantity(reserved.quantity)+quantity(queued);
   return available>held ? available-held : 0n;
 }
 

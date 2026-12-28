@@ -484,6 +484,13 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     await orderClick('complete', orderId);
     assert.equal((await orderState(orderId)).status,'quality_review');
     observed('complete','operations','Order entered quality review');
+    const productionItems=(await f.pg.query(`SELECT id,description,quantity::text AS quantity FROM quote_items
+      WHERE quote_version_id=(SELECT approved_quote_version_id FROM workshop_orders WHERE id=$1) ORDER BY display_position`,[orderId])).rows;
+    for(const item of productionItems) {
+      await ui.production(orderId,await orderVersion(orderId),productionItems,{
+        quoteItemId:item.id,kind:'produced',quantity:item.quantity,cycleId:'',reason:'Verified production'});
+    }
+    assert.equal((await f.pg.query("SELECT COUNT(*)::int AS n FROM workshop_production_events WHERE workshop_order_id=$1 AND kind='produced'",[orderId])).rows[0].n,productionItems.length);
     uiToken = f.adminToken;
 
     // Real image bytes and link/download authorization, using an in-memory store.

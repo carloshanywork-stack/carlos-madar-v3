@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
 import { allocateWorkshopOffcutCost } from './workshop-material-service.mjs';
+import { cutRegion, regionContainsRing, rectangleRing } from '../workshop/cut-geometry.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MONEY_MAX = 9_223_372_036_854_775_807n;
@@ -77,7 +78,10 @@ function sameStoredRequest(stored, expected, actor) {
 
 function normalizeOutline(points,width,length) {
   if (!Array.isArray(points) || points.length<3 || points.length>100) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'حدد حدود الرسم بثلاث نقاط على الأقل.');
-  const coordinate=(v)=>typeof v==='string' && /^0(?:\.0{1,6})?$/.test(v) ? 0n : dimension(v,'outlineMm');
+  const coordinate=(v)=>{
+    const s=typeof v==='number'&&Number.isFinite(v)?String(v):v;
+    return typeof s==='string' && /^0(?:\.0{1,6})?$/.test(s) ? 0n : dimension(s,'outlineMm');
+  };
   const p=points.map(point=>{
     if (!Array.isArray(point) || point.length!==2) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'كل نقطة لازم تحتوي على إحداثيين.');
     const x=coordinate(point[0]), y=coordinate(point[1]);
@@ -115,6 +119,12 @@ export function validateManualIrregularPlacement(shape,width,length,requiredWidt
   const w=dimension(width,'width'),l=dimension(length,'length'),rw=dimension(requiredWidth,'requiredWidthMm'),rl=dimension(requiredLength,'requiredLengthMm');
   const coord=v=>typeof v==='string'&&/^0(?:\.0{1,6})?$/.test(v)?0n:dimension(v,'position');
   const x=coord(placement.xMm),y=coord(placement.yMm), outline=normalizeOutline(shape.outlineMm,w,l);
+  if(shape.holesMm?.length) {
+    const region=cutRegion(shape.outlineMm,shape.holesMm,Number(width),Number(length));
+    if(!regionContainsRing(region,rectangleRing({x:placement.xMm,y:placement.yMm,width:requiredWidth,length:requiredLength})))
+      throw new DomainError('OFFCUT_OUTLINE_DOES_NOT_FIT',409,'القطعة تتداخل مع فتحة أو خارج الرسم.');
+    outline.area=BigInt(region.area2)*50_000_000n;
+  }
   const poly=outline.points.map(p=>p.map(coord)), rect=[[x,y],[x+rw,y],[x+rw,y+rl],[x,y+rl]];
   const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
   const between=(a,b,c)=>c>= (a<b?a:b)&&c<= (a>b?a:b);
@@ -134,7 +144,7 @@ export function validateManualIrregularPlacement(shape,width,length,requiredWidt
 
 export async function createManualOffcut(db, actor, request) {
   requireAdmin(actor); requireAdapter(db);
-  const allowed = new Set(['materialId', 'warehouseId', 'widthMm', 'lengthMm', 'thicknessMm', 'bookValuePiasters', 'quality', 'reason', 'color', 'orientation', 'sourcePurchaseId', 'sourceQuantity','geometry','outlineMm','workshopOrderId']);
+  const allowed = new Set(['materialId', 'warehouseId', 'widthMm', 'lengthMm', 'thicknessMm', 'bookValuePiasters', 'quality', 'reason', 'color', 'orientation', 'sourcePurchaseId', 'sourceQuantity','geometry','outlineMm','holesMm','workshopOrderId']);
   if (!request || typeof request !== 'object' || Object.keys(request).some((key) => !allowed.has(key))) {
     throw new DomainError('OFFCUT_INPUT_INVALID', 400, 'بيانات الباقي ناقصة أو فيها حقول غير معروفة.');
   }
@@ -162,6 +172,9 @@ export async function createManualOffcut(db, actor, request) {
     throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'حدد شكل الباقي الصحيح.');
   }
   const outline=geometry==='irregular' && request.outlineMm != null ? normalizeOutline(request.outlineMm,width,length) : null;
+  const region=request.holesMm!=null?cutRegion(request.outlineMm,request.holesMm,Number(request.widthMm),Number(request.lengthMm)):null;
+  if(region&&geometry!=='irregular') throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'الفتحات تخص الرسم غير المنتظم.');
+  if(region&&outline) outline.area=BigInt(region.area2)*50_000_000n;
   const needsReview=geometry==='irregular';
   const expected = { material_id: materialId, warehouse_id: warehouseId, width: formatDimension(width), length: formatDimension(length),
     thickness_mm: requestedThickness === null ? null : formatDimension(requestedThickness),
@@ -200,7 +213,7 @@ export async function createManualOffcut(db, actor, request) {
     if ((!needsReview && areaScaled <= 0n) || areaScaled >= 10n ** 24n) throw new DomainError('OFFCUT_AREA_INVALID', 400, 'مساحة الباقي خارج الحد المسموح.');
     const area = formatArea(areaScaled);
     const shape = { dimensionUnit:'mm',geometry:needsReview ? 'irregular' : 'rectangle',color,orientation,
-      ...(needsReview ? {outlineMm:outline?.points ?? null,reviewRequired:true} : {}) };
+      ...(needsReview ? {outlineMm:outline?.points ?? null,holesMm:region?.holesMm??[],reviewRequired:true} : {}) };
     await tx.query(`
       INSERT INTO offcuts (id, material_id, origin_type, origin_id, width, length, thickness_mm, shape, remaining_area,
         book_value_piasters, quality, warehouse_id, status, created_at, version, operation_id, created_by, source_purchase_id)
@@ -224,15 +237,27 @@ export async function reviewOffcutOutline(db,actor,request) {
     throw new DomainError('OFFCUT_INPUT_INVALID',400,'راجع معرّف الباقي ونسخته.');
   const reason=text(request.reason,'reason',{required:true,max:500});
   return db.transaction(async tx=>{
-    const row=(await tx.query(`SELECT id,width::text AS width,length::text AS length,shape,status,version FROM offcuts
+    const row=(await tx.query(`SELECT id,width::text AS width,length::text AS length,remaining_area::text AS area,shape,status,version FROM offcuts
       WHERE id=$1 FOR UPDATE`,[offcutId])).rows[0];
-    if (!row || row.status!=='review' || row.shape?.geometry!=='irregular' || row.version!==request.expectedVersion)
+    if (!row || row.status!=='review' || row.shape?.reviewRequired!==true || !['irregular','rectangle'].includes(row.shape?.geometry) || row.version!==request.expectedVersion)
       throw new DomainError('OFFCUT_REVIEW_CONFLICT',409,'الباقي اتغير أو مش في المراجعة.');
     const outline=normalizeOutline(request.outlineMm,dimension(row.width,'width'),dimension(row.length,'length'));
-    const shape={...row.shape,outlineMm:outline.points,reviewRequired:false};
-    const updated=(await tx.query(`UPDATE offcuts SET shape=$2::jsonb,remaining_area=$3,quality='limited',status='available',version=version+1
-      WHERE id=$1 RETURNING version`,[offcutId,JSON.stringify(shape),formatArea(outline.area)])).rows[0];
-    await recordAudit(tx,actor,'inventory.offcut.outline.review','offcut',offcutId,{outlineMm:outline.points,reason,version:updated.version});
+    const holes=request.holesMm??row.shape.holesMm??[];
+    if(row.shape.cutPlanId) {
+      const original=cutRegion(row.shape.outlineMm,row.shape.holesMm??[],Number(row.width),Number(row.length));
+      const proposed=cutRegion(request.outlineMm,holes,Number(row.width),Number(row.length));
+      if(JSON.stringify(original.outlineMm)!==JSON.stringify(proposed.outlineMm)||JSON.stringify(original.holesMm)!==JSON.stringify(proposed.holesMm)||proposed.area2/2!==Number(row.area))
+        throw new DomainError('OFFCUT_REVIEW_GEOMETRY_CHANGED',409,'الرسم مرتبط بتسوية مرحلة؛ لا تغيره دون تسوية تصحيح مستقلة.');
+    }
+    if(row.shape.geometry==='rectangle') {
+      const w=Number(row.width),l=Number(row.length),r=cutRegion(request.outlineMm,holes,w,l);
+      if(holes.length||r.area2!==2*w*l) throw new DomainError('OFFCUT_OUTLINE_INVALID',400,'راجع حدود المستطيل قبل الإتاحة.');
+    }
+    if(holes.length) {const r=cutRegion(request.outlineMm,holes,Number(row.width),Number(row.length));outline.area=BigInt(r.area2)*50_000_000n;}
+    const shape={...row.shape,outlineMm:outline.points,holesMm:holes,reviewRequired:false};
+    const updated=(await tx.query(`UPDATE offcuts SET shape=$2::jsonb,remaining_area=$3,quality=$4,status='available',version=version+1
+      WHERE id=$1 RETURNING version`,[offcutId,JSON.stringify(shape),formatArea(outline.area),row.shape.geometry==='rectangle'?'usable':'limited'])).rows[0];
+    await recordAudit(tx,actor,'inventory.offcut.outline.review','offcut',offcutId,{outlineMm:outline.points,holesMm:holes,reason,version:updated.version});
     return {status:'applied',entityVersion:updated.version,details:{offcutId}};
   });
 }
@@ -334,6 +359,8 @@ export async function releaseOffcutReservation(db, actor, request) {
   const allocationId = uuid(request?.allocationId, 'allocationId');
   const reason = text(request?.reason, 'reason', { required: true, max: 500 });
   return db.transaction(async (tx) => {
+    if(!actor.planRelease&&(await tx.query("SELECT 1 FROM workshop_cut_plan_sources WHERE allocation_id=$1 AND status='reserved'",[allocationId])).rows[0])
+      throw new DomainError('OFFCUT_PLAN_RESERVED',409,'حرر الحجز من إصدار مخطط القص نفسه.');
     const priorAudit = (await tx.query("SELECT after_data FROM audit_log WHERE operation_id=$1 AND action='inventory.offcut.release'", [actor.operationId])).rows[0]?.after_data;
     if (priorAudit) {
       if (priorAudit.allocation_id !== allocationId || priorAudit.reason !== reason) throw new DomainError('OFFCUT_OPERATION_ID_REUSED', 409, 'معرّف تحرير الحجز مستخدم بتفاصيل مختلفة.');

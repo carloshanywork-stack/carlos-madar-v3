@@ -13,6 +13,8 @@ const format=n=>`${n/SCALE}.${(n%SCALE).toString().padStart(4,'0')}`;
 
 // Called in the same transaction as the transition to manufacturing.
 export async function issueWorkshopMaterials(tx,actor,quoteVersionId) {
+  const plan=(await tx.query("SELECT id FROM workshop_cut_plan_revisions WHERE workshop_order_id=$1 AND status='selected' ORDER BY revision DESC LIMIT 1",[actor.entityId])).rows[0];
+  const plannedSources=plan?(await tx.query("SELECT material_id,source_kind,allocation_id,source_quantity::text AS quantity FROM workshop_cut_plan_sources WHERE plan_id=$1 AND status='reserved'",[plan.id])).rows:[];
   await tx.query(`INSERT INTO workshop_customer_material_receipts(component_id,workshop_order_id,quantity)
     SELECT ic.id,$2,ic.quantity FROM quote_items qi JOIN item_components ic ON ic.quote_item_id=qi.id
     WHERE qi.quote_version_id=$1 AND ic.dimensions->>'customerOwned'='true'
@@ -30,11 +32,15 @@ export async function issueWorkshopMaterials(tx,actor,quoteVersionId) {
       WHERE oa.workshop_order_id=$1 AND o.material_id=$2 AND oa.status='reserved' FOR UPDATE OF oa,o`,[actor.entityId,line.id])).rows;
     if (sources.some(s=>s.quantity==null)) throw new DomainError('WORKSHOP_OFFCUT_COST_REQUIRED',409,'راجع تكلفة الباقي المحجوز قبل بدء التصنيع.');
     const reserved=sources.reduce((n,s)=>n+parse(s.quantity),0n), requested=parse(line.quantity);
+    const planLines=plannedSources.filter(s=>s.material_id===line.id);
+    if(planLines.length&&sources.some(s=>!planLines.some(p=>p.allocation_id===s.id)))
+      throw new DomainError('WORKSHOP_PLAN_SOURCE_CONFLICT',409,'فيه حجز خارج مخطط القص المعتمد.');
     const newRequired=requested>reserved ? requested-reserved : 0n;
-    const newPlanned=line.unit==='sheet' ? ((newRequired+SCALE-1n)/SCALE)*SCALE : newRequired;
+    const newPlanned=planLines.length ? planLines.filter(s=>s.source_kind==='purchase').reduce((n,s)=>n+parse(s.quantity),0n)
+      : line.unit==='sheet' ? ((newRequired+SCALE-1n)/SCALE)*SCALE : newRequired;
     const planned=reserved+newPlanned;
     if (!planned) continue;
-    const available=await availableWorkshopMaterial(tx,line.id);
+    const available=await availableWorkshopMaterial(tx,line.id,actor.entityId);
     const newIssued=available<newPlanned ? available : newPlanned, issued=reserved+newIssued, missing=planned-issued;
     let shortageId=null;
     if (missing>0n) {

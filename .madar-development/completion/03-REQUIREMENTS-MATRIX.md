@@ -213,4 +213,8 @@ See [27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md](27-R5-FINANCIAL-SETTLEMENTS-REVIEW.m
 See [28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md](28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md) for D074–D079, D085 and D090–D093 evidence and remaining limits. Rectangular settlement and synthetic interaction tests do not establish visual acceptance or irregular geometry completion.
 # R7 saved cutting evidence
 
-See [29-R7-SAVED-CUT-PLAN-REVIEW.md](29-R7-SAVED-CUT-PLAN-REVIEW.md) for D075/D077 implementation evidence and remaining limits. Irregular residual reuse remains open.
+See [29-R7-SAVED-CUT-PLAN-REVIEW.md](29-R7-SAVED-CUT-PLAN-REVIEW.md) for the original D075/D077 implementation.
+
+## R8 scoped evidence
+
+See [30-R8-OFFCUT-SOURCE-REVIEW.md](30-R8-OFFCUT-SOURCE-REVIEW.md) for D075–D077. Reviewed irregular residual reuse and rectangular offcut sources are now covered by focused offline tests. General nonrectangular part nesting, physical verification and browser visual acceptance remain unverified. Historical row statuses above are not full acceptance.

@@ -36,6 +36,7 @@ import { reconcileWorkshopMaterialIssue } from '../workshop/material-issue-servi
 import { recordProduction, mapProductionScope, reviewReworkCost, reviewProductionExcess } from '../workshop/production-tracking-service.mjs';
 import { settleWorkshopSheet } from '../workshop/sheet-settlement-service.mjs';
 import { saveWorkshopCutPlan, rejectWorkshopCutPlan, confirmWorkshopCutPlanSheet } from '../workshop/saved-cut-plan-service.mjs';
+import { settlePlannedOffcut } from '../workshop/planned-offcut-settlement.mjs';
 import { postOffcutCutCost } from '../workshop/offcut-cost-review-service.mjs';
 import {
   acceptWorkshopOrder,
@@ -250,6 +251,7 @@ export function getV3OperationRegistry() {
 'workshop.cut-plan.save': { requiredPermission: 'finance.manage', handle: saveWorkshopCutPlan },
 'workshop.cut-plan.reject': { requiredPermission: 'finance.manage', handle: rejectWorkshopCutPlan },
 'workshop.cut-plan.confirm': { requiredPermission: 'workshop.production', handle: confirmWorkshopCutPlanSheet },
+'workshop.cut-plan.offcut.settle': { requiredPermission: 'finance.manage', handle: settlePlannedOffcut },
 'workshop.production.scope': { requiredPermission: 'finance.manage', handle: mapProductionScope },
 'workshop.rework.cost.review': { requiredPermission: 'finance.manage', handle: reviewReworkCost },
 'workshop.production.excess.review': { requiredPermission: 'finance.manage', handle: reviewProductionExcess },

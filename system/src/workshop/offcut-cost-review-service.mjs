@@ -32,10 +32,6 @@ function roundRatio(value, numerator, denominator) {
   return (value * numerator + denominator / 2n) / denominator;
 }
 
-function areaScaled(width, length) {
-  return (width * length + 5_000n) / 10_000n;
-}
-
 async function openPeriod(tx) {
   const month = (await tx.query("SELECT to_char((NOW() AT TIME ZONE 'Africa/Cairo')::date,'YYYY-MM') AS month")).rows[0].month;
   return ensureOpenAccountingPeriod(tx, month);
@@ -78,7 +74,7 @@ export async function postOffcutCutCost(db, actor, request) {
         cc.consumed_area::text AS consumed_area, cc.remainder_area::text AS remainder_area,
         cc.consumed_value_piasters::text AS consumed_value, cc.remainder_value_piasters::text AS remainder_value,
         cc.cost_status, o.source_purchase_id, o.book_value_piasters::text AS source_value, o.material_id,
-        o.width::text AS source_width, o.length::text AS source_length
+        o.width::text AS source_width, o.length::text AS source_length,o.remaining_area::text AS source_area
       FROM offcut_cut_confirmations cc JOIN offcuts o ON o.id=cc.source_offcut_id WHERE cc.id=$1 FOR UPDATE OF cc,o`,
     [confirmationId])).rows[0];
     if (!confirmation || confirmation.cost_status !== 'pending' || !confirmation.source_purchase_id) {
@@ -95,21 +91,18 @@ export async function postOffcutCutCost(db, actor, request) {
       throw new DomainError('OFFCUT_COST_SOURCE_INVALID', 409, 'تخصيص تكلفة الباقي الأصلي محتاج مراجعة.');
     }
     let pieces=(await tx.query(`SELECT o.id,o.material_id,o.source_purchase_id,o.book_value_piasters::text AS value,
-      o.width::text AS width,o.length::text AS length FROM offcut_cut_remainders r JOIN offcuts o ON o.id=r.offcut_id
+      o.width::text AS width,o.length::text AS length,o.remaining_area::text AS area FROM offcut_cut_remainders r JOIN offcuts o ON o.id=r.offcut_id
       WHERE r.confirmation_id=$1 ORDER BY r.position FOR UPDATE OF o`,[confirmationId])).rows;
     if (!pieces.length && confirmation.remainder_offcut_id) {
       pieces=(await tx.query(`SELECT id,material_id,source_purchase_id,book_value_piasters::text AS value,
-        width::text AS width,length::text AS length FROM offcuts WHERE id=$1 FOR UPDATE`,[confirmation.remainder_offcut_id])).rows;
+        width::text AS width,length::text AS length,remaining_area::text AS area FROM offcuts WHERE id=$1 FOR UPDATE`,[confirmation.remainder_offcut_id])).rows;
     }
     if (pieces.some(p=>p.material_id!==confirmation.material_id || p.source_purchase_id!==confirmation.source_purchase_id)
         || pieces.reduce((sum,p)=>sum+BigInt(p.value),0n)!==remainderValue) {
       throw new DomainError('OFFCUT_COST_REMAINDER_INVALID', 409, 'فيه قيمة باقية من غير سجل مخزني مطابق.');
     }
-    const sourceWidth = parseFixed(confirmation.source_width, DIMENSION_SCALE, 6);
-    const sourceLength = parseFixed(confirmation.source_length, DIMENSION_SCALE, 6);
-    const sourceArea = areaScaled(sourceWidth, sourceLength);
-    const remainderArea = pieces.filter(p=>BigInt(p.value)>0n).reduce((sum,p)=>sum+
-      areaScaled(parseFixed(p.width,DIMENSION_SCALE,6),parseFixed(p.length,DIMENSION_SCALE,6)),0n);
+    const sourceArea = parseFixed(confirmation.source_area,100_000_000n,8);
+    const remainderArea = pieces.filter(p=>BigInt(p.value)>0n).reduce((sum,p)=>sum+parseFixed(p.area,100_000_000n,8),0n);
     const sourceQuantity = parseFixed(sourceAllocation.quantity, QTY_SCALE, 4);
     const remainderQuantity = remainderValue === 0n ? 0n : roundRatio(sourceQuantity, remainderArea, sourceArea);
     const consumedQuantity = sourceQuantity - remainderQuantity;
@@ -127,7 +120,7 @@ export async function postOffcutCutCost(db, actor, request) {
       formatQuantity(consumedQuantity), consumedValue.toString(), 'Confirmed offcut consumption', randomUUID(), actor.userId, sourceAllocation.id]);
     let remainingQuantity=remainderQuantity, remainingArea=remainderArea;
     for (const [index,piece] of pieces.entries()) {
-      const area=areaScaled(parseFixed(piece.width,DIMENSION_SCALE,6),parseFixed(piece.length,DIMENSION_SCALE,6));
+      const area=parseFixed(piece.area,100_000_000n,8);
       if (BigInt(piece.value)===0n) {
         await tx.query('UPDATE offcuts SET source_purchase_id=NULL WHERE id=$1',[piece.id]);
         continue;

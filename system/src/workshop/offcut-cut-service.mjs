@@ -124,6 +124,8 @@ export async function confirmOffcutCut(db, actor, request) {
     kerf_mm: side === 'custom' ? String(request.kerfMm ?? '0') : null
   };
   return db.transaction(async (tx) => {
+    if((await tx.query("SELECT 1 FROM workshop_cut_plan_sources WHERE allocation_id=$1 AND status='reserved'",[allocationId])).rows[0])
+      throw new DomainError('OFFCUT_PLAN_RESERVED',409,'أكد القص من المخطط المحفوظ.');
     const prior = (await tx.query(`
       SELECT id, allocation_id, source_offcut_id, remainder_offcut_id, remainder_disposition, confirmed_by, cost_status
       FROM offcut_cut_confirmations WHERE operation_id=$1

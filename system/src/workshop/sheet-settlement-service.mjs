@@ -68,6 +68,12 @@ export async function settleWorkshopSheet(tx,a,input) {
     const sheet=latest.plan.sheets.find(s=>s.sheetIndex===planRef.planSheetIndex);
     if(!sheet||sheet.source.purchaseId!==purchase||sheet.source.sheetIndex!==index||sheet.widthMm!==g.width||sheet.lengthMm!==g.length)
       fail('CUT_REV_SOURCE','مصدر اللوح أو مقاسه مختلف عن المخطط.');
+    const links=(await tx.query('SELECT * FROM workshop_cut_plan_sources WHERE plan_id=$1',[latest.id])).rows;
+    const link=links.find(s=>s.sheet_index===planRef.planSheetIndex);
+    if(links.length&&(!link||link.source_kind!=='purchase'||link.status!=='reserved'||link.purchase_id!==purchase||link.purchase_sheet_index!==index))
+      fail('CUT_REV_SOURCE','المصدر مش محجوز لهذا اللوح.');
+    if(!links.length&&(await tx.query("SELECT 1 FROM workshop_cut_plan_sources WHERE purchase_id=$1 AND purchase_sheet_index=$2 AND status IN ('reserved','settled')",[purchase,index])).rows[0])
+      fail('CUT_REV_SOURCE','اللوح محجوز في مخطط آخر.');
     const confirmed=(await tx.query('SELECT measurements FROM workshop_cut_plan_confirmations WHERE plan_id=$1 AND sheet_index=$2',[latest.id,planRef.planSheetIndex])).rows[0];
     if(!confirmed) fail('CUT_REV_CONFIRM_REQUIRED','يلزم تأكيد مسؤول الورشة للمقاسات قبل الصرف.');
     const expected=sheet.placements.map(p=>`${p.componentId}:${p.xMm}:${p.yMm}:${p.widthMm}:${p.lengthMm}`).sort();
@@ -121,8 +127,13 @@ export async function settleWorkshopSheet(tx,a,input) {
   await tx.query(`INSERT INTO workshop_sheet_settlements(id,workshop_order_id,purchase_id,sheet_index,geometry,consumption_allocation_id,
     consumed_piasters,remainder_piasters,operation_id,recorded_by,cut_plan_revision_id,cut_plan_sheet_index) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12)`,
   [a.operationId,a.entityId,purchase,index,JSON.stringify(geometry),child.entityId,consumption.amountPiasters,remainderValue.toString(),a.operationId,a.userId,planRef?.planId??null,planRef?.planSheetIndex??null]);
-  if(planRef) await tx.query(`UPDATE workshop_cut_plan_revisions SET status='consumed' WHERE id=$1 AND
-    (SELECT COUNT(*) FROM workshop_sheet_settlements WHERE cut_plan_revision_id=$1)=jsonb_array_length(plan->'sheets')`,[planRef.planId]);
+  if(planRef) {
+    await tx.query("UPDATE workshop_cut_plan_sources SET status='settled' WHERE plan_id=$1 AND sheet_index=$2 AND status='reserved'",[planRef.planId,planRef.planSheetIndex]);
+    await tx.query(`UPDATE workshop_cut_plan_revisions SET status='consumed' WHERE id=$1 AND
+      ((EXISTS(SELECT 1 FROM workshop_cut_plan_sources WHERE plan_id=$1) AND NOT EXISTS(SELECT 1 FROM workshop_cut_plan_sources WHERE plan_id=$1 AND status='reserved'))
+      OR (NOT EXISTS(SELECT 1 FROM workshop_cut_plan_sources WHERE plan_id=$1) AND
+      (SELECT COUNT(*) FROM workshop_sheet_settlements WHERE cut_plan_revision_id=$1)=jsonb_array_length(plan->'sheets')))`,[planRef.planId]);
+  }
   const version=(await tx.query('UPDATE workshop_orders SET version=version+1 WHERE id=$1 RETURNING version',[a.entityId])).rows[0].version;
   const details={id:a.operationId,offcutIds,consumedPiasters:consumption.amountPiasters,remainderPiasters:remainderValue.toString()};
   return {status:'applied',entityVersion:version,...details,details};

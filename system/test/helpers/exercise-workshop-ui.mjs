@@ -104,6 +104,10 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
     order: (action, id, version, values = {}, extra = {}) => clickAndSubmit('order', {
       'data-wk-action': action, 'data-wk-id': id, 'data-wk-ver': String(version ?? 1), ...extra
     }, values),
+    production: (id, version, items, values) => {
+      context.rows=[{id,production_items:items,production_cycles:[]}];
+      return clickAndSubmit('order',{'data-wk-action':'production','data-wk-id':id,'data-wk-ver':String(version)},values);
+    },
     orderExpectFailure: (action, id, version, values) => clickAndSubmit('order', {
       'data-wk-action': action, 'data-wk-id': id, 'data-wk-ver': String(version ?? 1)
     }, values, true),

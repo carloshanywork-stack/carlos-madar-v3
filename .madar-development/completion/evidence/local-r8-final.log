@@ -1,0 +1,18 @@
+✔ reviewed irregular source is reserved once, settled without revaluing historical consumption, and reusable only after review (12615.0331ms)
+✔ residual geometry rejects overlap, holes, self intersections and outside boundaries (9.7481ms)
+✔ saved revisions require measured confirmation and preserve source value; irregular reuse stays inside outline (9296.0217ms)
+✔ mixed sheet and repeated rework retain physical and monetary balances (6259.2077ms)
+✔ offcut candidate endpoint validates filters and delegates an authenticated request (40.9286ms)
+✔ offcut candidate endpoint requires an authenticated finance administrator (1.46ms)
+✔ offcuts keep dimension and book value, then reserve/release atomically and idempotently (5721.5928ms)
+✔ offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically (4942.0864ms)
+✔ saved plan review submits measured pieces before prefilling settlement (24.7883ms)
+✔ offcut source editor and residual review submit the selected version and measured geometry (6.237ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48299.844

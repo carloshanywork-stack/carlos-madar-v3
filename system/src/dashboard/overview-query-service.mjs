@@ -289,11 +289,23 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
              WHERE c.workshop_order_id=w.id AND c.status='approved' AND c.quantity_delta<>0),'[]'::jsonb) AS production_changes,
              (SELECT jsonb_build_object('id',p.id,'revision',p.revision,'status',p.status,'plan',p.plan,
                'confirmed',COALESCE((SELECT jsonb_agg(c.sheet_index) FROM workshop_cut_plan_confirmations c WHERE c.plan_id=p.id),'[]'::jsonb),
-               'settled',COALESCE((SELECT jsonb_agg(s.cut_plan_sheet_index) FROM workshop_sheet_settlements s WHERE s.cut_plan_revision_id=p.id),'[]'::jsonb))
+               'settled',COALESCE((SELECT jsonb_agg(s.sheet_index) FROM workshop_cut_plan_sources s WHERE s.plan_id=p.id AND s.status='settled'),
+                 (SELECT jsonb_agg(s.cut_plan_sheet_index) FROM workshop_sheet_settlements s WHERE s.cut_plan_revision_id=p.id),'[]'::jsonb))
                FROM workshop_cut_plan_revisions p WHERE p.workshop_order_id=w.id ORDER BY p.revision DESC LIMIT 1) AS saved_cut_plan,
              COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'materialId',p.material_id,'materialName',m.name,'quantity',p.quantity::text))
-             FROM workshop_material_purchases p JOIN materials m ON m.id=p.material_id WHERE p.status='posted' AND p.unit='sheet' AND EXISTS(SELECT 1 FROM workshop_material_issues i
-               WHERE i.workshop_order_id=w.id AND i.material_id=p.material_id AND i.status='open')),'[]'::jsonb) AS sheet_sources,
+               FROM workshop_material_purchases p JOIN materials m ON m.id=p.material_id WHERE p.status='posted' AND p.unit='sheet' AND EXISTS(
+                 SELECT 1 FROM item_components c JOIN quote_items q ON q.id=c.quote_item_id WHERE q.quote_version_id=w.approved_quote_version_id
+                 AND c.material_id=p.material_id AND COALESCE(c.dimensions->>'customerOwned','false')<>'true')),'[]'::jsonb) AS sheet_sources,
+             COALESCE((SELECT jsonb_agg(jsonb_build_object('id',o.id,'materialId',o.material_id,'materialName',m.name,
+               'widthMm',o.width::text,'lengthMm',o.length::text,'shape',o.shape,'version',o.version)) FROM offcuts o JOIN materials m ON m.id=o.material_id
+               WHERE EXISTS(SELECT 1 FROM item_components c JOIN quote_items q ON q.id=c.quote_item_id WHERE q.quote_version_id=w.approved_quote_version_id
+                 AND c.material_id=o.material_id AND COALESCE(c.dimensions->>'customerOwned','false')<>'true')
+               AND EXISTS(SELECT 1 FROM workshop_material_cost_allocations a WHERE a.offcut_id=o.id AND a.allocation_kind='offcut'
+                 AND a.status='posted' AND a.amount_piasters=o.book_value_piasters AND a.purchase_id=o.source_purchase_id)
+               AND (o.status='available' OR EXISTS(SELECT 1 FROM workshop_cut_plan_sources s JOIN workshop_cut_plan_revisions p ON p.id=s.plan_id
+                 WHERE s.offcut_id=o.id AND s.status='reserved' AND p.workshop_order_id=w.id))
+               AND ((o.shape->>'geometry'='rectangle' AND o.quality='usable') OR
+                 (o.shape->>'geometry'='irregular' AND o.quality='limited' AND o.shape->>'reviewRequired'='false'))), '[]'::jsonb) AS plan_offcut_sources,
            COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.id,'materialName',m.name,'planned',i.planned_quantity::text,
              'issued',i.issued_quantity::text,'status',i.status,'shortageId',i.shortage_id) ORDER BY m.name)
              FROM workshop_material_issues i JOIN materials m ON m.id=i.material_id WHERE i.workshop_order_id=w.id),'[]'::jsonb) AS material_issues,
@@ -344,6 +356,7 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
         saved_cut_plan: principal.role==='admin' || (principal.role==='operations' && principal.employeeId && principal.employeeId===row.responsible_employee_id)
           ? row.saved_cut_plan : null,
         sheet_sources: canSeeFinance ? row.sheet_sources : [],
+        plan_offcut_sources: canSeeFinance && row.status==='queued' ? row.plan_offcut_sources : [],
         deliveryDeadline: row.delivery_deadline ?? null,
         isUrgent: row.is_urgent === true,
         onHold: row.on_hold === true,

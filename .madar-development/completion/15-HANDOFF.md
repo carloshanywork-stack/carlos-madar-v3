@@ -46,3 +46,7 @@ Read [28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md](28-R6-WORKSHOP-MATERIAL-PROD
 # R7 handoff
 
 Read [29-R7-SAVED-CUT-PLAN-REVIEW.md](29-R7-SAVED-CUT-PLAN-REVIEW.md) and the focused offline log. Preserve the isolation rules. Irregular residual reuse and physical/visual acceptance remain open.
+
+# R8 handoff
+
+Read [30-R8-OFFCUT-SOURCE-REVIEW.md](30-R8-OFFCUT-SOURCE-REVIEW.md) for reviewed residual reuse, evidence and remaining limits. Continue with the strict offline isolation rules. General nonrectangular part nesting, posted-geometry correction and visual/physical acceptance remain open.

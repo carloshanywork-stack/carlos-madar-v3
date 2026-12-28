@@ -159,7 +159,8 @@ export async function getInventoryOverview(db, principal) {
              o.thickness_mm::text AS "thicknessMm", o.book_value_piasters::text AS "bookValuePiasters", o.quality, o.status, o.version, o.shape,
              o.warehouse_id AS "warehouseId", w.code AS "warehouseCode", o.created_at AS "createdAt",
              o.source_purchase_id AS "sourcePurchaseId",
-             oa.id AS "allocationId", wo.display_number AS "workshopOrderNumber"
+             oa.id AS "allocationId", wo.display_number AS "workshopOrderNumber",
+             (SELECT s.plan_id FROM workshop_cut_plan_sources s WHERE s.allocation_id=oa.id AND s.status='reserved') AS "reservedPlanId"
       FROM offcuts o JOIN materials m ON m.id=o.material_id LEFT JOIN warehouses w ON w.id=o.warehouse_id
       LEFT JOIN offcut_allocations oa ON oa.offcut_id=o.id AND oa.status='reserved'
       LEFT JOIN workshop_orders wo ON wo.id=oa.workshop_order_id
