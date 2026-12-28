@@ -1,0 +1,18 @@
+✔ V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging (5165.9135ms)
+✔ financial settlements preserve balances, reject unauthorized and roll back interrupted posting (4247.2967ms)
+✔ sales invoice issue uses reserved Windows number, explicit discount and VAT, and balanced approved mappings (3501.3641ms)
+✔ sales invoice fails closed on missing tax mapping and leaves the reserved number reusable only for this invoice (2720.7238ms)
+✔ one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows (3191.2719ms)
+✔ sales invoice and payment reject unsupported clients, wrong app, duplicate allocations, and authority gaps (2447.0958ms)
+✔ invoice cancellation reverses the posted invoice, refunds explicit cash, retains the remainder, and audits the order impact (2551.8314ms)
+✔ invoice cancellation fails closed for unapproved tax treatment and refunds above collected cash (2668.8078ms)
+✔ overdue reminder generation persists one admin-only local reminder per invoice without sending externally (2872.0688ms)
+✔ workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once (3988.003ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35534.192

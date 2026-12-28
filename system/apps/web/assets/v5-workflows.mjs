@@ -1,4 +1,5 @@
 import { createQuoteDraftRecovery } from './quote-draft-recovery.mjs';
+const pendingFinancialActions=new Map();
 
 /**
  * MADAR V3 — Integrated Business Workflows UI Module
@@ -101,6 +102,20 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
   if (!container) return;
   const isAdmin = profile?.role === 'admin';
   const canOps = isAdmin || profile?.role === 'operations';
+  const financialSubmit=async(command,type,entityId,payload)=>{
+    const key='madar-financial-pending:'+(profile?.userId||profile?.id||'session')+':'+command;
+    let pending=pendingFinancialActions.get(key);
+    try { if (!pending && globalThis.sessionStorage) pending=JSON.parse(sessionStorage.getItem(key)||'null'); } catch {}
+    const target=type==='refund_obligation'||command==='finance.treasury-count.approve'?entityId:null;
+    const fingerprint=JSON.stringify({target,payload});
+    if (pending && pending.fingerprint!==fingerprint) throw new Error('فيه تسوية لم يتأكد حفظها. أعد إرسال نفس البيانات أولًا.');
+    if (!pending) pending={fingerprint,entityId,operationId:makeUuid(),occurredAt:new Date().toISOString()};
+    pendingFinancialActions.set(key,pending);
+    try { globalThis.sessionStorage?.setItem(key,JSON.stringify(pending)); } catch {}
+    const clear=()=>{pendingFinancialActions.delete(key);try {globalThis.sessionStorage?.removeItem(key);} catch {}};
+    try { const result=await submitOp(command,type,pending.entityId,payload,null,pending); clear(); return result; }
+    catch (error) { if (error.definitiveRejection) clear(); throw error; }
+  };
   const notify = typeof onNotify === 'function' ? onNotify : (msg) => {
     const toast = document.createElement('div');
     toast.className = 'status-banner';
@@ -126,6 +141,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="shortages">عجز الخامات</button>' : ''}
         ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="material-quality">مراجعة الخامات والبواقي</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="refunds">مستحقات رد الأموال</button>' : ''}
+        ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="settlements">التسويات وجرد الخزنة</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="recurring">المصروفات المتكررة</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="accounts">دليل الحسابات</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="attendance">الحضور وتصحيحات الرواتب</button>' : ''}
@@ -1018,10 +1034,10 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     bodyEl.innerHTML = `
       <form id="v5-shortage-form" class="form-grid">
         <h3>تسجيل عجز خامة</h3>
-        <label><span>أمر الورشة (اختياري)</span><select name="workshopOrderId" class="input">${orderOptions('', 'بدون أمر محدد')}</select></label>
+        <label><span>أمر الورشة</span><select name="workshopOrderId" class="input" required>${orderOptions('', 'اختر أمر الورشة')}</select></label>
         <label><span>الخامة</span><select name="materialId" class="input" required>${materialOptions()}</select></label>
         <label><span>كمية العجز</span><input name="shortageQuantity" class="input" type="number" min="0.01" step="0.01" required></label>
-        ${isAdmin ? '<label><span>آخر تكلفة معلومة (اختياري — يُترك فارغًا إذا كانت مجهولة)</span><input name="latestKnownEgp" class="input" type="number" min="0" step="0.01"></label>' : ''}
+        <p class="muted">تُقدّر التكلفة تلقائيًا بآخر سعر شراء معتمد عند توفره.</p>
         <button type="submit" class="button button-primary">تسجيل العجز</button>
       </form>
       <table class="data-table"><thead><tr><th>الخامة</th><th>الكمية</th><th>حالة التكلفة</th>${isAdmin ? '<th>التكلفة المقدرة</th>' : ''}<th>الحالة</th></tr></thead>
@@ -1030,13 +1046,11 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     bodyEl.querySelector('#v5-shortage-form').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const f = ev.currentTarget;
-      const latestRaw = isAdmin && f.latestKnownEgp?.value !== '' ? egpToPiasters(f.latestKnownEgp.value) : null;
       try {
         await submitOp('workshop.shortage.record', 'material', f.materialId.value, {
           workshopOrderId: f.workshopOrderId.value || null,
           materialId: f.materialId.value,
-          shortageQuantity: f.shortageQuantity.value,
-          latestKnownUnitCostPiasters: latestRaw
+          shortageQuantity: f.shortageQuantity.value
         });
         notify('تم تسجيل عجز الخامة.');
         await loadOverview(); renderShortagesTab();
@@ -1054,7 +1068,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     bodyEl.querySelectorAll('[data-settle-refund]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         try {
-          await submitOp('finance.refund-obligation.settle', 'refund_obligation', btn.dataset.settleRefund, {
+          await financialSubmit('finance.refund-obligation.settle', 'refund_obligation', btn.dataset.settleRefund, {
             obligationId: btn.dataset.settleRefund,
             amountPiasters: btn.dataset.rem
           });
@@ -1063,6 +1077,54 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         } catch (e) { notify(`تعذر الصرف: ${e.message}`); }
       });
     });
+  }
+
+  function renderSettlementsTab() {
+    const payments=cachedOverview.settlementPayments||[], invoices=cachedOverview.settlementInvoices||[], counts=cachedOverview.treasuryCounts||[];
+    const options=(rows,label)=>'<option value="">اختر</option>'+rows.map(r=>`<option value="${esc(r.id)}">${esc(label(r))}</option>`).join('');
+    const invoiceOptions=options(invoices,r=>r.document_number+' · '+fmtEgp(r.total));
+    const paymentOptions=options(payments,r=>r.document_number+' · '+fmtEgp(r.amount));
+    bodyEl.innerHTML=`<h3>تسويات التحصيل والمرتجعات</h3>
+      <form id="settle-form" class="form-grid">
+        <label>الإجراء<select name="kind" class="input"><option value="reverse">عكس تحصيل</option><option value="reallocate">نقل تخصيص</option><option value="return">مرتجع فاتورة</option></select></label>
+        <label>سند التحصيل<select name="payment" class="input">${paymentOptions}</select></label>
+        <label>الفاتورة الأصلية أو مصدر التخصيص<select name="from" class="input">${invoiceOptions}</select></label>
+        <label>الفاتورة المستهدفة لنقل التخصيص<select name="to" class="input">${invoiceOptions}</select></label>
+        <label>المبلغ المنقول أو صافي المرتجع بالجنيه<input name="value" type="number" min="0" step="0.01" class="input"></label>
+        <label>ضريبة المرتجع بالجنيه<input name="tax" type="number" min="0" step="0.01" value="0" class="input"></label>
+        <label>السبب<input name="reason" minlength="3" required class="input"></label>
+        <button class="button button-primary">اعتماد التسوية</button>
+      </form>
+      <h3>جرد الخزنة</h3><form id="count-form" class="form-grid">
+        <label>الرصيد الفعلي بالجنيه<input name="value" type="number" min="0" step="0.01" required class="input"></label>
+        <label>سبب أو ملاحظات الجرد<input name="reason" minlength="3" required class="input"></label>
+        <button class="button button-primary">تسجيل الجرد</button></form>
+      <table class="data-table"><thead><tr><th>الدفتر</th><th>الفعلي</th><th>الفرق</th><th>الحالة</th><th>التسوية</th></tr></thead><tbody>
+      ${counts.map(r=>`<tr><td>${fmtEgp(r.book)}</td><td>${fmtEgp(r.counted)}</td><td>${fmtEgp(r.variance)}</td><td>${esc(r.status)}</td>
+        <td>${r.status==='pending'?`<form class="count-approve" data-id="${esc(r.id)}"><input name="reason" minlength="3" required class="input" placeholder="سبب الاعتماد"><button class="button button-quiet">اعتماد الفرق</button></form>`:'—'}</td></tr>`).join('')||'<tr><td colspan="5">لا توجد عمليات جرد</td></tr>'}</tbody></table>`;
+    const money=v=>{const n=egpToPiasters(v);if (!Number.isSafeInteger(n)||Number(v)<0) throw new Error('المبلغ غير صالح');return n;};
+    const refresh=async()=>{notify('تم حفظ العملية.');await loadOverview();renderSettlementsTab();};
+    bodyEl.querySelector('#settle-form').addEventListener('submit',async e=>{
+      e.preventDefault();const f=e.currentTarget, reason=f.reason.value.trim(), kind=f.kind.value;
+      try {
+        if (kind==='reverse') await financialSubmit('finance.settlement.reverse','financial_settlement',makeUuid(),{paymentId:f.payment.value,reason});
+        if (kind==='reallocate') await financialSubmit('finance.settlement.reallocate','financial_settlement',makeUuid(),{
+          paymentId:f.payment.value,fromInvoiceId:f.from.value,toInvoiceId:f.to.value,amountPiasters:money(f.value.value),reason});
+        if (kind==='return') await financialSubmit('finance.settlement.return','financial_settlement',makeUuid(),{
+          invoiceId:f.from.value,netPiasters:money(f.value.value),taxPiasters:money(f.tax.value),reason});
+        await refresh();
+      } catch (error) {notify(error.message);}
+    });
+    bodyEl.querySelector('#count-form').addEventListener('submit',async e=>{
+      e.preventDefault();const f=e.currentTarget;
+      try {await financialSubmit('finance.treasury-count.record','treasury_count',makeUuid(),{countedPiasters:money(f.value.value),reason:f.reason.value.trim()});await refresh();}
+      catch (error) {notify(error.message);}
+    });
+    bodyEl.querySelectorAll('.count-approve').forEach(f=>f.addEventListener('submit',async e=>{
+      e.preventDefault();
+      try {await financialSubmit('finance.treasury-count.approve','treasury_count',f.dataset.id,{reason:f.reason.value.trim()});await refresh();}
+      catch (error) {notify(error.message);}
+    }));
   }
 
   function renderAttendanceTab() {
@@ -1490,6 +1552,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <td>${esc(r.reason)} · ${esc(r.observations?.condition || '')} · ${esc(r.observations?.widthMm || '')} × ${esc(r.observations?.lengthMm || '')}</td>
       <td>${esc(r.status)}</td><td>${isAdmin && r.status === 'pending' ? `<form class="quality-decision" data-id="${esc(r.id)}">
       <input name="reason" class="input" placeholder="سبب القرار" minlength="3" required>
+      <select name="cause" class="input"><option value="">سبب تلف باقي الورشة عند اللزوم</option><option value="manufacturing_error">خطأ تصنيع على الشركة</option><option value="other">سبب آخر</option></select>
       <select name="decision" class="input"><option value="released">إفراج</option><option value="scrapped">اعتماد هالك على الشركة</option></select>
       <button class="button button-quiet">اعتماد</button></form>` : esc(r.decision_reason || '')}</td></tr>`).join('') || '<tr><td colspan="4">لا توجد مراجعات</td></tr>'}
       </tbody></table>`;
@@ -1509,7 +1572,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       event.preventDefault();
       try {
         await submitOp('inventory.quality.decide','material_quality_review',f.dataset.id,{
-          reviewId:f.dataset.id,decision:f.decision.value,reason:f.reason.value.trim()
+          reviewId:f.dataset.id,decision:f.decision.value,reason:f.reason.value.trim(),cause:f.cause.value
         });
         notify('تم اعتماد تسوية الخامة.'); await loadOverview(); renderMaterialQualityTab();
       } catch (e) { notify(e.message); }
@@ -1617,6 +1680,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     if (tab === 'shortages' && canOps) return renderShortagesTab();
     if (tab === 'material-quality' && canOps) return renderMaterialQualityTab();
     if (tab === 'refunds' && isAdmin) return renderRefundsTab();
+    if (tab === 'settlements' && isAdmin) return renderSettlementsTab();
     if (tab === 'recurring' && isAdmin) return renderRecurringTab();
     if (tab === 'accounts' && isAdmin) return renderAccountsTab();
     if (tab === 'attendance' && isAdmin) return renderAttendanceTab();

@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import {
   cancelSalesInvoice, collectSalesPayment, issueAdditionalSalesInvoice,
   generateOverdueSalesReminders, issueSalesInvoice, listCustomerSalesStatement,
@@ -24,6 +25,7 @@ const schemaFiles = [
 async function createTarget() {
   const db = new PGlite();
   for (const file of schemaFiles) await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
+  await applyPendingSqlMigrations(db);
   const userId = randomUUID();
   const deviceId = randomUUID();
   const clientId = randomUUID();

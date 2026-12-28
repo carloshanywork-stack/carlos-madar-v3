@@ -2,6 +2,7 @@ import { applyDeviceDecision } from '../auth/device-approval.mjs';
 import { decideWorkshopFinalCost } from '../workshop/cost-approval-service.mjs';
 import { savePricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { saveFinanceReportSnapshot } from '../finance/finance-report-service.mjs';
+import { reversePayment, reallocatePayment, returnSalesInvoice, payReturnRefund, recordTreasuryCount, approveTreasuryCount } from '../finance/financial-settlement-service.mjs';
 import { requestPostStockValuation, postOffcutValuation } from '../finance/stock-valuation-service.mjs';
 import { createPayrollRecovery } from '../payroll/overpayment-recovery-service.mjs';
 import { reviseAdvanceSchedule } from '../payroll/advance-revision-service.mjs';
@@ -171,6 +172,11 @@ export function getV3OperationRegistry() {
     'sales.invoice.additional-issue': { requiredPermission: 'finance.manage', handle: issueAdditionalSalesInvoice },
     'sales.invoice.document-revise': { requiredPermission: 'finance.manage', handle: revisePaidSalesInvoice },
     'sales.payment.collect': { requiredPermission: 'finance.manage', handle: collectSalesPayment },
+    'finance.settlement.reverse': { requiredPermission: 'finance.manage', handle: reversePayment },
+    'finance.settlement.reallocate': { requiredPermission: 'finance.manage', handle: reallocatePayment },
+    'finance.settlement.return': { requiredPermission: 'finance.manage', handle: returnSalesInvoice },
+    'finance.treasury-count.record': { requiredPermission: 'finance.manage', handle: recordTreasuryCount },
+    'finance.treasury-count.approve': { requiredPermission: 'finance.manage', handle: approveTreasuryCount },
     'sales.invoice.cancel': { requiredPermission: 'finance.manage', handle: cancelSalesInvoice },
     'sales.overdue.reminders.generate': { requiredPermission: 'finance.manage', handle: generateOverdueSalesReminders },
     'workshop.order.accept': { requiredPermission: 'workshop.production', handle: acceptWorkshopOrder },
@@ -210,8 +216,10 @@ export function getV3OperationRegistry() {
     'inventory.valuation.post': { requiredPermission: 'finance.manage', handle: requestPostStockValuation },
     'inventory.offcut-valuation.post': { requiredPermission: 'finance.manage', handle: (tx,actor) => postOffcutValuation(tx,actor,actor.entityId,true) },
     'workshop.shortage.record': { requiredPermission: 'workshop.production', handle: recordMaterialShortage },
-    'finance.refund-obligation.create': { requiredPermission: 'finance.manage', handle: createRefundObligation },
-    'finance.refund-obligation.settle': { requiredPermission: 'finance.manage', handle: settleRefundObligation },
+    'finance.refund-obligation.create': { requiredPermission: 'finance.manage', handle: () => {
+      throw new DomainError('REFUND_SOURCE_REQUIRED',409,'سجّل الرد من مرتجع الفاتورة أو إلغاء أمر الورشة المرتبط بقيده.');
+    } },
+    'finance.refund-obligation.settle': { requiredPermission: 'finance.manage', handle: payReturnRefund },
     'payroll.attendance.import': { requiredPermission: 'payroll.manage', handle: async (tx,actor,p) => ({
       status:'applied',entityVersion:1,details:await importAttendanceBatch(tx,actor,p) }) },
     'payroll.attendance.approve': { requiredPermission: 'payroll.manage', handle: approveAttendancePayroll },

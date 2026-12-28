@@ -32,7 +32,7 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
            COALESCE((
              SELECT SUM(wma.amount_piasters)::bigint
              FROM workshop_material_cost_allocations wma
-             WHERE wma.workshop_order_id = wo.id AND wma.status = 'posted'
+             WHERE wma.workshop_order_id = wo.id AND wma.status = 'posted' AND wma.allocation_kind='consumption'
            ), 0)::bigint AS actual_material_piasters,
            COALESCE((
              SELECT SUM(oec.amount_piasters)::bigint

@@ -1026,7 +1026,7 @@ export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
   if (linkedInvoice && ['issued', 'partially_paid', 'paid'].includes(linkedInvoice.status)) {
     const paidRow = (await tx.query(`
       SELECT COALESCE(SUM(a.amount_piasters),0)::text AS paid
-      FROM payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
+      FROM effective_payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
       WHERE a.invoice_id=$1
     `, [linkedInvoice.id])).rows[0];
     const total = Number(linkedInvoice.total_piasters);
@@ -1055,17 +1055,7 @@ export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
       cancellationDate,
       refundedPiasters,
       reason: `${started ? '[إلغاء بعد البدء]' : '[إلغاء قبل البدء]'} ${reason}`
-    });
-    if (refundLiabilityPendingPiasters > 0) {
-      const hasTbl = (await tx.query("SELECT to_regclass('public.refund_obligations') AS t")).rows[0]?.t;
-      if (hasTbl) {
-        await tx.query(
-          `INSERT INTO refund_obligations (id, invoice_id, workshop_order_id, amount_piasters, paid_piasters, status, reason, created_by, created_at, operation_id)
-           VALUES ($1,$2,$3,$4,0,'pending',$5,$6,NOW(),$7)`,
-          [randomUUID(), linkedInvoice.id, actor.entityId, String(refundLiabilityPendingPiasters), `رد مستحق لإلغاء قبل البدء — ${reason}`, actor.userId, randomUUID()]
-        );
-      }
-    }
+    },{pendingRefundPiasters:refundLiabilityPendingPiasters,workshopOrderId:actor.entityId});
     settlement = {
       invoiceId: linkedInvoice.id,
       originalTotalPiasters: total,

@@ -279,7 +279,7 @@ export async function getClientUnifiedProfile(db, principal, clientId) {
         SELECT i.id, i.document_number, i.status, i.total_piasters, i.due_date, i.issued_at,
                COALESCE((
                  SELECT SUM(pa.amount_piasters)::bigint
-                 FROM payment_allocations pa
+                 FROM effective_payment_allocations pa
                  JOIN payments p ON p.id = pa.payment_id AND p.status = 'posted'
                  WHERE pa.invoice_id = i.id
                ), 0)::bigint AS paid_piasters

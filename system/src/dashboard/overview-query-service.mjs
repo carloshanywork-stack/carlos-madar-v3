@@ -84,7 +84,7 @@ export async function getDashboardOverview(db, principal) {
         SELECT i.id, i.total_piasters, i.status,
                COALESCE((
                  SELECT SUM(pa.amount_piasters)::bigint
-                 FROM payment_allocations pa
+                 FROM effective_payment_allocations pa
                  JOIN payments p ON p.id = pa.payment_id AND p.status = 'posted'
                  WHERE pa.invoice_id = i.id
                ), 0)::bigint AS paid_piasters
@@ -154,7 +154,7 @@ export async function listSalesInvoicesOverview(db, principal, { status = '', li
     LEFT JOIN workshop_orders wo ON wo.id = NULLIF(COALESCE(v.snapshot->'linkage'->>'workOrderId', v.snapshot->>'workOrderId'),'')::uuid
     LEFT JOIN LATERAL (
       SELECT SUM(pa.amount_piasters)::bigint AS amount_piasters
-      FROM payment_allocations pa JOIN payments p ON p.id=pa.payment_id AND p.status='posted'
+      FROM effective_payment_allocations pa JOIN payments p ON p.id=pa.payment_id AND p.status='posted'
       WHERE pa.invoice_id=i.id
     ) paid ON TRUE
     WHERE ${where}

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { getPricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
-import { resolveShortageCost } from './inventory-valuation.mjs';
 import { revalueStoredOffcuts } from './inventory-revaluation-service.mjs';
 import { ACCOUNT_MAPPING_KEYS } from './account-catalog-service.mjs';
 import { getAttendancePolicy } from '../payroll/attendance-approval-service.mjs';
@@ -39,18 +38,34 @@ export async function recordMaterialShortage(tx, actor, input) {
   if (!['admin', 'operations'].includes(actor.role)) {
     throw new DomainError('FORBIDDEN', 403, 'تسجيل عجز الخامة متاح للأدمن أو مسؤول الورشة فقط.');
   }
-  const valuation = resolveShortageCost({
-    latestKnownUnitCostPiasters: input.latestKnownUnitCostPiasters ?? null,
-    quantityScaled: input.quantityScaled ?? 1
-  });
+  if (!/^(0|[1-9]\d{0,13})(?:\.\d{1,4})?$/.test(String(input?.shortageQuantity??'')) ||
+      !(Number(input.shortageQuantity)>0) || !input.workshopOrderId || !input.materialId)
+    throw new DomainError('SHORTAGE_INPUT_INVALID',400,'حدد أمر الورشة والخامة وكمية العجز.');
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',['madar_workshop_issue:'+input.materialId]);
+  if ((await tx.query("SELECT 1 FROM material_shortages WHERE workshop_order_id=$1 AND material_id=$2 AND status='open' LIMIT 1",
+    [input.workshopOrderId,input.materialId])).rows[0])
+    throw new DomainError('SHORTAGE_ALREADY_OPEN',409,'فيه عجز مفتوح لنفس الخامة والأمر. سوّيه أولًا.');
+  const target=(await tx.query(`SELECT m.unit FROM materials m JOIN workshop_orders w ON w.id=$2
+    JOIN quote_items qi ON qi.quote_version_id=w.approved_quote_version_id
+    JOIN item_components c ON c.quote_item_id=qi.id AND c.material_id=m.id
+    WHERE m.id=$1 AND w.status IN ('approved','queued','in_progress','quality_review') LIMIT 1`,
+  [input.materialId,input.workshopOrderId])).rows[0];
+  if (!target) throw new DomainError('SHORTAGE_ORDER_MISMATCH',409,'الخامة مش ضمن أمر الورشة النشط.');
+  const price=(await tx.query(`SELECT id,price_piasters::text AS unit_price,
+    round(price_piasters::numeric * $3::numeric)::text AS estimate FROM material_prices
+    WHERE material_id=$1 AND unit=$2 AND price_kind='actual' AND approved_by IS NOT NULL AND effective_from<=NOW()
+    ORDER BY effective_from DESC,id DESC LIMIT 1`,[input.materialId,target.unit,String(input.shortageQuantity)])).rows[0];
+  const known=price && BigInt(price.estimate)>0n;
+  const valuation={costStatus:known?'estimated_last_known':'unknown',estimatedCostPiasters:known?price.estimate:null,
+    unitCostBasisPiasters:known?price.unit_price:null};
   const id = randomUUID();
   await tx.query(
     `INSERT INTO material_shortages
-      (id, workshop_order_id, material_id, shortage_quantity, cost_status, estimated_cost_piasters, status, recorded_by, recorded_at)
-     VALUES ($1,$2,$3,$4,$5,$6,'open',$7,NOW())`,
+      (id, workshop_order_id, material_id, shortage_quantity, cost_status, estimated_cost_piasters, status, recorded_by, recorded_at,source_price_id,unit_cost_piasters,operation_id)
+     VALUES ($1,$2,$3,$4,$5,$6,'open',$7,NOW(),$8,$9,$10)`,
     [
       id, input.workshopOrderId ?? null, input.materialId, String(input.shortageQuantity),
-      valuation.costStatus, valuation.estimatedCostPiasters, actor.userId
+      valuation.costStatus, valuation.estimatedCostPiasters, actor.userId,known?price.id:null,valuation.unitCostBasisPiasters,actor.operationId??null
     ]
   );
   // Hide cost details from workshop supervisor
@@ -692,6 +707,16 @@ export async function getV5WorkflowsOverview(db, principal) {
 
   return Object.freeze({
     role: principal.role,
+    settlementPayments: isAdmin ? await safeQuery(`SELECT p.id,p.client_id,p.amount_piasters::text AS amount,
+      r.document_number,COALESCE(jsonb_agg(jsonb_build_object('invoiceId',a.invoice_id,'amount',a.amount_piasters::text))
+      FILTER (WHERE a.id IS NOT NULL),'[]'::jsonb) AS allocations FROM payments p
+      JOIN receipts r ON r.id=p.receipt_id LEFT JOIN effective_payment_allocations a ON a.payment_id=p.id
+      WHERE p.status='posted' AND p.method='cash' GROUP BY p.id,r.document_number ORDER BY p.received_at DESC LIMIT 200`) : [],
+    settlementInvoices: isAdmin ? await safeQuery(`SELECT id,client_id,document_number,status,total_piasters::text AS total
+      FROM invoices WHERE kind='sales' AND deleted_at IS NULL AND status IN ('issued','partially_paid','paid')
+      ORDER BY issued_at DESC LIMIT 300`) : [],
+    treasuryCounts: isAdmin ? await safeQuery(`SELECT id,book_piasters::text AS book,counted_piasters::text AS counted,
+      variance_piasters::text AS variance,reason,status FROM treasury_counts ORDER BY counted_at DESC LIMIT 100`) : [],
     pricingPolicy: isAdmin ? await getPricingPolicy(db).catch(() => null) : null,
     accountCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_type,parent_id,active,is_fixed_expense FROM accounts ORDER BY code') : [],
     expenseCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_id,active,is_fixed FROM expense_categories ORDER BY code') : [],

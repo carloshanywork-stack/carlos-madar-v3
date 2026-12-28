@@ -36,3 +36,7 @@ Read [25-R3-VALUATION-PAYROLL-REVIEW.md](25-R3-VALUATION-PAYROLL-REVIEW.md) for 
 Read [24-R2-MANUAL-FINANCIAL-REVIEW.md](24-R2-MANUAL-FINANCIAL-REVIEW.md) for the latest financial effects, verification limits and next work.
 
 Read [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md) and the generated `evidence/local-acceptance-review-v542.json` before continuing. Preserve the strict server-free isolation and existing work. Do not treat historical readiness statements as owner acceptance.
+
+## R5 handoff
+
+Read [27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md](27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md) and its focused offline evidence before continuing. Accounting mappings and real browser/concurrency acceptance remain unverified.

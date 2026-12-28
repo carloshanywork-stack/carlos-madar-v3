@@ -90,15 +90,23 @@ test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, 
 
     // 2. D046/090 shortage: unknown stays NULL; supervisor does NOT see estimated cost
     const woId = (await pg.query('SELECT id FROM workshop_orders LIMIT 1')).rows[0].id;
+    const qv=(await pg.query('SELECT approved_quote_version_id AS id FROM workshop_orders WHERE id=$1',[woId])).rows[0].id;
+    const qi=randomUUID();
+    await pg.query("INSERT INTO quote_items (id,quote_version_id,description,quantity,selling_price_piasters,display_position) VALUES ($1,$2,'Synthetic material',1,100,0)",[qi,qv]);
+    await pg.query("INSERT INTO item_components (id,quote_item_id,material_id,dimensions,quantity,unit,display_position) VALUES ($1,$2,$3,'{}',1,'sheet',0)",[randomUUID(),qi,matId]);
+    await pg.query('DELETE FROM material_prices WHERE id=$1',[priceId]);
     const shUnknown = await adapter.transaction((tx) => recordMaterialShortage(tx, admin, {
       workshopOrderId: woId, materialId: matId, shortageQuantity: '1.5000', latestKnownUnitCostPiasters: null
     }));
     assert.equal(shUnknown.costStatus, 'unknown');
     assert.equal(shUnknown.estimatedCostPiasters, null);
+    await pg.query("UPDATE material_shortages SET status='resolved',resolution_note='Synthetic resolution',resolved_at=NOW() WHERE id=$1",[shUnknown.id]);
+    await pg.query("INSERT INTO material_prices (id,material_id,price_kind,price_piasters,unit,effective_from,approved_by,operation_id) VALUES ($1,$2,'actual',140000,'sheet',NOW(),$3,$4)",[randomUUID(),matId,meta.adminUserId,randomUUID()]);
     const shOps = await adapter.transaction((tx) => recordMaterialShortage(tx, ops, {
       workshopOrderId: woId, materialId: matId, shortageQuantity: '1.0000', latestKnownUnitCostPiasters: 140_000
     }));
     assert.equal('estimatedCostPiasters' in shOps, false);
+    assert.equal((await pg.query('SELECT estimated_cost_piasters::text AS n FROM material_shortages WHERE id=$1',[shOps.id])).rows[0].n,'140000');
 
     // 3. D102 persistent refund obligation
     const invId = (await pg.query('SELECT id FROM invoices LIMIT 1')).rows[0].id;

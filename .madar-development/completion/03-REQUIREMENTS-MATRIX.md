@@ -204,3 +204,7 @@ See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the cur
 # R4 payroll follow-up
 
 See [26-R4-PAYROLL-ATTENDANCE-REVIEW.md](26-R4-PAYROLL-ATTENDANCE-REVIEW.md) for individual D029–D045 and D109–D116 evidence boundaries. Historical matrix statuses do not imply complete visual acceptance.
+
+## R5 financial settlement evidence
+
+See [27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md](27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md) for scoped evidence and remaining limits for D046, D047, D098–D102 and D106. Earlier statuses above are historical.

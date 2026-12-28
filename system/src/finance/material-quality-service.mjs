@@ -111,8 +111,11 @@ export async function decideMaterialQuality(db, actor, input) {
     if (r.status !== 'pending') throw new DomainError('QUALITY_ALREADY_DECIDED', 409, 'المراجعة اتحسمت بالفعل.');
     const target = r.purchase_id
       ? (await tx.query('SELECT id FROM workshop_material_purchases WHERE id=$1 FOR UPDATE', [r.purchase_id])).rows[0]
-      : (await tx.query("SELECT id FROM offcuts WHERE id=$1 AND status='review' FOR UPDATE", [r.offcut_id])).rows[0];
+      : (await tx.query("SELECT id,origin_type,origin_id FROM offcuts WHERE id=$1 AND status='review' FOR UPDATE", [r.offcut_id])).rows[0];
     if (!target) throw new DomainError('QUALITY_TARGET_CHANGED', 409, 'حالة الخامة اتغيرت.');
+    const workshopLoss=decision==='scrapped' && target.origin_type==='workshop_order';
+    if (workshopLoss && !['manufacturing_error','other'].includes(input.cause))
+      throw new DomainError('QUALITY_CAUSE_REQUIRED',400,'حدد سبب تلف باقي أمر الورشة.');
     const value = BigInt(r.value_piasters);
     if (decision === 'scrapped' && value > 0n) {
       const getAccount = async (key, type) => {
@@ -135,9 +138,15 @@ export async function decideMaterialQuality(db, actor, input) {
     }
     if (r.offcut_id) await tx.query('UPDATE offcuts SET status=$2,version=version+1 WHERE id=$1',
       [r.offcut_id,decision === 'released' ? 'available' : 'scrapped']);
+    if (workshopLoss && input.cause==='manufacturing_error') {
+      await tx.query(`INSERT INTO workshop_production_variances
+        (id,workshop_order_id,variance_kind,quantity,description,company_cost_piasters,recorded_by,recorded_at,quality_review_id)
+        VALUES ($1,$2,'manufacturing_loss',1,$3,$4,$5,NOW(),$6)`,
+      [randomUUID(),target.origin_id,why,value.toString(),actor.userId,id]);
+    }
     await tx.query(`UPDATE material_quality_reviews SET status=$2,decided_by=$3,decided_at=NOW(),decision_reason=$4,
       decision_operation_id=$5 WHERE id=$1`,[id,decision,actor.userId,why,actor.operationId]);
-    await audit(tx,actor,'inventory.quality.decide',id,{decision,reason:why});
+    await audit(tx,actor,'inventory.quality.decide',id,{decision,reason:why,cause:input.cause??null});
     return {status:'applied',entityVersion:2,duplicate:false,reviewId:id};
   });
 }

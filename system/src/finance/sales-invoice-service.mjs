@@ -345,7 +345,7 @@ export async function issueAdditionalSalesInvoice(tx, actor, request) {
   }
   const collected = await tx.query(`
     SELECT COALESCE(SUM(a.amount_piasters),0)::text AS amount
-    FROM payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
+    FROM effective_payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
     WHERE a.invoice_id=$1
   `, [source.id]);
   if (BigInt(collected.rows[0]?.amount ?? '0') < BigInt(source.total_piasters)) {
@@ -603,7 +603,7 @@ export async function collectSalesPayment(tx, actor, request) {
   }
   const paidResult = await tx.query(`
     SELECT a.invoice_id, COALESCE(SUM(a.amount_piasters),0)::text AS paid
-    FROM payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
+    FROM effective_payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
     WHERE a.invoice_id=ANY($1::uuid[]) GROUP BY a.invoice_id
   `, [invoiceIds]);
   const paid = new Map(paidResult.rows.map((row) => [row.invoice_id, BigInt(row.paid)]));
@@ -662,10 +662,12 @@ export async function collectSalesPayment(tx, actor, request) {
   return Object.freeze({ ...details, details });
 }
 
-export async function cancelSalesInvoice(tx, actor, request) {
+export async function cancelSalesInvoice(tx, actor, request, {pendingRefundPiasters=0,workshopOrderId:refundOrderId=null}={}) {
   requireAdmin(actor);
   if (actor.entityType !== 'invoice') throw new DomainError('SALES_INVOICE_ENTITY_INVALID', 400, 'نوع العملية مش فاتورة بيع.');
   if (!tx || typeof tx.query !== 'function') throw new TypeError('sales invoice cancellation requires a transaction query adapter');
+  if ((await tx.query('SELECT 1 FROM sales_return_notes WHERE invoice_id=$1 LIMIT 1',[actor.entityId])).rows[0])
+    throw new DomainError('SALES_RETURN_REVIEW_REQUIRED',409,'الفاتورة عليها مرتجع. راجع تسوية المرتجع قبل الإلغاء.');
   if (!request || typeof request !== 'object' || Array.isArray(request)
       || Object.keys(request).some((key) => !['cancellationDate', 'refundedPiasters', 'reason'].includes(key))) {
     throw invalid('SALES_CANCEL_INPUT_INVALID', null);
@@ -696,14 +698,17 @@ export async function cancelSalesInvoice(tx, actor, request) {
   }
   const paidResult = await tx.query(`
     SELECT COALESCE(SUM(a.amount_piasters),0)::text AS paid
-    FROM payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
+    FROM effective_payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
     WHERE a.invoice_id=$1
   `, [invoiceId]);
   const paid = BigInt(paidResult.rows[0]?.paid ?? '0');
   if (BigInt(refundedPiasters) > paid) {
     throw new DomainError('SALES_REFUND_EXCEEDS_RECEIPTS', 409, 'المردود النقدي أكبر من المقبوض فعليًا على الفاتورة.');
   }
-  const retainedPiasters = paid - BigInt(refundedPiasters);
+  if (!Number.isSafeInteger(pendingRefundPiasters) || pendingRefundPiasters<0 ||
+      BigInt(refundedPiasters)+BigInt(pendingRefundPiasters)>paid)
+    throw new DomainError('SALES_REFUND_EXCEEDS_RECEIPTS',409,'التزام الرد يتجاوز المقبوض الفعلي.');
+  const retainedPiasters = paid - BigInt(refundedPiasters) - BigInt(pendingRefundPiasters);
   const journal = await tx.query(`
     SELECT id,period_id FROM journal_entries
     WHERE source_type='sales_invoice' AND source_id=$1 AND status='posted'
@@ -717,7 +722,7 @@ export async function cancelSalesInvoice(tx, actor, request) {
   `, [journal.rows[0].id]);
   if (originalLines.rows.length === 0) throw new DomainError('SALES_INVOICE_JOURNAL_MISSING', 409, 'تفاصيل قيد الفاتورة مش موجودة.');
   const originalSnapshot = await tx.query(`
-    SELECT snapshot FROM invoice_versions WHERE invoice_id=$1 ORDER BY version DESC LIMIT 1
+    SELECT version,snapshot FROM invoice_versions WHERE invoice_id=$1 ORDER BY version DESC LIMIT 1
   `, [invoiceId]);
   const snapshot = originalSnapshot.rows[0]?.snapshot && typeof originalSnapshot.rows[0].snapshot === 'object'
     ? originalSnapshot.rows[0].snapshot : {};
@@ -738,6 +743,7 @@ export async function cancelSalesInvoice(tx, actor, request) {
   const periodId = await openPeriod(tx, cancellationDate);
   const receivable = await mappedAccount(tx, 'accounts_receivable', 'asset');
   const cash = refundedPiasters > 0 ? await mappedAccount(tx, 'treasury_cash', 'asset') : null;
+  const refundPayable = pendingRefundPiasters > 0 ? await mappedAccount(tx,'customer_refunds_payable','liability') : null;
   const revenue = retainedPiasters > 0n ? await mappedAccount(tx, 'sales_revenue', 'revenue') : null;
   if (refundedPiasters > 0) {
     const balance = await tx.query(`
@@ -781,11 +787,24 @@ export async function cancelSalesInvoice(tx, actor, request) {
         { accountId: revenue, debit: 0, credit: safeNumber(retainedPiasters, 'retainedPiasters') }
       ] });
   }
+  if (pendingRefundPiasters > 0) {
+    const liabilityJournalId=randomUUID();
+    await tx.query(`INSERT INTO journal_entries (id,period_id,source_type,source_id,event_id,status,occurred_at,posted_at,posted_by,description)
+      VALUES ($1,$2,'sales_cancel_refund_liability',$3,$4,'posted',NOW(),NOW(),$5,$6)`,
+    [liabilityJournalId,periodId,invoiceId,randomUUID(),actor.userId,reason]);
+    for (const [accountId,debit,credit] of [[receivable,pendingRefundPiasters,0],[refundPayable,0,pendingRefundPiasters]])
+      await tx.query(`INSERT INTO journal_lines (id,journal_entry_id,account_id,debit_piasters,credit_piasters,description)
+        VALUES ($1,$2,$3,$4,$5,$6)`,[randomUUID(),liabilityJournalId,accountId,debit,credit,reason]);
+    await tx.query(`INSERT INTO refund_obligations (id,client_id,invoice_id,workshop_order_id,liability_journal_id,
+      amount_piasters,paid_piasters,status,reason,created_by,created_at,operation_id)
+      VALUES ($1,$2,$3,$4,$5,$6,0,'pending',$7,$8,NOW(),$9)`,
+    [randomUUID(),invoice.client_id,invoiceId,refundOrderId,liabilityJournalId,pendingRefundPiasters,reason,actor.userId,randomUUID()]);
+  }
   const cancelSnapshot = {
     ...snapshot,
     cancellation: {
       type: 'sales_invoice_cancel_v1', operationId: actor.operationId, reason,
-      cancellationDate, refundedPiasters: Number(refundedPiasters),
+      cancellationDate, refundedPiasters: Number(refundedPiasters), pendingRefundPiasters,
       retainedPiasters: safeNumber(retainedPiasters, 'retainedPiasters'),
       actualCostPiasters: safeNumber(actualCostPiasters, 'actualCostPiasters'),
       workshopOrderId,
@@ -848,7 +867,7 @@ export async function listCustomerSalesStatement(db, principal, clientId) {
         WHERE v.invoice_id=i.id AND v.snapshot ? 'cancellation'
         ORDER BY v.version DESC LIMIT 1) AS cancellation,
       COALESCE(SUM(a.amount_piasters) FILTER (WHERE p.status='posted'),0)::text AS paid_piasters
-    FROM invoices i LEFT JOIN payment_allocations a ON a.invoice_id=i.id
+    FROM invoices i LEFT JOIN effective_payment_allocations a ON a.invoice_id=i.id
       LEFT JOIN payments p ON p.id=a.payment_id
     WHERE i.client_id=$1 AND i.kind='sales' AND i.deleted_at IS NULL
     GROUP BY i.id ORDER BY i.issued_at DESC, i.document_number
@@ -875,7 +894,7 @@ export async function listCustomerSalesStatement(db, principal, clientId) {
         COALESCE(jsonb_agg(jsonb_build_object('invoiceId',a.invoice_id,'amountPiasters',a.amount_piasters::text))
           FILTER (WHERE a.id IS NOT NULL), '[]'::jsonb) AS allocations
       FROM payments p JOIN receipts r ON r.id=p.receipt_id
-        LEFT JOIN payment_allocations a ON a.payment_id=p.id
+        LEFT JOIN effective_payment_allocations a ON a.payment_id=p.id
       WHERE p.client_id=$1 GROUP BY p.id,r.document_number
       UNION ALL
       SELECT te.id,NULL,te.amount_piasters::text,te.occurred_at,te.status,'refund'::text,
@@ -951,7 +970,7 @@ export async function listOverdueSalesInvoices(db, principal, { limit = 100, thr
     FROM invoices i
     JOIN clients c ON c.id=i.client_id
     LEFT JOIN linked_delivery ld ON ld.invoice_id=i.id
-    LEFT JOIN payment_allocations a ON a.invoice_id=i.id
+    LEFT JOIN effective_payment_allocations a ON a.invoice_id=i.id
     LEFT JOIN payments p ON p.id=a.payment_id
     WHERE i.kind='sales' AND i.deleted_at IS NULL
       AND i.status IN ('issued','partially_paid')
@@ -1084,7 +1103,7 @@ export async function generateOverdueSalesReminders(tx, actor, request) {
       ld.work_order_id,
       CASE WHEN ld.delivered_at IS NOT NULL THEN (ld.delivered_at AT TIME ZONE 'Africa/Cairo')::date::text ELSE NULL END AS delivered_date,
       (i.total_piasters - COALESCE((
-        SELECT SUM(a.amount_piasters) FROM payment_allocations a
+        SELECT SUM(a.amount_piasters) FROM effective_payment_allocations a
         JOIN payments p ON p.id=a.payment_id AND p.status='posted'
         WHERE a.invoice_id=i.id
       ),0))::text AS remaining_piasters
@@ -1093,7 +1112,7 @@ export async function generateOverdueSalesReminders(tx, actor, request) {
     WHERE i.kind='sales' AND i.deleted_at IS NULL
       AND i.status IN ('issued','partially_paid')
       AND i.total_piasters > COALESCE((
-        SELECT SUM(a.amount_piasters) FROM payment_allocations a
+        SELECT SUM(a.amount_piasters) FROM effective_payment_allocations a
         JOIN payments p ON p.id=a.payment_id AND p.status='posted'
         WHERE a.invoice_id=i.id
       ),0)

@@ -27,15 +27,16 @@ export async function issueWorkshopMaterials(tx,actor,quoteVersionId) {
     const issued=available<planned ? available : planned, missing=planned-issued;
     let shortageId=null;
     if (missing>0n) {
-      const price=(await tx.query(`SELECT price_piasters::text AS price FROM material_prices WHERE material_id=$1
-        AND price_kind='actual' AND effective_from<=NOW() AND (effective_to IS NULL OR effective_to>NOW())
-        ORDER BY effective_from DESC LIMIT 1`,[line.id])).rows[0];
+      const price=(await tx.query(`SELECT id,price_piasters::text AS price FROM material_prices WHERE material_id=$1
+        AND price_kind='actual' AND unit=$2 AND approved_by IS NOT NULL AND effective_from<=NOW()
+        ORDER BY effective_from DESC,id DESC LIMIT 1`,[line.id,line.unit])).rows[0];
       shortageId=randomUUID();
       const estimated=price?.price && BigInt(price.price)>0n ? (BigInt(price.price)*missing+SCALE/2n)/SCALE : null;
       await tx.query(`INSERT INTO material_shortages (id,workshop_order_id,material_id,shortage_quantity,cost_status,
-        estimated_cost_piasters,status,recorded_by,recorded_at) VALUES ($1,$2,$3,$4,$5,$6,'open',$7,NOW())`,
+        estimated_cost_piasters,status,recorded_by,recorded_at,source_price_id,unit_cost_piasters) VALUES ($1,$2,$3,$4,$5,$6,'open',$7,NOW(),$8,$9)`,
       [shortageId,actor.entityId,line.id,format(missing),estimated && estimated>0n ? 'estimated_last_known' : 'unknown',
-        estimated && estimated>0n ? estimated.toString() : null,actor.userId]);
+        estimated && estimated>0n ? estimated.toString() : null,actor.userId,
+        estimated && estimated>0n ? price.id : null,estimated && estimated>0n ? price.price : null]);
     }
     await tx.query(`INSERT INTO workshop_material_issues (id,workshop_order_id,material_id,planned_quantity,issued_quantity,shortage_id,status)
       VALUES ($1,$2,$3,$4,$5,$6,'open')`,[randomUUID(),actor.entityId,line.id,format(planned),format(issued),shortageId]);

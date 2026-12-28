@@ -91,7 +91,7 @@ export async function getFinanceProfitabilityReport(db, principal, filters = {})
   const receivables = await db.query(`
     WITH collected AS (
       SELECT pa.invoice_id,SUM(pa.amount_piasters)::bigint AS paid
-      FROM payment_allocations pa JOIN payments p ON p.id=pa.payment_id AND p.status='posted'
+      FROM effective_payment_allocations pa JOIN payments p ON p.id=pa.payment_id AND p.status='posted'
       GROUP BY pa.invoice_id
     ), balances AS (
       SELECT i.total_piasters::bigint AS total,COALESCE(c.paid,0)::bigint AS paid

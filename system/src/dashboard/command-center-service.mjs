@@ -473,7 +473,7 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
                 END) AS delivered_at,
                COALESCE((
                  SELECT SUM(pa.amount_piasters)::bigint
-                 FROM payment_allocations pa
+                 FROM effective_payment_allocations pa
                  JOIN payments p ON p.id = pa.payment_id AND p.status = 'posted'
                  WHERE pa.invoice_id = i.id
                ), 0)::text AS paid_piasters

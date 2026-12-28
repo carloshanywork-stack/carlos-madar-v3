@@ -65,7 +65,7 @@ export async function getSalesInvoiceDocument(db, principal, invoiceId, requeste
   `, [invoiceId]);
   const paidResult = await db.query(`
     SELECT COALESCE(SUM(a.amount_piasters),0)::text AS paid_piasters
-    FROM payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
+    FROM effective_payment_allocations a JOIN payments p ON p.id=a.payment_id AND p.status='posted'
     WHERE a.invoice_id=$1
   `, [invoiceId]);
   const snapshot = row.latest_snapshot && typeof row.latest_snapshot === 'object' ? row.latest_snapshot : {};
