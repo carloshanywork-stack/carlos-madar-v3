@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { validateManualIrregularPlacement } from '../finance/offcut-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DIMENSION_SCALE = 1_000_000n;
@@ -138,7 +139,7 @@ export async function confirmOffcutCut(db, actor, request) {
     }
 
     const record = (await tx.query(`
-      SELECT oa.id AS allocation_id, oa.status AS allocation_status, oa.planned_width::text AS planned_width,
+      SELECT oa.id AS allocation_id, oa.status AS allocation_status, oa.manual_placement, oa.planned_width::text AS planned_width,
              oa.planned_length::text AS planned_length, o.id AS offcut_id, o.material_id, o.width::text AS offcut_width,
              o.length::text AS offcut_length, o.thickness_mm::text AS thickness_mm, o.book_value_piasters::text AS book_value_piasters,
              o.quality, o.status AS offcut_status, o.version, o.warehouse_id, o.shape, o.source_purchase_id, oa.workshop_order_id,
@@ -171,6 +172,13 @@ export async function confirmOffcutCut(db, actor, request) {
     }
     const plannedWidth = dimension(record.planned_width, 'planned.width');
     const plannedLength = dimension(record.planned_length, 'planned.length');
+    let irregular=null;
+    if(record.shape?.geometry==='irregular') {
+      if(!record.manual_placement||record.version!==record.manual_placement.outlineVersion+1||actualRotation||actualWidth!==plannedWidth||actualLength!==plannedLength||disposition!=='scrap')
+        throw new DomainError('OFFCUT_IRREGULAR_REVIEW_REQUIRED',409,'القص غير المنتظم يحتاج موضعًا معتمدًا مطابقًا، والمتبقي يسجل هالكًا للمراجعة.');
+      irregular=validateManualIrregularPlacement(record.shape,record.offcut_width,record.offcut_length,record.planned_width,record.planned_length,
+        record.manual_placement,record.manual_placement.outlineVersion);
+    } else if(record.manual_placement) throw new DomainError('OFFCUT_IRREGULAR_REVIEW_REQUIRED',409,'شكل الباقي اتغير.');
     const pieces=[];
     if (disposition === 'usable') {
       if (side === 'custom') pieces.push(...customPieces(request.remainderPieces,sourceWidth,sourceLength,cutWidth,cutLength,
@@ -187,7 +195,7 @@ export async function confirmOffcutCut(db, actor, request) {
       }
     }
 
-    const sourceArea = areaScaled(sourceWidth, sourceLength);
+    const sourceArea = irregular?BigInt(irregular.sourceAreaScaled):areaScaled(sourceWidth, sourceLength);
     const consumedArea = areaScaled(cutWidth, cutLength);
     for (const piece of pieces) piece.area=areaScaled(piece.width,piece.length);
     const remainderArea = pieces.reduce((sum,p)=>sum+p.area,0n);
@@ -240,7 +248,7 @@ export async function confirmOffcutCut(db, actor, request) {
       actual_width_mm: formatDimension(actualWidth), actual_length_mm: formatDimension(actualLength), actual_rotation: actualRotation,
       difference_width_mm: formatDimensionDelta(actualWidth - plannedWidth), difference_length_mm: formatDimensionDelta(actualLength - plannedLength) };
     await recordAudit(tx, actor, allocationId, {
-      ...expected, source_offcut_id: record.offcut_id, remainder_offcut_id: remainderOffcutId,
+      ...expected, ...(irregular?{manual_placement:irregular,irregular_residual_disposition:'scrap'}:{}), source_offcut_id: record.offcut_id, remainder_offcut_id: remainderOffcutId,
       remainder_width_mm: remainderPieces[0]?.widthMm ?? null,
       remainder_length_mm: remainderPieces[0]?.lengthMm ?? null, remainder_pieces:remainderPieces,
       consumed_area_mm2: formatArea(consumedArea), remainder_area_mm2: formatArea(remainderArea),

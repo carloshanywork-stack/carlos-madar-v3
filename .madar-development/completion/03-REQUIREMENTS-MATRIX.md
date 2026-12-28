@@ -211,3 +211,6 @@ See [27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md](27-R5-FINANCIAL-SETTLEMENTS-REVIEW.m
 # R6 scoped evidence
 
 See [28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md](28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md) for D074–D079, D085 and D090–D093 evidence and remaining limits. Rectangular settlement and synthetic interaction tests do not establish visual acceptance or irregular geometry completion.
+# R7 saved cutting evidence
+
+See [29-R7-SAVED-CUT-PLAN-REVIEW.md](29-R7-SAVED-CUT-PLAN-REVIEW.md) for D075/D077 implementation evidence and remaining limits. Irregular residual reuse remains open.

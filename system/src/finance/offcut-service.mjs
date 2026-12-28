@@ -107,6 +107,31 @@ function normalizeOutline(points,width,length) {
   return {points:p.map(([x,y])=>[formatDimension(x),formatDimension(y)]),area};
 }
 
+// Conservative containment: touching the outline is rejected for manual reuse.
+export function validateManualIrregularPlacement(shape,width,length,requiredWidth,requiredLength,placement,version) {
+  if(shape?.geometry!=='irregular'||shape.reviewRequired!==false||!Array.isArray(shape.outlineMm)||
+    placement?.confirmed!==true||placement.outlineVersion!==version)
+    throw new DomainError('OFFCUT_OUTLINE_REVIEW_REQUIRED',409,'راجع الرسم واعتمد موضع القص على نسخته الحالية.');
+  const w=dimension(width,'width'),l=dimension(length,'length'),rw=dimension(requiredWidth,'requiredWidthMm'),rl=dimension(requiredLength,'requiredLengthMm');
+  const coord=v=>typeof v==='string'&&/^0(?:\.0{1,6})?$/.test(v)?0n:dimension(v,'position');
+  const x=coord(placement.xMm),y=coord(placement.yMm), outline=normalizeOutline(shape.outlineMm,w,l);
+  const poly=outline.points.map(p=>p.map(coord)), rect=[[x,y],[x+rw,y],[x+rw,y+rl],[x,y+rl]];
+  const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const between=(a,b,c)=>c>= (a<b?a:b)&&c<= (a>b?a:b);
+  const on=(a,b,c)=>cross(a,b,c)===0n&&between(a[0],b[0],c[0])&&between(a[1],b[1],c[1]);
+  const intersects=(a,b,c,d)=>{const p=cross(a,b,c),q=cross(a,b,d),r=cross(c,d,a),s=cross(c,d,b);
+    return p*q<0n&&r*s<0n||on(a,b,c)||on(a,b,d)||on(c,d,a)||on(c,d,b);};
+  const inside=p=>{let winding=0;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];
+    if(on(a,b,p))return false;
+    if(a[1]<=p[1]&&b[1]>p[1]&&cross(a,b,p)>0n)winding++;
+    if(a[1]>p[1]&&b[1]<=p[1]&&cross(a,b,p)<0n)winding--;
+  }return winding!==0;};
+  if(x+rw>w||y+rl>l||rect.some(p=>!inside(p))||poly.some((a,i)=>rect.some((b,j)=>
+    intersects(a,poly[(i+1)%poly.length],b,rect[(j+1)%4]))))
+    throw new DomainError('OFFCUT_OUTLINE_DOES_NOT_FIT',409,'القطعة لازم تقع بالكامل داخل حدود الرسم الفعلية.');
+  return {xMm:formatDimension(x),yMm:formatDimension(y),outlineVersion:version,confirmed:true,sourceAreaScaled:outline.area.toString()};
+}
+
 export async function createManualOffcut(db, actor, request) {
   requireAdmin(actor); requireAdapter(db);
   const allowed = new Set(['materialId', 'warehouseId', 'widthMm', 'lengthMm', 'thicknessMm', 'bookValuePiasters', 'quality', 'reason', 'color', 'orientation', 'sourcePurchaseId', 'sourceQuantity','geometry','outlineMm','workshopOrderId']);
@@ -230,13 +255,15 @@ export async function reserveOffcut(db, actor, request) {
     throw new DomainError('OFFCUT_ROTATION_INVALID', 400, 'اختيار تدوير اللوح لازم يكون نعم أو لا.');
   }
   const allowRotation = request?.allowRotation === true;
+  if(request.manualPlacement!=null&&allowRotation) throw new DomainError('OFFCUT_ROTATION_INVALID',400,'القص اليدوي يحافظ على اتجاه العميل.');
   if (!Number.isSafeInteger(request?.expectedVersion) || request.expectedVersion < 1) {
     throw new DomainError('OFFCUT_VERSION_INVALID', 400, 'نسخة الباقي مطلوبة قبل الحجز.');
   }
   const cutPlanId = request?.cutPlanId == null ? null : uuid(request.cutPlanId, 'cutPlanId');
   const expected = { offcut_id: offcutId, workshop_order_id: workshopOrderId, cut_plan_id: cutPlanId,
     required_width_mm: formatDimension(requiredWidth), required_length_mm: formatDimension(requiredLength), allow_rotation: allowRotation,
-    required_thickness_mm: requiredThickness === null ? null : formatDimension(requiredThickness), expected_version: request.expectedVersion };
+    required_thickness_mm: requiredThickness === null ? null : formatDimension(requiredThickness), expected_version: request.expectedVersion,
+    ...(request.manualPlacement?{manual_placement_request:request.manualPlacement}:{}) };
   return db.transaction(async (tx) => {
     const prior = (await tx.query(`
       SELECT id, offcut_id, workshop_order_id, cut_plan_id, status FROM offcut_allocations WHERE operation_id=$1
@@ -254,7 +281,11 @@ export async function reserveOffcut(db, actor, request) {
     `, [offcutId])).rows[0];
     if (!offcut || offcut.status !== 'available') throw new DomainError('OFFCUT_UNAVAILABLE', 409, 'الباقي لم يعد متاحًا؛ راجع البدائل المتاحة قبل تغيير السعر.');
     if (offcut.version !== request.expectedVersion) throw new DomainError('OFFCUT_VERSION_CONFLICT', 409, 'الباقي اتغير؛ حدّث القائمة قبل الحجز.');
-    if (offcut.quality !== 'usable' || offcut.shape?.dimensionUnit !== 'mm' || offcut.shape?.geometry !== 'rectangle') {
+    let manualPlacement=null;
+    if(request.manualPlacement) {
+      if(offcut.quality!=='limited'||offcut.shape?.dimensionUnit!=='mm') throw new DomainError('OFFCUT_SHAPE_UNSUPPORTED',409,'الباقي غير معتمد للمراجعة اليدوية.');
+      manualPlacement=validateManualIrregularPlacement(offcut.shape,offcut.width,offcut.length,formatDimension(requiredWidth),formatDimension(requiredLength),request.manualPlacement,offcut.version);
+    } else if (offcut.quality !== 'usable' || offcut.shape?.dimensionUnit !== 'mm' || offcut.shape?.geometry !== 'rectangle') {
       throw new DomainError('OFFCUT_SHAPE_UNSUPPORTED', 409, 'الباقي محدود أو أبعاده غير معتمدة للحجز الآلي.');
     }
     if (requiredThickness !== null && (offcut.thicknessMm === null || dimension(offcut.thicknessMm, 'offcut.thicknessMm') !== requiredThickness)) {
@@ -284,10 +315,10 @@ export async function reserveOffcut(db, actor, request) {
     if (!warehouse.rows[0]) throw new DomainError('OFFCUT_WAREHOUSE_INVALID', 409, 'مخزن البواقي غير نشط.');
     await tx.query(`
       INSERT INTO offcut_allocations (id, offcut_id, cut_plan_id, workshop_order_id, planned_width, planned_length,
-        allow_rotation, quantity, status, operation_id, created_at)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,1,'reserved',$8,NOW())
+        allow_rotation, quantity, status, operation_id, created_at,manual_placement)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,1,'reserved',$8,NOW(),$9::jsonb)
     `, [actor.entityId, offcutId, cutPlanId, workshopOrderId, formatDimension(requiredWidth), formatDimension(requiredLength),
-      allowRotation, actor.operationId]);
+      allowRotation, actor.operationId,manualPlacement?JSON.stringify(manualPlacement):null]);
     const updated = await tx.query(`
       UPDATE offcuts SET status='reserved', version=version+1 WHERE id=$1 AND version=$2 AND status='available'
       RETURNING version

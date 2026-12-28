@@ -13,6 +13,7 @@ export async function proposeWorkshopCutPlan(db, principal, input) {
   }
   if (!db || typeof db.transaction !== 'function') throw new TypeError('cut plan service requires an injected database adapter');
   const parts = Array.isArray(input?.parts) ? input.parts : [];
+  if(parts.some(part=>part?.allowRotation===true)) throw new DomainError('CUT_ROTATION_FORBIDDEN',409,'اتجاه العميل ثابت ولا يسمح بتدوير القطع.');
   const sheets = Array.isArray(input?.sheets) ? input.sheets : [];
   const offcuts = Array.isArray(input?.offcuts) ? input.offcuts : [];
   const materialIds = [...new Set(parts.map((part) => part?.materialId).filter((id) => UUID_RE.test(id ?? ''))

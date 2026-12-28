@@ -43,3 +43,6 @@ Read [27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md](27-R5-FINANCIAL-SETTLEMENTS-REVIEW.
 # R6 handoff
 
 Read [28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md](28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md) and its focused offline log. Remaining work includes irregular geometry, planner-to-settlement transfer, cross-product change mapping, and visual/concurrency acceptance. Preserve isolation.
+# R7 handoff
+
+Read [29-R7-SAVED-CUT-PLAN-REVIEW.md](29-R7-SAVED-CUT-PLAN-REVIEW.md) and the focused offline log. Preserve the isolation rules. Irregular residual reuse and physical/visual acceptance remain open.

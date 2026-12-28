@@ -8,7 +8,7 @@ const env = { MADAR_V3_MODE: 'local-test', MADAR_V3_HOST: '127.0.0.1', MADAR_V3_
 const admin = { userId: '123e4567-e89b-42d3-a456-426614174001', deviceId: '123e4567-e89b-42d3-a456-426614174002', role: 'admin', appCode: 'web', permissionCodes: ['workshop.production'] };
 const input = {
   sheets: [{ materialId: '123e4567-e89b-42d3-a456-426614174003', widthMm: 1000, lengthMm: 2000, quantity: 1 }], offcuts: [],
-  parts: [{ partId: 'side-panel', materialId: '123e4567-e89b-42d3-a456-426614174003', widthMm: 800, lengthMm: 700, quantity: 2, allowRotation: true }],
+  parts: [{ partId: 'side-panel', materialId: '123e4567-e89b-42d3-a456-426614174003', widthMm: 800, lengthMm: 700, quantity: 2, allowRotation: false }],
   marginMm: 10, kerfMm: 4, gapMm: 2
 };
 
@@ -51,6 +51,7 @@ test('cut plan API returns an authenticated review-only rectangle proposal and S
   assert.match(plan.dxfReviewFiles[0], /\$INSUNITS\r\n70\r\n4/);
   assert.match(plan.dxfScope, /not a CNC toolpath/);
   assert.equal((await request(handler, '/api/v3/workshop/cut-plans/propose?reserve=true', input)).statusCode, 400);
+  assert.equal((await request(handler, '/api/v3/workshop/cut-plans/propose', {...input,parts:[{...input.parts[0],allowRotation:true}]})).statusCode, 409);
 
   const offcutId = '123e4567-e89b-42d3-a456-426614174004';
   const availableDb = testDb([{ id: offcutId, material_id: input.parts[0].materialId, width_mm: '500', length_mm: '500', thickness_mm: null, geometry: 'rectangle', status: 'available', quality: 'usable' }]);

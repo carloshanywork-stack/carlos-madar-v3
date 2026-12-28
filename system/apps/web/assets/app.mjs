@@ -3097,6 +3097,10 @@ function renderInventoryTab() {
         } else if (item.status === 'available') {
           const sell = document.createElement('button'); sell.type = 'button'; sell.className = 'button button-quiet'; sell.textContent = 'بيع وإيداع';
           sell.addEventListener('click', () => openInventoryDialog('sell-offcut', item)); actionCell.append(sell);
+          if(item.shape?.geometry==='irregular'&&item.shape.reviewRequired===false&&item.quality==='limited') {
+            const manual=document.createElement('button');manual.type='button';manual.className='button button-quiet';manual.textContent='حجز يدوي داخل الرسم';
+            manual.addEventListener('click',()=>openInventoryDialog('reserve-irregular',item));actionCell.append(manual);
+          }
         } else if (item.status==='review' && item.shape?.geometry==='irregular') {
           const review=document.createElement('button'); review.type='button'; review.className='button button-quiet'; review.textContent='مراجعة الرسم';
           review.addEventListener('click',()=>openInventoryDialog('review-offcut-outline',item)); actionCell.append(review);
@@ -3431,6 +3435,16 @@ function openInventoryDialog(action, record = null) {
     onSubmit=values=>pushInventoryOperation('inventory.offcut.outline.review','offcut',{
       offcutId:record.id,expectedVersion:record.version,outlineMm:JSON.parse(values.outlineMm),reason:values.reason
     },record.id);
+  } else if (action === 'reserve-irregular') {
+    title='حجز قص داخل الرسم المعتمد';submitLabel='تأكيد الحجز اليدوي';
+    fields.push(labelField('أمر الورشة','workshopOrderId',{required:true,options:inventorySelect(refs.workshopOrders,r=>r.displayNumber+' · '+r.status),full:true}));
+    for(const [name,label] of [['requiredWidthMm','عرض القطعة'],['requiredLengthMm','طول القطعة'],['xMm','موضع X'],['yMm','موضع Y']])
+      fields.push(labelField(label+' بالمليمتر',name,{required:true,placeholder:'مم'}));
+    fields.push(labelField('راجعت موضع القطعة داخل الرسم دون تدوير، والمتبقي يسجل هالكًا','confirmed',{type:'checkbox',full:true,required:true}));
+    onSubmit=v=>pushInventoryOperation('inventory.offcut.reserve','offcut_allocation',{
+      offcutId:record.id,workshopOrderId:v.workshopOrderId,requiredWidthMm:v.requiredWidthMm,requiredLengthMm:v.requiredLengthMm,
+      expectedVersion:record.version,allowRotation:false,manualPlacement:{xMm:v.xMm,yMm:v.yMm,outlineVersion:record.version,confirmed:v.confirmed==='on'}
+    });
   } else if (action === 'reserve-offcut') {
     title = 'اقتراح وحجز باقي مناسب لأمر ورشة'; submitLabel = 'اعرض البدائل واحجز';
     const note = document.createElement('div'); note.className = 'inventory-note full';
@@ -6239,10 +6253,14 @@ async function renderWorkshopConsole(statusFilter = '') {
                 r.onHold ? `<span class="badge is-warning">متوقف${r.pendingHold ? ' · اقتراح تأجيل ' + escapeHtmlSafe(r.pendingHold.proposedDeadline) : ''}</span>` : ''
               ].filter(Boolean).join(' ') || '<span class="muted">عادي</span>';
               const planActions = canPlan && active ? [
+                isWorkshopAdmin && ['in_progress','quality_review'].includes(r.status) && !(r.saved_cut_plan?.settled||[]).length
+                  ? `<button type="button" class="button button-quiet" data-wk-action="cut-plan-save" data-wk-id="${escapeHtmlSafe(r.id)}">حفظ إصدار مخطط القص</button>` : '',
+                r.saved_cut_plan?.status==='selected' && ['in_progress','quality_review'].includes(r.status)
+                  ? `<button type="button" class="button button-quiet" data-wk-action="cut-plan-review" data-wk-id="${escapeHtmlSafe(r.id)}">معاينة وتأكيد القص</button>` : '',
+                isWorkshopAdmin && r.saved_cut_plan?.status==='selected' && !(r.saved_cut_plan?.settled||[]).length
+                  ? `<button type="button" class="button button-quiet" data-wk-action="cut-plan-reject" data-wk-id="${escapeHtmlSafe(r.id)}">رفض مخطط القص</button>` : '',
                 ['in_progress','quality_review','ready'].includes(r.status)
                   ? `<button type="button" class="button button-quiet" data-wk-action="production" data-wk-id="${escapeHtmlSafe(r.id)}">تسجيل الإنتاج وإعادة التصنيع</button>` : '',
-                isWorkshopAdmin && ['in_progress','quality_review'].includes(r.status)
-                  ? `<button type="button" class="button button-quiet" data-wk-action="sheet-settle" data-wk-id="${escapeHtmlSafe(r.id)}">تسوية قص لوح</button>` : '',
                 isWorkshopAdmin && (r.production_changes||[]).some(c=>!c.itemId)
                   ? `<button type="button" class="button button-quiet" data-wk-action="production-scope" data-wk-id="${escapeHtmlSafe(r.id)}">ربط تعديل بمنتج</button>` : '',
                 isWorkshopAdmin && (r.production_cycles||[]).some(c=>c.closed&&!c.reviewed)
@@ -6340,7 +6358,7 @@ async function renderWorkshopConsole(statusFilter = '') {
         '<label><span>العرض (مم)</span><input data-field="width" class="input" type="number" min="1" required value="400"></label>' +
         '<label><span>الطول (مم)</span><input data-field="length" class="input" type="number" min="1" required value="600"></label>' +
         '<label><span>الكمية</span><input data-field="quantity" class="input" type="number" min="1" required value="4"></label>' +
-        '<label><input data-field="rotate" type="checkbox"> السماح بتدوير القطعة 90°</label>' +
+        '<span class="muted">اتجاه القطعة ثابت</span>' +
         '<button type="button" class="button button-quiet" data-remove-cut-part>حذف القطعة</button></div>';
       let nextCutPart = 2;
       dialog.innerHTML =
@@ -6394,7 +6412,7 @@ async function renderWorkshopConsole(statusFilter = '') {
               widthMm: Number(row.querySelector('[data-field="width"]').value),
               lengthMm: Number(row.querySelector('[data-field="length"]').value),
               quantity: Number(row.querySelector('[data-field="quantity"]').value),
-              allowRotation: row.querySelector('[data-field="rotate"]').checked
+              allowRotation: false
             }))
           };
           const plan = await apiRequest('/api/v3/workshop/cut-plans/propose', { method: 'POST', body: JSON.stringify(payload) });
@@ -6484,13 +6502,13 @@ async function renderWorkshopConsole(statusFilter = '') {
         const action = btn.getAttribute('data-wk-action');
         const id = btn.getAttribute('data-wk-id');
         const ver = Number(btn.getAttribute('data-wk-ver')) || 1;
-        if(action==='sheet-settle') {
-          const order=rows.find(r=>r.id===id);
-          if(!order) return;
-          openWorkshopSheetSettlementDialog({order,warehouses:data.offcutWarehouses||[],onSubmit:async payload=>{
-            await submitV3SyncOperation('workshop.sheet.settle','workshop_order',id,payload,ver);
-            await renderWorkshopConsole(statusFilter);
-          }});
+        if(['cut-plan-save','cut-plan-review','cut-plan-reject'].includes(action)) {
+          const order=rows.find(r=>r.id===id);if(!order) return;
+          const send=async(command,payload)=>{await submitV3SyncOperation(command,'workshop_order',id,payload,ver);await renderWorkshopConsole(statusFilter);};
+          if(action==='cut-plan-save') openWorkshopCutPlanEditor(order,payload=>send('workshop.cut-plan.save',payload));
+          if(action==='cut-plan-review') openWorkshopCutPlanReview(order,data.offcutWarehouses||[],isWorkshopAdmin,send);
+          if(action==='cut-plan-reject') openSimpleActionDialog({title:'رفض مخطط القص',fields:[{name:'reason',label:'سبب الرفض',type:'text'}],submitLabel:'تأكيد الرفض',
+            onSubmit:v=>send('workshop.cut-plan.reject',{planId:order.saved_cut_plan.id,reason:v.reason})});
           return;
         }
         if (['production','production-scope','rework-cost','production-excess'].includes(action)) {
@@ -7114,71 +7132,84 @@ async function submitV3SyncOperation(command, entityType, entityId, payload, bas
   return response;
 }
 
-function openWorkshopSheetSettlementDialog({order,warehouses,onSubmit}) {
-  const sources=order.sheet_sources||[], components=(order.production_items||[]).flatMap(i=>
-    (i.components||[]).filter(c=>!c.customerOwned).map(c=>({...c,label:i.description})));
-  document.querySelectorAll('.modal-backdrop').forEach(el=>el.remove());
+function openWorkshopCutPlanEditor(order,onSubmit) {
+  const sources=order.sheet_sources||[], components=(order.production_items||[]).flatMap(i=>(i.components||[]).filter(c=>!c.customerOwned));
+  const materials=[...new Set(sources.map(s=>s.materialId))];
   const backdrop=document.createElement('div');backdrop.className='modal-backdrop';
   const card=document.createElement('div');card.className='modal-card';
-  const options=(rows,label)=>rows.map(r=>'<option value="'+escapeHtmlSafe(r.id)+'">'+escapeHtmlSafe(label(r))+'</option>').join('');
-  card.innerHTML='<form class="form-grid"><h3>تسوية القص الفعلي للوح</h3>'+
-    '<label>شراء اللوح<select class="input" name="purchaseId" required>'+options(sources,p=>p.materialName+' · '+p.quantity)+'</select></label>'+
-    '<label>مخزن البواقي<select class="input" name="warehouseId" required>'+options(warehouses,w=>w.name)+'</select></label>'+
-    '<label>رقم اللوح من صفر<input class="input" name="sheetIndex" type="number" min="0" step="1" value="0" required></label>'+
-    '<label>عرض اللوح مم<input class="input" name="width" type="number" min="1" step="1" required></label>'+
-    '<label>طول اللوح مم<input class="input" name="length" type="number" min="1" step="1" required></label>'+
-    '<div class="full" data-parts></div><button type="button" class="button button-quiet" data-add-part>إضافة قطعة</button>'+
-    '<div class="full" data-remainders></div><button type="button" class="button button-quiet" data-add-rem>إضافة باقي صالح</button>'+
-    '<label>سبب التسوية<input class="input" name="reason" required minlength="3"></label>'+
-    '<p class="inline-error full" data-error hidden></p><div class="v3-toolbar full"><button class="button button-primary" type="submit">حفظ التسوية</button>'+
-    '<button type="button" class="button button-quiet" data-close>إلغاء</button></div></form>';
-  backdrop.append(card);document.body.append(backdrop);
-  const form=card.querySelector('form'), parts=form.querySelector('[data-parts]'), rem=form.querySelector('[data-remainders]');
-  const field=name=>form.elements.namedItem(name);
-  const selected=()=>sources.find(s=>s.id===field('purchaseId').value);
-  const matching=()=>components.filter(c=>c.materialId===selected()?.materialId);
-  function addRow(isPart) {
-    const row=document.createElement('div');row.className='form-grid full';
-    row.setAttribute(isPart?'data-sheet-part':'data-sheet-rem','');
-    row.innerHTML=(isPart?'<label>المنتج<select class="input" data-component required>'+options(matching(),c=>c.label)+'</select></label>':'')+
-      ['x','y','width','length'].map(k=>'<label>'+({x:'موضع X',y:'موضع Y',width:'العرض مم',length:'الطول مم'})[k]+
-        '<input class="input" data-field="'+k+'" type="number" step="1" min="'+(['x','y'].includes(k)?0:1)+'" value="'+(['x','y'].includes(k)?'0':'')+'" required></label>').join('')+
-      '<button type="button" class="button button-quiet" data-remove>حذف</button>';
-    const fill=()=>{
-      if(!isPart) return;
-      const d=matching().find(c=>c.id===row.querySelector('[data-component]').value)?.dimensions||{};
-      for(const k of ['width','length']) {const n=Number(d[k==='width'?'partWidthMm':'partLengthMm']);if(n>0) row.querySelector('[data-field="'+k+'"]').value=String(n);}
-    };
-    row.querySelector('[data-component]')?.addEventListener('change',fill);
-    row.querySelector('[data-remove]').addEventListener('click',()=>row.remove());
-    (isPart?parts:rem).append(row);fill();
-  }
-  function resetSource() {
-    parts.replaceChildren();rem.replaceChildren();
-    const d=matching()[0]?.dimensions||{};
-    field('width').value=d.sheetWidthMm||'';field('length').value=d.sheetLengthMm||'';
-    addRow(true);
-  }
-  field('purchaseId').addEventListener('change',resetSource);
-  form.querySelector('[data-add-part]').addEventListener('click',()=>addRow(true));
-  form.querySelector('[data-add-rem]').addEventListener('click',()=>addRow(false));
-  form.querySelector('[data-close]').addEventListener('click',()=>backdrop.remove());
-  const readRows=(host,isPart)=>Array.from(host.children,row=>({
-    ...(isPart?{componentId:row.querySelector('[data-component]').value}:{}),
-    ...Object.fromEntries(['x','y','width','length'].map(k=>[k,Number(row.querySelector('[data-field="'+k+'"]').value)]))
-  }));
-  form.addEventListener('submit',async e=>{
-    e.preventDefault();const button=form.querySelector('[type="submit"]'),error=form.querySelector('[data-error]');
-    if(button.disabled) return;button.disabled=true;error.hidden=true;
+  const rows=materials.map((id,i)=>{
+    const choices=sources.filter(s=>s.materialId===id), d=components.find(c=>c.materialId===id)?.dimensions||{};
+    return '<fieldset class="form-grid full" data-source-row><legend>'+escapeHtmlSafe(choices[0].materialName)+'</legend>'+
+      '<label>شراء المصدر<select class="input" data-purchase>'+choices.map(s=>'<option value="'+escapeHtmlSafe(s.id)+'">'+escapeHtmlSafe(s.id)+' · '+escapeHtmlSafe(s.quantity)+'</option>').join('')+'</select></label>'+
+      ['start','count','width','length'].map(k=>'<label>'+({start:'أول رقم لوح من صفر',count:'عدد الألواح',width:'العرض مم',length:'الطول مم'})[k]+
+        '<input class="input" data-field="'+k+'" type="number" step="1" min="'+(k==='start'?0:1)+'" required value="'+escapeHtmlSafe(({start:0,count:1,width:d.sheetWidthMm||'',length:d.sheetLengthMm||''})[k])+'"></label>').join('')+'</fieldset>';
+  }).join('');
+  card.innerHTML='<form class="form-grid"><h3>حفظ مخطط قص للأمر</h3><p class="muted full">اتجاه القطع ثابت حسب العرض. لا يحدث صرف عند الحفظ.</p>'+rows+
+    ['kerfMm','marginMm','gapMm'].map(k=>'<label>'+({kerfMm:'سُمك القص مم',marginMm:'هامش مم',gapMm:'مسافة إضافية مم'})[k]+'<input class="input" name="'+k+'" type="number" min="0" step="1" value="0" required></label>').join('')+
+    '<label>سبب الإصدار<input class="input" name="reason" minlength="3" required></label><p data-error class="inline-error full" hidden></p>'+
+    '<button class="button button-primary" type="submit">حفظ الإصدار</button><button class="button button-quiet" type="button" data-close>إلغاء</button></form>';
+  backdrop.append(card);document.body.append(backdrop);const form=card.querySelector('form');
+  form.querySelector('[data-close]').onclick=()=>backdrop.remove();
+  form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('[type=submit]'),err=form.querySelector('[data-error]');if(button.disabled)return;button.disabled=true;
     try {
-      await onSubmit({purchaseId:field('purchaseId').value,warehouseId:field('warehouseId').value,
-        sheetIndex:Number(field('sheetIndex').value),width:Number(field('width').value),length:Number(field('length').value),
-        parts:readRows(parts,true),remainders:readRows(rem,false),reason:field('reason').value.trim()});
-      backdrop.remove();
-    } catch(err) {error.textContent=err.message||'تعذر حفظ التسوية.';error.hidden=false;}
-    finally {button.disabled=false;}
-  });
-  resetSource();
+      const fd=new FormData(form), sources=[];
+      for(const row of form.querySelectorAll('[data-source-row]')) {
+        const n=k=>Number(row.querySelector('[data-field="'+k+'"]').value), purchaseId=row.querySelector('[data-purchase]').value;
+        if(n('count')>200) throw new Error('الحد الأقصى 200 لوح.');
+        for(let i=0;i<n('count');i++) sources.push({purchaseId,sheetIndex:n('start')+i,widthMm:n('width'),lengthMm:n('length')});
+      }
+      await onSubmit({sources,expectedRevision:order.saved_cut_plan?.revision||0,reason:String(fd.get('reason')).trim(),
+        ...Object.fromEntries(['kerfMm','marginMm','gapMm'].map(k=>[k,Number(fd.get(k))]))});backdrop.remove();
+    } catch(error){err.textContent=error.message;err.hidden=false;} finally{button.disabled=false;}
+  };
+}
+
+function openWorkshopCutPlanReview(order,warehouses,isAdmin,send) {
+  const saved=order.saved_cut_plan;if(!saved?.plan?.sheets?.length)return;
+  const backdrop=document.createElement('div');backdrop.className='modal-backdrop';
+  const card=document.createElement('div');card.className='modal-card';backdrop.append(card);document.body.append(backdrop);
+  const sheets=saved.plan.sheets, labels=new Map((order.production_items||[]).flatMap(i=>(i.components||[]).map(c=>[c.id,i.description])));
+  card.innerHTML='<form class="form-grid"><h3>مراجعة مخطط القص · إصدار '+escapeHtmlSafe(saved.revision)+'</h3>'+
+    '<label>اللوح<select class="input" name="sheet">'+sheets.map(s=>'<option value="'+s.sheetIndex+'">لوح '+(s.sheetIndex+1)+'</option>').join('')+'</select></label>'+
+    '<div class="full" data-preview></div><div class="full" data-controls></div><p class="inline-error full" data-error hidden></p>'+
+    '<button class="button button-quiet" type="button" data-close>إغلاق</button></form>';
+  const form=card.querySelector('form'), field=n=>form.elements.namedItem(n), preview=form.querySelector('[data-preview]'), controls=form.querySelector('[data-controls]');
+  const overlaps=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.length&&a.y+a.length>b.y;
+  function render() {
+    const s=sheets.find(x=>x.sheetIndex===Number(field('sheet').value));if(!s)return;
+    const parts=s.placements.map(p=>({componentId:p.componentId,x:p.xMm,y:p.yMm,width:p.widthMm,length:p.lengthMm}));
+    preview.innerHTML='<svg class="cut-plan-preview" viewBox="0 0 '+s.widthMm+' '+s.lengthMm+'" role="img" aria-label="معاينة القص">'+
+      '<rect width="'+s.widthMm+'" height="'+s.lengthMm+'" fill="#e8edf3" stroke="#475569"/>'+parts.map(p=>
+        '<rect x="'+p.x+'" y="'+p.y+'" width="'+p.width+'" height="'+p.length+'" fill="#75b9a5" stroke="#24584c"/>').join('')+'</svg>'+
+      '<p class="muted">'+escapeHtmlSafe(s.widthMm+' × '+s.lengthMm+' مم · '+parts.map(p=>labels.get(p.componentId)+' '+p.width+'×'+p.length+' ('+p.x+','+p.y+')').join(' · '))+'</p>';
+    const confirmed=(saved.confirmed||[]).includes(s.sheetIndex), settled=(saved.settled||[]).includes(s.sheetIndex);
+    if(settled) {controls.textContent='تمت تسوية اللوح.';return;}
+    if(!confirmed) {
+      controls.innerHTML='<div class="form-grid"><label>العرض الفعلي مم<input class="input" name="width" type="number" min="1" required value="'+s.widthMm+'"></label>'+
+        '<label>الطول الفعلي مم<input class="input" name="length" type="number" min="1" required value="'+s.lengthMm+'"></label>'+
+        s.placements.map((p,i)=>'<fieldset class="form-grid full" data-measure="'+i+'"><legend>'+escapeHtmlSafe(labels.get(p.componentId)||'قطعة')+' · '+(i+1)+'</legend>'+
+          ['xMm','yMm','widthMm','lengthMm'].map(k=>'<label>'+({xMm:'X',yMm:'Y',widthMm:'العرض',lengthMm:'الطول'})[k]+'<input class="input" data-dim="'+k+'" type="number" step="1" min="'+(['xMm','yMm'].includes(k)?0:1)+'" required value="'+Number(p[k])+'"></label>').join('')+'</fieldset>').join('')+
+        '<label><input name="pieces" type="checkbox" required> راجعت اتجاه ومقاسات ومواضع كل القطع</label><button class="button button-primary" type="submit">تأكيد مسؤول الورشة</button></div>';
+      form.onsubmit=async e=>{e.preventDefault();await run('workshop.cut-plan.confirm',{planId:saved.id,revision:saved.revision,sheetIndex:s.sheetIndex,
+        widthMm:Number(field('width').value),lengthMm:Number(field('length').value),piecesConfirmed:field('pieces').checked,confirmed:true,
+        measurements:Array.from(controls.querySelectorAll('[data-measure]'),(row,i)=>({componentId:s.placements[i].componentId,copyIndex:s.placements[i].copyIndex,
+          ...Object.fromEntries(['xMm','yMm','widthMm','lengthMm'].map(k=>[k,Number(row.querySelector('[data-dim="'+k+'"]').value)]))}))});};
+    } else if(isAdmin) {
+      const candidates=s.remainderCandidates||[];
+      controls.innerHTML='<div class="form-grid"><label>مخزن البواقي<select class="input" name="warehouse" required>'+warehouses.map(w=>'<option value="'+escapeHtmlSafe(w.id)+'">'+escapeHtmlSafe(w.name)+'</option>').join('')+'</select></label>'+
+        candidates.map((r,i)=>'<label><input type="checkbox" data-rem="'+i+'"> باقي صالح '+escapeHtmlSafe(r.widthMm+'×'+r.lengthMm+' عند '+r.xMm+','+r.yMm)+'</label>').join('')+
+        '<label>سبب التسوية<input name="reason" class="input" minlength="3" required></label><button class="button button-primary" type="submit">ترحيل تسوية اللوح</button></div>';
+      form.onsubmit=async e=>{e.preventDefault();const remainders=Array.from(controls.querySelectorAll('[data-rem]:checked'),el=>{
+        const r=candidates[Number(el.dataset.rem)];return {x:r.xMm,y:r.yMm,width:r.widthMm,length:r.lengthMm};});
+        await run('workshop.sheet.settle',{planId:saved.id,revision:saved.revision,planSheetIndex:s.sheetIndex,purchaseId:s.source.purchaseId,
+          sheetIndex:s.source.sheetIndex,warehouseId:field('warehouse').value,width:s.widthMm,length:s.lengthMm,parts,remainders,reason:field('reason').value});};
+    } else {controls.textContent='تم تأكيد المقاسات، وفي انتظار التسوية المالية.';form.onsubmit=e=>e.preventDefault();}
+  }
+  async function run(command,payload) {
+    const button=controls.querySelector('[type=submit]'),err=form.querySelector('[data-error]');if(button?.disabled)return;if(button)button.disabled=true;
+    try{await send(command,payload);backdrop.remove();}catch(error){err.textContent=error.message;err.hidden=false;}finally{if(button)button.disabled=false;}
+  }
+  field('sheet').onchange=render;form.querySelector('[data-close]').onclick=()=>backdrop.remove();render();
 }
 
 function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {

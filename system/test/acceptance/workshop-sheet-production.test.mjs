@@ -9,6 +9,7 @@ import { reconcileWorkshopMaterialIssue } from '../../src/workshop/material-issu
 import { seedWorkshopQualityPhoto } from '../helpers/synthetic-workshop-quality.mjs';
 import { reserveOffcut } from '../../src/finance/offcut-service.mjs';
 import { confirmOffcutCut } from '../../src/workshop/offcut-cut-service.mjs';
+import { confirmWorkshopCutPlanSheet } from '../../src/workshop/saved-cut-plan-service.mjs';
 import { postOffcutCutCost } from '../../src/workshop/offcut-cost-review-service.mjs';
 
 test('mixed sheet and repeated rework retain physical and monetary balances',async()=>{
@@ -45,6 +46,14 @@ test('mixed sheet and repeated rework retain physical and monetary balances',asy
     assert.throws(()=>validateSheetGeometry({...input,remainders:[{x:0,y:0,width:10,length:10}]}),e=>e.code==='SHEET_OVERLAP');
     const financial=actor('finance.manage');
     await assert.rejects(()=>adapter.transaction(tx=>settleWorkshopSheet(tx,{...financial,role:'operations'},input)),e=>e.code==='SHEET_FORBIDDEN');
+    await assert.rejects(()=>adapter.transaction(tx=>settleWorkshopSheet(tx,financial,input)),e=>e.code==='CUT_REV_CONFIRM_REQUIRED');
+    const planId=randomUUID(),sheet={sheetIndex:0,widthMm:100,lengthMm:100,source:{purchaseId:purchase,sheetIndex:0},
+      placements:input.parts.map(p=>({componentId:p.componentId,copyIndex:0,xMm:p.x,yMm:p.y,widthMm:p.width,lengthMm:p.length,
+        occupiedWidthMm:p.width,occupiedLengthMm:p.length,rotationDegrees:0}))};
+    await pg.query(`INSERT INTO workshop_cut_plan_revisions(id,workshop_order_id,quote_version_id,revision,status,plan,reason,created_by,operation_id)
+      VALUES ($1,$2,$3,1,'selected',$4::jsonb,'Synthetic measured plan',$5,$1)`,[planId,order.id,order.q,JSON.stringify({sheets:[sheet],marginMm:0}),uid]);
+    await adapter.transaction(tx=>confirmWorkshopCutPlanSheet(tx,actor(),{planId,revision:1,sheetIndex:0,widthMm:100,lengthMm:100,confirmed:true,piecesConfirmed:true,measurements:sheet.placements}));
+    Object.assign(input,{planId,revision:1,planSheetIndex:0});
     const settled=await adapter.transaction(tx=>settleWorkshopSheet(tx,financial,input));
     assert.equal(settled.offcutIds.length,2);assert.equal(settled.consumedPiasters,'60000');assert.equal(settled.remainderPiasters,'40000');
     assert.equal((await adapter.transaction(tx=>settleWorkshopSheet(tx,financial,input))).duplicate,true);

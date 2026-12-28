@@ -37,8 +37,9 @@ export async function settleWorkshopSheet(tx,a,input) {
   const purchase=id(input?.purchaseId), warehouse=id(input?.warehouseId), index=input?.sheetIndex;
   const why=String(input?.reason??'').trim();
   if(!Number.isSafeInteger(index)||index<0||why.length<3||why.length>500) fail('SHEET_INPUT','راجع رقم اللوح والسبب.',400);
-  const g=validateSheetGeometry(input), geometry={width:g.width,length:g.length,parts:g.parts,remainders:g.remainders,
-    usedArea:String(g.used),wasteArea:String(g.waste),reason:why,warehouseId:warehouse};
+  const g=validateSheetGeometry(input), planRef=input?.planId?{planId:id(input.planId),revision:input.revision,planSheetIndex:input.planSheetIndex}:null;
+  const geometry={width:g.width,length:g.length,parts:g.parts,remainders:g.remainders,
+    usedArea:String(g.used),wasteArea:String(g.waste),reason:why,warehouseId:warehouse,...(planRef?{planRef}:{})};
   await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',[`sheet-settlement:${purchase}:${index}`]);
   const prior=(await tx.query('SELECT * FROM workshop_sheet_settlements WHERE operation_id=$1',[a.operationId])).rows[0];
   if(prior) {
@@ -47,7 +48,8 @@ export async function settleWorkshopSheet(tx,a,input) {
     const {offcutIds,sourceQuantity,...submitted}=prior.geometry;
     if(prior.workshop_order_id!==a.entityId||prior.purchase_id!==purchase||prior.sheet_index!==index||prior.recorded_by!==a.userId||
       JSON.stringify(canonical(submitted))!==JSON.stringify(canonical(geometry))) fail('SHEET_REPLAY','معرّف التسوية مستخدم بتفاصيل مختلفة.');
-    return {status:'applied',duplicate:true,id:prior.id};
+    const version=(await tx.query('SELECT version FROM workshop_orders WHERE id=$1',[a.entityId])).rows[0].version;
+    return {status:'applied',entityVersion:version,duplicate:true,id:prior.id};
   }
   if((await tx.query('SELECT 1 FROM workshop_sheet_settlements WHERE purchase_id=$1 AND sheet_index=$2',[purchase,index])).rows[0])
     fail('SHEET_ALREADY_SETTLED','اللوح ده اتسوّى بالفعل.');
@@ -58,6 +60,27 @@ export async function settleWorkshopSheet(tx,a,input) {
     fail('SHEET_SOURCE','اختار شراء ألواح صالح ورقم لوح داخل الكمية.');
   const order=(await tx.query(`SELECT approved_quote_version_id,status FROM workshop_orders WHERE id=$1 FOR UPDATE`,[a.entityId])).rows[0];
   if(!order||!['in_progress','quality_review'].includes(order.status)) fail('SHEET_ORDER','ابدأ تصنيع الأمر قبل تسوية القص.');
+  const latest=(await tx.query('SELECT * FROM workshop_cut_plan_revisions WHERE workshop_order_id=$1 ORDER BY revision DESC LIMIT 1 FOR UPDATE',[a.entityId])).rows[0];
+  if(!latest||!planRef) fail('CUT_REV_CONFIRM_REQUIRED','احفظ مخطط القص وأكد المقاسات قبل أي حركة مخزون.');
+  if(latest||planRef) {
+    if(!planRef||!latest||latest.id!==planRef.planId||latest.status!=='selected'||latest.revision!==planRef.revision||
+      latest.quote_version_id!==order.approved_quote_version_id) fail('CUT_REV_STALE','اختار أحدث مخطط معتمد.');
+    const sheet=latest.plan.sheets.find(s=>s.sheetIndex===planRef.planSheetIndex);
+    if(!sheet||sheet.source.purchaseId!==purchase||sheet.source.sheetIndex!==index||sheet.widthMm!==g.width||sheet.lengthMm!==g.length)
+      fail('CUT_REV_SOURCE','مصدر اللوح أو مقاسه مختلف عن المخطط.');
+    const confirmed=(await tx.query('SELECT measurements FROM workshop_cut_plan_confirmations WHERE plan_id=$1 AND sheet_index=$2',[latest.id,planRef.planSheetIndex])).rows[0];
+    if(!confirmed) fail('CUT_REV_CONFIRM_REQUIRED','يلزم تأكيد مسؤول الورشة للمقاسات قبل الصرف.');
+    const expected=sheet.placements.map(p=>`${p.componentId}:${p.xMm}:${p.yMm}:${p.widthMm}:${p.lengthMm}`).sort();
+    const actual=g.parts.map(p=>`${p.componentId}:${p.x}:${p.y}:${p.width}:${p.length}`).sort();
+    if(JSON.stringify(expected)!==JSON.stringify(actual)||sheet.placements.some(p=>p.rotationDegrees!==0))
+      fail('CUT_REV_GEOMETRY','القطع لا تطابق المخطط المؤكد. اعمل إصدارًا جديدًا.');
+    for(const r of g.remainders) {
+      const m=latest.plan.marginMm;
+      if(r.x<m||r.y<m||r.x+r.width>g.width-m||r.y+r.length>g.length-m||sheet.placements.some(p=>
+        r.x<p.xMm+p.occupiedWidthMm&&r.x+r.width>p.xMm&&r.y<p.yMm+p.occupiedLengthMm&&r.y+r.length>p.yMm))
+        fail('CUT_REV_REMAINDER','الباقي يتداخل مع القطع أو مسافة القص.');
+    }
+  }
   const issue=(await tx.query(`SELECT planned_quantity::text AS planned FROM workshop_material_issues WHERE workshop_order_id=$1 AND material_id=$2 AND status='open' FOR UPDATE`,[a.entityId,source.material_id])).rows[0];
   if(!issue) fail('SHEET_ISSUE','لا يوجد صرف مفتوح للخامة على الأمر.');
   const components=(await tx.query(`SELECT ic.id,ic.dimensions FROM item_components ic JOIN quote_items qi ON qi.id=ic.quote_item_id
@@ -96,7 +119,11 @@ export async function settleWorkshopSheet(tx,a,input) {
     quantity:fmt(10000n-remQty),allocationDate:day,reason:why});
   geometry.offcutIds=offcutIds;geometry.sourceQuantity=fmt(10000n-remQty);
   await tx.query(`INSERT INTO workshop_sheet_settlements(id,workshop_order_id,purchase_id,sheet_index,geometry,consumption_allocation_id,
-    consumed_piasters,remainder_piasters,operation_id,recorded_by) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10)`,
-  [a.operationId,a.entityId,purchase,index,JSON.stringify(geometry),child.entityId,consumption.amountPiasters,remainderValue.toString(),a.operationId,a.userId]);
-  return {status:'applied',id:a.operationId,offcutIds,consumedPiasters:consumption.amountPiasters,remainderPiasters:remainderValue.toString()};
+    consumed_piasters,remainder_piasters,operation_id,recorded_by,cut_plan_revision_id,cut_plan_sheet_index) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12)`,
+  [a.operationId,a.entityId,purchase,index,JSON.stringify(geometry),child.entityId,consumption.amountPiasters,remainderValue.toString(),a.operationId,a.userId,planRef?.planId??null,planRef?.planSheetIndex??null]);
+  if(planRef) await tx.query(`UPDATE workshop_cut_plan_revisions SET status='consumed' WHERE id=$1 AND
+    (SELECT COUNT(*) FROM workshop_sheet_settlements WHERE cut_plan_revision_id=$1)=jsonb_array_length(plan->'sheets')`,[planRef.planId]);
+  const version=(await tx.query('UPDATE workshop_orders SET version=version+1 WHERE id=$1 RETURNING version',[a.entityId])).rows[0].version;
+  const details={id:a.operationId,offcutIds,consumedPiasters:consumption.amountPiasters,remainderPiasters:remainderValue.toString()};
+  return {status:'applied',entityVersion:version,...details,details};
 }

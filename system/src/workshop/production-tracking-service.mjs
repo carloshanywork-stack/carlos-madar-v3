@@ -24,6 +24,9 @@ async function audit(tx,a,action,data) {
   await tx.query(`INSERT INTO audit_log (id,actor_id,device_id,operation_id,action,entity_type,entity_id,occurred_at,after_data)
     VALUES ($1,$2,$3,$4,$5,'workshop_order',$6,NOW(),$7::jsonb)`,[a.operationId,a.userId,a.deviceId,a.operationId,action,a.entityId,JSON.stringify(data)]);
 }
+async function bumpOrder(tx,id) {
+  return (await tx.query('UPDATE workshop_orders SET version=version+1 WHERE id=$1 RETURNING version',[id])).rows[0].version;
+}
 export async function productionProgress(tx,orderId) {
   const rows=(await tx.query(`SELECT qi.id,qi.description,qi.quantity::text AS base,
     COALESCE((SELECT SUM(c.quantity_delta) FROM workshop_change_orders c LEFT JOIN workshop_production_scope s ON s.change_order_id=c.id
@@ -61,7 +64,7 @@ export async function recordProduction(tx,a,input) {
   if(prior) {
     if(prior.workshop_order_id!==a.entityId||prior.quote_item_id!==item||prior.kind!==kind||qty(prior.quantity)!==n||prior.reason!==why||prior.cycle_id!==cycle||prior.recorded_by!==a.userId)
       fail('PRODUCTION_REPLAY','معرّف العملية مستخدم بتفاصيل مختلفة.');
-    return {status:'applied',duplicate:true,cycleId:cycle};
+    return {status:'applied',entityVersion:(await tx.query('SELECT version FROM workshop_orders WHERE id=$1',[a.entityId])).rows[0].version,duplicate:true,cycleId:cycle};
   }
   const p=await productionProgress(tx,a.entityId), row=p.items.find(i=>i.id===item);
   if(!row) fail('PRODUCTION_ITEM','المنتج خارج نطاق الأمر.');
@@ -76,9 +79,9 @@ export async function recordProduction(tx,a,input) {
     const good=qty(row.good), required=qty(row.required), excess=(good+n>required?good+n-required:0n)-(good>required?good-required:0n);
     if(excess>0n) await tx.query('INSERT INTO workshop_excess_reviews(production_event_id,quantity) VALUES ($1,$2)',[a.operationId,fmt(excess)]);
   }
-  await tx.query("UPDATE workshop_orders SET status=CASE WHEN $2='rework_open' AND status='ready' THEN 'in_progress' ELSE status END,version=version+1 WHERE id=$1",[a.entityId,kind]);
+  const version=(await tx.query("UPDATE workshop_orders SET status=CASE WHEN $2='rework_open' AND status='ready' THEN 'in_progress' ELSE status END,version=version+1 WHERE id=$1 RETURNING version",[a.entityId,kind])).rows[0].version;
   await audit(tx,a,'workshop.production.recorded',{kind,quoteItemId:item,quantity:fmt(n),cycleId:cycle,reason:why});
-  return {status:'applied',duplicate:false,cycleId:cycle};
+  return {status:'applied',entityVersion:version,duplicate:false,cycleId:cycle,details:{cycleId:cycle}};
 }
 export async function mapProductionScope(tx,a,input) {
   auth(a,true);const o=await order(tx,a), change=id(input?.changeOrderId), item=id(input?.quoteItemId), why=reason(input?.reason);
@@ -87,7 +90,7 @@ export async function mapProductionScope(tx,a,input) {
   if(!valid) fail('PRODUCTION_SCOPE','التعديل أو المنتج غير معتمد للأمر.');
   await tx.query('INSERT INTO workshop_production_scope(change_order_id,quote_item_id,approved_by,operation_id,reason) VALUES ($1,$2,$3,$4,$5)',[change,item,a.userId,a.operationId,why]);
   await audit(tx,a,'workshop.production.scope-mapped',{changeOrderId:change,quoteItemId:item,reason:why});
-  return {status:'applied'};
+  return {status:'applied',entityVersion:await bumpOrder(tx,a.entityId)};
 }
 export async function reviewReworkCost(tx,a,input) {
   auth(a,true);await order(tx,a);const cycle=id(input?.cycleId), why=reason(input?.reason), allocation=input?.allocationId?id(input.allocationId):null;
@@ -98,7 +101,7 @@ export async function reviewReworkCost(tx,a,input) {
   await tx.query(`INSERT INTO workshop_rework_cost_reviews(cycle_id,workshop_order_id,allocation_id,reason,reviewed_by,operation_id)
     VALUES ($1,$2,$3,$4,$5,$6)`,[cycle,a.entityId,allocation,why,a.userId,a.operationId]);
   await audit(tx,a,'workshop.rework.cost-reviewed',{cycleId:cycle,allocationId:allocation,reason:why});
-  return {status:'applied'};
+  return {status:'applied',entityVersion:await bumpOrder(tx,a.entityId)};
 }
 export async function reviewProductionExcess(tx,a,input) {
   auth(a,true);await order(tx,a);const event=id(input?.eventId), why=reason(input?.reason);
@@ -107,5 +110,5 @@ export async function reviewProductionExcess(tx,a,input) {
     AND r.reviewed_by IS NULL RETURNING r.production_event_id`,[event,a.entityId,a.userId,why,a.operationId]);
   if(!updated.rows[0]) fail('PRODUCTION_EXCESS_REVIEW','الزيادة غير متاحة للمراجعة أو تمت مراجعتها.');
   await audit(tx,a,'workshop.production.excess-reviewed',{eventId:event,reason:why});
-  return {status:'applied'};
+  return {status:'applied',entityVersion:await bumpOrder(tx,a.entityId)};
 }

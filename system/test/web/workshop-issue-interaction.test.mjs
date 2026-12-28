@@ -42,7 +42,6 @@ test('production and sheet controls submit the selected order and parsed geometr
   const end=source.indexOf("        if (action === 'quality-photo')",start);
   for(const [action,values,command] of [
     ['production',{quoteItemId:'item',kind:'rework_close',quantity:'2',cycleId:'cycle',reason:'Review'},'workshop.production.record'],
-    ['sheet-settle',{purchaseId:'purchase',warehouseId:'warehouse',sheetIndex:0,width:100,length:100,parts:[{componentId:'c',x:0,y:0,width:10,length:20}],remainders:[],reason:'Cut'},'workshop.sheet.settle'],
     ['production-scope',{changeOrderId:'change',quoteItemId:'item',reason:'Scope'},'workshop.production.scope'],
     ['rework-cost',{cycleId:'cycle',allocationId:'allocation',reason:'Cost'},'workshop.rework.cost.review'],
     ['production-excess',{eventId:'event',reason:'Review'},'workshop.production.excess.review']]) {
@@ -50,12 +49,11 @@ test('production and sheet controls submit the selected order and parsed geometr
     const button={getAttribute:key=>({'data-wk-action':action,'data-wk-id':'order','data-wk-ver':'1'})[key],addEventListener:(_,fn)=>{click=fn;}};
     runInNewContext(source.slice(start,end)+'\n});\n});',{
       content:{querySelectorAll:()=>[button]},rows:[{id:'order',production_items:[{id:'item',description:'Item',quantity:'2',good:'1',components:[]}],production_cycles:[],production_changes:[]}],
-      data:{offcutWarehouses:[]},openSimpleActionDialog:x=>{dialog=x;},openWorkshopSheetSettlementDialog:x=>{dialog=x;},
+      data:{offcutWarehouses:[]},openSimpleActionDialog:x=>{dialog=x;},
       submitV3SyncOperation:async(...x)=>{op=x;},renderWorkshopConsole:async()=>{},statusFilter:''
     });
     await click();await dialog.onSubmit(values);
     assert.equal(op[0],command);assert.equal(op[2],'order');
-    if(action==='sheet-settle') {assert.equal(op[3].width,100);assert.equal(op[3].parts[0].width,10);}
     if(action==='production') assert.equal(op[3].cycleId,'cycle');
   }
 });

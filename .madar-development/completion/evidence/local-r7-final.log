@@ -1,0 +1,19 @@
+✔ saved revisions require measured confirmation and preserve source value; irregular reuse stays inside outline (5214.9435ms)
+✔ mixed sheet and repeated rework retain physical and monetary balances (4494.9491ms)
+✔ cut plan API returns an authenticated review-only rectangle proposal and SVG (49.1902ms)
+✔ cut plan API requires a V3 admin session and workshop permission (2.5938ms)
+✔ dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset (3950.9834ms)
+✔ offcuts keep dimension and book value, then reserve/release atomically and idempotently (3615.0883ms)
+✔ offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically (2550.4373ms)
+✔ saved plan review submits measured pieces before prefilling settlement (5.0649ms)
+✔ material reconciliation button submits the issue id and entered quantities (4.1735ms)
+✔ timer button opens its own dialog without an unrelated action variable (2.2652ms)
+✔ production and sheet controls submit the selected order and parsed geometry (3.4104ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22281.6026

@@ -268,7 +268,7 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
   const leadDays = await readDeliveryAlertLeadDays(db, deliveryAlertLeadDays);
   const todayDate = cairoDateString();
   const res = await db.query(`
-    SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version, w.received_at,
+      SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version, w.received_at, w.responsible_employee_id,
            COALESCE((SELECT jsonb_agg(jsonb_build_object('id',q.id,'description',q.description,'quantity',q.quantity::text,
              'good',COALESCE((SELECT SUM(CASE WHEN e.kind='rework_open' THEN -e.quantity ELSE e.quantity END)
                FROM workshop_production_events e WHERE e.quote_item_id=q.id AND e.workshop_order_id=w.id),0)::text,
@@ -287,7 +287,11 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
            COALESCE((SELECT jsonb_agg(jsonb_build_object('id',c.id,'delta',c.quantity_delta::text,'itemId',s.quote_item_id)) FROM workshop_change_orders c
              LEFT JOIN workshop_production_scope s ON s.change_order_id=c.id
              WHERE c.workshop_order_id=w.id AND c.status='approved' AND c.quantity_delta<>0),'[]'::jsonb) AS production_changes,
-           COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'materialId',p.material_id,'materialName',m.name,'quantity',p.quantity::text))
+             (SELECT jsonb_build_object('id',p.id,'revision',p.revision,'status',p.status,'plan',p.plan,
+               'confirmed',COALESCE((SELECT jsonb_agg(c.sheet_index) FROM workshop_cut_plan_confirmations c WHERE c.plan_id=p.id),'[]'::jsonb),
+               'settled',COALESCE((SELECT jsonb_agg(s.cut_plan_sheet_index) FROM workshop_sheet_settlements s WHERE s.cut_plan_revision_id=p.id),'[]'::jsonb))
+               FROM workshop_cut_plan_revisions p WHERE p.workshop_order_id=w.id ORDER BY p.revision DESC LIMIT 1) AS saved_cut_plan,
+             COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'materialId',p.material_id,'materialName',m.name,'quantity',p.quantity::text))
              FROM workshop_material_purchases p JOIN materials m ON m.id=p.material_id WHERE p.status='posted' AND p.unit='sheet' AND EXISTS(SELECT 1 FROM workshop_material_issues i
                WHERE i.workshop_order_id=w.id AND i.material_id=p.material_id AND i.status='open')),'[]'::jsonb) AS sheet_sources,
            COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.id,'materialName',m.name,'planned',i.planned_quantity::text,
@@ -337,6 +341,8 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
       });
       return {
         ...row,
+        saved_cut_plan: principal.role==='admin' || (principal.role==='operations' && principal.employeeId && principal.employeeId===row.responsible_employee_id)
+          ? row.saved_cut_plan : null,
         sheet_sources: canSeeFinance ? row.sheet_sources : [],
         deliveryDeadline: row.delivery_deadline ?? null,
         isUrgent: row.is_urgent === true,
