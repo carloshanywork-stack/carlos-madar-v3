@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
 import { repriceQuotationsForMaterial } from '../workshop/quotation-material-repricing.mjs';
+import { revalueOffcutsAfterPurchase } from './inventory-revaluation-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
@@ -635,6 +636,7 @@ export async function createInventoryPurchase(db, actor, request) {
         amount: line.totalPiasters, sourceType: 'purchase', sourceId: actor.entityId, occurredAt
       });
       await setLastActualPrice(tx, line.materialId, line.unit, line.unitCostPiasters, actor.userId);
+      await revalueOffcutsAfterPurchase(tx, actor, line.materialId, line.unitCostPiasters, line.unit);
     }
     if (normalized.paidFrom === 'custody') {
       await insertCustodyMovement(tx, actor, {

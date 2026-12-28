@@ -16,6 +16,7 @@ import {
   saveUserTablePreference
 } from '../../src/finance/v5-persistence-service.mjs';
 import { listOverdueSalesInvoices } from '../../src/finance/sales-invoice-service.mjs';
+import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
 
 const systemRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -35,7 +36,13 @@ test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, 
 
     // 1. D004/005/021 persistent revaluation history
     const matId = randomUUID();
-    await pg.query("INSERT INTO materials (id, code, name, unit, status, created_at, updated_at) VALUES ($1,'M-V5','أكريليك 5مم','sheet','active',NOW(),NOW())", [matId]);
+    await pg.query("INSERT INTO materials (id, code, name, unit, width, length, status, created_at, updated_at) VALUES ($1,'M-V5','أكريليك 5مم','sheet',1000,1000,'active',NOW(),NOW())", [matId]);
+    const offcutId = randomUUID();
+    await pg.query(`INSERT INTO offcuts (id,material_id,origin_type,origin_id,width,length,remaining_area,book_value_piasters,quality,status,created_at,operation_id)
+      VALUES ($1,$2,'manual_import',$3,500,1000,500000,50000,'usable','available',NOW(),$4)`, [offcutId,matId,randomUUID(),randomUUID()]);
+    const priceId = randomUUID();
+    await pg.query(`INSERT INTO material_prices (id,material_id,price_kind,price_piasters,unit,effective_from,approved_by,operation_id)
+      VALUES ($1,$2,'actual',140000,'sheet',NOW(),$3,$4)`, [priceId,matId,meta.adminUserId,randomUUID()]);
     const reval = await adapter.transaction((tx) => persistInventoryRevaluation(tx, admin, {
       materialId: matId,
       newLastPurchasePricePiasters: 140_000,
@@ -45,6 +52,30 @@ test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, 
     assert.equal(reval.totalRevaluationDeltaPiasters, '20000');
     const histRows = await pg.query('SELECT original_cost_piasters::text AS orig, revalued_value_piasters::text AS rev, delta_piasters::text AS d FROM inventory_revaluation_history WHERE material_id=$1', [matId]);
     assert.deepEqual(histRows.rows[0], { orig: '50000', rev: '70000', d: '20000' });
+    assert.equal((await pg.query('SELECT book_value_piasters::text AS value FROM offcuts WHERE id=$1', [offcutId])).rows[0].value, '70000');
+    assert.equal(reval.revaluedOffcuts[0].offcutId, offcutId);
+    assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM inventory_revaluation_history WHERE offcut_id<>$1 AND material_id=$2', [offcutId, matId])).rows[0].n, 0);
+    await assert.rejects(adapter.transaction(tx => persistInventoryRevaluation(tx, ops, {
+      materialId: matId, newLastPurchasePricePiasters: 140000
+    })), e => e.code === 'FORBIDDEN');
+    await assert.rejects(adapter.transaction(tx => persistInventoryRevaluation(tx, { ...admin, operationId: randomUUID() }, {
+      materialId: matId, newLastPurchasePricePiasters: 999999
+    })), e => e.code === 'INVENTORY_LAST_PURCHASE_PRICE_REQUIRED');
+    await pg.query('UPDATE material_prices SET price_piasters=120000 WHERE id=$1', [priceId]);
+    const sessionId = randomUUID();
+    await pg.query(`INSERT INTO sessions (id,user_id,device_id,token_hash,issued_at,expires_at)
+      VALUES ($1,$2,$3,$4,NOW(),NOW()+INTERVAL '1 hour')`, [sessionId,meta.adminUserId,meta.adminDeviceId,'a'.repeat(64)]);
+    const principal = { userId: meta.adminUserId, deviceId: meta.adminDeviceId, sessionId, appCode: 'web', role: 'admin', permissionCodes: ['finance.manage'] };
+    const operation = { command: 'inventory.revaluation.record', envelope: { operationId: randomUUID(), entityId: matId,
+      entityType: 'material', schemaVersion: 1, baseVersion: null, occurredAt: new Date().toISOString() },
+      payload: { materialId: matId, newLastPurchasePricePiasters: 120000 } };
+    const dispatch = createV3OperationDispatcher(adapter);
+    const again = (await dispatch(principal, [operation])).results[0].response;
+    assert.equal(again?.status, 'applied', JSON.stringify(again));
+    assert.equal(again.details.totalRevaluationDeltaPiasters, '-10000');
+    assert.equal((await dispatch(principal, [operation])).results[0].response.status, 'applied');
+    assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM inventory_revaluation_history WHERE operation_id=$1', [operation.envelope.operationId])).rows[0].n, 1);
+    assert.equal((await pg.query('SELECT original_cost_piasters::text AS value FROM inventory_revaluation_history WHERE operation_id=$1', [operation.envelope.operationId])).rows[0].value, '50000');
 
     // 2. D046/090 shortage: unknown stays NULL; supervisor does NOT see estimated cost
     const woId = (await pg.query('SELECT id FROM workshop_orders LIMIT 1')).rows[0].id;

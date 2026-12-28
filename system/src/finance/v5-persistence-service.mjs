@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { getPricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
-import { revalueRemainingAndOffcuts, resolveShortageCost } from './inventory-valuation.mjs';
+import { resolveShortageCost } from './inventory-valuation.mjs';
+import { revalueStoredOffcuts } from './inventory-revaluation-service.mjs';
 import { evaluateAttendanceDay, reconcileAttendanceImport } from '../payroll/attendance-service.mjs';
 
 function requireAdmin(principal, msg = 'هذا الإجراء متاح للأدمن فقط.') {
@@ -18,33 +19,14 @@ function requireUser(principal) {
  * D004, D005, D021: Persists offcut revaluation history without rewriting historical issues.
  */
 export async function persistInventoryRevaluation(tx, actor, input) {
-  requireAdmin(actor, 'إعادة تقييم المخزون والبواقي متاحة للأدمن فقط.');
-  const reval = revalueRemainingAndOffcuts(input);
-  const opId = actor.operationId || randomUUID();
-  for (const off of reval.revaluedOffcuts) {
-    await tx.query(
-      `INSERT INTO inventory_revaluation_history
-        (id, material_id, offcut_id, valuation_basis, original_cost_piasters, previous_value_piasters, revalued_value_piasters, delta_piasters, last_purchase_price_piasters, revalued_at, actor_id, operation_id)
-       VALUES ($1,$2,$3,'last_purchase_price',$4,$5,$6,$7,$8,$9,$10,$11)`,
-      [
-        randomUUID(), reval.materialId, off.offcutId ?? null,
-        off.originalCostPiasters, off.previousValuePiasters, off.revaluedValuePiasters,
-        off.deltaPiasters, reval.newLastPurchasePricePiasters, reval.revaluedAt,
-        actor.userId, opId
-      ]
-    );
+  if (actor?.entityId && actor.entityId !== input?.materialId) {
+    throw new DomainError('INVENTORY_MATERIAL_MISMATCH', 409, 'معرّف الخامة لا يطابق العملية.');
   }
-  await tx.query(
-    `INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
-     VALUES ($1,$2,$3,'inventory.revalued_last_purchase','material',$4,NOW(),$5::jsonb)`,
-    [randomUUID(), actor.userId, opId, reval.materialId, JSON.stringify({
-      newLastPurchasePricePiasters: reval.newLastPurchasePricePiasters,
-      offcutsCount: reval.revaluedOffcuts.length,
-      totalRevaluationDeltaPiasters: reval.totalRevaluationDeltaPiasters,
-      preservedIssuesCount: reval.preservedIssues.length
-    })]
-  );
-  return reval;
+  const result = await revalueStoredOffcuts(tx, actor, input);
+  return Object.freeze({ status: 'applied', entityVersion: 1, ...result, details: {
+    materialId: result.materialId, totalRevaluationDeltaPiasters: result.totalRevaluationDeltaPiasters,
+    offcutsCount: result.revaluedOffcuts.length
+  } });
 }
 
 /**

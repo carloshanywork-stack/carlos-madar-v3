@@ -1,6 +1,7 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
 > Current takeover evidence and limitations are in [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md). Historical readiness columns are not proof of full integration. In particular, check the limited scope of D075, D077 and the control evidence before treating a row as accepted.
+> The later [R2 financial review](24-R2-MANUAL-FINANCIAL-REVIEW.md) records individual evidence and remaining gaps for inventory, treasury, custody and payroll. Its scoped results supersede historical readiness labels for those decisions.
 
 > Generated directly from `.madar-development/MADAR-V3-STANDALONE-PROMPT-V5.md` and actual workspace verification on 2026-12-27.
 > Readiness states are strictly separated: `CODE IMPLEMENTED`, `VERIFIED LOCALLY`, `VERIFIED IN ISOLATED BROWSER`, `VERIFIED ON VERCEL` (PENDING — no local CLI/auth), `VERIFIED ON PHYSICAL DEVICE` (BLOCKED — no device), `OWNER ACCEPTED` (PENDING).

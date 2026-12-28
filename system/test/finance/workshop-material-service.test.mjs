@@ -165,4 +165,29 @@ test('workshop purchases update actual price without sheet stock and cost alloca
     FROM journal_entries je JOIN journal_lines jl ON jl.journal_entry_id=je.id
     WHERE je.source_type IN ('workshop_material_purchase','workshop_material_consumption')`);
   assert.equal(journal.rows[0].debits, journal.rows[0].credits);
+
+  const priorCosts = async () => (await db.query(`SELECT id, amount_piasters::text AS amount FROM workshop_material_cost_allocations
+    WHERE purchase_id=$1 AND status='posted' ORDER BY id`, [purchase.purchaseId])).rows;
+  const frozen = await priorCosts();
+  await db.query('UPDATE materials SET width=1000, length=1000 WHERE id=$1', [ids.material]);
+  const remainder = await createManualOffcut(db, actor(ids.admin), {
+    materialId: ids.material, warehouseId: ids.offcutWarehouse, widthMm: '500', lengthMm: '1000',
+    bookValuePiasters: 2500, quality: 'usable', reason: 'Synthetic half sheet'
+  });
+  const newPurchase = await createWorkshopMaterialPurchase(db, actor(ids.admin), {
+    materialId: ids.material, quantity: '1', unit: 'piece', totalPiasters: '7000',
+    purchaseDate: '2026-12-14', paidFrom: 'treasury', reason: 'Synthetic later purchase at new price'
+  });
+  assert.equal((await db.query("SELECT price_piasters::text AS price FROM material_prices WHERE material_id=$1 AND price_kind='actual' AND effective_to IS NULL", [ids.material])).rows[0].price, '7000');
+  assert.equal((await db.query('SELECT book_value_piasters::text AS value FROM offcuts WHERE id=$1', [remainder.offcutId])).rows[0].value, '3500');
+  assert.deepEqual((await db.query(`SELECT original_cost_piasters::text AS original, delta_piasters::text AS delta
+    FROM inventory_revaluation_history WHERE offcut_id=$1`, [remainder.offcutId])).rows[0], { original: '2500', delta: '1000' });
+  assert.deepEqual(await priorCosts(), frozen);
+  assert.equal(frozen.reduce((sum, row) => sum + Number(row.amount), 0), 10000);
+  const newAllocation = await allocateWorkshopMaterialCost(db, actor(ids.admin), {
+    purchaseId: newPurchase.purchaseId, workshopOrderId: ids.order, quantity: '0.5',
+    allocationDate: '2026-12-14', costCenterId: ids.costCenter, reason: 'Synthetic new-price allocation'
+  });
+  assert.equal(newAllocation.amountPiasters, '3500');
+  assert.deepEqual(await priorCosts(), frozen);
 });

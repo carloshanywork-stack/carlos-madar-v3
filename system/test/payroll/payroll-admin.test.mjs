@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { randomUUID } from 'node:crypto';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
@@ -163,10 +164,37 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     }, '22000000-0000-4000-8000-000000000181')]);
     assert.equal(partial.results[0].response?.status, 'rejected');
     assert.equal(partial.results[0].response?.errorCode, 'PAYROLL_PARTIAL_PAYMENT_FORBIDDEN');
-    const fullWorker = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', '22000000-0000-4000-8000-000000000175', {
+    async function treasuryBalance() {
+      return (await pg.query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS balance FROM treasury_entries WHERE status='posted'")).rows[0].balance;
+    }
+    async function syntheticTreasury(direction, amount) {
+      await pg.query(`INSERT INTO treasury_entries (id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,posted_by,status)
+        VALUES ($1,$2,'synthetic_test',$3,'test',$4,$5,NOW(),$6,'posted')`, [randomUUID(), direction, amount, randomUUID(), randomUUID(), ids.adminUser]);
+    }
+    await syntheticTreasury('out', 5000000);
+    const blocked = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', randomUUID(), {
       payrollLineId: workerLine.id, amountPiasters: 521667
-    }, '22000000-0000-4000-8000-000000000176')]);
+    }, randomUUID())]);
+    assert.equal(blocked.results[0].response?.errorCode, 'TREASURY_INSUFFICIENT');
+    assert.equal(await treasuryBalance(), '0');
+    assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM payroll_payments')).rows[0].n, 0);
+    await syntheticTreasury('in', 5000000);
+    const workerPayment = op('payroll.payment.create', 'payroll_payment', '22000000-0000-4000-8000-000000000175', {
+      payrollLineId: workerLine.id, amountPiasters: 521667
+    }, '22000000-0000-4000-8000-000000000176');
+    const fullWorker = await target.dispatch(target.principal, [workerPayment]);
     assert.equal(fullWorker.results[0].response?.status, 'applied', JSON.stringify(fullWorker.results[0]));
+    assert.equal(await treasuryBalance(), '4478333');
+    const replay = await target.dispatch(target.principal, [workerPayment]);
+    assert.equal(replay.results[0].response?.status, 'applied');
+    assert.equal(await treasuryBalance(), '4478333');
+    assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM payroll_payments')).rows[0].n, 1);
+    const secondPayment = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', randomUUID(), {
+      payrollLineId: workerLine.id, amountPiasters: 521667
+    }, randomUUID())]);
+    assert.equal(secondPayment.results[0].response?.status, 'rejected');
+    assert.equal(await treasuryBalance(), '4478333');
+    assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM payroll_payments')).rows[0].n, 1);
 
     const settlementId = '22000000-0000-4000-8000-000000000191';
     const settle = await target.dispatch(target.principal, [op('payroll.line.settle', 'payroll_settlement', settlementId, {

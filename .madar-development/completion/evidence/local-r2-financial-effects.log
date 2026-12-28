@@ -1,0 +1,13 @@
+✔ V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging (8264.378ms)
+✔ cash custody accounts remain independent and rejected or repeated advances do not move money (5338.1265ms)
+✔ cash and material custody keeps treasury, inventory, and consumed cost separate across months (4097.6413ms)
+✔ workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once (7680.6776ms)
+✔ payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports (16167.3792ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45326.1915

@@ -4,6 +4,7 @@ import { ensureOpenAccountingPeriod } from './open-period.mjs';
 import { purchaseAvailableAfterQuality, proportionalQualityValue } from './material-quality-service.mjs';
 import { convertInventoryQuantity } from './unit-conversion.mjs';
 import { assertWorkshopMaterialAvailable, lockWorkshopMaterial } from './workshop-material-availability.mjs';
+import { revalueOffcutsAfterPurchase } from './inventory-revaluation-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const QTY_SCALE = 10_000n;
@@ -248,11 +249,12 @@ export async function createWorkshopMaterialPurchase(db, actor, request) {
       actorId: actor.userId, description: 'Workshop material purchase, unallocated', debitAccount: unallocatedAccount,
       creditAccount: fundingAccount, amountPiasters: data.totalPiasters });
     await setActualPrice(tx, actor, data.materialId, data.unit, unitCostPiasters);
+    const offcutValuation = await revalueOffcutsAfterPurchase(tx, actor, data.materialId, unitCostPiasters, data.unit);
     await audit(tx, actor, 'workshop.material_purchase.create', 'workshop_material_purchase', actor.entityId, {
       materialId: data.materialId, quantity: formatQuantity(data.purchasedQuantity), unit: data.unit,
       totalPiasters: data.totalPiasters.toString(), unitCostPiasters: unitCostPiasters.toString(),
       paidFrom: data.paidFrom, custodyAccountId: data.custodyAccountId, purchaseDate: data.purchaseDate,
-      unallocatedPiasters: data.totalPiasters.toString(), reason: data.reason, stockQuantityChanged: false,
+      unallocatedPiasters: data.totalPiasters.toString(), reason: data.reason, stockQuantityChanged: false, offcutValuation,
       unitConversion: data.conversion
     });
     return Object.freeze({ status: 'applied', duplicate: false, purchaseId: actor.entityId,

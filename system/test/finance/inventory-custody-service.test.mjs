@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import {
   advanceCashCustody,
   consumeMaterialCustody,
@@ -89,6 +90,51 @@ async function seedDatabase() {
 function purchaseActor(adminId, id = randomUUID(), operationId = randomUUID()) {
   return actor(adminId, id, operationId);
 }
+
+test('cash custody accounts remain independent and rejected or repeated advances do not move money', async (t) => {
+  const { db, ids } = await seedDatabase();
+  t.after(() => db.close());
+  await applyPendingSqlMigrations(db);
+  const secondEmployee = randomUUID();
+  await db.query(`INSERT INTO employees (id, employee_code, full_name, status, created_at, updated_at)
+    VALUES ($1,'REP-INV-02','Synthetic second rep','active',NOW(),NOW())`, [secondEmployee]);
+  const first = randomUUID(), second = randomUUID();
+  await openCustodyAccount(db, actor(ids.admin, first), { employeeId: ids.employee, kind: 'cash' });
+  await openCustodyAccount(db, actor(ids.admin, second), { employeeId: secondEmployee, kind: 'cash' });
+  async function balances() {
+    const treasury = (await db.query(`SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS balance
+      FROM treasury_entries WHERE status='posted'`)).rows[0].balance;
+    const custody = (await db.query(`SELECT custody_account_id, SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END)::text AS balance
+      FROM custody_movements WHERE material_id IS NULL GROUP BY custody_account_id`)).rows;
+    return [treasury, custody.find(r => r.custody_account_id === first)?.balance ?? '0', custody.find(r => r.custody_account_id === second)?.balance ?? '0'];
+  }
+  const advance = actor(ids.admin);
+  const request = { custodyAccountId: first, amountPiasters: 3000, issueDate: '2026-12-14' };
+  await advanceCashCustody(db, advance, request);
+  assert.deepEqual(await balances(), ['2000', '3000', '0']);
+  assert.equal((await advanceCashCustody(db, advance, request)).duplicate, true);
+  await assert.rejects(advanceCashCustody(db, actor(ids.admin), { ...request, custodyAccountId: second }), e => e.code === 'TREASURY_INSUFFICIENT');
+  await assert.rejects(advanceCashCustody(db, actor(ids.admin, randomUUID(), randomUUID(), 'rep'), { ...request, amountPiasters: 1 }), e => e.code === 'INVENTORY_FORBIDDEN');
+  await assert.rejects(returnCashCustody(db, actor(ids.admin), { custodyAccountId: second, amountPiasters: 1, returnDate: '2026-12-14' }), e => e.code === 'CUSTODY_CASH_INSUFFICIENT');
+  assert.deepEqual(await balances(), ['2000', '3000', '0']);
+  await advanceCashCustody(db, actor(ids.admin), { ...request, custodyAccountId: second, amountPiasters: 1000 });
+  const returned = actor(ids.admin), returnRequest = { custodyAccountId: first, amountPiasters: 500, returnDate: '2026-12-14' };
+  await returnCashCustody(db, returned, returnRequest);
+  assert.equal((await returnCashCustody(db, returned, returnRequest)).duplicate, true);
+  assert.deepEqual(await balances(), ['1500', '2500', '1000']);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM custody_movements')).rows[0].n, 3);
+  await db.query('UPDATE materials SET width=1000, length=1000 WHERE id=$1', [ids.tool]);
+  const offcut = randomUUID();
+  await db.query(`INSERT INTO offcuts (id,material_id,origin_type,origin_id,width,length,remaining_area,book_value_piasters,quality,status,created_at,operation_id)
+    VALUES ($1,$2,'manual_import',$3,500,1000,500000,400,'usable','available',NOW(),$4)`, [offcut, ids.tool, randomUUID(), randomUUID()]);
+  const purchase = actor(ids.admin), purchaseRequest = { warehouseId: ids.centralWarehouse, purchaseDate: '2026-12-14',
+    paidFrom: 'treasury', lines: [{ materialId: ids.tool, quantity: '1', unit: 'piece', unitCostPiasters: 1000 }] };
+  await createInventoryPurchase(db, purchase, purchaseRequest);
+  assert.equal((await createInventoryPurchase(db, purchase, purchaseRequest)).duplicate, true);
+  assert.deepEqual(await balances(), ['500', '2500', '1000']);
+  assert.equal((await db.query('SELECT book_value_piasters::text AS value FROM offcuts WHERE id=$1', [offcut])).rows[0].value, '500');
+  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM inventory_revaluation_history WHERE offcut_id=$1', [offcut])).rows[0].n, 1);
+});
 
 test('cash and material custody keeps treasury, inventory, and consumed cost separate across months', async (t) => {
   const { db, ids } = await seedDatabase();
