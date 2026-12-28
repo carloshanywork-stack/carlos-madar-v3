@@ -29,3 +29,6 @@ Physical Android/GPS checks, native CDR interpretation, historical V2 migration,
 ## Reproduce locally
 
 From `system/`, run `node scripts/check-syntax.mjs`, `node scripts/verify-boundaries.mjs`, and `node --require ./scripts/offline-test-guard.cjs scripts/record-offline-quotation-evidence.mjs`. The guarded regression selects only the offline files recorded in the regression log and excludes socket, persistent DB, native platform and filesystem-dependent suites. Do not run the excluded tests in this scope. Regenerate the register with `node scripts/build-local-acceptance-review.mjs` after the regression log is complete.
+# R1 follow-up
+
+See [23-R1-MANUAL-ACCEPTANCE-REVIEW.md](23-R1-MANUAL-ACCEPTANCE-REVIEW.md) for the later manually reviewed decisions and limits. The workshop recorder now observes 17 of 647 source controls, including dynamic action variants. This is synthetic DOM evidence only.

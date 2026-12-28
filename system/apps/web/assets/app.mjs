@@ -4942,7 +4942,17 @@ function escapeHtmlSafe(v) {
   return String(v ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
+// Keep an uncertain receipt identity across retries and dialog reopening.
+const pendingPaymentReceipts = new Map();
 async function openSalesPaymentAllocationDialog(clientId, clientName) {
+  const paymentUserId = state.profile?.userId;
+  const paymentRetryKey = `madar-payment-retry:${paymentUserId || 'session'}:${clientId}`;
+  let recovery = pendingPaymentReceipts.get(paymentRetryKey);
+  if (!recovery && paymentUserId) {
+    try { recovery = JSON.parse(sessionStorage.getItem(paymentRetryKey) || 'null'); } catch { /* memory fallback */ }
+  }
+  let recoveredPayload;
+  try { recoveredPayload = recovery ? JSON.parse(recovery.fingerprint) : null; } catch { /* invalid local state */ }
   const all = await apiRequest('/api/v3/sales/invoices?limit=100');
   const invoices = (all.invoices ?? [])
     .filter((row) => row.client_id === clientId && ['issued', 'partially_paid'].includes(row.status)
@@ -4950,29 +4960,41 @@ async function openSalesPaymentAllocationDialog(clientId, clientName) {
     .sort((a, b) => String(a.due_date || '9999-12-31').localeCompare(String(b.due_date || '9999-12-31'))
       || String(a.issued_at || '').localeCompare(String(b.issued_at || ''))
       || String(a.document_number).localeCompare(String(b.document_number)));
+  if (recoveredPayload?.clientId === clientId) {
+    // A committed receipt may already have removed its paid invoice from the open list.
+    for (const allocation of recoveredPayload.allocations ?? []) {
+      if (!invoices.some(row=>row.id===allocation.invoiceId)) {
+        const prior=(all.invoices ?? []).find(row=>row.id===allocation.invoiceId && row.client_id===clientId);
+        invoices.push(prior ?? {id:allocation.invoiceId,document_number:'فاتورة قيد تأكيد التحصيل',status:'pending',remaining_piasters:0});
+      }
+    }
+  }
   if (!invoices.length) { alert('لا توجد فواتير مستحقة لهذا العميل.'); return; }
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop';
   const dialog = document.createElement('div');
   dialog.className = 'modal-card';
   const form = document.createElement('form');
+  form.id = 'sales-payment-allocation-form';
   form.className = 'form-grid';
   form.innerHTML =
     '<h3>تحصيل وتوزيع على الفواتير — ' + escapeHtmlSafe(clientName) + '</h3>' +
     '<p class="muted">اختر الفواتير وحدد مبلغ التخصيص لكل فاتورة. يجب أن يساوي مجموع التخصيص إجمالي التحصيل.</p>' +
     '<label><span>تاريخ التحصيل</span><input name="receivedDate" class="input" type="date" required value="' +
-      new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) + '"></label>' +
+      escapeHtmlSafe(recoveredPayload?.receivedDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' })) + '"></label>' +
     '<div class="table-wrap"><table class="data-table"><thead><tr><th>الفاتورة (أقدم أولًا)</th><th>الاستحقاق</th><th>المتبقي</th><th>تخصيص التحصيل (ج.م)</th></tr></thead><tbody>' +
       invoices.map((row, index) =>
         '<tr><td>' + escapeHtmlSafe(row.document_number) + '<br><span class="muted">' + escapeHtmlSafe(row.status) + '</span></td>' +
         '<td>' + escapeHtmlSafe(String(row.due_date || '—').slice(0, 10)) + '</td>' +
         '<td>' + fmtEgp(row.remaining_piasters) + '</td><td><input class="input" type="number" min="0" step="0.01" ' +
-          'name="allocation-' + index + '" data-invoice-id="' + escapeHtmlSafe(row.id) + '" data-remaining="' + escapeHtmlSafe(row.remaining_piasters) + '" value="0"></td></tr>'
+          'name="allocation-' + index + '" data-invoice-id="' + escapeHtmlSafe(row.id) + '" data-remaining="' + escapeHtmlSafe(row.remaining_piasters) + '" value="' +
+          escapeHtmlSafe(String((recoveredPayload?.allocations ?? []).find(a=>a.invoiceId===row.id)?.amountPiasters / 100 || 0)) + '"></td></tr>'
       ).join('') +
     '</tbody></table></div>' +
-    '<label><span>إجمالي التحصيل النقدي (ج.م)</span><input name="amountEgp" class="input" type="number" min="0.01" step="0.01" required></label>' +
+    '<label><span>إجمالي التحصيل النقدي (ج.م)</span><input name="amountEgp" class="input" type="number" min="0.01" step="0.01" required value="' +
+      escapeHtmlSafe(String((recoveredPayload?.amountPiasters ?? 0) / 100 || '')) + '"></label>' +
     '<p class="inline-error" data-role="err" hidden></p>' +
-    '<div class="v3-toolbar"><button type="submit" class="button button-primary">تسجيل سند التحصيل والتوزيع</button>' +
+    '<div class="v3-toolbar"><button id="sales-payment-allocation-submit" type="submit" class="button button-primary">تسجيل سند التحصيل والتوزيع</button>' +
       '<button type="button" class="button button-quiet" data-role="cancel">إلغاء</button></div>';
   dialog.append(form);
   backdrop.append(dialog);
@@ -5000,10 +5022,33 @@ async function openSalesPaymentAllocationDialog(clientId, clientName) {
         }
       });
       if (allocations.length === 0 || allocated !== amountPiasters) throw new Error('إجمالي التخصيص يجب أن يساوي مبلغ التحصيل بالكامل.');
-      const response = await submitV3SyncOperation('sales.payment.collect', 'payment', crypto.randomUUID(), {
-        clientId, receivedDate: form.elements.receivedDate.value, amountPiasters, allocations
-      });
+      const payload = { clientId, receivedDate: form.elements.receivedDate.value, amountPiasters, allocations };
+      const userId = paymentUserId;
+      const key = paymentRetryKey;
+      let pending = pendingPaymentReceipts.get(key);
+      if (!pending && userId) {
+        try { pending = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch { /* memory fallback */ }
+      }
+      const fingerprint = JSON.stringify(payload);
+      if (pending && pending.fingerprint !== fingerprint) {
+        throw new Error('فيه تحصيل سابق لم يتأكد استلامه. أعد إرسال نفس البيانات أولًا.');
+      }
+      if (!pending) pending = { fingerprint, entityId: crypto.randomUUID(), operationId: crypto.randomUUID(), occurredAt: new Date().toISOString() };
+      pendingPaymentReceipts.set(key, pending);
+      if (userId) { try { sessionStorage.setItem(key, JSON.stringify(pending)); } catch { /* memory fallback */ } }
+      const clearPending = () => {
+        pendingPaymentReceipts.delete(key);
+        if (userId) { try { sessionStorage.removeItem(key); } catch { /* memory fallback */ } }
+      };
+      let response;
+      try {
+        response = await submitV3SyncOperation('sales.payment.collect', 'payment', pending.entityId, payload, null, pending);
+      } catch (error) {
+        if (error.definitiveRejection) clearPending();
+        throw error;
+      }
       if (response?.status !== 'applied') throw new Error('تعذر تسجيل التحصيل: ' + (response?.errorCode || 'خطأ غير معروف'));
+      clearPending();
       showToast('تم تسجيل سند التحصيل وتوزيعه على ' + allocations.length + ' فاتورة.');
       backdrop.remove();
       await renderInvoicesConsole();
@@ -6998,7 +7043,9 @@ async function submitV3SyncOperation(command, entityType, entityId, payload, bas
   }
   const response = first.response;
   if (!response || response.status === 'rejected' || response.status === 'conflict' || response.error || (response.status && response.status !== 'applied')) {
-    throw new Error(response?.error?.message || response?.message || response?.errorCode || 'لم تُقبل العملية من الخادم.');
+    const error = new Error(response?.error?.message || response?.message || response?.errorCode || 'لم تُقبل العملية من الخادم.');
+    error.definitiveRejection = response?.status === 'rejected' || response?.status === 'conflict';
+    throw error;
   }
   return response;
 }

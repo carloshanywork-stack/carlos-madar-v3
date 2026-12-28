@@ -23,7 +23,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
   const actions = section(source, "content.querySelectorAll('[data-wk-action]')", "content.querySelectorAll('[data-wk-hold-decide]')");
   const stages = section(source, "content.querySelectorAll('[data-wk-stage]')", "content.querySelectorAll('[data-wk-action]')");
   const approval = section(source, "content.querySelectorAll('[data-qt-approve]')", "content.querySelectorAll('[data-qt-pdf]')");
-  const payment = section(source, 'async function openSalesPaymentAllocationDialog(', 'const CC_WORKSHOP_OPEN_KEY');
+  const payment = section(source, 'const pendingPaymentReceipts =', 'const CC_WORKSHOP_OPEN_KEY');
   const transferAttempts = section(source, '// Retain only retry identifiers.', 'async function uploadInvoiceAttachment(');
   const upload = section(source, 'async function uploadLinkedFile(', 'async function openInvoiceFilesDialog(');
 
@@ -58,6 +58,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
     entries() { return Object.entries(this.values).values(); }
   }
   const storage = new Map();
+  const session = new Map();
   let downloadedBlob;
   const context = {
     document, FormData, File, TextEncoder, Blob, crypto: webcrypto, apiRequest, statusFilter: '',
@@ -65,6 +66,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
     window: { setTimeout() {} },
     state: { profile: { userId } },
     localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) },
+    sessionStorage: { getItem: key=>session.get(key) ?? null, setItem:(key,value)=>session.set(key,value), removeItem:key=>session.delete(key) },
     authorizedFetch: rawRequest,
     escapeHtmlSafe: String, fmtEgp: String, showToast(message, isError) { if (isError) throw new Error(message); }, alert(message) { throw new Error(message); },
     renderWorkshopConsole: async () => {}, renderQuotationsConsole: async () => {}, renderInvoicesConsole: async () => {},
@@ -109,18 +111,35 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
       await context.downloadLinkedFile(file, entityType, entityId);
       return downloadedBlob;
     },
-    async collect(clientId, clientName, invoiceId, date, amountEgp) {
-      const before = body.children.length;
-      await context.openSalesPaymentAllocationDialog(clientId, clientName);
-      assert.equal(body.children.length, before + 1);
-      const backdrop = body.children.at(-1);
-      const form = backdrop.children[0].children[0];
-      form.elements = { amountEgp: { value: String(amountEgp) }, receivedDate: { value: date } };
-      const allocation = new Element('input');
-      allocation.attributes = { 'data-invoice-id': invoiceId };
-      allocation.value = String(amountEgp);
-      form.allocations = [allocation];
+    async collect(clientId, clientName, invoiceId, date, amountEgp, retryAfterLostResponse = false, expectRejected = false) {
+      async function open() {
+        const before = body.children.length;
+        await context.openSalesPaymentAllocationDialog(clientId, clientName);
+        assert.equal(body.children.length, before + 1);
+        const backdrop = body.children.at(-1), form = backdrop.children[0].children[0];
+        form.elements = { amountEgp: { value: String(amountEgp) }, receivedDate: { value: date } };
+        const allocation = new Element('input');
+        allocation.attributes = { 'data-invoice-id': invoiceId };
+        allocation.value = String(amountEgp);
+        form.allocations = [allocation];
+        return {backdrop,form};
+      }
+      let {backdrop,form} = await open();
       await form.trigger('submit');
+      if (expectRejected) {
+        assert.notEqual(backdrop.removed,true,'Rejected payment must remain open');
+        assert.ok(form.querySelector('[data-role="err"]').textContent);
+        form.querySelector('[data-role="cancel"]').events.click();
+        return;
+      }
+      if (retryAfterLostResponse) {
+        assert.notEqual(backdrop.removed, true, 'Lost response must leave the receipt open');
+        assert.ok(form.querySelector('[data-role="err"]').textContent);
+        form.querySelector('[data-role="cancel"]').events.click();
+        ({backdrop,form}=await open());
+        assert.ok(form.innerHTML.includes(invoiceId),'Recovery must restore the paid invoice');
+        await form.trigger('submit');
+      }
       assert.equal(backdrop.removed, true, form.querySelector('[data-role="err"]').textContent);
     }
   };

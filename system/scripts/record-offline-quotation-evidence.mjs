@@ -25,6 +25,31 @@ const controlsLog=Buffer.from((controlsRun.stdout+'\n'+controlsRun.stderr).trimE
 const controlsArtifact='local-quote-controls.log';
 await writeFile(resolve(evidence,controlsArtifact),controlsLog);
 const matrix=await generateControlMatrix();
+// Each observation below is emitted only after the journey asserts the persisted
+// effect. Dynamic variants share a source control and retain their variant key.
+const sourceLines=(await readFile(resolve(system,'apps/web/assets/app.mjs'),'utf8')).split(/\r?\n/);
+const anchors={
+  'quote-approve':'data-qt-approve="', assign:'data-wk-action="assign"',
+  accept:"r.received_at ? 'start' : 'accept'", start:"r.received_at ? 'start' : 'accept'",
+  'issue-reconcile':'data-wk-action="issue-reconcile"', stage:'data-wk-stage="',
+  complete:'data-wk-action="complete"', 'quality-photo':'data-wk-action="quality-photo"',
+  quality:'data-wk-action="quality"', deliver:'data-wk-action="deliver"',
+  collect:'id="sales-payment-allocation-submit"'
+};
+const effectLine=run.stdout.split(/\r?\n/).find(line=>line.startsWith('R1_EFFECTS '));
+if (!effectLine) throw new Error('Workshop effect assertions missing');
+const effects=JSON.parse(effectLine.slice('R1_EFFECTS '.length));
+if (effects.length!==Object.keys(anchors).length || new Set(effects.map(e=>e.key)).size!==effects.length) throw new Error('Incomplete workshop effects');
+const workshopRecords=effects.map(({key,role,actual})=>{
+  if (!anchors[key] || !actual) throw new Error('Unknown workshop effect: '+key);
+  const lines=sourceLines.flatMap((line,i)=>line.includes(anchors[key])?[i+1]:[]);
+  const matches=matrix.controls.filter(c=>c.file==='app.mjs' && c.tag==='button' && lines.includes(c.line));
+  if (matches.length!==1) throw new Error('Ambiguous workshop source control: '+key);
+  const control=matches[0];
+  return {controlId:control.controlId,sourceHash:matrix.sourceHashes[control.file],role,variant:key,
+    interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:'Persist and verify '+key,
+    actual,state:'EFFECT_VERIFIED',artifact,artifactSha256:hash(log.toString('utf8').replaceAll('\r\n','\n'))};
+});
 const control=matrix.controls.find(c=>c.file==='app.mjs' && c.domId==='qt-sheet-calculate');
 if (!control) throw new Error('Quote calculate control was not discovered');
 const path=resolve(evidence,'control-interactions.json');
@@ -64,7 +89,7 @@ const dashboardRecords=[
     state:'EFFECT_VERIFIED',artifact:dashboardArtifact,
     artifactSha256:hash(dashboardLog.toString('utf8').replaceAll('\r\n','\n'))};
 });
-const replacement=[record,...extra,...dashboardRecords], ids=new Set(replacement.map(r=>r.controlId));
+const replacement=[record,...extra,...dashboardRecords,...workshopRecords], ids=new Set(replacement.map(r=>r.controlId));
 await writeFile(path,JSON.stringify([...records.filter(r=>!(ids.has(r.controlId) && r.interactionMode==='synthetic-dom')),...replacement],null,2)+'\n');
 const updated=await generateControlMatrix();
 console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

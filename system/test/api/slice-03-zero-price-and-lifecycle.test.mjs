@@ -270,6 +270,10 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
   let loseUploadResponse = true;
   let loseLinkResponse = true;
   let loseDownloadResponse = true;
+  let losePaymentResponse = true;
+  let lostPaymentOperation;
+  const effects = [];
+  const observed = (key, role, actual) => effects.push({key,role,actual});
   const ui = await createWorkshopUiDriver(async (path, options = {}) => {
     const response = await callApi(f.handler, options.method || 'GET', path, uiToken,
       options.body ? JSON.parse(options.body) : null);
@@ -282,6 +286,11 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     if (path === '/api/v3/sync/push') {
       lastUiResponse = body.results[0].response;
       lastUiOperation = JSON.parse(options.body).operations[0];
+      if (lastUiOperation.command === 'sales.payment.collect' && lastUiResponse?.status === 'applied' && losePaymentResponse) {
+        losePaymentResponse = false;
+        lostPaymentOperation = lastUiOperation;
+        throw new Error('Synthetic interruption after payment commit');
+      }
     }
     return body;
   }, [{ id: f.workerEmpId, code: 'WRK-31', name: 'عامل الاختبار' }], async (path, options = {}) => {
@@ -300,6 +309,18 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
   const orderVersion = async (id) => Number((await f.pg.query('SELECT version FROM workshop_orders WHERE id=$1', [id])).rows[0].version);
   const orderClick = async (action, id, values = {}, extra = {}) =>
     ui.order(action, id, await orderVersion(id), values, extra);
+  const orderState = async id => (await f.pg.query(`SELECT status, responsible_employee_id, received_at IS NOT NULL AS received,
+    manufacturing_started_at IS NOT NULL AS started FROM workshop_orders WHERE id=$1`,[id])).rows[0];
+  const replayAndDenyWorker = async (operation, denyWorker = true, token = f.adminToken) => {
+    const replay=await callApi(f.handler,'POST','/api/v3/sync/push',token,{operations:[operation]});
+    assert.equal(replay.statusCode,200,replay.body);
+    assert.equal(JSON.parse(replay.body).results[0].response?.duplicate,true);
+    if (!denyWorker) return;
+    const denied=await callApi(f.handler,'POST','/api/v3/sync/push',f.workerToken,{
+      operations:[{...operation,envelope:{...operation.envelope,operationId:randomUUID()}}]});
+    const result=JSON.parse(denied.body).results?.[0];
+    assert.ok(denied.statusCode===403 || (denied.statusCode===200 && (result?.error || result?.response?.status==='rejected')),denied.body);
+  };
   const run = async (principal, command, type, id, payload) => {
     const result = (await f.dispatch(principal, [op(command, type, id, payload)])).results[0];
     assert.equal(result.response?.status, 'applied', JSON.stringify(result));
@@ -408,12 +429,21 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const converted = lastUiResponse.details;
     const orderId = converted.workOrderId, invoiceId = converted.invoiceId;
     assert.ok(orderId && invoiceId);
+    observed('quote-approve','admin','Converted quotation to order and invoice with deposit');
     const deniedFinance=await callApi(f.handler,'GET','/api/v3/sales/invoices',f.workerToken);
     assert.equal(deniedFinance.statusCode,403);
     await orderClick('assign', orderId, { employeeId: f.workerEmpId });
+    assert.equal((await orderState(orderId)).responsible_employee_id,f.workerEmpId);
+    observed('assign','admin','Assigned selected employee in workshop order');
     uiToken = f.workerToken;
     await orderClick('accept', orderId);
+    assert.equal((await orderState(orderId)).received,true);
+    assert.equal(Number((await f.pg.query('SELECT COUNT(*) AS n FROM workshop_material_issues WHERE workshop_order_id=$1',[orderId])).rows[0].n),0);
+    observed('accept','operations','Receipt timestamp persisted');
     await orderClick('start', orderId);
+    assert.equal((await orderState(orderId)).started,true);
+    assert.equal((await orderState(orderId)).status,'in_progress');
+    observed('start','operations','Manufacturing started and material issues created');
     uiToken = f.adminToken;
     const issues = (await f.pg.query("SELECT id,material_id,planned_quantity::text AS quantity FROM workshop_material_issues WHERE workshop_order_id=$1",[orderId])).rows;
     assert.equal(issues.length,2);
@@ -439,7 +469,9 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       await ui.order('issue-reconcile', issue.id, 1, {
         consumed:(planned-remainder-scrap).toFixed(4),scrap:String(scrap),returned:'0',offcutIds:hasRemainder ? offcutId : '',reason:'Synthetic reconciliation'
       });
+      assert.equal((await f.pg.query('SELECT status FROM workshop_material_issues WHERE id=$1',[issue.id])).rows[0].status,'reconciled');
     }
+    observed('issue-reconcile','admin','Both material issues reconciled against posted costs');
     const offcut=(await f.pg.query('SELECT origin_id,book_value_piasters::text AS value FROM offcuts WHERE id=$1',[offcutId])).rows[0];
     assert.deepEqual(offcut,{origin_id:orderId,value:'10000'});
     uiToken = f.workerToken;
@@ -447,7 +479,11 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       await ui.stage(orderId, await orderVersion(orderId), stage, 'workshop.stage.start');
       await ui.stage(orderId, await orderVersion(orderId), stage, 'workshop.stage.complete');
     }
+    assert.equal(Number((await f.pg.query("SELECT COUNT(*) AS n FROM stage_logs WHERE workshop_order_id=$1 AND action='completed'",[orderId])).rows[0].n),5);
+    observed('stage','operations','Five stage completions persisted');
     await orderClick('complete', orderId);
+    assert.equal((await orderState(orderId)).status,'quality_review');
+    observed('complete','operations','Order entered quality review');
     uiToken = f.adminToken;
 
     // Real image bytes and link/download authorization, using an in-memory store.
@@ -463,6 +499,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const file = JSON.parse(links.body).links.find((link) => link.role === 'quality_final');
     assert.ok(file?.fileId);
     assert.equal(JSON.parse(links.body).links.filter((link) => link.role === 'quality_final').length, 1);
+    observed('quality-photo','admin','One linked quality image after interrupted upload and link retries');
     await assert.rejects(() => createFileDownloadTransfer(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId}), e=>e.code==='FILE_SCAN_PENDING');
     // The physical scanner is outside this offline test; simulate its accepted result.
     await f.pg.query("UPDATE files SET scan_state='accepted' WHERE id=$1",[file.fileId]);
@@ -480,8 +517,20 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const chunk = await readFileDownloadChunk(f.pg,f.adminPrincipal,store,download.transferId,'workshop_order',orderId,0);
     const tail = await readFileDownloadChunk(f.pg,f.adminPrincipal,store,download.transferId,'workshop_order',orderId,chunk.bytes.length);
     assert.deepEqual(Buffer.concat([chunk.bytes, tail.bytes]), bytes);
+    uiToken = f.workerToken;
     await orderClick('quality', orderId, { decision: 'approved', photoFileId: file.fileId, reason: 'Image checked' });
+    await replayAndDenyWorker(lastUiOperation,false,f.workerToken);
+    uiToken = f.adminToken;
+    assert.equal((await orderState(orderId)).status,'ready');
+    assert.equal(Number((await f.pg.query('SELECT COUNT(*) AS n FROM workshop_quality_decisions WHERE workshop_order_id=$1',[orderId])).rows[0].n),1);
+    observed('quality','operations','One quality approval by operations; replay deduplicated');
+    await ui.orderExpectFailure('deliver',orderId,await orderVersion(orderId),{deliveredQuantity:'3',customerAccepted:'true'});
+    assert.equal((await orderState(orderId)).status,'ready');
     await orderClick('deliver', orderId, { deliveredQuantity: '4', customerAccepted: 'true' }, { 'data-wk-qty': '4' });
+    await replayAndDenyWorker(lastUiOperation);
+    assert.equal((await orderState(orderId)).status,'delivered');
+    assert.equal(Number((await f.pg.query('SELECT COUNT(*) AS n FROM deliveries WHERE workshop_order_id=$1',[orderId])).rows[0].n),1);
+    observed('deliver','admin','Partial delivery rejected; one full delivery, replay deduplicated and worker denied');
     const invoice = (await f.pg.query("SELECT total_piasters::text AS total,tax_piasters::text AS tax,status FROM invoices WHERE id=$1",[invoiceId])).rows[0];
     assert.equal(invoice.status,'partially_paid');
     const remaining = Number(invoice.total)-10000;
@@ -498,8 +547,15 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal(aging?.deliveredDate,deliveryDate);
     assert.equal(aging.daysSinceDelivery,8);
     assert.equal(aging.remainingPiasters,remaining);
-    await ui.collect(clientId, 'Synthetic journey customer', invoiceId, date, remaining / 100);
+    await ui.collect(clientId,'Synthetic journey customer',invoiceId,date,(remaining+100)/100,false,true);
+    assert.equal(lastUiResponse.status,'rejected');
+    assert.equal(Number((await f.pg.query('SELECT COALESCE(SUM(amount_piasters),0) AS n FROM payment_allocations WHERE invoice_id=$1',[invoiceId])).rows[0].n),10000);
+    await ui.collect(clientId, 'Synthetic journey customer', invoiceId, date, remaining / 100, true);
     assert.equal(lastUiResponse.status, 'applied');
+    assert.equal(lastUiResponse.duplicate,true);
+    assert.deepEqual(lastUiOperation,lostPaymentOperation);
+    await replayAndDenyWorker(lastUiOperation);
+    observed('collect','admin','Overpayment rejected; lost receipt response retried with identical envelope; worker denied');
     const receiptOperation = lastUiOperation;
     const retried=(await f.dispatch(f.adminPrincipal,[receiptOperation])).results[0];
     assert.equal(retried.response?.duplicate,true,JSON.stringify(retried));
@@ -541,6 +597,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const cash=(await f.pg.query(`SELECT SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END)::text AS balance
       FROM treasury_entries WHERE status='posted'`)).rows[0].balance;
     assert.equal(BigInt(cash),BigInt(invoice.total)); // opening cash funded the purchase
+    assert.equal(Number((await f.pg.query('SELECT COUNT(*) AS n FROM payment_allocations WHERE invoice_id=$1',[invoiceId])).rows[0].n),2); // deposit and final receipt
     const dashboard=await callApi(f.handler,'GET','/api/v3/dashboard/command-center?month='+date.slice(0,7),f.adminToken);
     assert.equal(dashboard.statusCode,200,dashboard.body);
     const finance=JSON.parse(dashboard.body).sources.finance;
@@ -564,5 +621,6 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       workshopOrderId:orderId,action:'reopened',reason:'Review allocation'
     });
     assert.equal((await smart()).overheadBasisSource,'monthly-budget-estimate');
+    console.log('R1_EFFECTS '+JSON.stringify(effects));
   } finally { await f.pg.close(); }
 });
