@@ -31,6 +31,7 @@ const webAssets = [
   'assets/v2-screens.mjs',
   'assets/erp-panels.mjs',
   'assets/v5-workflows.mjs',
+  'assets/quote-draft-recovery.mjs',
   'assets/preview-mode.css',
   'assets/favicon.svg'
 ];
@@ -47,6 +48,9 @@ for (const font of await readdir(resolve(web, 'assets/fonts'))) {
 // 2. Copy REAL pure calculation engines (zero duplication, browser-safe ES modules)
 await copyFile(resolve(src, 'core/api-errors.mjs'), resolve(output, 'assets/policy/core/api-errors.mjs'));
 await copyFile(resolve(src, 'workshop/owner-policy-v2.mjs'), resolve(output, 'assets/policy/workshop/owner-policy-v2.mjs'));
+await copyFile(resolve(src, 'workshop/mixed-sheet-allocation.mjs'), resolve(output, 'assets/policy/workshop/mixed-sheet-allocation.mjs'));
+await copyFile(resolve(src, 'workshop/rectangular-remainders.mjs'), resolve(output, 'assets/policy/workshop/rectangular-remainders.mjs'));
+await copyFile(resolve(src, 'workshop/packaging-calculator.mjs'), resolve(output, 'assets/policy/workshop/packaging-calculator.mjs'));
 await copyFile(resolve(src, 'workshop/unified-pricing-engine.mjs'), resolve(output, 'assets/policy/workshop/unified-pricing-engine.mjs'));
 await copyFile(resolve(src, 'workshop/sheet-quote-pricing.mjs'), resolve(output, 'assets/policy/workshop/sheet-quote-pricing.mjs'));
 

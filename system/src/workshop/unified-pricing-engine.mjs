@@ -1,6 +1,7 @@
 import { DomainError } from '../core/api-errors.mjs';
 import { calculateExactSheetGrid } from './owner-policy-v2.mjs';
 import { planMixedSheets } from './mixed-sheet-allocation.mjs';
+import { partitionRectangularRemainders } from './rectangular-remainders.mjs';
 import { estimateProductPackaging } from './packaging-calculator.mjs';
 
 const PERCENT_SCALE = 10_000n; // 4 decimals: 100% = 1_000_000n
@@ -165,6 +166,9 @@ function sharedSheetCharges(input) {
         totalPieces:total,pulledSheets:pulled,groupMaterialId:m.materialId,mixed:true,
         plan:sheets.map(s=>({sheetCount:s.repeat,usedAreaMm2:s.usedArea.toString(),sheetAreaMm2:s.sheetArea.toString(),
           chargedFull:s.fullCharge,parts:s.items.map(p=>({productIndex:group[p.index].pi,materialIndex:group[p.index].mi,quantity:p.count})),
+          remainderDisposition:s.fullCharge?'scrap':'review',
+          remainderCandidates:s.fullCharge?[]:partitionRectangularRemainders(m.sheetWidthMm,m.sheetLengthMm,m.marginMm??0,
+            s.runs.map(r=>({x:r.x,y:r.y,width:r.columns*(r.width+(m.kerfMm??0)),length:r.rows*(r.length+(m.kerfMm??0))}))),
           placements:s.runs.map(r=>({productIndex:group[r.index].pi,materialIndex:group[r.index].mi,xMm:r.x,yMm:r.y,
             columns:r.columns,rows:r.rows,widthMm:r.width,lengthMm:r.length}))}))}));
       continue;

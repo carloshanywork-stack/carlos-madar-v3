@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import { proposeRectangularCutPlan, renderRectangularCutPreviewSvg, renderRectangularCutSheetDxf } from '../../src/workshop/rectangular-cut-planner.mjs';
 
 const material = '123e4567-e89b-42d3-a456-426614174001';
@@ -88,4 +90,67 @@ test('rectangular planner fails closed on occupied or invalid offcuts, overlappi
   assert.throws(() => proposeRectangularCutPlan({ ...input, parts: [{ ...input.parts[0], widthMm: 10.5 }] }), { code: 'CUT_PLAN_INPUT_INVALID' });
   assert.equal(proposeRectangularCutPlan({ ...input, sheets: [{ materialId: material, widthMm: 500, lengthMm: 500, quantity: 1 }], marginMm: 500 }).unplaced.length, 1);
   assert.throws(() => proposeRectangularCutPlan({ ...input, surprise: true }), { code: 'CUT_PLAN_INPUT_INVALID' });
+});
+
+test('mixed geometry returns independent remainder candidates without counting kerf or margins', () => {
+  const plan = proposeRectangularCutPlan({
+    sheets:[{materialId:material,widthMm:100,lengthMm:100,quantity:1}], offcuts:[], marginMm:2, kerfMm:2,
+    parts:[{partId:'A',materialId:material,widthMm:40,lengthMm:60,quantity:1},
+      {partId:'B',materialId:material,widthMm:25,lengthMm:30,quantity:1}]
+  });
+  const sheet=plan.sheets[0];
+  assert.equal(plan.status,'complete');
+  assert.equal(sheet.remainderDisposition,'review');
+  assert.ok(sheet.remainderCandidates.length >= 2);
+  const overlap=(a,b)=>a.xMm<b.xMm+b.widthMm && a.xMm+a.widthMm>b.xMm
+    && a.yMm<b.yMm+b.lengthMm && a.yMm+a.lengthMm>b.yMm;
+  const occupied=sheet.placements.map(p=>({...p,widthMm:p.occupiedWidthMm,lengthMm:p.occupiedLengthMm}));
+  for (const [i,r] of sheet.remainderCandidates.entries()) {
+    assert.ok(r.xMm>=2 && r.yMm>=2 && r.xMm+r.widthMm<=98 && r.yMm+r.lengthMm<=98);
+    assert.equal(r.areaMm2,r.widthMm*r.lengthMm);
+    assert.ok(occupied.every(p=>!overlap(r,p)));
+    assert.ok(sheet.remainderCandidates.slice(i+1).every(p=>!overlap(r,p)));
+  }
+  const full=proposeRectangularCutPlan({sheets:[{materialId:material,widthMm:100,lengthMm:100,quantity:1}],
+    offcuts:[],parts:[{partId:'A',materialId:material,widthMm:85,lengthMm:100,quantity:1}]}).sheets[0];
+  assert.equal(full.remainderDisposition,'scrap');
+  assert.deepEqual(full.remainderCandidates,[]);
+});
+
+test('cut dialog adds and removes sizes and submits mixed geometry to the planner', async () => {
+  const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
+  const start=source.indexOf("document.querySelector('#wk-cut-plan')");
+  const end=source.indexOf("content.querySelectorAll('[data-wk-timer]')",start);
+  assert.ok(start>=0 && end>start);
+  class Element {
+    constructor(tag) { this.tag=tag; this.events={}; this.nodes=new Map(); this.children=[]; }
+    addEventListener(name,fn) { this.events[name]=fn; }
+    append(...items) { this.children.push(...items); }
+    remove() { this.removed=true; }
+    querySelector(s) { if(!this.nodes.has(s)) this.nodes.set(s,new Element(s)); return this.nodes.get(s); }
+  }
+  const row=(id)=>({id,fields:{id:{value:id},width:{value:'40'},length:{value:'60'},quantity:{value:'1'},rotate:{checked:false}},
+    querySelector(s) { return this.fields[s.match(/"([^"]+)"/)[1]]; },
+    remove() { rows.splice(rows.indexOf(this),1); } });
+  const rows=[row('A')];
+  const body=new Element('body'), trigger=new Element('button');
+  const document={body,querySelector:()=>trigger,querySelectorAll:()=>[],createElement:tag=>new Element(tag)};
+  let payload;
+  const context={document,workshopMaterials:[{id:material,code:'A',name:'Acrylic'}],escapeHtmlSafe:String,
+    showToast(){}, Blob, URL:{createObjectURL:()=> 'blob:synthetic'},
+    FormData:class { get(key) { return ({materialId:material,sheetW:'100',sheetL:'100',sheetQty:'1',kerfMm:'0'})[key]; } },
+    apiRequest:async (_url,options)=>{ payload=JSON.parse(options.body); const plan=proposeRectangularCutPlan(payload);
+      return {...plan,previews:plan.sheets.map((_,i)=>renderRectangularCutPreviewSvg(plan,i)),dxfReviewFiles:[]}; } };
+  runInNewContext(source.slice(start,end),context);
+  trigger.events.click();
+  const dialog=body.children[0].children[0], parts=dialog.querySelector('[data-cut-parts]');
+  parts.querySelectorAll=()=>rows;
+  parts.insertAdjacentHTML=()=>rows.push(row('B'));
+  dialog.querySelector('[data-add-cut-part]').events.click();
+  dialog.querySelector('[data-add-cut-part]').events.click();
+  parts.events.click({target:{closest:()=>({closest:()=>rows[2]})}});
+  rows[1].fields.width.value='25'; rows[1].fields.length.value='30';
+  await dialog.querySelector('#wk-cut-form').events.submit({preventDefault(){},target:{}});
+  assert.deepEqual(payload.parts.map(p=>[p.partId,p.widthMm,p.lengthMm,p.allowRotation]),[['A',40,60,false],['B',25,30,false]]);
+  assert.ok(dialog.querySelector('#wk-cut-result').children.length>0);
 });

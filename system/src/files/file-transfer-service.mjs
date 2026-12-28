@@ -66,7 +66,7 @@ export async function createFileUploadTransfer(db, principal, stagingStore, file
     await assertApprovedDevice(tx, principal);
     const prior = await tx.query(`
       SELECT t.id, t.state, t.direction, t.expected_sha256, t.expected_bytes, t.completed_bytes,
-             t.device_id, f.display_name
+             t.device_id, COALESCE(t.requested_display_name, f.display_name) AS display_name
       FROM file_transfers t
       JOIN files f ON f.id=t.file_id
       WHERE t.operation_id=$1
@@ -100,10 +100,10 @@ export async function createFileUploadTransfer(db, principal, stagingStore, file
     const transferId = randomUUID();
     const inserted = await tx.query(`
       INSERT INTO file_transfers
-        (id, file_id, device_id, direction, expected_sha256, expected_bytes, completed_bytes, state, started_at, operation_id)
-      VALUES ($1, $2, $3, 'upload', $4, $5, 0, 'pending', NOW(), $6)
+        (id, file_id, device_id, direction, expected_sha256, expected_bytes, completed_bytes, state, started_at, operation_id, requested_display_name)
+      VALUES ($1, $2, $3, 'upload', $4, $5, 0, 'pending', NOW(), $6, $7)
       RETURNING id, state, direction, expected_sha256, expected_bytes, completed_bytes, device_id
-    `, [transferId, file.rows[0].id, principal.deviceId, input.expectedSha256, input.expectedBytes, input.operationId]);
+    `, [transferId, file.rows[0].id, principal.deviceId, input.expectedSha256, input.expectedBytes, input.operationId, input.displayName]);
     return { ...inserted.rows[0], display_name: input.displayName };
   });
 
@@ -116,7 +116,8 @@ export async function createFileUploadTransfer(db, principal, stagingStore, file
 async function findOwnedTransfer(tx, principal, transferId, { lock = false } = {}) {
   const result = await tx.query(`
     SELECT t.id, t.file_id, t.device_id, t.direction, t.expected_sha256, t.expected_bytes,
-           t.completed_bytes, t.state, t.operation_id, f.display_name, f.scan_state
+           t.completed_bytes, t.state, t.operation_id,
+           COALESCE(t.requested_display_name, f.display_name) AS display_name, f.scan_state
     FROM file_transfers t
     JOIN files f ON f.id=t.file_id
     JOIN devices d ON d.id=t.device_id AND d.owner_user_id=$2 AND d.status='approved'
@@ -214,7 +215,8 @@ export async function completeFileUploadTransfer(db, principal, stagingStore, fi
   const completed = await db.transaction(async (tx) => {
     const row = await findOwnedTransfer(tx, principal, transferId, { lock: true });
     if (row.state === 'verified') return row;
-    if (row.state !== 'transferring' || Number(row.completed_bytes) !== Number(row.expected_bytes)) {
+    if (!(row.state === 'transferring' || (row.state === 'pending' && Number(row.expected_bytes) === 0))
+        || Number(row.completed_bytes) !== Number(row.expected_bytes)) {
       throw new DomainError('FILE_TRANSFER_STATE_CHANGED', 409, 'حالة جلسة الرفع اتغيرت أثناء الإنهاء.');
     }
     const updated = await tx.query(`

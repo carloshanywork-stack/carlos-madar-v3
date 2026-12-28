@@ -300,12 +300,33 @@ async function downloadLinkedInvoiceFile(file, invoiceId) {
   return downloadLinkedFile(file,'sales_invoice',invoiceId);
 }
 
+// Retain only retry identifiers. File bytes remain in memory and must be
+// selected again after a reload. The server owns and validates progress.
+const fileTransferAttempts = new Map();
+function fileTransferAttempt(scope) {
+  const key = 'madar-v3-file-attempt:' + JSON.stringify([state.profile?.userId || '', ...scope]);
+  let id = fileTransferAttempts.get(key);
+  if (!id) {
+    try { id = localStorage.getItem(key); } catch { /* storage may be unavailable */ }
+  }
+  if (!id) {
+    id = crypto.randomUUID();
+    try { localStorage.setItem(key, id); } catch { /* keep the current in-memory attempt */ }
+  }
+  fileTransferAttempts.set(key, id);
+  return { id, clear() {
+    fileTransferAttempts.delete(key);
+    try { localStorage.removeItem(key); } catch { /* storage may be unavailable */ }
+  } };
+}
+
 async function downloadLinkedFile(file,entityType,entityId) {
   if (!file?.downloadable || !file.fileId) throw new Error('الملف غير متاح للتنزيل قبل قبول فحصه والتحقق من موقعه.');
+  const attempt = fileTransferAttempt(['download', entityType, entityId, file.fileId]);
   const transfer = await apiRequest('/api/v3/files/downloads', {
     method: 'POST',
     body: JSON.stringify({
-      operationId: crypto.randomUUID(), fileId: file.fileId,
+      operationId: attempt.id, fileId: file.fileId,
       entityType, entityId
     })
   });
@@ -323,6 +344,11 @@ async function downloadLinkedFile(file,entityType,entityId) {
     offset += bytes.length;
   }
   const blob = new Blob(chunks, { type: 'application/octet-stream' });
+  if (file.sha256) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+    const actual = Array.from(digest, (part) => part.toString(16).padStart(2, '0')).join('');
+    if (actual !== file.sha256) throw new Error('بصمة الملف المنزّل غير مطابقة.');
+  }
   const objectUrl = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
@@ -330,6 +356,7 @@ async function downloadLinkedFile(file,entityType,entityId) {
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
+  attempt.clear();
   window.setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
 }
 
@@ -343,33 +370,48 @@ async function uploadLinkedFile(file, entityType, entityId, role) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
   const expectedSha256 = Array.from(digest, (part) => part.toString(16).padStart(2, '0')).join('');
+  const nameDigest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(file.name)));
+  const nameHash = Array.from(nameDigest, (part) => part.toString(16).padStart(2, '0')).join('');
+  const attempt = fileTransferAttempt(['upload', entityType, entityId, role, expectedSha256, nameHash]);
+  const linkAttempt = fileTransferAttempt(['link', entityType, entityId, role, expectedSha256, nameHash]);
   const transfer = await apiRequest('/api/v3/files/transfers', {
     method: 'POST',
     body: JSON.stringify({
-      operationId: crypto.randomUUID(), expectedSha256,
+      operationId: attempt.id, expectedSha256,
       expectedBytes: file.size, displayName: file.name
     })
   });
+  if (['failed', 'cancelled'].includes(transfer.state)) {
+    attempt.clear();
+    linkAttempt.clear();
+    throw new Error('جلسة الرفع السابقة اتقفلت. أعد اختيار الملف لبدء جلسة جديدة.');
+  }
   for (let offset = Number(transfer.completedBytes) || 0; offset < bytes.length;) {
     const chunk = bytes.subarray(offset, Math.min(offset + 256 * 1024, bytes.length));
     const response = await authorizedFetch('/api/v3/files/transfers/' + encodeURIComponent(transfer.transferId) + '/chunks', {
-      method: 'PUT', headers: { 'upload-offset': String(offset) }, body: chunk
+      method: 'PUT', headers: { 'content-type': 'application/octet-stream', 'upload-offset': String(offset) }, body: chunk
     });
     let body = {};
     try { body = await response.json(); } catch { /* API error below */ }
     if (!response.ok) throw new Error(body?.error?.message || 'تعذر رفع جزء الملف.');
-    offset = Number(body.completedBytes);
-    if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('موضع استكمال رفع الملف غير صالح.');
+    const nextOffset = Number(body.completedBytes);
+    if (!Number.isSafeInteger(nextOffset) || nextOffset <= offset || nextOffset > bytes.length) {
+      throw new Error('موضع استكمال رفع الملف غير صالح.');
+    }
+    offset = nextOffset;
   }
   const completed = await apiRequest('/api/v3/files/transfers/' + encodeURIComponent(transfer.transferId) + '/complete', { method: 'POST' });
   if (!completed.fileId) throw new Error('اكتمل الرفع دون معرّف ملف صالح.');
-  return apiRequest('/api/v3/files/' + encodeURIComponent(completed.fileId) + '/links', {
+  const linked = await apiRequest('/api/v3/files/' + encodeURIComponent(completed.fileId) + '/links', {
     method: 'POST',
     body: JSON.stringify({
-      operationId: crypto.randomUUID(), entityType,
+      operationId: linkAttempt.id, entityType,
       entityId, role, displayPosition: 0
     })
   });
+  attempt.clear();
+  linkAttempt.clear();
+  return linked;
 }
 
 async function openInvoiceFilesDialog(invoiceId, documentNumber) {
@@ -6223,6 +6265,14 @@ async function renderWorkshopConsole(statusFilter = '') {
       const dialog = document.createElement('div');
       dialog.className = 'modal-card';
       const matOptions = workshopMaterials.map((m) => '<option value="' + escapeHtmlSafe(m.id) + '">' + escapeHtmlSafe(`${m.code} · ${m.name}`) + '</option>').join('');
+      const cutPartRow = (number) => '<div class="form-grid full" data-cut-part>' +
+        '<label><span>اسم القطعة</span><input data-field="id" class="input" required value="PART-' + number + '"></label>' +
+        '<label><span>العرض (مم)</span><input data-field="width" class="input" type="number" min="1" required value="400"></label>' +
+        '<label><span>الطول (مم)</span><input data-field="length" class="input" type="number" min="1" required value="600"></label>' +
+        '<label><span>الكمية</span><input data-field="quantity" class="input" type="number" min="1" required value="4"></label>' +
+        '<label><input data-field="rotate" type="checkbox"> السماح بتدوير القطعة 90°</label>' +
+        '<button type="button" class="button button-quiet" data-remove-cut-part>حذف القطعة</button></div>';
+      let nextCutPart = 2;
       dialog.innerHTML =
         '<form class="form-grid" id="wk-cut-form">' +
           '<h3 class="full">تخطيط قص الألواح (مراجعة هندسية SVG + DXF R12)</h3>' +
@@ -6231,11 +6281,8 @@ async function renderWorkshopConsole(statusFilter = '') {
           '<label><span>طول اللوح (مم)</span><input name="sheetL" class="input" type="number" min="1" required value="2440"></label>' +
           '<label><span>عدد الألواح</span><input name="sheetQty" class="input" type="number" min="1" required value="1"></label>' +
           '<label><span>سُمك الشفرة Kerf (مم)</span><input name="kerfMm" class="input" type="number" min="0" value="3"></label>' +
-          '<label><span>اسم القطعة</span><input name="partId" class="input" type="text" required value="PART-1"></label>' +
-          '<label><span>عرض القطعة (مم)</span><input name="partW" class="input" type="number" min="1" required value="400"></label>' +
-          '<label><span>طول القطعة (مم)</span><input name="partL" class="input" type="number" min="1" required value="600"></label>' +
-          '<label><span>الكمية المطلوبة</span><input name="partQty" class="input" type="number" min="1" required value="4"></label>' +
-          '<label class="full"><input type="checkbox" name="allowRotation" checked> السماح بتدوير القطعة 90°</label>' +
+          '<div class="full" data-cut-parts>' + cutPartRow(1) + '</div>' +
+          '<button type="button" class="button button-quiet full" data-add-cut-part>إضافة مقاس آخر</button>' +
           '<p class="inline-error full" data-role="err" hidden></p>' +
           '<div class="v3-toolbar full">' +
             '<button type="submit" class="button button-primary">حساب ومعاينة القص</button>' +
@@ -6246,6 +6293,14 @@ async function renderWorkshopConsole(statusFilter = '') {
       backdrop.append(dialog);
       document.body.append(backdrop);
       dialog.querySelector('[data-role="cancel"]').addEventListener('click', () => backdrop.remove());
+      const cutParts = dialog.querySelector('[data-cut-parts]');
+      dialog.querySelector('[data-add-cut-part]').addEventListener('click', () => {
+        cutParts.insertAdjacentHTML('beforeend', cutPartRow(nextCutPart++));
+      });
+      cutParts.addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-remove-cut-part]');
+        if (remove && cutParts.querySelectorAll('[data-cut-part]').length > 1) remove.closest('[data-cut-part]').remove();
+      });
       dialog.querySelector('#wk-cut-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const errEl = dialog.querySelector('[data-role="err"]');
@@ -6264,14 +6319,13 @@ async function renderWorkshopConsole(statusFilter = '') {
               quantity: Number(fd.get('sheetQty'))
             }],
             offcuts: [],
-            parts: [{
-              partId: String(fd.get('partId') || 'PART-1').trim(),
-              materialId,
-              widthMm: Number(fd.get('partW')),
-              lengthMm: Number(fd.get('partL')),
-              quantity: Number(fd.get('partQty')),
-              allowRotation: fd.get('allowRotation') === 'on'
-            }]
+            parts: Array.from(cutParts.querySelectorAll('[data-cut-part]'), (row) => ({
+              partId: row.querySelector('[data-field="id"]').value.trim(), materialId,
+              widthMm: Number(row.querySelector('[data-field="width"]').value),
+              lengthMm: Number(row.querySelector('[data-field="length"]').value),
+              quantity: Number(row.querySelector('[data-field="quantity"]').value),
+              allowRotation: row.querySelector('[data-field="rotate"]').checked
+            }))
           };
           const plan = await apiRequest('/api/v3/workshop/cut-plans/propose', { method: 'POST', body: JSON.stringify(payload) });
           const previews = plan.previews ?? [];
@@ -6285,6 +6339,13 @@ async function renderWorkshopConsole(statusFilter = '') {
             img.className = 'cut-plan-preview';
             img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
             box.append(img);
+            const remainder = document.createElement('p');
+            const sheet = plan.sheets?.[idx];
+            remainder.textContent = sheet?.remainderDisposition === 'scrap'
+              ? 'استخدام 85% أو أكثر، باقي اللوح هالك حسب سياسة التسعير.'
+              : 'بواقي مستطيلة للمراجعة: ' + (sheet?.remainderCandidates ?? []).map((r) =>
+                `${r.widthMm} × ${r.lengthMm} مم عند (${r.xMm}, ${r.yMm})`).join(' ، ');
+            box.append(remainder);
             if (dxfs[idx]) {
               const dl = document.createElement('a');
               dl.className = 'button button-quiet';
@@ -6913,19 +6974,19 @@ async function renderHealthCenterConsole() {
 }
 
 
-async function submitV3SyncOperation(command, entityType, entityId, payload, baseVersion = null) {
+async function submitV3SyncOperation(command, entityType, entityId, payload, baseVersion = null, retryEnvelope = null) {
   const result = await apiRequest('/api/v3/sync/push', {
     method: 'POST',
     body: JSON.stringify({
       operations: [{
         command,
         envelope: {
-          operationId: crypto.randomUUID(),
+          operationId: retryEnvelope?.operationId || crypto.randomUUID(),
           entityType,
           entityId: entityId || crypto.randomUUID(),
           schemaVersion: 1,
           baseVersion: baseVersion === null ? null : Number(baseVersion),
-          occurredAt: new Date().toISOString()
+          occurredAt: retryEnvelope?.occurredAt || new Date().toISOString()
         },
         payload
       }]

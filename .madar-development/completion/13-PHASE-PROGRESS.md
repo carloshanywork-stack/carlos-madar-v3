@@ -44,3 +44,6 @@
 ## Current local integration review
 
 See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.
+# V5.4.2 follow-up
+
+Local follow-up implemented draft recovery, transfer retries, mixed rectangular remainder review and additional UI journey checks. The 112-file guarded regression passed 307/307. Full individual acceptance remains open. See [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md) and `evidence/local-acceptance-review-v542.json` for scope and remaining evidence.

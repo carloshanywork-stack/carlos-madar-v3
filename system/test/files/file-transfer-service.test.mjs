@@ -48,6 +48,7 @@ const schemaFiles = [
 async function createTarget() {
   const db = new PGlite();
   for (const file of schemaFiles) await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
+  await db.exec(await readFile(resolve(root, 'db/migrations/019-transfer-requested-name.sql'), 'utf8'));
   const ids = {
     department: randomUUID(), employee: randomUUID(), adminEmployee: randomUUID(), user: randomUUID(), admin: randomUUID(),
     device: randomUUID(), adminDevice: randomUUID(), client: randomUUID(), area: randomUUID(), site: randomUUID(),

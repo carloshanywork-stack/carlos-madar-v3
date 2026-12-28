@@ -22,6 +22,15 @@ test('mixed fixed-orientation rectangles share sheets with exact allocations and
     for (const b of pieces.slice(i+1)) assert.ok(a.x+a.w+2<=b.x || b.x+b.w+2<=a.x || a.y+a.h+2<=b.y || b.y+b.h+2<=a.y);
   }
   assert.equal(pieces.length,4);
+  const plan=grid.mixedPlan[0];
+  const overlap=(a,b)=>a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
+  const remainders=plan.remainderCandidates.map(r=>({x:r.xMm,y:r.yMm,w:r.widthMm,h:r.lengthMm}));
+  assert.ok(remainders.length>0);
+  for (const [i,r] of remainders.entries()) {
+    assert.ok(pieces.every(p=>!overlap(r,p)));
+    assert.ok(remainders.slice(i+1).every(p=>!overlap(r,p)));
+    assert.ok(r.x>=0 && r.y>=0 && r.x+r.w<=100 && r.y+r.h<=100);
+  }
   assert.equal(result.products.reduce((s,p)=>s+BigInt(p.materialRefPiasters),0n),60001n);
   assert.equal(result.products.reduce((s,p)=>s+BigInt(p.materialActualPiasters),0n),48001n);
 });
@@ -31,6 +40,7 @@ test('mixed sheets apply the 85 percent threshold per source and reject rotation
     {quantity:1,materials:[{...material,kerfMm:0,partWidthMm:1,partLengthMm:100}]}];
   const r=calculateUnifiedQuote({products,shareCompatibleSheets:true});
   assert.equal(r.products[0].grids[0].grid.mixedPlan[0].chargedFull,true);
+  assert.deepEqual(r.products[0].grids[0].grid.mixedPlan[0].remainderCandidates,[]);
   assert.equal(r.products.reduce((s,p)=>s+BigInt(p.materialRefPiasters),0n),100001n);
   assert.throws(()=>calculateUnifiedQuote({shareCompatibleSheets:true,products:[products[0],
     {quantity:1,materials:[{...material,partWidthMm:101,partLengthMm:20}]}]}));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { seedWorkshopQualityPhoto } from '../helpers/synthetic-workshop-quality.mjs';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
@@ -12,12 +12,12 @@ import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
 import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
-import { indexEncryptedLocalFile } from '../../src/files/file-metadata-service.mjs';
-import { attachFileLink } from '../../src/files/file-link-service.mjs';
 import { createFileDownloadTransfer, getFileDownloadTransfer, readFileDownloadChunk } from '../../src/files/file-transfer-service.mjs';
-import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { File } from 'node:buffer';
 import { exerciseQuotationUi } from '../helpers/exercise-quotation-ui.mjs';
+import { createWorkshopUiDriver } from '../helpers/exercise-workshop-ui.mjs';
+import { createMemoryFileStores } from '../helpers/memory-file-stores.mjs';
 import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-service.mjs';
 
 const env = {
@@ -35,18 +35,23 @@ const schemaFiles = [
   'POSTGRES-SYNC-OPERATIONS-DRAFT.sql'
 ];
 
-async function callApi(handler, method, url, token, body = null) {
-  const payload = body ? JSON.stringify(body) : null;
+async function callApi(handler, method, url, token, body = null, extraHeaders = {}) {
+  const binary = ArrayBuffer.isView(body);
+  const payload = binary ? Buffer.from(body) : body ? JSON.stringify(body) : null;
   const request = Readable.from(payload ? [Buffer.from(payload)] : []);
   request.method = method;
   request.url = url;
   request.headers = {
     ...(token ? { authorization: `Bearer ${token}` } : {}),
-    ...(payload ? { 'content-type': 'application/json' } : {})
+    ...(payload && !binary ? { 'content-type': 'application/json' } : {}),
+    ...extraHeaders
   };
   const response = {
     writeHead(status, headers) { this.statusCode = status; this.headers = headers; },
-    end(chunk) { this.body = chunk ? String(chunk) : ''; }
+    end(chunk) {
+      this.rawBody = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk || '');
+      this.body = this.rawBody.toString('utf8');
+    }
   };
   await handler(request, response);
   return response;
@@ -129,7 +134,8 @@ async function setupWorkshopFixture() {
   });
   const adminPrincipal = await resolveBearerPrincipal(pg, { headers: { authorization: `Bearer ${adminLogin.accessToken}` } });
   const workerPrincipal = await resolveBearerPrincipal(pg, { headers: { authorization: `Bearer ${workerLogin.accessToken}` } });
-  const integrations = createV3ApiIntegrations(pg, { env });
+  const stores = createMemoryFileStores();
+  const integrations = createV3ApiIntegrations(pg, { env, fileStore: stores.files, transferStagingStore: stores.staging });
   const handler = createApiHandler(env, integrations);
   const dispatch = createV3OperationDispatcher(pg);
 
@@ -141,6 +147,7 @@ async function setupWorkshopFixture() {
     workerToken: workerLogin.accessToken,
     adminPrincipal,
     workerPrincipal,
+    stores,
     clientId,
     workerEmpId
   };
@@ -256,13 +263,67 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
 
 test('Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost', async () => {
   const f = await setupWorkshopFixture();
-  const date = '2026-12-15';
+  const date = (await f.pg.query("SELECT (NOW() AT TIME ZONE 'Africa/Cairo')::date::text AS day")).rows[0].day;
+  let uiToken = f.adminToken;
+  let lastUiResponse;
+  let lastUiOperation;
+  let loseUploadResponse = true;
+  let loseLinkResponse = true;
+  let loseDownloadResponse = true;
+  const ui = await createWorkshopUiDriver(async (path, options = {}) => {
+    const response = await callApi(f.handler, options.method || 'GET', path, uiToken,
+      options.body ? JSON.parse(options.body) : null);
+    assert.ok(response.statusCode >= 200 && response.statusCode < 300, response.body);
+    const body = JSON.parse(response.body);
+    if (path.startsWith('/api/v3/files/') && path.endsWith('/links') && options.method === 'POST' && loseLinkResponse) {
+      loseLinkResponse = false;
+      throw new Error('Synthetic interruption after link commit');
+    }
+    if (path === '/api/v3/sync/push') {
+      lastUiResponse = body.results[0].response;
+      lastUiOperation = JSON.parse(options.body).operations[0];
+    }
+    return body;
+  }, [{ id: f.workerEmpId, code: 'WRK-31', name: 'عامل الاختبار' }], async (path, options = {}) => {
+    const result = await callApi(f.handler, options.method || 'GET', path, uiToken, options.body, options.headers);
+    if (result.statusCode === 200 && options.method === 'PUT' && loseUploadResponse) {
+      loseUploadResponse = false;
+      throw new Error('Synthetic interruption after chunk commit');
+    }
+    if (result.statusCode === 200 && options.method !== 'PUT' && loseDownloadResponse) {
+      loseDownloadResponse = false;
+      throw new Error('Synthetic interruption after download chunk');
+    }
+    return { ok: result.statusCode === 200, json: async () => JSON.parse(result.body),
+      arrayBuffer: async () => result.rawBody.buffer.slice(result.rawBody.byteOffset, result.rawBody.byteOffset + result.rawBody.byteLength) };
+  }, f.adminPrincipal.userId);
+  const orderVersion = async (id) => Number((await f.pg.query('SELECT version FROM workshop_orders WHERE id=$1', [id])).rows[0].version);
+  const orderClick = async (action, id, values = {}, extra = {}) =>
+    ui.order(action, id, await orderVersion(id), values, extra);
   const run = async (principal, command, type, id, payload) => {
     const result = (await f.dispatch(principal, [op(command, type, id, payload)])).results[0];
     assert.equal(result.response?.status, 'applied', JSON.stringify(result));
     return result.response.details;
   };
   try {
+    const draftOperation = op('quotation.draft.autosave', 'quotation', randomUUID(), {
+      draftKey: 'offline-test', payload: { products: [{ description: 'Synthetic draft' }] }, expectedVersion: null
+    });
+    const pushDraft = async (operation) => {
+      const response = await callApi(f.handler, 'POST', '/api/v3/sync/push', f.adminToken, { operations: [operation] });
+      assert.equal(response.statusCode, 200, response.body);
+      return JSON.parse(response.body).results[0].response;
+    };
+    const savedDraft = await pushDraft(draftOperation);
+    assert.equal(savedDraft.status, 'applied', JSON.stringify(savedDraft));
+    assert.equal(savedDraft.details.version, 1);
+    const replayedDraft = await pushDraft(draftOperation);
+    assert.equal(replayedDraft.duplicate, true);
+    const conflictingDraft = await pushDraft(op('quotation.draft.autosave', 'quotation', randomUUID(), {
+      draftKey: 'offline-test', payload: { products: [{ description: 'Other session' }] }, expectedVersion: null
+    }));
+    assert.equal(conflictingDraft.status, 'rejected');
+    assert.equal(conflictingDraft.errorCode, 'AUTOSAVE_CONFLICT');
     const createClient=await callApi(f.handler,'POST','/api/v3/clients/quick',f.adminToken,
       {name:'Synthetic journey customer',phone:'01012345678'});
     assert.equal(createClient.statusCode,201,createClient.body);
@@ -343,15 +404,17 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       AND payload->>'quotationId'=$1`,[quoteId])).rows;
     assert.equal(notice.length,1);
     assert.equal(notice[0].payload.pricePreserved,true);
-    const converted = await run(f.adminPrincipal,'quotation.approve','quotation',quoteId,{
-      quotationId:quoteId,approvalDate:date,depositAmountPiasters:10000,stageNames:['cut'],responsibleEmployeeId:f.workerEmpId
-    });
+    await ui.quote(quoteId, { depositEgp: '100', depositExemptionReason: '' });
+    const converted = lastUiResponse.details;
     const orderId = converted.workOrderId, invoiceId = converted.invoiceId;
     assert.ok(orderId && invoiceId);
     const deniedFinance=await callApi(f.handler,'GET','/api/v3/sales/invoices',f.workerToken);
     assert.equal(deniedFinance.statusCode,403);
-    await run(f.workerPrincipal,'workshop.order.accept','workshop_order',orderId,{workOrderId:orderId});
-    await run(f.workerPrincipal,'workshop.order.start','workshop_order',orderId,{workOrderId:orderId});
+    await orderClick('assign', orderId, { employeeId: f.workerEmpId });
+    uiToken = f.workerToken;
+    await orderClick('accept', orderId);
+    await orderClick('start', orderId);
+    uiToken = f.adminToken;
     const issues = (await f.pg.query("SELECT id,material_id,planned_quantity::text AS quantity FROM workshop_material_issues WHERE workshop_order_id=$1",[orderId])).rows;
     assert.equal(issues.length,2);
     const purchases=new Map([[materialId,purchaseId],[secondMaterialId,secondPurchaseId]]);
@@ -373,42 +436,52 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       await run(f.adminPrincipal,'workshop.material-cost.allocate','workshop_material_cost_allocation',randomUUID(),{
         purchaseId:purchase,workshopOrderId:orderId,quantity:(planned-remainder).toFixed(4),allocationDate:date,reason:'Synthetic actual consumption and loss'
       });
-      await run(f.adminPrincipal,'workshop.material-issue.reconcile','workshop_material_issue',issue.id,{
-        consumed:(planned-remainder-scrap).toFixed(4),scrap:String(scrap),returned:'0',offcutIds:hasRemainder ? [offcutId] : [],reason:'Synthetic reconciliation'
+      await ui.order('issue-reconcile', issue.id, 1, {
+        consumed:(planned-remainder-scrap).toFixed(4),scrap:String(scrap),returned:'0',offcutIds:hasRemainder ? offcutId : '',reason:'Synthetic reconciliation'
       });
     }
     const offcut=(await f.pg.query('SELECT origin_id,book_value_piasters::text AS value FROM offcuts WHERE id=$1',[offcutId])).rows[0];
     assert.deepEqual(offcut,{origin_id:orderId,value:'10000'});
-    await run(f.workerPrincipal,'workshop.stage.start','workshop_order',orderId,{stageName:'cut'});
-    await run(f.workerPrincipal,'workshop.stage.complete','workshop_order',orderId,{stageName:'cut'});
-    await run(f.workerPrincipal,'workshop.order.complete','workshop_order',orderId,{});
+    uiToken = f.workerToken;
+    for (const stage of ['design', 'cut', 'assembly', 'finishing', 'packaging']) {
+      await ui.stage(orderId, await orderVersion(orderId), stage, 'workshop.stage.start');
+      await ui.stage(orderId, await orderVersion(orderId), stage, 'workshop.stage.complete');
+    }
+    await orderClick('complete', orderId);
+    uiToken = f.adminToken;
 
     // Real image bytes and link/download authorization, using an in-memory store.
-    const bytes = await sharp({create:{width:4,height:4,channels:3,background:'#334455'}}).png().toBuffer();
-    const blobs = new Map();
-    const store = {
-      async put(data) {
-        const sha256 = createHash('sha256').update(data).digest('hex');
-        const relativeKey = sha256.slice(0,2)+'/'+sha256+'.m3f';
-        blobs.set(relativeKey,Buffer.from(data));
-        return {sha256,relativeKey,byteSize:data.length};
-      },
-      async get(key) { return blobs.get(key); }
-    };
-    const file = await indexEncryptedLocalFile(f.pg,f.adminPrincipal,store,{operationId:randomUUID(),bytes,displayName:'quality.png'});
-    await attachFileLink(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId,role:'quality_final'});
+    const bytes = await sharp(randomBytes(400 * 400 * 3), { raw: { width: 400, height: 400, channels: 3 } }).png().toBuffer();
+    assert.ok(bytes.length > 256 * 1024);
+    const store = f.stores.files;
+    const photo = new File([bytes], 'quality.png', { type: 'image/png' });
+    await ui.orderExpectFailure('quality-photo', orderId, await orderVersion(orderId), { photo });
+    await ui.orderExpectFailure('quality-photo', orderId, await orderVersion(orderId), { photo });
+    await orderClick('quality-photo', orderId, { photo });
+    const links = await callApi(f.handler, 'GET', '/api/v3/files/links?entityType=workshop_order&entityId='+orderId, f.adminToken);
+    assert.equal(links.statusCode, 200, links.body);
+    const file = JSON.parse(links.body).links.find((link) => link.role === 'quality_final');
+    assert.ok(file?.fileId);
+    assert.equal(JSON.parse(links.body).links.filter((link) => link.role === 'quality_final').length, 1);
     await assert.rejects(() => createFileDownloadTransfer(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId}), e=>e.code==='FILE_SCAN_PENDING');
     // The physical scanner is outside this offline test; simulate its accepted result.
     await f.pg.query("UPDATE files SET scan_state='accepted' WHERE id=$1",[file.fileId]);
+    const approvedLinks = await callApi(f.handler, 'GET', '/api/v3/files/links?entityType=workshop_order&entityId='+orderId, f.adminToken);
+    const approvedFile = JSON.parse(approvedLinks.body).links.find((link) => link.fileId === file.fileId);
+    assert.equal(approvedFile.downloadable, true);
+    await assert.rejects(() => ui.download(approvedFile, 'workshop_order', orderId), /Synthetic interruption/);
+    const downloaded = await ui.download(approvedFile, 'workshop_order', orderId);
+    assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), bytes);
     const premature=(await f.dispatch(f.adminPrincipal,[op('workshop.delivery.confirm','workshop_order',orderId,
       {deliveredQuantity:'4',customerAccepted:true})])).results[0];
     assert.equal(premature.response?.status,'rejected',JSON.stringify(premature));
     const download = await createFileDownloadTransfer(f.pg,f.adminPrincipal,{operationId:randomUUID(),fileId:file.fileId,entityType:'workshop_order',entityId:orderId});
     assert.equal((await getFileDownloadTransfer(f.pg,f.adminPrincipal,download.transferId,'workshop_order',orderId)).state,'pending');
     const chunk = await readFileDownloadChunk(f.pg,f.adminPrincipal,store,download.transferId,'workshop_order',orderId,0);
-    assert.deepEqual(chunk.bytes,bytes);
-    await run(f.adminPrincipal,'workshop.quality.decide','workshop_order',orderId,{decision:'approved',photoFileId:file.fileId,reason:'Image checked'});
-    await run(f.adminPrincipal,'workshop.delivery.confirm','workshop_order',orderId,{deliveredQuantity:'4',customerAccepted:true});
+    const tail = await readFileDownloadChunk(f.pg,f.adminPrincipal,store,download.transferId,'workshop_order',orderId,chunk.bytes.length);
+    assert.deepEqual(Buffer.concat([chunk.bytes, tail.bytes]), bytes);
+    await orderClick('quality', orderId, { decision: 'approved', photoFileId: file.fileId, reason: 'Image checked' });
+    await orderClick('deliver', orderId, { deliveredQuantity: '4', customerAccepted: 'true' }, { 'data-wk-qty': '4' });
     const invoice = (await f.pg.query("SELECT total_piasters::text AS total,tax_piasters::text AS tax,status FROM invoices WHERE id=$1",[invoiceId])).rows[0];
     assert.equal(invoice.status,'partially_paid');
     const remaining = Number(invoice.total)-10000;
@@ -425,11 +498,9 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal(aging?.deliveredDate,deliveryDate);
     assert.equal(aging.daysSinceDelivery,8);
     assert.equal(aging.remainingPiasters,remaining);
-    const receiptOperation=op('sales.payment.collect','payment',randomUUID(),{
-      clientId,receivedDate:date,amountPiasters:remaining,allocations:[{invoiceId,amountPiasters:remaining}]
-    });
-    const collected=(await f.dispatch(f.adminPrincipal,[receiptOperation])).results[0];
-    assert.equal(collected.response?.status,'applied',JSON.stringify(collected));
+    await ui.collect(clientId, 'Synthetic journey customer', invoiceId, date, remaining / 100);
+    assert.equal(lastUiResponse.status, 'applied');
+    const receiptOperation = lastUiOperation;
     const retried=(await f.dispatch(f.adminPrincipal,[receiptOperation])).results[0];
     assert.equal(retried.response?.duplicate,true,JSON.stringify(retried));
     const statement=await callApi(f.handler,'GET','/api/v3/sales/customers/'+clientId+'/statement',f.adminToken);
@@ -470,7 +541,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const cash=(await f.pg.query(`SELECT SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END)::text AS balance
       FROM treasury_entries WHERE status='posted'`)).rows[0].balance;
     assert.equal(BigInt(cash),BigInt(invoice.total)); // opening cash funded the purchase
-    const dashboard=await callApi(f.handler,'GET','/api/v3/dashboard/command-center?month=2026-12',f.adminToken);
+    const dashboard=await callApi(f.handler,'GET','/api/v3/dashboard/command-center?month='+date.slice(0,7),f.adminToken);
     assert.equal(dashboard.statusCode,200,dashboard.body);
     const finance=JSON.parse(dashboard.body).sources.finance;
     assert.equal(finance.status,'ok',finance.error ?? '');

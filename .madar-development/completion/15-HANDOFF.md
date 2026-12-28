@@ -27,3 +27,6 @@
 ## Current local integration review
 
 See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.
+# Current follow-up handoff
+
+Read [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md) and the generated `evidence/local-acceptance-review-v542.json` before continuing. Preserve the strict server-free isolation and existing work. Do not treat historical readiness statements as owner acceptance.

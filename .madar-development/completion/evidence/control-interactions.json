@@ -61,7 +61,7 @@
   },
   {
     "controlId": "CTRL-db54f8a08fbc3290",
-    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "sourceHash": "39850bfab360cdd2344f9ff5e2d5cb6a7f40e2a9fcaf3923fff8aa9f5b6ff75c",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -70,11 +70,11 @@
     "actual": "In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "d80eea248d28765627a79283cd2d194658c35c6418d093041874194b1f5c5fe7"
+    "artifactSha256": "63f85426424701d03aad28ba12c5b2227064abda0fe1479352bcdff4c7d85a81"
   },
   {
     "controlId": "CTRL-5a09b493ab1aca22",
-    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "sourceHash": "39850bfab360cdd2344f9ff5e2d5cb6a7f40e2a9fcaf3923fff8aa9f5b6ff75c",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -83,11 +83,11 @@
     "actual": "Toggle the material panel and load active sheets once",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "24c8bbe88cdb93ac8dfcce26ae0c7dde57522edc5f2f8343dffd183b597838b8"
+    "artifactSha256": "8ae3d50520089d15b67de93c8fe3091543be0e88cf8daca30351aa82d843e5fe"
   },
   {
     "controlId": "CTRL-b92edd8c3c094a7e",
-    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "sourceHash": "39850bfab360cdd2344f9ff5e2d5cb6a7f40e2a9fcaf3923fff8aa9f5b6ff75c",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -96,11 +96,11 @@
     "actual": "Append a material row and invalidate the calculation",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "24c8bbe88cdb93ac8dfcce26ae0c7dde57522edc5f2f8343dffd183b597838b8"
+    "artifactSha256": "8ae3d50520089d15b67de93c8fe3091543be0e88cf8daca30351aa82d843e5fe"
   },
   {
     "controlId": "CTRL-8f86dfc0afb943cc",
-    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "sourceHash": "39850bfab360cdd2344f9ff5e2d5cb6a7f40e2a9fcaf3923fff8aa9f5b6ff75c",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -109,11 +109,11 @@
     "actual": "Append a product row with quantity one",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "24c8bbe88cdb93ac8dfcce26ae0c7dde57522edc5f2f8343dffd183b597838b8"
+    "artifactSha256": "8ae3d50520089d15b67de93c8fe3091543be0e88cf8daca30351aa82d843e5fe"
   },
   {
     "controlId": "CTRL-482869bc53468227",
-    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "sourceHash": "39850bfab360cdd2344f9ff5e2d5cb6a7f40e2a9fcaf3923fff8aa9f5b6ff75c",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -122,11 +122,11 @@
     "actual": "Toggle workshop visibility, aria-expanded and session state",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-command-center-controls.log",
-    "artifactSha256": "f372fc5340a07cc35a39ca3198142f37e78731242ee7bf1760099afba8e88b18"
+    "artifactSha256": "ab9dea3a8675e187603cdd5f44d06321a21ff682de6bdc49056a750464bf285b"
   },
   {
     "controlId": "CTRL-4844dd538210f112",
-    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "sourceHash": "39850bfab360cdd2344f9ff5e2d5cb6a7f40e2a9fcaf3923fff8aa9f5b6ff75c",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -135,11 +135,11 @@
     "actual": "Request layout activation or reset and refresh the dashboard",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-command-center-controls.log",
-    "artifactSha256": "f372fc5340a07cc35a39ca3198142f37e78731242ee7bf1760099afba8e88b18"
+    "artifactSha256": "ab9dea3a8675e187603cdd5f44d06321a21ff682de6bdc49056a750464bf285b"
   },
   {
     "controlId": "CTRL-ebc6e5e4947eab41",
-    "sourceHash": "5eabbf71f0e8c2dff934caae32aee702621e519fb6d38c43d2462fbbed53f070",
+    "sourceHash": "39850bfab360cdd2344f9ff5e2d5cb6a7f40e2a9fcaf3923fff8aa9f5b6ff75c",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -148,6 +148,6 @@
     "actual": "Open customization with device scope and refresh callback",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-command-center-controls.log",
-    "artifactSha256": "f372fc5340a07cc35a39ca3198142f37e78731242ee7bf1760099afba8e88b18"
+    "artifactSha256": "ab9dea3a8675e187603cdd5f44d06321a21ff682de6bdc49056a750464bf285b"
   }
 ]

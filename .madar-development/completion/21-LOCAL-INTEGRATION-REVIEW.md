@@ -122,3 +122,6 @@ Regenerate with `node scripts/audit-local-traceability.mjs` from `system/`.
 - Some inventory tests require sockets, persistent databases, native scanners,
   platform credentials or access outside the workspace. They were excluded.
   Do not run them under the current isolation instruction.
+# Subsequent review
+
+See [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md) for the latest work and evidence boundaries.

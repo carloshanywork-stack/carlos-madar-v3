@@ -179,34 +179,41 @@ export async function saveQuotationAutosave(db, principal, draftKey, payload, { 
   requireAdmin(principal, 'مسودات عروض الأسعار متاحة للمالك فقط.');
   const safeKey = String(draftKey ?? 'new-quote').trim().slice(0, 120) || 'new-quote';
   const opId = typeof operationId === 'string' && operationId.trim() ? operationId.trim() : null;
+  const result = (version, updatedAt, duplicate = false) => {
+    const details = { draftKey: safeKey, saved: true, duplicate, version, updatedAt: new Date(updatedAt).toISOString() };
+    return Object.freeze({ ...details, status: 'applied', entityVersion: version, details });
+  };
   const existing = (await db.query(
     'SELECT version, last_operation_id, updated_at FROM quotation_draft_autosaves WHERE user_id=$1 AND draft_key=$2',
     [principal.userId, safeKey]
   )).rows[0];
 
   if (existing && opId && existing.last_operation_id === opId) {
-    return Object.freeze({ draftKey: safeKey, saved: true, duplicate: true, version: Number(existing.version ?? 1), updatedAt: existing.updated_at });
+    return result(Number(existing.version ?? 1), existing.updated_at, true);
   }
-  if (existing && expectedVersion !== null && expectedVersion !== undefined && Number(expectedVersion) !== Number(existing.version ?? 1)) {
+  if ((existing && (expectedVersion === null || expectedVersion === undefined || Number(expectedVersion) !== Number(existing.version ?? 1)))
+      || (!existing && expectedVersion !== null && expectedVersion !== undefined)) {
     throw new DomainError('AUTOSAVE_CONFLICT', 409, 'تم تحديث المسودة من جلسة أخرى؛ حدّث الصفحة أو استعد أحدث نسخة قبل المتابعة.');
   }
 
   const nextVersion = existing ? Number(existing.version ?? 1) + 1 : 1;
-  const res = await db.query(
-    `INSERT INTO quotation_draft_autosaves (user_id, draft_key, payload_json, version, last_operation_id, updated_at)
-     VALUES ($1,$2,$3::jsonb,$4,$5,NOW())
-     ON CONFLICT (user_id, draft_key) DO UPDATE
-       SET payload_json=$3::jsonb, version=$4, last_operation_id=$5, updated_at=NOW()
-     RETURNING version, updated_at`,
-    [principal.userId, safeKey, JSON.stringify(payload ?? {}), nextVersion, opId]
-  );
-  return Object.freeze({
-    draftKey: safeKey,
-    saved: true,
-    duplicate: false,
-    version: Number(res.rows[0]?.version ?? nextVersion),
-    updatedAt: res.rows[0]?.updated_at ?? new Date().toISOString()
-  });
+  const values = [principal.userId, safeKey, JSON.stringify(payload ?? {}), nextVersion, opId];
+  const res = existing
+    ? await db.query(`UPDATE quotation_draft_autosaves SET payload_json=$3::jsonb, version=$4,
+        last_operation_id=$5, updated_at=NOW() WHERE user_id=$1 AND draft_key=$2 AND version=$4-1
+        RETURNING version, updated_at`, values)
+    : await db.query(`INSERT INTO quotation_draft_autosaves (user_id, draft_key, payload_json, version, last_operation_id, updated_at)
+        VALUES ($1,$2,$3::jsonb,$4,$5,NOW()) ON CONFLICT (user_id,draft_key) DO NOTHING
+        RETURNING version, updated_at`, values);
+  if (!res.rows.length) {
+    const latest = (await db.query('SELECT version,last_operation_id,updated_at FROM quotation_draft_autosaves WHERE user_id=$1 AND draft_key=$2',
+      [principal.userId, safeKey])).rows[0];
+    if (opId && latest?.last_operation_id === opId) {
+      return result(Number(latest.version), latest.updated_at, true);
+    }
+    throw new DomainError('AUTOSAVE_CONFLICT', 409, 'تم تحديث المسودة من جلسة أخرى؛ حدّث الصفحة أو استعد أحدث نسخة قبل المتابعة.');
+  }
+  return result(Number(res.rows[0]?.version ?? nextVersion), res.rows[0]?.updated_at ?? new Date().toISOString());
 }
 
 export async function getQuotationAutosave(db, principal, draftKey) {

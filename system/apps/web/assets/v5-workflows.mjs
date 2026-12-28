@@ -1,3 +1,5 @@
+import { createQuoteDraftRecovery } from './quote-draft-recovery.mjs';
+
 /**
  * MADAR V3 — Integrated Business Workflows UI Module
  * Strictly Arabic business terminology (zero internal requirement codes, zero raw UUID inputs, zero inline styles).
@@ -226,7 +228,26 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
     const draftKey = quotationId ? `quote:${quotationId}` : 'new-quote';
     const existingDraft = (cachedOverview.quotationAutosaves || []).find((d) => d.draft_key === draftKey) || null;
     let draftVersion = existingDraft ? Number(existingDraft.version ?? 1) : null;
-    let pendingRetryOpId = null;
+    let recovery = null;
+    let localDraft = null;
+    let recoveryChoicePending = false;
+    let savingDraft = false;
+    let saveAgain = false;
+    let retryTimer = null;
+    let retryCount = 0;
+    let reviewedServerVersion;
+    try {
+      recovery = createQuoteDraftRecovery(localStorage, profile?.userId, draftKey, makeUuid);
+      localDraft = recovery.read();
+      recoveryChoicePending = Boolean(localDraft);
+    } catch {
+      const memory = new Map();
+      recovery = createQuoteDraftRecovery({
+        getItem: (key) => memory.get(key) ?? null,
+        setItem: (key, value) => memory.set(key, value),
+        removeItem: (key) => memory.delete(key)
+      }, profile?.userId || 'current-session', draftKey, makeUuid);
+    }
 
     let selectedClientId = '';
     let products = [{
@@ -249,6 +270,13 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           <span id="v5-autosave-status" class="autosave-pill" role="status" aria-live="polite">${existingDraft ? `توجد مسودة محفوظة (إصدار ${draftVersion})` : 'الحفظ التلقائي مفعّل'}</span>
         </div>
 
+        ${localDraft ? `
+          <div class="status-banner" id="v5-local-draft-banner">
+            <span>توجد نسخة محلية لم تكتمل مزامنتها بتاريخ ${esc(localDraft.updatedAt)}.</span>
+            <button type="button" class="button button-quiet" id="v5-restore-local-draft">استعادة النسخة المحلية</button>
+            <button type="button" class="button button-quiet" id="v5-discard-local-draft">حذف النسخة المحلية</button>
+          </div>
+        ` : ''}
         ${existingDraft ? `
           <div class="status-banner" id="v5-draft-banner">
             <span>توجد مسودة سابقة محفوظة لحسابك بتاريخ ${esc(existingDraft.updated_at)}.</span>
@@ -276,9 +304,15 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         <div class="toolbar-row">
           <button type="button" class="button button-quiet" id="v5-add-product">+ إضافة منتج جديد</button>
           <button type="button" class="button button-quiet" id="v5-autosave-draft">حفظ يدوي للمسودة</button>
+          <button type="button" class="button button-quiet" id="v5-resolve-draft-conflict" hidden>مراجعة أحدث مسودة على الخادم</button>
           <button type="button" class="button button-quiet" id="v5-print-quote">طباعة العرض</button>
         </div>
 
+        <div id="v5-draft-conflict-review" class="status-banner" hidden>
+          <p>راجع النسخة الموجودة على الخادم قبل اعتماد نسختك المحلية.</p>
+          <pre id="v5-draft-conflict-content" dir="auto"></pre>
+          <button type="button" class="button button-quiet" id="v5-confirm-draft-rebase">اعتماد النسخة المحلية كإصدار أحدث</button>
+        </div>
         <label><span>نوع خصم العرض الكلي</span><select name="quoteDiscountMode" class="input"><option value="fixed">مبلغ (ج.م)</option><option value="pct">نسبة (%)</option></select></label>
         <label><span>قيمة خصم العرض الكلي</span><input name="quoteDiscountValue" class="input" type="number" min="0" step="0.01" value="0"></label>
         <label><span>تحصيل الشحن من العميل (ج.م — مستقل عن الخصم والهدف)</span><input name="shippingCollectedEgp" class="input" type="number" min="0" step="0.01" value="0"></label>
@@ -359,8 +393,8 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       statusPill.className = `autosave-pill${cls ? ' ' + cls : ''}`;
     }
 
-    async function performAutosave() {
-      const snapshot = {
+    function draftSnapshot() {
+      return {
         ...buildPayload(),
         quoteDiscountMode: formEl.quoteDiscountMode.value,
         quoteDiscountValue: formEl.quoteDiscountValue.value,
@@ -369,34 +403,60 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         lowMarginReason: formEl.lowMarginReason.value,
         rawProducts: products
       };
+    }
+
+    async function performAutosave() {
+      if (recoveryChoicePending || !recovery) return;
+      if (savingDraft) { saveAgain = true; return; }
+      savingDraft = true;
       setPill('جاري الحفظ التلقائي…', 'is-saving');
-      const opId = pendingRetryOpId || makeUuid();
       try {
-        const res = await submitOp('quotation.draft.autosave', 'quotation', makeUuid(), {
+        const pending = recovery.begin();
+        if (!pending) return;
+        const res = await submitOp('quotation.draft.autosave', 'quotation', pending.entityId, {
           draftKey,
-          payload: snapshot,
-          expectedVersion: draftVersion,
-          operationId: opId
-        });
-        pendingRetryOpId = null;
-        if (res && res.version !== undefined) draftVersion = Number(res.version);
-        else if (draftVersion === null) draftVersion = 1;
-        else draftVersion += 1;
+          payload: pending.payload,
+          expectedVersion: pending.expectedVersion
+        }, null, { operationId: pending.operationId, occurredAt: pending.occurredAt });
+        const saved = res?.details ?? res;
+        if (!Number.isInteger(Number(saved?.version))) throw new Error('تعذر تأكيد إصدار المسودة.');
+        draftVersion = Number(saved.version);
+        retryCount = 0;
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        saveAgain = recovery.acknowledge(pending.operationId, draftVersion) || saveAgain;
         const t = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
         setPill(`تم الحفظ تلقائيًا (${t})`, 'is-saved');
       } catch (e) {
-        if (String(e?.message || '').includes('جلسة أخرى') || e?.code === 'AUTOSAVE_CONFLICT') {
-          pendingRetryOpId = null;
+        if (String(e?.message || '').includes('جلسة أخرى') || e?.message === 'AUTOSAVE_CONFLICT' || e?.code === 'AUTOSAVE_CONFLICT') {
+          saveAgain = false;
+          const resolve = bodyEl.querySelector('#v5-resolve-draft-conflict');
+          if (resolve) resolve.hidden = false;
           setPill('تعارض مع جلسة أخرى — اضغط تحديث البيانات', 'is-error');
         } else {
-          pendingRetryOpId = opId;
-          setPill('تعذر الحفظ — سيتم إعادة المحاولة', 'is-error');
+          saveAgain = false;
+          setPill('تعذر المزامنة — ستتم إعادة المحاولة ما دامت الشاشة مفتوحة', 'is-error');
+          if (!retryTimer) {
+            const delay = Math.min(60000, 5000 * (2 ** Math.min(retryCount++, 4)));
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              if (formEl.isConnected) void performAutosave();
+            }, delay);
+          }
         }
+      } finally {
+        savingDraft = false;
+        if (saveAgain) { saveAgain = false; void performAutosave(); }
       }
     }
 
     function scheduleAutosave() {
       invalidateCalc();
+      if (recoveryChoicePending) {
+        setPill('استعد النسخة المحلية أو احذفها قبل الحفظ', 'is-error');
+        return;
+      }
+      try { recovery?.edit(draftSnapshot(), draftVersion); }
+      catch { setPill('تعذر حفظ النسخة المحلية، راجع مساحة المتصفح', 'is-error'); return; }
       setPill('تعديلات غير محفوظة…', 'is-saving');
       if (autosaveTimer) clearTimeout(autosaveTimer);
       autosaveTimer = setTimeout(() => { void performAutosave(); }, 500);
@@ -548,6 +608,15 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
 
     function showCalcResult(calc) {
       const shipContrib = Number(calc.shippingContributionPiasters ?? (Number(calc.shippingCollectedPiasters) - Number(calc.shippingActualCostPiasters)));
+      const plans = new Map();
+      for (const product of calc.products ?? []) for (const item of product.grids ?? []) {
+        if (item.grid?.mixedPlan) plans.set(JSON.stringify(item.grid.mixedPlan), item.grid.mixedPlan);
+      }
+      const remainderSummary = [...plans.values()].flatMap(plan=>plan.map(sheet=>
+        sheet.chargedFull ? '<p>اللوح المحاسب بالكامل، الباقي هالك.</p>' :
+        '<p>بواقي مستقلة للمراجعة · عدد الألواح '+Number(sheet.sheetCount)+' · '+
+        (sheet.remainderCandidates ?? []).map(r=>`${Number(r.widthMm)} × ${Number(r.lengthMm)} مم عند (${Number(r.xMm)}, ${Number(r.yMm)})`).join(' ، ')+'</p>'
+      )).join('');
       resBox.innerHTML = `
         <div class="v5-calc-summary">
           <div><strong>صافي قبل الضريبة:</strong> ${fmtEgp(calc.netSaleBeforeTaxPiasters)}</div>
@@ -560,6 +629,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           <div><strong>الربح المتوقع / الهامش:</strong> ${fmtEgp(calc.estimatedProfitPiasters)} (${esc(calc.marginPercent)}%)</div>
         </div>
         ${(calc.products || []).some(p=>(p.grids || []).some(g=>g.grid?.sharedTotalPieces)) ? '<p class="muted">تم توزيع تكلفة الألواح المشتركة على المنتجات المتوافقة.</p>' : ''}
+        ${remainderSummary ? `<div class="muted">${remainderSummary}<p>تسجيل البواقي بالمخزن يتطلب تسوية فعلية.</p></div>` : ''}
       `;
     }
 
@@ -579,11 +649,33 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
 
     bodyEl.querySelector('#v5-autosave-draft').addEventListener('click', async () => {
       if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; }
+      if (!recoveryChoicePending) {
+        try { recovery?.edit(draftSnapshot(), draftVersion); }
+        catch { setPill('تعذر حفظ النسخة المحلية', 'is-error'); return; }
+      }
       await performAutosave();
     });
+    bodyEl.querySelector('#v5-resolve-draft-conflict')?.addEventListener('click', async () => {
+      try {
+        const overview = await apiRequest('/api/v3/v5/overview');
+        const latest = (overview.quotationAutosaves || []).find((row) => row.draft_key === draftKey);
+        reviewedServerVersion = latest ? Number(latest.version) : null;
+        bodyEl.querySelector('#v5-draft-conflict-content').textContent = JSON.stringify(latest?.payload_json ?? {}, null, 2);
+        bodyEl.querySelector('#v5-draft-conflict-review').hidden = false;
+      } catch (error) { notify('تعذر تحديث المسودة: ' + error.message); }
+    });
+    bodyEl.querySelector('#v5-confirm-draft-rebase')?.addEventListener('click', async () => {
+      try {
+        if (reviewedServerVersion === undefined) return;
+        draftVersion = reviewedServerVersion;
+        if (!recovery?.rebase(draftVersion)) return;
+        bodyEl.querySelector('#v5-resolve-draft-conflict').hidden = true;
+        bodyEl.querySelector('#v5-draft-conflict-review').hidden = true;
+        await performAutosave();
+      } catch (error) { notify('تعذر تحديث المسودة: ' + error.message); }
+    });
 
-    bodyEl.querySelector('#v5-restore-draft')?.addEventListener('click', () => {
-      const p = existingDraft?.payload_json;
+    function restoreDraft(p) {
       if (!p || !Array.isArray(p.products) || !p.products.length) {
         notify('لا توجد بيانات مسودة صالحة للاستعادة.');
         return;
@@ -623,6 +715,21 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         const c=p.policyChange;
         notify(`تم تحديث سياسة التسعير. الإجمالي السابق ${c.oldTotalPiasters === null ? 'غير محسوب' : egp(c.oldTotalPiasters)} والجديد ${c.newTotalPiasters === null ? 'يحتاج حساب' : egp(c.newTotalPiasters)}. راجع الحساب.`);
       } else notify('تمت استعادة المسودة المحفوظة بنجاح.');
+    }
+    bodyEl.querySelector('#v5-restore-draft')?.addEventListener('click', () => restoreDraft(existingDraft?.payload_json));
+    bodyEl.querySelector('#v5-restore-local-draft')?.addEventListener('click', () => {
+      if (!localDraft?.payload) return;
+      draftVersion = localDraft.baseVersion;
+      restoreDraft(localDraft.payload);
+      recoveryChoicePending = false;
+      bodyEl.querySelector('#v5-local-draft-banner')?.remove();
+      void performAutosave();
+    });
+    bodyEl.querySelector('#v5-discard-local-draft')?.addEventListener('click', () => {
+      recovery?.clear();
+      recoveryChoicePending = false;
+      bodyEl.querySelector('#v5-local-draft-banner')?.remove();
+      setPill('تم حذف النسخة المحلية', 'is-saved');
     });
 
     formEl.addEventListener('submit', async (ev) => {

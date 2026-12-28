@@ -35,3 +35,6 @@
 ## Current local integration review
 
 See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.
+# V5.4.2 follow-up results
+
+The final selected offline regression passed 307/307 across 112 files with no failures or skips. See `evidence/offline-v542-verified-regression.log` and [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md) for exclusions and limitations. Syntax passed for 297 modules, boundaries passed, and the in-memory schema test passed.

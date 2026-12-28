@@ -25,7 +25,8 @@ const WEB_ASSETS = Object.freeze({
   '/assets/supervisor-map.mjs': ['apps/web/assets/supervisor-map.mjs', 'text/javascript; charset=utf-8'],
   '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8'],
   '/assets/erp-panels.mjs': ['apps/web/assets/erp-panels.mjs', 'text/javascript; charset=utf-8'],
-  '/assets/v5-workflows.mjs': ['apps/web/assets/v5-workflows.mjs', 'text/javascript; charset=utf-8']
+  '/assets/v5-workflows.mjs': ['apps/web/assets/v5-workflows.mjs', 'text/javascript; charset=utf-8'],
+  '/assets/quote-draft-recovery.mjs': ['apps/web/assets/quote-draft-recovery.mjs', 'text/javascript; charset=utf-8']
 });
 
 const WEB_FONT_ROUTE_RE = /^\/assets\/fonts\/([a-z0-9-]+\.woff2)$/;

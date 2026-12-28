@@ -1,0 +1,2631 @@
+{
+  "generatedAt": "2026-12-28T05:15:38.689Z",
+  "evidence": "offline-v542-verified-regression.log",
+  "note": "Individual requirement topics and source/test leads are listed for review. Named passing tests and existing files do not establish complete acceptance. No row is certified by this generator.",
+  "decisions": [
+    {
+      "id": "D001",
+      "requirement": "No overpayment allowed; partial payment allowed; no automatic customer credit.",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [
+        "test/finance/sales-invoice-service.test.mjs:101",
+        "test/finance/sales-invoice-service.test.mjs:141"
+      ],
+      "namedPassingTests": [
+        "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D002",
+      "requirement": "Optional configurable tax added on top of selling price.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D003",
+      "requirement": "Smart configurable commercial rounding; preserve cost to the piaster; allow manual override.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D004",
+      "requirement": "Last purchase price for consumption cost & profitability; selling uses approved reference price.",
+      "phase": "04",
+      "sourceCandidates": [
+        "src/finance/inventory-valuation.mjs",
+        "src/finance/v5-persistence-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:36"
+      ],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D005",
+      "requirement": "Revalue reusable offcuts by last purchase price while keeping original cost & revaluation date.",
+      "phase": "04",
+      "sourceCandidates": [
+        "src/finance/inventory-valuation.mjs",
+        "src/finance/v5-persistence-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D006",
+      "requirement": "Per-case salary overpayment settlement (future deduction or cash return) preserving original payroll.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/attendance-service.mjs",
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:35",
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:71",
+        "test/acceptance/v53-review-fixes.test.mjs:197",
+        "test/acceptance/v53-review-fixes.test.mjs:216"
+      ],
+      "namedPassingTests": [
+        "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment",
+        "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D007",
+      "requirement": "Financial months remain continuously open with full audit history of edits.",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/open-period.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:13",
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:22"
+      ],
+      "namedPassingTests": [
+        "D007 continuous open accounting periods auto-open missing and reopen closed months with audit"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D008",
+      "requirement": "Ready-to-use editable chart of accounts & expense categories.",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/treasury-service.mjs",
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D009",
+      "requirement": "Direct login from new devices with username/password; no mandatory prior device approval.",
+      "phase": "02",
+      "sourceCandidates": [
+        "src/auth/sessions.mjs"
+      ],
+      "testReferences": [
+        "test/auth/sessions.test.mjs:157",
+        "test/auth/sessions.test.mjs:205",
+        "test/auth/sessions.test.mjs:255"
+      ],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D010",
+      "requirement": "Show estimated & actual profit plus variance causes per work order.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D011",
+      "requirement": "Round once on complete quotation total before tax; show rounding adjustment.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33",
+        "test/workshop/sheet-quote-pricing.test.mjs:17",
+        "test/workshop/sheet-quote-pricing.test.mjs:32"
+      ],
+      "namedPassingTests": [
+        "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D012",
+      "requirement": "Configurable rounding steps up: `<1000 → 5`, `<10000 → 10`, `<50000 → 50`, `>=50000 → 100`. Exact multiples unchanged.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:81",
+        "test/workshop/sheet-quote-pricing.test.mjs:17",
+        "test/workshop/sheet-quote-pricing.test.mjs:32"
+      ],
+      "namedPassingTests": [
+        "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D013",
+      "requirement": "Post-approval order change uses linked change order with customer & admin approval preserving original.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-workshop-integration.test.mjs:426"
+      ],
+      "namedPassingTests": [
+        "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D014",
+      "requirement": "Full-quantity delivery only after quality approval; no partial delivery.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:28",
+        "test/acceptance/v54-workshop-integration.test.mjs:365"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D015",
+      "requirement": "Manual promised delivery date per order.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D016",
+      "requirement": "Configurable delivery reminder (default 1 day before) + overdue orders in Command Center.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:41",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:180",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:204"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D017",
+      "requirement": "Company bears full manufacturing defect repair/replacement cost linked to original order profitability.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:101",
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:142"
+      ],
+      "namedPassingTests": [
+        "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D018",
+      "requirement": "Configurable debt aging alerts at 7, 14, 30 days from actual delivery.",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/sales-invoice-service.mjs",
+        "src/dashboard/command-center-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:22",
+        "test/acceptance/v5-persistence-e2e.test.mjs:116",
+        "test/acceptance/v5-persistence-e2e.test.mjs:123",
+        "test/acceptance/v5-persistence-e2e.test.mjs:124",
+        "test/acceptance/v5-policy-acceptance.test.mjs:195",
+        "test/acceptance/v5-policy-acceptance.test.mjs:228",
+        "test/acceptance/v53-full-integration.test.mjs:23",
+        "test/acceptance/v53-review-fixes.test.mjs:42",
+        "test/acceptance/v53-review-fixes.test.mjs:77"
+      ],
+      "namedPassingTests": [
+        "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+        "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently",
+        "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D019",
+      "requirement": "Discount order: line discounts → quote discount → commercial rounding → tax.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33"
+      ],
+      "namedPassingTests": [
+        "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D020",
+      "requirement": "Fixed EGP or percentage discount allowed at both product and quote levels.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D021",
+      "requirement": "Freeze order material cost at withdrawal; apply latest purchase price to remaining & future issues.",
+      "phase": "04",
+      "sourceCandidates": [
+        "src/finance/inventory-valuation.mjs",
+        "src/finance/v5-persistence-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D022",
+      "requirement": "Block treasury payout when cash balance is insufficient.",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/treasury-service.mjs",
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D023",
+      "requirement": "No personal owner-funding workflow in current scope.",
+      "phase": "09",
+      "sourceCandidates": [
+        "apps/api/server.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:58",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:60"
+      ],
+      "namedPassingTests": [
+        "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D024",
+      "requirement": "One-click customer approval confirmation with optional proof, actor, and timestamp.",
+      "phase": "07",
+      "sourceCandidates": [
+        "src/workshop/quotation-approval-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D025",
+      "requirement": "Order sorting: urgent first, then nearest promised delivery date.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:33",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:169"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D026",
+      "requirement": "Actual profit remains provisional until shortages/expenses reconciled and admin approves final cost.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/workshop/work-order-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D027",
+      "requirement": "Discounts apply to products only; shipping stays separate.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33"
+      ],
+      "namedPassingTests": [
+        "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D028",
+      "requirement": "Post-delivery defect review covers affected pieces only (product, qty, reason, photos, linked order).",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D029",
+      "requirement": "Propose absence/late deductions; admin reviews, edits, and approves before payroll payment.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D030",
+      "requirement": "Manual attendance & Excel import with duplicate prevention.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/xlsx-attendance-parser.mjs",
+        "src/payroll/attendance-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:72",
+        "test/acceptance/v53-batch2-features.test.mjs:64"
+      ],
+      "namedPassingTests": [
+        "D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D031",
+      "requirement": "Company-wide schedule with employee/date exceptions.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D032",
+      "requirement": "Configurable global grace period with employee overrides.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D033",
+      "requirement": "Deduct only late minutes exceeding grace period (with admin review/approval).",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "namedPassingTests": [
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D034",
+      "requirement": "Fixed full monthly salary regardless of calendar length; absence day = `salary / 30`.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "namedPassingTests": [
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D035",
+      "requirement": "Choose paid vs unpaid leave at approval time.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D036",
+      "requirement": "Missing check-in/out marks day `needs_review` before any deduction.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:55"
+      ],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D037",
+      "requirement": "Full net salary payment only; no partial payments; require sufficient treasury.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195",
+        "test/acceptance/v5-policy-acceptance.test.mjs:216",
+        "test/payroll/calculator.test.mjs:57",
+        "test/payroll/calculator.test.mjs:59"
+      ],
+      "namedPassingTests": [
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+        "payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D038",
+      "requirement": "Advance recovery via full next-payroll deduction or chosen installment months.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D039",
+      "requirement": "Block payroll approval if deductions + installments exceed salary.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "namedPassingTests": [
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D040",
+      "requirement": "Late deduction at actual time value: `(salary / 30 / dailyHours) * excessMinutes / 60`.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "namedPassingTests": [
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D041",
+      "requirement": "Time after shift recorded as proposed overtime for review; admin decides entitlement/amount.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D042",
+      "requirement": "Weekly rest days & approved paid leave excluded from absence.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D043",
+      "requirement": "Zero-net approved payroll settled without cash voucher (`settled_no_cash`).",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:195"
+      ],
+      "namedPassingTests": [
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D044",
+      "requirement": "Conflicting Excel attendance import shown for review; existing record preserved until chosen.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:128"
+      ],
+      "namedPassingTests": [
+        "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D045",
+      "requirement": "Effective-dated salary history; past months corrected via documented adjustment.",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D046",
+      "requirement": "Shortage allowed when executing: record linked shortage, last known cost estimate or `unknown` (never 0).",
+      "phase": "04",
+      "sourceCandidates": [
+        "src/finance/inventory-valuation.mjs",
+        "src/finance/v5-persistence-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:49",
+        "test/acceptance/v5-policy-acceptance.test.mjs:172"
+      ],
+      "namedPassingTests": [
+        "V5 SCENARIO D inventory revaluation and D046 unknown shortage"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D047",
+      "requirement": "Unusable post-execution offcut settled with admin approval; manufacturing error = company loss.",
+      "phase": "04",
+      "sourceCandidates": [
+        "src/finance/workshop-material-service.mjs",
+        "src/finance/offcut-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "namedPassingTests": [
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D048",
+      "requirement": "Physical count variance requires admin approval, reason, and movement log.",
+      "phase": "04",
+      "sourceCandidates": [
+        "src/finance/workshop-material-service.mjs",
+        "src/finance/offcut-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D049",
+      "requirement": "Versioned pricing/rounding/discount rules; drafts refresh with diff, sent quotes frozen.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/pricing-policy-service.mjs",
+        "src/workshop/quotation-approval-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D050",
+      "requirement": "Reject discounts > product value; margin `< 25%` requires explicit admin approval + reason.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:81"
+      ],
+      "namedPassingTests": [
+        "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D051",
+      "requirement": "Allocate quote discount & rounding adjustment proportionally across eligible products with piaster tie-break.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33"
+      ],
+      "namedPassingTests": [
+        "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D052",
+      "requirement": "Workshop sales target = net issued sales after discounts & rounding, before tax, excluding shipping.",
+      "phase": "11",
+      "sourceCandidates": [
+        "src/dashboard/workshop-target-kpi.mjs",
+        "src/dashboard/command-center-service.mjs",
+        "apps/web/assets/app.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:33",
+        "test/acceptance/v5-policy-acceptance.test.mjs:239",
+        "test/acceptance/v5-policy-acceptance.test.mjs:258",
+        "test/acceptance/v53-full-integration.test.mjs:62",
+        "test/acceptance/v53-review-fixes.test.mjs:42"
+      ],
+      "namedPassingTests": [
+        "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+        "V5 D102 refund obligation and D052 workshop KPI target separation",
+        "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)",
+        "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D053",
+      "requirement": "Monthly report deducts actual fixed expenses once and reconciles against allocated overhead.",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:62"
+      ],
+      "namedPassingTests": [
+        "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D054",
+      "requirement": "Reopen final cost settlement with documented reason keeping prior & new snapshot; customer price unchanged.",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/workshop/work-order-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D055",
+      "requirement": "Editing approved prior-month entry preserves history, versions, and correction impact.",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/open-period.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D056",
+      "requirement": "Archive/deactivate referenced clients, materials, employees instead of hard delete.",
+      "phase": "02",
+      "sourceCandidates": [
+        "src/maintenance/client-master-service.mjs",
+        "src/maintenance/maintenance-catalog-service.mjs",
+        "src/finance/workshop-material-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D057",
+      "requirement": "Unmapped accounting entries flagged for review before posting (never auto-guess account).",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/treasury-service.mjs",
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D058",
+      "requirement": "Real packaging & offcut settings; missing settings show reviewable estimate, never fake fixture costs.",
+      "phase": "06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D059",
+      "requirement": "Only Admin and Workshop Supervisor may mark orders urgent (with audit log).",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:46",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:139"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D060",
+      "requirement": "In-app alerts only; outbound client sending is manual by owner.",
+      "phase": "11",
+      "sourceCandidates": [
+        "src/dashboard/command-center-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:61",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:63"
+      ],
+      "namedPassingTests": [
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D061",
+      "requirement": "Auto-save long quotation drafts, restore latest, isolate per user.",
+      "phase": "07",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:110"
+      ],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D062",
+      "requirement": "Agent decides and documents routine technical choices independently.",
+      "phase": "00",
+      "sourceCandidates": [
+        "../.madar-development/completion/15-HANDOFF.md"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D063",
+      "requirement": "Phone change history",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/maintenance/client-master-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v53-batch2-features.test.mjs:95",
+        "test/acceptance/v53-review-fixes.test.mjs:197",
+        "test/acceptance/v53-review-fixes.test.mjs:224"
+      ],
+      "namedPassingTests": [
+        "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API",
+        "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D064",
+      "requirement": "approved customer merge preserving links",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/maintenance/client-master-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v53-batch2-features.test.mjs:95",
+        "test/acceptance/v53-review-fixes.test.mjs:197",
+        "test/acceptance/v53-review-fixes.test.mjs:224"
+      ],
+      "namedPassingTests": [
+        "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API",
+        "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D065",
+      "requirement": "client change draft vs new version",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:109",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:78",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:97",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:122"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+        "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D066",
+      "requirement": "copy quote (old/current prices)",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:109",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:210",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:245",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:268"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+        "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+        "V5.4 D066: cloning a quotation creates an independent draft with historical or current prices"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D067",
+      "requirement": "quote modification creates new version",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:109",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:158"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+        "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D068",
+      "requirement": "rejection with reason",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/workshop/quotation-approval-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:131",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D069",
+      "requirement": "preliminary draft without client",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/workshop/quotation-approval-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:78",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:91",
+        "test/acceptance/v54-quotation-lifecycle-integration.test.mjs:194",
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D070",
+      "requirement": "branch selection",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/workshop/quotation-approval-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D071",
+      "requirement": "quote attachments/versions",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/workshop/quotation-approval-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D072",
+      "requirement": "explicit approval of older version with cost-diff alert",
+      "phase": "03/07",
+      "sourceCandidates": [
+        "src/workshop/quotation-approval-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D073",
+      "requirement": "Missing material price requires estimate (never 0)",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D074",
+      "requirement": "multi-part same material",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/owner-policy-v2.mjs",
+        "src/workshop/rectangular-cut-planner.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D075",
+      "requirement": "shared cutting plan across compatible products",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/rectangular-cut-planner.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-policy-acceptance.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "D075 compatible fixed-orientation products share a sheet without double charging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D076",
+      "requirement": "separate offcut per usable piece",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/offcut-cut-service.mjs",
+        "db/migrations/013-multiple-cut-remainders.sql"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D077",
+      "requirement": "irregular offcut drawing/review",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/finance/offcut-service.mjs",
+        "apps/web/assets/app.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D078",
+      "requirement": "defective incoming material isolated",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/finance/material-quality-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "namedPassingTests": [
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D079",
+      "requirement": "customer-owned material separate",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/finance/workshop-material-service.mjs",
+        "src/finance/offcut-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D080",
+      "requirement": "service-only line item",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D081",
+      "requirement": "external vendor cost vs charge separate",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D082",
+      "requirement": "manual admin price override with reason",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D083",
+      "requirement": "compatible unit conversions only",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/finance/unit-conversion.mjs",
+        "src/finance/workshop-material-service.mjs",
+        "apps/web/assets/app.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "namedPassingTests": [
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D084",
+      "requirement": "manual packaging estimate when config missing",
+      "phase": "04/05/06",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/workshop/sheet-quote-pricing.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D085",
+      "requirement": "Receipt without start issues zero material",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/workshop/work-order-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D086",
+      "requirement": "worker reassignment history",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-workshop-integration.test.mjs:491"
+      ],
+      "namedPassingTests": [
+        "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D087",
+      "requirement": "customer pause reason/duration",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:50",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:269",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:289"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D088",
+      "requirement": "proposed delivery date requires admin approval",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:50",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:269",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:332"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D089",
+      "requirement": "overdue stays visible",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:41",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:117",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:180",
+        "test/acceptance/v54-scheduling-hold-integration.test.mjs:221"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D090",
+      "requirement": "supervisor shortage recording",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/workshop/work-order-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D091",
+      "requirement": "overproduction review (not auto-billed)",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D092",
+      "requirement": "underproduction blocks delivery",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:27",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:28",
+        "test/acceptance/v54-workshop-integration.test.mjs:365"
+      ],
+      "namedPassingTests": [
+        "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+        "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D093",
+      "requirement": "repeated quality fail/rework cost log",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D094",
+      "requirement": "mid-build spec change linked",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-workshop-integration.test.mjs:426"
+      ],
+      "namedPassingTests": [
+        "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D095",
+      "requirement": "cancel after purchase before start = full refund + separate material fate",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/workshop/work-order-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D096",
+      "requirement": "shipping carrier/cost/collected/tracking",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/workshop/unified-pricing-engine.mjs",
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D097",
+      "requirement": "carrier loss incident",
+      "phase": "08",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D098",
+      "requirement": "Reversal voucher for mistaken collection",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:73"
+      ],
+      "namedPassingTests": [
+        "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D099",
+      "requirement": "reverse & reallocate invoice payment",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:73"
+      ],
+      "namedPassingTests": [
+        "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D100",
+      "requirement": "manual multi-invoice allocation within balances",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D101",
+      "requirement": "return offset against debt + refund excess",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:78"
+      ],
+      "namedPassingTests": [
+        "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D102",
+      "requirement": "insufficient treasury refund liability (`D102`)",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/refund-obligation.mjs",
+        "src/workshop/work-order-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:22",
+        "test/acceptance/v5-persistence-e2e.test.mjs:61",
+        "test/acceptance/v5-policy-acceptance.test.mjs:239",
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:111",
+        "test/acceptance/v53-full-integration.test.mjs:113"
+      ],
+      "namedPassingTests": [
+        "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+        "V5 D102 refund obligation and D052 workshop KPI target separation",
+        "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D103",
+      "requirement": "misallocated expense correction",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/treasury-service.mjs",
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "namedPassingTests": [
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D104",
+      "requirement": "recurring expense future update preserving past",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/treasury-service.mjs",
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:41"
+      ],
+      "namedPassingTests": [
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D105",
+      "requirement": "budget overrun alert + allowed with approval",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:84"
+      ],
+      "namedPassingTests": [
+        "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D106",
+      "requirement": "cash count variance adjustment",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:57",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:88"
+      ],
+      "namedPassingTests": [
+        "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D107",
+      "requirement": "invoice != collection (`D107`)",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/sales-invoice-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D108",
+      "requirement": "prior-month edit refreshes reports with audit",
+      "phase": "09",
+      "sourceCandidates": [
+        "src/finance/finance-report-service.mjs",
+        "apps/web/assets/app.mjs",
+        "db/migrations/012-financial-report-snapshots.sql"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D109",
+      "requirement": "Mid-month partial entitlement capped at monthly salary",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:94"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D110",
+      "requirement": "departure blocked on open advance settlement",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:97"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D111",
+      "requirement": "additional advance allowed with commitments visible",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D112",
+      "requirement": "paid/unpaid short permission",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D113",
+      "requirement": "official holidays per calendar",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D114",
+      "requirement": "work on holiday reviewed",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D115",
+      "requirement": "documented bonus with reason",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D116",
+      "requirement": "prevent duplicate salary payout",
+      "phase": "12A",
+      "sourceCandidates": [
+        "src/payroll/calculator.mjs",
+        "src/payroll/attendance-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-remaining-33-decisions.test.mjs:21"
+      ],
+      "namedPassingTests": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D117",
+      "requirement": "Deactivate departing user/sessions",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/auth/sessions.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D118",
+      "requirement": "re-check permission before sensitive ops",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/auth/sessions.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D119",
+      "requirement": "optimistic concurrency conflict detection",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/auth/sessions.mjs",
+        "src/sync/operation-engine.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:113"
+      ],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D120",
+      "requirement": "offline draft save + idempotent retry",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/sync/operation-engine.mjs",
+        "src/finance/v5-persistence-service.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/phase13-sync-and-recovery.test.mjs:113"
+      ],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D121",
+      "requirement": "dashboard unavailable source state",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/dashboard/command-center-service.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D122",
+      "requirement": "customizable table columns per user",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/finance/v5-persistence-service.mjs",
+        "apps/web/assets/v5-workflows.mjs",
+        "apps/web/assets/app.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v5-persistence-e2e.test.mjs:110",
+        "test/acceptance/v53-batch2-features.test.mjs:126"
+      ],
+      "namedPassingTests": [
+        "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D123",
+      "requirement": "authorized global search",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/dashboard/global-search-service.mjs",
+        "apps/web/assets/v5-workflows.mjs",
+        "apps/web/assets/app.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/in-process-api-v5.test.mjs:100",
+        "test/acceptance/v53-full-integration.test.mjs:83",
+        "test/acceptance/v53-full-integration.test.mjs:151",
+        "test/acceptance/v53-review-fixes.test.mjs:117"
+      ],
+      "namedPassingTests": [
+        "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search",
+        "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D124",
+      "requirement": "snooze reminder keeping issue open",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:101"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D125",
+      "requirement": "deduplicate repeated alerts",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "src/core/v54-policy-enforcement.mjs"
+      ],
+      "testReferences": [
+        "test/acceptance/v54-all-partial-decisions.test.mjs:93",
+        "test/acceptance/v54-all-partial-decisions.test.mjs:101"
+      ],
+      "namedPassingTests": [
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D126",
+      "requirement": "UI vs report mismatch is critical defect",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "apps/web/assets/app.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D127",
+      "requirement": "disable/label unready preview features (no fake success)",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "apps/web/assets/app.mjs"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "D128",
+      "requirement": "permanent agent memory",
+      "phase": "02/13/11/12B/01/00",
+      "sourceCandidates": [
+        "../.madar-development/completion/00-START-HERE.md",
+        "../.madar-development/completion/15-HANDOFF.md"
+      ],
+      "testReferences": [],
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    }
+  ],
+  "defects": [
+    {
+      "id": "FIX-001",
+      "historicalDescription": "| FIX-001 | See V5 | VERIFIED LOCALLY — `overview-query.test.mjs` & `live-demo-e2e.test.mjs` use in-memory PGlite | Shared persistent demo database usage in automated tests. |",
+      "testLead": "test/dashboard/overview-query.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-002",
+      "historicalDescription": "| FIX-002 | See V5 | VERIFIED LOCALLY — Zero connection to `madar_v3_demo` | overview-query.test.mjs and live-demo-e2e.test.mjs relying on madar_v3_demo. |",
+      "testLead": "test/api/live-demo-e2e.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-003",
+      "historicalDescription": "| FIX-003 | See V5 | VERIFIED LOCALLY — Preview returns 501 instead of simulated success | Preview operations returning simulated success for unsupported commands. |",
+      "testLead": "scripts/build-vercel-preview.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-004",
+      "historicalDescription": "| FIX-004 | See V5 | VERIFIED LOCALLY — `submitV3SyncOperation` throws on any non-`applied` status | Missing frontend checks for rejected operation outcomes. |",
+      "testLead": "test/web/interactive-dialog.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-005",
+      "historicalDescription": "| FIX-005 | See V5 | VERIFIED LOCALLY — `D001` enforced in `collectSalesPayment` (`SALES_OVERPAYMENT_FORBIDDEN`) | Payment collection exceeding outstanding invoice balances. |",
+      "testLead": "test/finance/sales-invoice-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-006",
+      "historicalDescription": "| FIX-006 | See V5 | VERIFIED LOCALLY — Treasury insufficient guard enforced in server & preview | Treasury disbursement above available cash. |",
+      "testLead": "test/finance/slice-04-finance-gl.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-007",
+      "historicalDescription": "| FIX-007 | See V5 | PARTIAL — BigInt quote-level parity fixed; PDF/print full parity audit remaining | Inconsistent quotation, PDF, invoice and tax totals. |",
+      "testLead": "test/workshop/sheet-quote-pricing.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-008",
+      "historicalDescription": "| FIX-008 | See V5 | VERIFIED LOCALLY — Quote-level commercial rounding (`D011/012`) replaced unit ceiling | Incorrect commercial rounding at unit level. |",
+      "testLead": "test/workshop/owner-policy-v2.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-009",
+      "historicalDescription": "| FIX-009 | See V5 | PARTIAL — `unified-pricing-engine.mjs` added; legacy deprecation remaining | Legacy and new pricing policy conflicts. |",
+      "testLead": "test/workshop/quote-pricing-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-010",
+      "historicalDescription": "| FIX-010 | See V5 | PARTIAL — Both `sheetPricing` and `unifiedPricing` persisted in `cost_snapshots` | Incompatibility between sheetPricing and pricingInput snapshots. |",
+      "testLead": "test/workshop/quotation-approval.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-011",
+      "historicalDescription": "| FIX-011 | See V5 | VERIFIED LOCALLY — `unifiedPricing` backend + `v5-workflows.mjs` multi-product/multi-material UI builder wired | Multi-material calculations restricted to one quotation product. |",
+      "testLead": "test/workshop/mixed-sheet-allocation.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-012",
+      "historicalDescription": "| FIX-012 | See V5 | VERIFIED LOCALLY — Hardcoded 100-material & 50-item caps removed | Hardcoded or unexplained material limits. |",
+      "testLead": "test/workshop/quotation-approval.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-013",
+      "historicalDescription": "| FIX-013 | See V5 | VERIFIED IN ISOLATED BROWSER — Deposit exemption reason enforced when deposit=0 | Missing authoritative deposit exemption enforcement. |",
+      "testLead": "test/acceptance/v54-workshop-integration.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-014",
+      "historicalDescription": "| FIX-014 | See V5 | VERIFIED LOCALLY — `assertLowMarginApproval` enforced inside `quotation-approval-service.mjs` | Missing recorded low-margin approval. |",
+      "testLead": "test/acceptance/v54-mandatory-financial-reconciliation.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-015",
+      "historicalDescription": "| FIX-015 | See V5 | VERIFIED IN ISOLATED BROWSER — `source: workshop_quote` & `work_order_id` linking fixed | Incorrect invoice and workshop-order linkage in the preview. |",
+      "testLead": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-016",
+      "historicalDescription": "| FIX-016 | See V5 | VERIFIED LOCALLY — Unique sequences & `operation_id` replay guard | Duplicate document numbers and concurrent submission risks. |",
+      "testLead": "test/sync/operation-engine.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-017",
+      "historicalDescription": "| FIX-017 | See V5 | VERIFIED LOCALLY — `deliveries.delivered_at` + `computeDeliveryDebtAging` integrated with configurable `decision_rules` (`debt_aging_days`) | Incorrect debt aging based only on due_date. |",
+      "testLead": "test/finance/sales-invoice-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-018",
+      "historicalDescription": "| FIX-018 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Workshop assignment requiring Administrator access. |",
+      "testLead": "test/workshop/work-order-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-019",
+      "historicalDescription": "| FIX-019 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Supervisor responsibility mixed with worker assignment. |",
+      "testLead": "test/workshop/work-order-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-020",
+      "historicalDescription": "| FIX-020 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Manufacturing receipt incorrectly triggering execution state. |",
+      "testLead": "test/workshop/work-order-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-021",
+      "historicalDescription": "| FIX-021 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete automatic material withdrawal. |",
+      "testLead": "test/finance/workshop-material-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-022",
+      "historicalDescription": "| FIX-022 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete material reconciliation and shortage settlement. |",
+      "testLead": "test/workshop/stage10-cancel-and-delivery.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-023",
+      "historicalDescription": "| FIX-023 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Optional quality evidence bypass. |",
+      "testLead": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-024",
+      "historicalDescription": "| FIX-024 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing independent quality-review and rework lifecycle. |",
+      "testLead": "test/workshop/work-order-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-025",
+      "historicalDescription": "| FIX-025 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete linked post-delivery return workflow. |",
+      "testLead": "test/acceptance/v54-workshop-integration.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-026",
+      "historicalDescription": "| FIX-026 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete maintenance creation interface. |",
+      "testLead": "test/maintenance/cycle-service.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-027",
+      "historicalDescription": "| FIX-027 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing separation between workshop target performance and unrelated sales. |",
+      "testLead": "test/dashboard/command-center.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-028",
+      "historicalDescription": "| FIX-028 | See V5 | VERIFIED LOCALLY — Migration `003` created; runtime DDL removed from maintenance services | Runtime schema modification inside business services. |",
+      "testLead": "test/db/local-schema-migrations.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-029",
+      "historicalDescription": "| FIX-029 | See V5 | VERIFIED LOCALLY — 159 `CREATE TABLE` in `db/design/*.sql` + migrations `001–004` | Inconsistent schema definition sources and table inventories. |",
+      "testLead": "test/db/schema-draft.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-030",
+      "historicalDescription": "| FIX-030 | See V5 | VERIFIED LOCALLY — `D009` direct login + rep device superseding + revocation verified | Inconsistent role, application and session permission enforcement. |",
+      "testLead": "test/auth/sessions.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-031",
+      "historicalDescription": "| FIX-031 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete paid-payroll correction workflows. |",
+      "testLead": "test/payroll/payroll-admin.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-032",
+      "historicalDescription": "| FIX-032 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete recurring obligations and partial expense settlements. |",
+      "testLead": "test/acceptance/v5-persistence-e2e.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-033",
+      "historicalDescription": "| FIX-033 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete isolated offline and recovery verification. |",
+      "testLead": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-034",
+      "historicalDescription": "| FIX-034 | See V5 | BLOCKED — Native `.cdr` binary parsing unverified; manual fallback retained | Incomplete native CDR interpretation. |",
+      "testLead": null,
+      "testLeadExists": false,
+      "namedPassingTests": [],
+      "status": "EXTERNAL_BLOCKED"
+    },
+    {
+      "id": "FIX-035",
+      "historicalDescription": "| FIX-035 | See V5 | IN PROGRESS — 478 live controls discovered; full interaction sweep remaining | Remaining untested screens, actions and business effects. |",
+      "testLead": "test/acceptance/control-discovery.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "FIX-036",
+      "historicalDescription": "| FIX-036 | See V5 | PARTIAL — `D001`, `D004/005/021`, `D007`, `D009`, `D018`, `D037/039/043`, `D052`, `D102` reconciled | Historical assumptions conflicting with the owner's latest decisions. |",
+      "testLead": "test/acceptance/v54-all-partial-decisions.test.mjs",
+      "testLeadExists": true,
+      "namedPassingTests": [],
+      "status": "REVIEW_REQUIRED"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "A",
+      "testLead": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost"
+      ],
+      "limitation": "Synthetic DOM and API journey; cost allocation and final approval also use direct dispatch.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    },
+    {
+      "id": "B",
+      "testLead": "test/workshop/stage10-cancel-and-delivery.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "command center reconciles invoice creation, partial collection, and cancellation",
+        "annual invoice number ranges stay disjoint and consumed or cancelled numbers cannot be reused",
+        "invoice cancellation reverses the posted invoice, refunds explicit cash, retains the remainder, and audits the order impact",
+        "invoice cancellation fails closed for unapproved tax treatment and refunds above collected cash",
+        "dialog retains input on failure, permits retry and supports cancel",
+        "Stage 08 + 10: 10,000 EGP order with 7,000 EGP deposit — cancel BEFORE start refunds 7,000 and releases reserved offcut",
+        "Stage 10: 10,000 EGP order with 7,000 EGP paid — cancel AFTER start retains 7,000, refunds 0, waives remaining 3,000",
+        "cancelled manufacturing can settle an unpurchased shortage without inventing consumption"
+      ],
+      "limitation": "Cancellation service tests; complete browser journey remains open.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    },
+    {
+      "id": "C",
+      "testLead": "test/finance/sales-invoice-service.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows"
+      ],
+      "limitation": "Financial service checks; browser coverage remains partial.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    },
+    {
+      "id": "D",
+      "testLead": "test/acceptance/v5-persistence-e2e.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+        "V5 SCENARIO D inventory revaluation and D046 unknown shortage"
+      ],
+      "limitation": "In-memory revaluation checks; physical stock verification remains external.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    },
+    {
+      "id": "E",
+      "testLead": "test/payroll/payroll-admin.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+        "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+        "payroll calculator matches the approved piaster examples and halts ambiguous cases",
+        "payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id",
+        "payroll entitlement uses the 30-day month and stops for a day-31 start",
+        "payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports"
+      ],
+      "limitation": "Payroll service checks; complete interactive payroll journey remains open.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    },
+    {
+      "id": "F",
+      "testLead": "test/maintenance/cycle-service.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+        "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+        "maintenance cycle API authenticates and strictly validates cycle creation and area publication requests",
+        "cycle integrations enforce maintenance.manage before deriving trusted service actor permissions",
+        "Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice",
+        "maintenance cycles and area publication are CIB-only, idempotent, and month-aware",
+        "payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports"
+      ],
+      "limitation": "Local maintenance contracts; physical Android and GPS blocked.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    },
+    {
+      "id": "G",
+      "testLead": "test/auth/rbac-privacy-audit.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep"
+      ],
+      "limitation": "Role checks; exhaustive role and device browser coverage remains open.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    },
+    {
+      "id": "H",
+      "testLead": "test/acceptance/control-discovery.test.mjs",
+      "testLeadExists": true,
+      "observedTitles": [
+        "repeated controls receive distinct source identifiers",
+        "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "limitation": "Discovery and synthetic controls; exhaustive visual and interaction acceptance remains open.",
+      "status": "PARTIAL_REVIEW_REQUIRED"
+    }
+  ],
+  "phases": [
+    {
+      "id": "00",
+      "decisionIds": [
+        "D062",
+        "D117",
+        "D118",
+        "D119",
+        "D120",
+        "D121",
+        "D122",
+        "D123",
+        "D124",
+        "D125",
+        "D126",
+        "D127",
+        "D128"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "01",
+      "decisionIds": [
+        "D117",
+        "D118",
+        "D119",
+        "D120",
+        "D121",
+        "D122",
+        "D123",
+        "D124",
+        "D125",
+        "D126",
+        "D127",
+        "D128"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "02",
+      "decisionIds": [
+        "D009",
+        "D056",
+        "D117",
+        "D118",
+        "D119",
+        "D120",
+        "D121",
+        "D122",
+        "D123",
+        "D124",
+        "D125",
+        "D126",
+        "D127",
+        "D128"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "03",
+      "decisionIds": [
+        "D063",
+        "D064",
+        "D065",
+        "D066",
+        "D067",
+        "D068",
+        "D069",
+        "D070",
+        "D071",
+        "D072"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "04",
+      "decisionIds": [
+        "D004",
+        "D005",
+        "D021",
+        "D046",
+        "D047",
+        "D048",
+        "D073",
+        "D074",
+        "D075",
+        "D076",
+        "D077",
+        "D078",
+        "D079",
+        "D080",
+        "D081",
+        "D082",
+        "D083",
+        "D084"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "05",
+      "decisionIds": [
+        "D073",
+        "D074",
+        "D075",
+        "D076",
+        "D077",
+        "D078",
+        "D079",
+        "D080",
+        "D081",
+        "D082",
+        "D083",
+        "D084"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "06",
+      "decisionIds": [
+        "D002",
+        "D003",
+        "D010",
+        "D011",
+        "D012",
+        "D019",
+        "D020",
+        "D027",
+        "D049",
+        "D050",
+        "D051",
+        "D058",
+        "D073",
+        "D074",
+        "D075",
+        "D076",
+        "D077",
+        "D078",
+        "D079",
+        "D080",
+        "D081",
+        "D082",
+        "D083",
+        "D084"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "07",
+      "decisionIds": [
+        "D024",
+        "D061",
+        "D063",
+        "D064",
+        "D065",
+        "D066",
+        "D067",
+        "D068",
+        "D069",
+        "D070",
+        "D071",
+        "D072"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "08",
+      "decisionIds": [
+        "D013",
+        "D014",
+        "D015",
+        "D016",
+        "D017",
+        "D025",
+        "D026",
+        "D028",
+        "D054",
+        "D059",
+        "D085",
+        "D086",
+        "D087",
+        "D088",
+        "D089",
+        "D090",
+        "D091",
+        "D092",
+        "D093",
+        "D094",
+        "D095",
+        "D096",
+        "D097"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "09",
+      "decisionIds": [
+        "D001",
+        "D007",
+        "D008",
+        "D018",
+        "D022",
+        "D023",
+        "D053",
+        "D055",
+        "D057",
+        "D098",
+        "D099",
+        "D100",
+        "D101",
+        "D102",
+        "D103",
+        "D104",
+        "D105",
+        "D106",
+        "D107",
+        "D108"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "10",
+      "decisionIds": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "11",
+      "decisionIds": [
+        "D052",
+        "D060",
+        "D117",
+        "D118",
+        "D119",
+        "D120",
+        "D121",
+        "D122",
+        "D123",
+        "D124",
+        "D125",
+        "D126",
+        "D127",
+        "D128"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "12",
+      "subphases": [
+        "12A",
+        "12B"
+      ],
+      "decisionIds": [
+        "D006",
+        "D029",
+        "D030",
+        "D031",
+        "D032",
+        "D033",
+        "D034",
+        "D035",
+        "D036",
+        "D037",
+        "D038",
+        "D039",
+        "D040",
+        "D041",
+        "D042",
+        "D043",
+        "D044",
+        "D045",
+        "D109",
+        "D110",
+        "D111",
+        "D112",
+        "D113",
+        "D114",
+        "D115",
+        "D116",
+        "D117",
+        "D118",
+        "D119",
+        "D120",
+        "D121",
+        "D122",
+        "D123",
+        "D124",
+        "D125",
+        "D126",
+        "D127",
+        "D128"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "13",
+      "decisionIds": [
+        "D117",
+        "D118",
+        "D119",
+        "D120",
+        "D121",
+        "D122",
+        "D123",
+        "D124",
+        "D125",
+        "D126",
+        "D127",
+        "D128"
+      ],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "14",
+      "decisionIds": [],
+      "status": "REVIEW_REQUIRED"
+    },
+    {
+      "id": "15",
+      "decisionIds": [],
+      "status": "REVIEW_REQUIRED"
+    }
+  ]
+}

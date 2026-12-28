@@ -1,4 +1,5 @@
 import { DomainError } from '../core/api-errors.mjs';
+import { partitionRectangularRemainders } from './rectangular-remainders.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_PARTS = 2_000;
@@ -176,15 +177,21 @@ export function proposeRectangularCutPlan(input) {
   }
   const usedSources = sources.filter((source) => source.placements.length > 0).sort((a, b) => a.sourceType.localeCompare(b.sourceType)
     || String(a.sourceId ?? `${a.stockLine}:${a.sourceIndex}`).localeCompare(String(b.sourceId ?? `${b.stockLine}:${b.sourceIndex}`)));
-  const sheets = usedSources.map((source, sheetIndex) => Object.freeze({
+  const sheets = usedSources.map((source, sheetIndex) => {
+    const usedArea = source.placements.reduce((sum, part) => sum + part.widthMm * part.lengthMm, 0);
+    const fullCharge = usedArea * 100 >= source.widthMm * source.lengthMm * 85;
+    return Object.freeze({
     sheetIndex, sourceType: source.sourceType, sourceId: source.sourceId,
     stockLine: source.sourceType === 'sheet' ? source.stockLine : null,
     stockIndex: source.sourceType === 'sheet' ? source.sourceIndex : null,
     materialId: source.materialId, widthMm: source.widthMm, lengthMm: source.lengthMm, thicknessMm: source.thicknessMm,
     placements: Object.freeze(source.placements.slice()),
-    usedAreaMm2: source.placements.reduce((sum, part) => sum + part.widthMm * part.lengthMm, 0),
-    remainingAreaMm2: source.widthMm * source.lengthMm - source.placements.reduce((sum, part) => sum + part.widthMm * part.lengthMm, 0)
-  }));
+    usedAreaMm2: usedArea,
+    remainingAreaMm2: source.widthMm * source.lengthMm - usedArea,
+    remainderDisposition: fullCharge ? 'scrap' : 'review',
+    remainderCandidates: Object.freeze(fullCharge ? [] : partitionRectangularRemainders(source.widthMm, source.lengthMm, marginMm,
+      source.placements.map(p=>({x:p.xMm,y:p.yMm,width:p.occupiedWidthMm,length:p.occupiedLengthMm}))))
+  }); });
   return Object.freeze({
     algorithmVersion: 'madar-v3-rect-maxrects-1',
     geometryScope: 'rectangles-only; 90-degree rotation only; no source drawing is modified',

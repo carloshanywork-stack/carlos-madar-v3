@@ -63,3 +63,6 @@ the affected checks. Keep the evidence and decision statuses current.
 ## Current local integration review
 
 See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.
+# V5.4.2 follow-up
+
+The latest local integration changes and limitations are recorded in [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md). The per-ID review register is `evidence/local-acceptance-review-v542.json`. It is not an acceptance certificate.

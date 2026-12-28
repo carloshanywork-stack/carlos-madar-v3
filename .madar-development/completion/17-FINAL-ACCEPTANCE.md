@@ -29,3 +29,6 @@
 ## Current local integration review
 
 See [21-LOCAL-INTEGRATION-REVIEW.md](21-LOCAL-INTEGRATION-REVIEW.md) for the current evidence boundaries, changes and unresolved acceptance. Earlier readiness labels in this document are historical. The traceability inventory is not proof of complete acceptance.
+# V5.4.2 follow-up acceptance boundary
+
+The latest review is in [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md). Full browser visual acceptance, all dynamic control effects and individual requirement sign-off remain open.
