@@ -21,6 +21,8 @@ export async function revalueStoredOffcuts(tx, actor, { materialId, newLastPurch
   const rows = (await tx.query(`SELECT id, book_value_piasters::text AS value,
     round(remaining_area*100000000)::text AS area_scaled FROM offcuts
     WHERE material_id=$1 AND status IN ('available','reserved') AND quality IN ('usable','limited')
+      AND NOT EXISTS (SELECT 1 FROM offcut_allocations a JOIN workshop_issued_offcut_sources s ON s.allocation_id=a.id
+        JOIN workshop_material_issues i ON i.id=s.issue_id WHERE a.offcut_id=offcuts.id AND i.status='open')
     ORDER BY id FOR UPDATE`, [materialId])).rows;
   if (rows.length && (!material.area_scaled || BigInt(material.area_scaled) <= 0n)) {
     throw new DomainError('INVENTORY_SHEET_DIMENSIONS_REQUIRED', 409, 'حدد أبعاد اللوح قبل إعادة تقييم البواقي.');

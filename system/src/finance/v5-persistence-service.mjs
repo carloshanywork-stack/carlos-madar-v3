@@ -519,6 +519,9 @@ export async function recordProductionVariance(tx, actor, input) {
   if (!input?.workshopOrderId || !Number.isFinite(qty) || qty <= 0 || desc.length < 2) {
     throw new DomainError('VARIANCE_INVALID', 400, 'حدد أمر الورشة والكمية ووصف الفرق.');
   }
+  const order=(await tx.query('SELECT manufacturing_started_at FROM workshop_orders WHERE id=$1 FOR UPDATE',[input.workshopOrderId])).rows[0];
+  if(!order) throw new DomainError('WORKSHOP_ORDER_NOT_FOUND',404,'أمر الورشة غير موجود.');
+  if(order.manufacturing_started_at) throw new DomainError('PRODUCTION_TRACKING_REQUIRED',409,'سجل الإنتاج وإعادة التصنيع من أمر الورشة لتجنب تكرار التكلفة.');
   const cost = actor.role === 'admin' ? BigInt(input.companyCostPiasters ?? 0) : 0n;
   if (cost < 0n) throw new DomainError('VARIANCE_COST_INVALID', 400, 'التكلفة لا يمكن أن تكون سالبة.');
   const id = randomUUID();

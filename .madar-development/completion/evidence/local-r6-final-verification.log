@@ -1,0 +1,13 @@
+✔ mixed sheet and repeated rework retain physical and monetary balances (4165.5271ms)
+✔ dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset (3659.0015ms)
+✔ material reconciliation button submits the issue id and entered quantities (4.4939ms)
+✔ timer button opens its own dialog without an unrelated action variable (1.2242ms)
+✔ production and sheet controls submit the selected order and parsed geometry (3.8612ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8372.4944

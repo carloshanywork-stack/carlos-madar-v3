@@ -1,0 +1,32 @@
+✔ Policy activation reprices drafts with history and preserves presented quotations (4705.1822ms)
+✔ Financial report snapshots remain unchanged after later cash movements (2643.8678ms)
+✔ Starter accounts remain unapproved until reviewed and categories require an expense account (2693.7458ms)
+✔ Material quality holds block allocation, release restores availability and scrap posts company loss (2839.6663ms)
+✔ Final cost approval requires delivery, preserves history and detects later cost changes (2634.9219ms)
+✔ Reassigning a service expense changes order costs without a second cash movement (2618.5489ms)
+✔ Recurring obligations preserve prior rates and only move cash when paid (2608.5966ms)
+✔ V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery (2716.9186ms)
+✔ V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits (2628.5731ms)
+✔ V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state (2554.9845ms)
+✔ mixed sheet and repeated rework retain physical and monetary balances (4045.041ms)
+✔ dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset (4211.9113ms)
+✔ offcuts keep dimension and book value, then reserve/release atomically and idempotently (3786.1746ms)
+✔ offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically (2926.6942ms)
+✔ workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once (4712.0621ms)
+✔ material reconciliation button submits the issue id and entered quantities (4.235ms)
+✔ timer button opens its own dialog without an unrelated action variable (1.0878ms)
+✔ production and sheet controls submit the selected order and parsed geometry (3.8191ms)
+✔ rectangular planner uses available offcuts first, fits multiple parts without overlap, and returns review-only SVG (163.2844ms)
+✔ DXF export rejects malformed geometry and invalid sheet indexes (1.0586ms)
+✔ rectangular planner allows 90 degree rotation, respects material and stock counts, and reports every unplaced unit (1.2132ms)
+✔ rectangular planner fails closed on occupied or invalid offcuts, overlapping constraints, and non-integer dimensions (0.5454ms)
+✔ mixed geometry returns independent remainder candidates without counting kerf or margins (1.1527ms)
+✔ cut dialog adds and removes sizes and submits mixed geometry to the planner (14.292ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51127.324

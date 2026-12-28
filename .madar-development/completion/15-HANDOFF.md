@@ -40,3 +40,6 @@ Read [22-V542-FOLLOWUP-REVIEW.md](22-V542-FOLLOWUP-REVIEW.md) and the generated 
 ## R5 handoff
 
 Read [27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md](27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md) and its focused offline evidence before continuing. Accounting mappings and real browser/concurrency acceptance remain unverified.
+# R6 handoff
+
+Read [28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md](28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md) and its focused offline log. Remaining work includes irregular geometry, planner-to-settlement transfer, cross-product change mapping, and visual/concurrency acceptance. Preserve isolation.

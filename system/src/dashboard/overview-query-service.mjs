@@ -269,6 +269,27 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
   const todayDate = cairoDateString();
   const res = await db.query(`
     SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version, w.received_at,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('id',q.id,'description',q.description,'quantity',q.quantity::text,
+             'good',COALESCE((SELECT SUM(CASE WHEN e.kind='rework_open' THEN -e.quantity ELSE e.quantity END)
+               FROM workshop_production_events e WHERE e.quote_item_id=q.id AND e.workshop_order_id=w.id),0)::text,
+               'components',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',c.id,'materialId',c.material_id,'dimensions',
+                 jsonb_strip_nulls(jsonb_build_object('sheetWidthMm',c.dimensions->'sheetWidthMm','sheetLengthMm',c.dimensions->'sheetLengthMm',
+                   'partWidthMm',c.dimensions->'partWidthMm','partLengthMm',c.dimensions->'partLengthMm')),
+               'customerOwned',COALESCE(c.dimensions->>'customerOwned','false')='true')) FROM item_components c WHERE c.quote_item_id=q.id),'[]'::jsonb))
+             ORDER BY q.display_position) FROM quote_items q WHERE q.quote_version_id=w.approved_quote_version_id),'[]'::jsonb) AS production_items,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('cycleId',e.cycle_id,'itemId',e.quote_item_id,'quantity',e.quantity::text,
+             'closed',EXISTS(SELECT 1 FROM workshop_production_events z WHERE z.cycle_id=e.cycle_id AND z.kind='rework_close'),
+             'reviewed',EXISTS(SELECT 1 FROM workshop_rework_cost_reviews r WHERE r.cycle_id=e.cycle_id)))
+             FROM workshop_production_events e WHERE e.workshop_order_id=w.id AND e.kind='rework_open'),'[]'::jsonb) AS production_cycles,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('eventId',r.production_event_id,'quantity',r.quantity::text))
+             FROM workshop_excess_reviews r JOIN workshop_production_events e ON e.id=r.production_event_id
+             WHERE e.workshop_order_id=w.id AND r.reviewed_by IS NULL),'[]'::jsonb) AS production_excess,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('id',c.id,'delta',c.quantity_delta::text,'itemId',s.quote_item_id)) FROM workshop_change_orders c
+             LEFT JOIN workshop_production_scope s ON s.change_order_id=c.id
+             WHERE c.workshop_order_id=w.id AND c.status='approved' AND c.quantity_delta<>0),'[]'::jsonb) AS production_changes,
+           COALESCE((SELECT jsonb_agg(jsonb_build_object('id',p.id,'materialId',p.material_id,'materialName',m.name,'quantity',p.quantity::text))
+             FROM workshop_material_purchases p JOIN materials m ON m.id=p.material_id WHERE p.status='posted' AND p.unit='sheet' AND EXISTS(SELECT 1 FROM workshop_material_issues i
+               WHERE i.workshop_order_id=w.id AND i.material_id=p.material_id AND i.status='open')),'[]'::jsonb) AS sheet_sources,
            COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.id,'materialName',m.name,'planned',i.planned_quantity::text,
              'issued',i.issued_quantity::text,'status',i.status,'shortageId',i.shortage_id) ORDER BY m.name)
              FROM workshop_material_issues i JOIN materials m ON m.id=i.material_id WHERE i.workshop_order_id=w.id),'[]'::jsonb) AS material_issues,
@@ -292,6 +313,7 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
     LIMIT $${params.length}
   `, params);
   const canSeeFinance = principal.role === 'admin' && (perms.has('finance.manage') || perms.has('users.manage'));
+  const offcutWarehouses=canSeeFinance?(await db.query("SELECT id,name FROM warehouses WHERE kind='offcuts' AND active=TRUE ORDER BY name")).rows:[];
   const FORBIDDEN_SCOPE_KEY_RE = /(price|cost|profit|margin|piaster|invoice|payment|discount|tax|total|amount|currency)/i;
   const sanitizeScope = (scope) => {
     if (!scope || typeof scope !== 'object' || Array.isArray(scope) || canSeeFinance) return scope;
@@ -303,6 +325,7 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
     return clean;
   };
   return Object.freeze({
+    offcutWarehouses,
     deliveryAlertLeadDays: leadDays,
     deliveryToday: todayDate,
     orders: res.rows.map((row) => {
@@ -314,6 +337,7 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
       });
       return {
         ...row,
+        sheet_sources: canSeeFinance ? row.sheet_sources : [],
         deliveryDeadline: row.delivery_deadline ?? null,
         isUrgent: row.is_urgent === true,
         onHold: row.on_hold === true,

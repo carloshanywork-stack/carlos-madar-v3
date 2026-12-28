@@ -27,6 +27,10 @@ export async function decideWorkshopFinalCost(tx, actor, input) {
       EXISTS(SELECT 1 FROM material_shortages WHERE workshop_order_id=$1 AND status='open') OR
       EXISTS(SELECT 1 FROM workshop_material_issues WHERE workshop_order_id=$1 AND status='open') OR
       EXISTS(SELECT 1 FROM workshop_defect_cases WHERE workshop_order_id=$1 AND status='open') OR
+      EXISTS(SELECT 1 FROM workshop_production_events e WHERE e.workshop_order_id=$1 AND e.kind='rework_open'
+        AND NOT EXISTS(SELECT 1 FROM workshop_rework_cost_reviews r WHERE r.cycle_id=e.cycle_id)) OR
+      EXISTS(SELECT 1 FROM workshop_excess_reviews r JOIN workshop_production_events e ON e.id=r.production_event_id
+        WHERE e.workshop_order_id=$1 AND r.reviewed_by IS NULL) OR
       EXISTS(SELECT 1 FROM order_extra_costs WHERE workshop_order_id=$1 AND approved_by IS NULL AND rejected_by IS NULL) AS pending`, [orderId])).rows[0].pending;
     if (pending) throw new DomainError('COST_PENDING_ITEMS', 409, 'سوّ عجز الخامات وحالات العيوب والتكاليف المعلقة أولًا.');
   }

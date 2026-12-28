@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { requireCompleteProduction } from './production-tracking-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
 import {
   assertFullQuantityDelivery,
@@ -366,9 +367,15 @@ export async function decideWorkshopQuality(tx, actor, request) {
     }
     return Object.freeze({ status:'applied', duplicate:true, decisionId:prior.id });
   }
-  const order = (await tx.query('SELECT status,accepted_scope FROM workshop_orders WHERE id=$1 FOR UPDATE', [actor.entityId])).rows[0];
+  const order = (await tx.query('SELECT status,accepted_scope,manufacturing_started_at FROM workshop_orders WHERE id=$1 FOR UPDATE', [actor.entityId])).rows[0];
   if (!order || !['quality_review','ready'].includes(order.status)) {
     throw new DomainError('WORKSHOP_QUALITY_NOT_PENDING', 409, 'الأمر مش في مرحلة مراجعة الجودة.');
+  }
+  if (request.decision==='approved' && order.manufacturing_started_at) await requireCompleteProduction(tx,actor.entityId);
+  if (request.decision==='rework' && order.manufacturing_started_at) {
+    const open=(await tx.query(`SELECT 1 FROM workshop_production_events e WHERE e.workshop_order_id=$1 AND e.kind='rework_open'
+      AND NOT EXISTS(SELECT 1 FROM workshop_production_events c WHERE c.cycle_id=e.cycle_id AND c.kind='rework_close') LIMIT 1`,[actor.entityId])).rows[0];
+    if(!open) throw new DomainError('WORKSHOP_REWORK_CYCLE_REQUIRED',409,'سجل المنتج والكمية المتأثرة وافتح دورة إعادة تصنيع أولًا.');
   }
   const photo = request.decision === 'approved' ? await requireQualityPhoto(tx, actor.entityId, request.photoFileId ?? null) : null;
   const id = randomUUID();
@@ -591,11 +598,16 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     requestedPhotoId = request.evidenceFileId;
   }
   const orderResult = await tx.query(
-    "SELECT id,status,responsible_employee_id,approved_quote_version_id,accepted_scope FROM workshop_orders WHERE id=$1 FOR UPDATE",
+    "SELECT id,status,responsible_employee_id,approved_quote_version_id,accepted_scope,manufacturing_started_at FROM workshop_orders WHERE id=$1 FOR UPDATE",
     [actor.entityId]
   );
   const order = orderResult.rows[0];
   if (!order || order.status !== 'ready') throw new DomainError('WORKSHOP_ORDER_NOT_READY', 409, 'أمر الورشة لازم يكون جاهز قبل التسليم.');
+  if (order.manufacturing_started_at) {
+    await requireCompleteProduction(tx,actor.entityId);
+    const open=(await tx.query("SELECT 1 FROM workshop_material_issues WHERE workshop_order_id=$1 AND status='open' LIMIT 1",[actor.entityId])).rows[0];
+    if(open) throw new DomainError('WORKSHOP_MATERIALS_UNRECONCILED',409,'سوّي صرف الخامات والبواقي قبل التسليم.');
+  }
   const quantityInfo = (await tx.query(`
     SELECT COALESCE((SELECT SUM(qi.quantity) FROM quote_items qi WHERE qi.quote_version_id=$1), 0)::text AS ordered,
            COALESCE((SELECT SUM(wco.quantity_delta) FROM workshop_change_orders wco

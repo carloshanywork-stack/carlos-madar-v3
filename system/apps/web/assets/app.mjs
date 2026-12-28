@@ -6240,6 +6240,16 @@ async function renderWorkshopConsole(statusFilter = '') {
               ].filter(Boolean).join(' ') || '<span class="muted">عادي</span>';
               const planActions = canPlan && active ? [
                 ['in_progress','quality_review','ready'].includes(r.status)
+                  ? `<button type="button" class="button button-quiet" data-wk-action="production" data-wk-id="${escapeHtmlSafe(r.id)}">تسجيل الإنتاج وإعادة التصنيع</button>` : '',
+                isWorkshopAdmin && ['in_progress','quality_review'].includes(r.status)
+                  ? `<button type="button" class="button button-quiet" data-wk-action="sheet-settle" data-wk-id="${escapeHtmlSafe(r.id)}">تسوية قص لوح</button>` : '',
+                isWorkshopAdmin && (r.production_changes||[]).some(c=>!c.itemId)
+                  ? `<button type="button" class="button button-quiet" data-wk-action="production-scope" data-wk-id="${escapeHtmlSafe(r.id)}">ربط تعديل بمنتج</button>` : '',
+                isWorkshopAdmin && (r.production_cycles||[]).some(c=>c.closed&&!c.reviewed)
+                  ? `<button type="button" class="button button-quiet" data-wk-action="rework-cost" data-wk-id="${escapeHtmlSafe(r.id)}">مراجعة تكلفة إعادة التصنيع</button>` : '',
+                isWorkshopAdmin && (r.production_excess||[]).length
+                  ? `<button type="button" class="button button-quiet" data-wk-action="production-excess" data-wk-id="${escapeHtmlSafe(r.id)}">مراجعة زيادة الإنتاج</button>` : '',
+                ['in_progress','quality_review','ready'].includes(r.status)
                   ? `<button type="button" class="button button-quiet" data-wk-action="quality-photo" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">إرفاق صورة الجودة</button>` : '',
                 r.status === 'quality_review' || r.status === 'ready'
                   ? `<button type="button" class="button button-quiet" data-wk-action="quality" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">مراجعة الجودة</button>` : '',
@@ -6474,6 +6484,45 @@ async function renderWorkshopConsole(statusFilter = '') {
         const action = btn.getAttribute('data-wk-action');
         const id = btn.getAttribute('data-wk-id');
         const ver = Number(btn.getAttribute('data-wk-ver')) || 1;
+        if(action==='sheet-settle') {
+          const order=rows.find(r=>r.id===id);
+          if(!order) return;
+          openWorkshopSheetSettlementDialog({order,warehouses:data.offcutWarehouses||[],onSubmit:async payload=>{
+            await submitV3SyncOperation('workshop.sheet.settle','workshop_order',id,payload,ver);
+            await renderWorkshopConsole(statusFilter);
+          }});
+          return;
+        }
+        if (['production','production-scope','rework-cost','production-excess'].includes(action)) {
+          const currentOrder=rows.find(r=>r.id===id);
+          if (!currentOrder) return;
+          const items=currentOrder.production_items||[], cycles=currentOrder.production_cycles||[];
+          const itemOptions=items.map(i=>({value:i.id,label:`${i.description} · مطلوب ${i.quantity} · سليم ${i.good}`}));
+          const reasonField={name:'reason',label:'سبب التسجيل',type:'text'};
+          let fields, command, build;
+          if (action==='production') {
+            fields=[{name:'quoteItemId',label:'المنتج',type:'select',options:itemOptions},
+              {name:'kind',label:'الإجراء',type:'select',options:[{value:'produced',label:'إنتاج سليم جديد'},{value:'rework_open',label:'فتح إعادة تصنيع'},{value:'rework_close',label:'إغلاق إعادة تصنيع'}]},
+              {name:'quantity',label:'الكمية',type:'number'},
+              {name:'cycleId',label:'دورة الإغلاق فقط',type:'select',options:[{value:'',label:'غير مطبق'},...cycles.filter(c=>!c.closed).map(c=>({value:c.cycleId,label:`${c.cycleId} · ${c.quantity}`}))]},reasonField];
+            command='workshop.production.record'; build=v=>({quoteItemId:v.quoteItemId,kind:v.kind,quantity:v.quantity,reason:v.reason,...(v.kind==='rework_close'?{cycleId:v.cycleId}:{})});
+          } else if (action==='production-scope') {
+            fields=[{name:'changeOrderId',label:'أمر التغيير',type:'select',options:(currentOrder.production_changes||[]).filter(c=>!c.itemId).map(c=>({value:c.id,label:`${c.id} · ${c.delta}`}))},
+              {name:'quoteItemId',label:'المنتج المعتمد',type:'select',options:itemOptions},reasonField];
+            command='workshop.production.scope';build=v=>v;
+          } else if (action==='production-excess') {
+            fields=[{name:'eventId',label:'زيادة الإنتاج',type:'select',options:(currentOrder.production_excess||[]).map(e=>({value:e.eventId,label:`${e.quantity} · ${e.eventId}`}))},reasonField];
+            command='workshop.production.excess.review';build=v=>v;
+          } else if (action==='rework-cost') {
+            fields=[{name:'cycleId',label:'دورة مكتملة',type:'select',options:cycles.filter(c=>c.closed&&!c.reviewed).map(c=>({value:c.cycleId,label:`${c.cycleId} · ${c.quantity}`}))},
+              {name:'allocationId',label:'معرّف تحميل التكلفة الفعلي، أو فارغ لاعتماد عدم وجود تكلفة إضافية',type:'text',required:false},reasonField];
+            command='workshop.rework.cost.review';build=v=>v;
+          }
+          openSimpleActionDialog({title:'تسجيل وتسوية الورشة',fields,submitLabel:'حفظ',onSubmit:async v=>{
+            await submitV3SyncOperation(command,'workshop_order',id,build(v),ver);await renderWorkshopConsole(statusFilter);
+          }});
+          return;
+        }
         if (action === 'issue-reconcile') {
           openSimpleActionDialog({title:'تسوية '+(btn.dataset.wkMaterial || 'الخامة'),submitLabel:'اعتماد التسوية',fields:[
             {name:'consumed',label:'المستهلك بوحدة الخامة',type:'number',value:'0'},
@@ -7065,6 +7114,73 @@ async function submitV3SyncOperation(command, entityType, entityId, payload, bas
   return response;
 }
 
+function openWorkshopSheetSettlementDialog({order,warehouses,onSubmit}) {
+  const sources=order.sheet_sources||[], components=(order.production_items||[]).flatMap(i=>
+    (i.components||[]).filter(c=>!c.customerOwned).map(c=>({...c,label:i.description})));
+  document.querySelectorAll('.modal-backdrop').forEach(el=>el.remove());
+  const backdrop=document.createElement('div');backdrop.className='modal-backdrop';
+  const card=document.createElement('div');card.className='modal-card';
+  const options=(rows,label)=>rows.map(r=>'<option value="'+escapeHtmlSafe(r.id)+'">'+escapeHtmlSafe(label(r))+'</option>').join('');
+  card.innerHTML='<form class="form-grid"><h3>تسوية القص الفعلي للوح</h3>'+
+    '<label>شراء اللوح<select class="input" name="purchaseId" required>'+options(sources,p=>p.materialName+' · '+p.quantity)+'</select></label>'+
+    '<label>مخزن البواقي<select class="input" name="warehouseId" required>'+options(warehouses,w=>w.name)+'</select></label>'+
+    '<label>رقم اللوح من صفر<input class="input" name="sheetIndex" type="number" min="0" step="1" value="0" required></label>'+
+    '<label>عرض اللوح مم<input class="input" name="width" type="number" min="1" step="1" required></label>'+
+    '<label>طول اللوح مم<input class="input" name="length" type="number" min="1" step="1" required></label>'+
+    '<div class="full" data-parts></div><button type="button" class="button button-quiet" data-add-part>إضافة قطعة</button>'+
+    '<div class="full" data-remainders></div><button type="button" class="button button-quiet" data-add-rem>إضافة باقي صالح</button>'+
+    '<label>سبب التسوية<input class="input" name="reason" required minlength="3"></label>'+
+    '<p class="inline-error full" data-error hidden></p><div class="v3-toolbar full"><button class="button button-primary" type="submit">حفظ التسوية</button>'+
+    '<button type="button" class="button button-quiet" data-close>إلغاء</button></div></form>';
+  backdrop.append(card);document.body.append(backdrop);
+  const form=card.querySelector('form'), parts=form.querySelector('[data-parts]'), rem=form.querySelector('[data-remainders]');
+  const field=name=>form.elements.namedItem(name);
+  const selected=()=>sources.find(s=>s.id===field('purchaseId').value);
+  const matching=()=>components.filter(c=>c.materialId===selected()?.materialId);
+  function addRow(isPart) {
+    const row=document.createElement('div');row.className='form-grid full';
+    row.setAttribute(isPart?'data-sheet-part':'data-sheet-rem','');
+    row.innerHTML=(isPart?'<label>المنتج<select class="input" data-component required>'+options(matching(),c=>c.label)+'</select></label>':'')+
+      ['x','y','width','length'].map(k=>'<label>'+({x:'موضع X',y:'موضع Y',width:'العرض مم',length:'الطول مم'})[k]+
+        '<input class="input" data-field="'+k+'" type="number" step="1" min="'+(['x','y'].includes(k)?0:1)+'" value="'+(['x','y'].includes(k)?'0':'')+'" required></label>').join('')+
+      '<button type="button" class="button button-quiet" data-remove>حذف</button>';
+    const fill=()=>{
+      if(!isPart) return;
+      const d=matching().find(c=>c.id===row.querySelector('[data-component]').value)?.dimensions||{};
+      for(const k of ['width','length']) {const n=Number(d[k==='width'?'partWidthMm':'partLengthMm']);if(n>0) row.querySelector('[data-field="'+k+'"]').value=String(n);}
+    };
+    row.querySelector('[data-component]')?.addEventListener('change',fill);
+    row.querySelector('[data-remove]').addEventListener('click',()=>row.remove());
+    (isPart?parts:rem).append(row);fill();
+  }
+  function resetSource() {
+    parts.replaceChildren();rem.replaceChildren();
+    const d=matching()[0]?.dimensions||{};
+    field('width').value=d.sheetWidthMm||'';field('length').value=d.sheetLengthMm||'';
+    addRow(true);
+  }
+  field('purchaseId').addEventListener('change',resetSource);
+  form.querySelector('[data-add-part]').addEventListener('click',()=>addRow(true));
+  form.querySelector('[data-add-rem]').addEventListener('click',()=>addRow(false));
+  form.querySelector('[data-close]').addEventListener('click',()=>backdrop.remove());
+  const readRows=(host,isPart)=>Array.from(host.children,row=>({
+    ...(isPart?{componentId:row.querySelector('[data-component]').value}:{}),
+    ...Object.fromEntries(['x','y','width','length'].map(k=>[k,Number(row.querySelector('[data-field="'+k+'"]').value)]))
+  }));
+  form.addEventListener('submit',async e=>{
+    e.preventDefault();const button=form.querySelector('[type="submit"]'),error=form.querySelector('[data-error]');
+    if(button.disabled) return;button.disabled=true;error.hidden=true;
+    try {
+      await onSubmit({purchaseId:field('purchaseId').value,warehouseId:field('warehouseId').value,
+        sheetIndex:Number(field('sheetIndex').value),width:Number(field('width').value),length:Number(field('length').value),
+        parts:readRows(parts,true),remainders:readRows(rem,false),reason:field('reason').value.trim()});
+      backdrop.remove();
+    } catch(err) {error.textContent=err.message||'تعذر حفظ التسوية.';error.hidden=false;}
+    finally {button.disabled=false;}
+  });
+  resetSource();
+}
+
 function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
   document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
   const backdrop = document.createElement('div');
@@ -7080,6 +7196,8 @@ function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
         ? '<select name="' + escapeHtmlSafe(f.name) + '" class="input">' +
             f.options.map((o) => '<option value="' + escapeHtmlSafe(o.value) + '">' + escapeHtmlSafe(o.label) + '</option>').join('') +
           '</select>'
+        : f.type === 'textarea' ? '<textarea name="' + escapeHtmlSafe(f.name) + '" class="input"' +
+          (f.required !== false ? ' required' : '') + '>' + escapeHtmlSafe(f.value ?? '') + '</textarea>'
         : '<input name="' + escapeHtmlSafe(f.name) + '" class="input" type="' + escapeHtmlSafe(f.type || 'text') + '"' +
           (f.type === 'number' ? ' step="any"' : '') +
           (f.required !== false ? ' required' : '') +

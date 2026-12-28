@@ -33,6 +33,8 @@ import { createCustodySettlementDraft, postCustodySettlement } from '../finance/
 import { allocateWorkshopMaterialCost, createWorkshopMaterialPurchase } from '../finance/workshop-material-service.mjs';
 import { confirmOffcutCut } from '../workshop/offcut-cut-service.mjs';
 import { reconcileWorkshopMaterialIssue } from '../workshop/material-issue-service.mjs';
+import { recordProduction, mapProductionScope, reviewReworkCost, reviewProductionExcess } from '../workshop/production-tracking-service.mjs';
+import { settleWorkshopSheet } from '../workshop/sheet-settlement-service.mjs';
 import { postOffcutCutCost } from '../workshop/offcut-cost-review-service.mjs';
 import {
   acceptWorkshopOrder,
@@ -242,6 +244,11 @@ export function getV3OperationRegistry() {
     'workshop.change-order.decide': { requiredPermission: 'finance.manage', handle: decideWorkshopChangeOrder },
     'workshop.worker.reassign': { requiredPermission: 'workshop.production', handle: recordWorkerReassignment },
     'workshop.variance.record': { requiredPermission: 'workshop.production', handle: recordProductionVariance },
+'workshop.production.record': { requiredPermission: 'workshop.production', handle: recordProduction },
+'workshop.sheet.settle': { requiredPermission: 'finance.manage', handle: settleWorkshopSheet },
+'workshop.production.scope': { requiredPermission: 'finance.manage', handle: mapProductionScope },
+'workshop.rework.cost.review': { requiredPermission: 'finance.manage', handle: reviewReworkCost },
+'workshop.production.excess.review': { requiredPermission: 'finance.manage', handle: reviewProductionExcess },
     'ui.table-pref.save': { requiredPermission: 'workshop.production', handle: (tx, actor, p) => saveUserTablePreference(tx, actor, p?.tableKey, p?.columns) },
     'quotation.draft.autosave': {
       requiredPermission: 'finance.manage',

@@ -854,15 +854,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
       <table class="data-table"><thead><tr><th>الأمر</th><th>من</th><th>إلى</th><th>السبب</th><th>التاريخ</th></tr></thead>
       <tbody>${reassignments.length ? reassignments.map((r) => `<tr><td>${esc(lookupLabel(orders, r.workshop_order_id, (o) => o.display_number))}</td><td>${esc(r.from_employee_id ? lookupLabel(emps, r.from_employee_id, (e) => e.full_name) : '—')}</td><td>${esc(lookupLabel(emps, r.to_employee_id, (e) => e.full_name))}</td><td>${esc(r.reason)}</td><td>${esc(r.reassigned_at)}</td></tr>`).join('') : '<tr><td colspan="5">لا توجد سجلات إعادة إسناد بعد.</td></tr>'}</tbody></table>
 
-      <form id="v5-var-form" class="form-grid v5-subsection">
-        <h3>تسجيل فروق الإنتاج والهالك وإعادة التشغيل</h3>
-        <label><span>أمر الورشة</span><select name="workshopOrderId" class="input" required>${orderOptions()}</select></label>
-        <label><span>نوع الفرق</span><select name="varianceKind" class="input"><option value="excess_quantity">كمية زائدة</option><option value="shortage_quantity">عجز كمية</option><option value="rework">إعادة تشغيل</option><option value="manufacturing_loss">هالك تصنيع</option></select></label>
-        <label><span>الكمية</span><input name="quantity" class="input" type="number" min="0.01" step="0.01" value="1" required></label>
-        <label><span>الوصف</span><input name="description" class="input" minlength="2" required></label>
-        ${isAdmin ? '<label><span>التكلفة على الشركة (ج.م)</span><input name="companyCostEgp" class="input" type="number" min="0" step="0.01" value="0"></label>' : ''}
-        <button type="submit" class="button button-primary">تسجيل فرق الإنتاج</button>
-      </form>
+      <p class="muted">سجل الإنتاج والزيادة وإعادة التصنيع من شاشة أمر الورشة. السجلات السابقة ظاهرة أدناه.</p>
       <table class="data-table"><thead><tr><th>الأمر</th><th>النوع</th><th>الكمية</th><th>الوصف</th>${isAdmin ? '<th>التكلفة</th>' : ''}</tr></thead>
       <tbody>${variances.length ? variances.map((v) => `<tr><td>${esc(lookupLabel(orders, v.workshop_order_id, (o) => o.display_number))}</td><td>${esc(varLabel[v.variance_kind] || v.variance_kind)}</td><td>${esc(v.quantity)}</td><td>${esc(v.description)}</td>${isAdmin ? `<td>${fmtEgp(v.company_cost_piasters)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${isAdmin ? 5 : 4}">لا توجد فروق إنتاج مسجلة.</td></tr>`}</tbody></table>
     `;
@@ -970,21 +962,6 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           reason: f.reason.value.trim()
         });
         notify('تم توثيق إعادة إسناد الفني في السجل.');
-        await loadOverview(); renderChangesTab();
-      } catch (e) { notify(`خطأ: ${e.message}`); }
-    });
-    bodyEl.querySelector('#v5-var-form').addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const f = ev.currentTarget;
-      try {
-        await submitOp('workshop.variance.record', 'workshop_variance', makeUuid(), {
-          workshopOrderId: f.workshopOrderId.value,
-          varianceKind: f.varianceKind.value,
-          quantity: f.quantity.value,
-          description: f.description.value.trim(),
-          ...(isAdmin ? { companyCostPiasters: egpToPiasters(f.companyCostEgp?.value) } : {})
-        });
-        notify('تم تسجيل فرق الإنتاج بنجاح.');
         await loadOverview(); renderChangesTab();
       } catch (e) { notify(`خطأ: ${e.message}`); }
     });

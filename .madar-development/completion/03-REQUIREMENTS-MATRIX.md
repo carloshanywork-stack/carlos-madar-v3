@@ -208,3 +208,6 @@ See [26-R4-PAYROLL-ATTENDANCE-REVIEW.md](26-R4-PAYROLL-ATTENDANCE-REVIEW.md) for
 ## R5 financial settlement evidence
 
 See [27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md](27-R5-FINANCIAL-SETTLEMENTS-REVIEW.md) for scoped evidence and remaining limits for D046, D047, D098–D102 and D106. Earlier statuses above are historical.
+# R6 scoped evidence
+
+See [28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md](28-R6-WORKSHOP-MATERIAL-PRODUCTION-REVIEW.md) for D074–D079, D085 and D090–D093 evidence and remaining limits. Rectangular settlement and synthetic interaction tests do not establish visual acceptance or irregular geometry completion.
