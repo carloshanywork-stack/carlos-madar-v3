@@ -1,5 +1,13 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R10
+
+See [32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md](32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md)
+for the client/quotation interaction evidence, per-item delivery fix and
+remaining limitations. Focused regression passed 4/4; schema 1/1; syntax 319
+modules. The synthetic interaction inventory reports 26/741 observed controls.
+Browser visual acceptance remains open.
+
 This is the current entry point for this local work. Earlier claims in the
 checkpoint documents describe historical runs and must not be treated as fresh
 acceptance evidence. The standalone V5.4 handoff remains the requirements source.

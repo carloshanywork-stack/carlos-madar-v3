@@ -6716,12 +6716,15 @@ async function renderWorkshopConsole(statusFilter = '') {
         }
         if (action === 'deliver') {
           const defaultQty = btn.getAttribute('data-wk-qty') || '1';
+          const deliveryItems = rows.find(r => r.id === id)?.production_items ?? [];
           openSimpleActionDialog({
             title: 'تأكيد تسليم أمر الورشة',
             submitLabel: 'اعتماد التسليم',
             note: 'التسليم منفصل عن التحصيل المالي (يُسمح بالتسليم حتى مع وجود مديونية). صورة الجودة النهائية مطلوبة افتراضيًا قبل الإغلاق.',
             fields: [
-              { name: 'deliveredQuantity', label: 'الكمية المسلّمة', type: 'number', value: defaultQty, required: true },
+              ...(deliveryItems.length ? deliveryItems.map((item, i) => ({ name: 'deliveredItem' + i,
+                label: 'كمية ' + item.description, type: 'number', value: item.required || item.quantity, required: true })) :
+                [{ name: 'deliveredQuantity', label: 'الكمية المسلّمة', type: 'number', value: defaultQty, required: true }]),
               { name: 'customerAccepted', label: 'استلام وقبول العميل / الناقل', type: 'select', options: [{ value: 'true', label: 'نعم — تم الاستلام' }, { value: 'false', label: 'لا — تسليم قيد المراجعة' }] }
             ],
             onSubmit: async (values) => {
@@ -6729,6 +6732,12 @@ async function renderWorkshopConsole(statusFilter = '') {
                 deliveredQuantity: String(values.deliveredQuantity || defaultQty).trim(),
                 customerAccepted: values.customerAccepted !== 'false'
               };
+              if (deliveryItems.length) {
+                payload.deliveredItems = deliveryItems.map((item, i) => ({ quoteItemId: item.id, quantity: String(values['deliveredItem' + i] ?? '').trim() }));
+                const scaled = value => { const m = /^(\d{1,10})(?:\.(\d{1,4}))?$/.exec(value); if (!m) throw new Error('كمية التسليم غير صالحة.'); return BigInt(m[1]) * 10000n + BigInt((m[2] || '').padEnd(4, '0')); };
+                const total = payload.deliveredItems.reduce((sum, item) => sum + scaled(item.quantity), 0n);
+                payload.deliveredQuantity = `${total / 10000n}.${String(total % 10000n).padStart(4, '0')}`;
+              }
               const fileId = String(values.evidenceFileId || '').trim();
               if (fileId) payload.evidenceFileId = fileId;
               await submitV3SyncOperation('workshop.delivery.confirm', 'workshop_order', id, payload, ver);
@@ -7314,7 +7323,7 @@ function openWorkshopCutPlanReview(order,warehouses,isAdmin,send) {
   field('sheet').onchange=render;form.querySelector('[data-close]').onclick=()=>backdrop.remove();render();
 }
 
-function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
+function openSimpleActionDialog({ title, fields, submitLabel, onSubmit, note }) {
   document.querySelectorAll('.modal-backdrop').forEach((el) => el.remove());
   const backdrop = document.createElement('div');
   backdrop.className = 'modal-backdrop';
@@ -7323,6 +7332,7 @@ function openSimpleActionDialog({ title, fields, submitLabel, onSubmit }) {
   const form = document.createElement('form');
   form.className = 'form-grid';
   form.innerHTML = '<h3>' + escapeHtmlSafe(title) + '</h3>' +
+    (note ? '<p class="muted full">' + escapeHtmlSafe(note) + '</p>' : '') +
     fields.map((f) =>
       '<label><span>' + escapeHtmlSafe(f.label) + '</span>' +
       (f.type === 'select'
@@ -7459,14 +7469,20 @@ async function renderQuotationsConsole(statusFilter = '') {
         (quote.versions||[]).map(v=>'<option value="'+escapeHtmlSafe(v.id)+'">'+escapeHtmlSafe('نسخة '+v.version+' · '+v.status+' · '+fmtEgp(v.pricePiasters))+'</option>').join('')+
         '</select><div data-version-files></div><button type="button" data-version-close>إغلاق</button></div>';
       const select=card.querySelector('[data-version]'),host=card.querySelector('[data-version-files]');
+      let refreshSequence=0;
       const refresh=async()=>{
+        const sequence=++refreshSequence;
         const version=(quote.versions||[]).find(v=>v.id===select.value);if(!version)return;
         const links=(await apiRequest('/api/v3/files/links?entityType=quotation_version&entityId='+encodeURIComponent(version.id))).links||[];
+        if(sequence!==refreshSequence||select.value!==version.id)return;
         host.innerHTML='<p>التكلفة التقديرية '+(version.costPiasters==null?'غير مسجلة':fmtEgp(version.costPiasters))+'</p>'+
           links.map((l,i)=>'<div><button type="button" data-file="'+i+'">'+escapeHtmlSafe(l.displayName)+'</button> · '+
             escapeHtmlSafe(l.scanState)+(version.status==='draft'?'<button type="button" data-detach="'+i+'">إزالة من المسودة</button>':'')+'</div>').join('')+
           (version.status==='draft'?'<input type="file" data-upload><button type="button" data-upload-btn>إرفاق للنسخة</button>':'')+'<p data-file-error class="inline-error"></p>';
-        host.querySelectorAll('[data-file]').forEach(b=>b.onclick=()=>void downloadLinkedFile(links[Number(b.dataset.file)],'quotation_version',version.id));
+        host.querySelectorAll('[data-file]').forEach(b=>b.onclick=async()=>{
+          try {await downloadLinkedFile(links[Number(b.dataset.file)],'quotation_version',version.id);}
+          catch(e){host.querySelector('[data-file-error]').textContent=e.message;}
+        });
         host.querySelectorAll('[data-detach]').forEach(b=>b.onclick=async()=>{
           try {b.disabled=true;await apiRequest('/api/v3/files/links/'+encodeURIComponent(links[Number(b.dataset.detach)].linkId)+'/detach',
             {method:'POST',body:JSON.stringify({operationId:crypto.randomUUID()})});await refresh();}
@@ -7647,7 +7663,7 @@ async function renderQuotationsConsole(statusFilter = '') {
       if(!client||!branch)return;
       let request=0;
       const load=async()=>{
-        const seq=++request,id=client.value;branch.innerHTML='<option value="">المقر الرئيسي</option>';branch.disabled=true;
+        const seq=++request,id=client.value;branch.innerHTML='<option value="">المقر الرئيسي</option>';branch.disabled=Boolean(id);
         if(!id)return;
         try {
           const profile=await apiRequest('/api/v3/clients/'+encodeURIComponent(id)+'/profile');

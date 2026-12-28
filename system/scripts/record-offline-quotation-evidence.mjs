@@ -103,7 +103,33 @@ const previousApproval={...approvalControl,variant:'quote-approve-previous',
   expected:'Explicitly approve a previously presented version after reviewing its price and cost',
   actual:'Production dialog confirmed the old version; dispatcher persisted the selected version, cost comparison and one order',
   artifact:r9Artifact,artifactSha256:hash(r9Log.toString('utf8').replaceAll('\r\n','\n'))};
-const replacement=[record,...extra,...dashboardRecords,...workshopRecords,previousApproval], ids=new Set(replacement.map(r=>r.controlId));
+const r10=spawnSync(process.execPath,[
+  '--require','./scripts/offline-test-guard.cjs','--test','--test-name-pattern',
+  'R10 client','test/api/slice-03-zero-price-and-lifecycle.test.mjs'
+],{cwd:system,encoding:'utf8',maxBuffer:4*1024*1024});
+if(r10.error||r10.status!==0) throw new Error('R10 interaction failed: '+(r10.error?.message??r10.stdout+' '+r10.stderr));
+const r10Log=Buffer.from((r10.stdout+'\n'+r10.stderr).trimEnd()+'\n');
+const r10Artifact='local-r10-client-quote-ui.log';
+await writeFile(resolve(evidence,r10Artifact),r10Log);
+const r10Records=[
+  ['cp-phone-history','button','Open phone and merge history'],
+  ['cp-primary-phone','form','Change primary phone and retain history'],
+  ['cp-merge','form','Confirm merge and preserve branch and phone'],
+  ['data-qt-edit-client','button','Change draft customer and branch'],
+  ['data-qt-edit-draft','button','Open draft and save recalculated multi-product pricing'],
+  ['data-qt-versions','button','Open version-specific attachments'],
+  ['data-upload-btn','button','Upload and link draft attachment'],
+  ['data-detach','button','Detach draft attachment without affecting presented version'],
+  ['data-file="','button','Download original and draft version attachments']
+].map(([anchor,tag,actual])=>{
+  const matches=matrix.controls.filter(c=>c.file==='app.mjs'&&c.tag===tag&&sourceLines[c.line-1]?.includes(anchor));
+  if(matches.length!==1) throw new Error('Ambiguous R10 control '+anchor+': '+matches.length);
+  const c=matches[0];
+  return {controlId:c.controlId,sourceHash:matrix.sourceHashes[c.file],role:'admin',variant:'r10-'+anchor,
+    interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,state:'EFFECT_VERIFIED',
+    artifact:r10Artifact,artifactSha256:hash(r10Log.toString('utf8').replaceAll('\r\n','\n'))};
+});
+const replacement=[record,...extra,...dashboardRecords,...workshopRecords,previousApproval,...r10Records], ids=new Set(replacement.map(r=>r.controlId));
 await writeFile(path,JSON.stringify([...records.filter(r=>!(ids.has(r.controlId) && r.interactionMode==='synthetic-dom')),...replacement],null,2)+'\n');
 const updated=await generateControlMatrix();
 console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

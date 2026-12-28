@@ -17,6 +17,7 @@ import sharp from 'sharp';
 import { File } from 'node:buffer';
 import { exerciseQuotationUi } from '../helpers/exercise-quotation-ui.mjs';
 import { createWorkshopUiDriver } from '../helpers/exercise-workshop-ui.mjs';
+import { exerciseClientQuoteUi } from '../helpers/exercise-client-quote-ui.mjs';
 import { createMemoryFileStores } from '../helpers/memory-file-stores.mjs';
 import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-service.mjs';
 
@@ -261,6 +262,78 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
   }
 });
 
+test('R10 client quote UI: phone history, merge, branch selection and version attachment isolation',async()=>{
+  const f=await setupWorkshopFixture();
+  const request=async(path,options={})=>{
+    const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body?JSON.parse(options.body):null);
+    assert.ok(r.statusCode>=200&&r.statusCode<300,r.body);return JSON.parse(r.body);
+  };
+  const submit=async(command,type,id,payload)=>{
+    const r=(await f.dispatch(f.adminPrincipal,[op(command,type,id,JSON.parse(JSON.stringify(payload)))])).results[0];
+    assert.equal(r.response?.status,'applied',command+' '+JSON.stringify(r));return r.response;
+  };
+  try {
+    const target=await request('/api/v3/clients/quick',{method:'POST',body:JSON.stringify({name:'R10 target',phone:'01055550101',branches:[{label:'Main',address:'Cairo'}]})});
+    const source=await request('/api/v3/clients/quick',{method:'POST',body:JSON.stringify({name:'R10 source',phone:'01255550102',branches:[{label:'Other',address:'Giza'}]})});
+    const q=randomUUID();
+    await submit('quotation.create','quotation',q,{clientId:f.clientId,displayNumber:'R10-Q',description:'Frame',quantity:2,unitPricePiasters:10000});
+    const bytes=await sharp({create:{width:2,height:2,channels:3,background:'red'}}).png().toBuffer();
+    const oldBytes=await sharp({create:{width:2,height:2,channels:3,background:'blue'}}).png().toBuffer();
+    const raw=async(path,options={})=>{
+      const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body,options.headers);
+      return {ok:r.statusCode===200||r.statusCode===201,json:async()=>JSON.parse(r.body),
+        arrayBuffer:async()=>r.rawBody.buffer.slice(r.rawBody.byteOffset,r.rawBody.byteOffset+r.rawBody.byteLength)};
+    };
+    const workshop=await createWorkshopUiDriver(request,[],raw,f.adminPrincipal.userId);
+    const originalVersion=(await f.pg.query('SELECT id FROM quote_versions WHERE quotation_id=$1',[q])).rows[0].id;
+    await workshop.upload(new File([oldBytes],'original.png',{type:'image/png'}),'quotation_version',originalVersion,'attachment');
+    await f.pg.query("UPDATE files SET scan_state='accepted' WHERE sha256 IS NOT NULL");
+    await submit('quotation.present','quotation',q,{quotationId:q});
+    await submit('quotation.revise','quotation',q,{quotationId:q});
+    const quote=(await request('/api/v3/sales/quotations')).quotations.find(x=>x.id===q);
+    let downloaded;
+    const driver=await exerciseClientQuoteUi({apiRequest:request,upload:workshop.upload,
+      download:async(link,type,id)=>{downloaded=await workshop.download(link,type,id);},
+      submit,clientId:target.id,sourceId:source.id,branchId:target.branches[0].id,quote,
+      file:new File([bytes],'r10.png',{type:'image/png'})});
+    const history=await request('/api/v3/clients/'+target.id+'/phone-history');
+    assert.ok(history.mergeHistory.length>=2);
+    const profile=await request('/api/v3/clients/'+target.id+'/profile');
+    assert.ok(profile.branches.some(b=>b.address==='Giza'));
+    assert.ok(profile.phones.some(p=>p.normalized_phone==='201255550102'));
+    const saved=(await f.pg.query('SELECT client_id,client_branch_id FROM quote_versions WHERE id=$1',[driver.draftVersion])).rows[0];
+    assert.equal(saved.client_id,target.id);assert.equal(saved.client_branch_id,target.branches[0].id);
+    const links=await request('/api/v3/files/links?entityType=quotation_version&entityId='+driver.draftVersion);
+    assert.equal(links.links.length,2);
+    await f.pg.query("UPDATE files SET scan_state='accepted'");
+    await driver.switchVersion(originalVersion);
+    await driver.downloadDraft();
+    assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()),oldBytes);
+    await driver.switchVersion(driver.draftVersion);
+    await driver.downloadDraft(1);
+    assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()),bytes);
+    await driver.detachDraft(1);
+    assert.equal((await request('/api/v3/files/links?entityType=quotation_version&entityId='+driver.draftVersion)).links.length,1);
+    assert.equal((await request('/api/v3/files/links?entityType=quotation_version&entityId='+originalVersion)).links.length,1);
+    const materialId=randomUUID(),secondMaterialId=randomUUID();
+    await f.pg.query("INSERT INTO materials (id,code,name,unit,status,created_at,updated_at) VALUES ($1,'R10-AC','Acrylic','sheet','active',NOW(),NOW()),($2,'R10-WD','Wood','sheet','active',NOW(),NOW())",[materialId,secondMaterialId]);
+    const draftVersion=Number((await f.pg.query('SELECT version FROM quotations WHERE id=$1',[q])).rows[0].version);
+    await exerciseQuotationUi({materialId,secondMaterialId,clientId:target.id,clientBranchId:target.branches[0].id,
+      quoteId:q,draft:{id:q,version:draftVersion},apiRequest:request,submitOperation:submit});
+    const priced=(await f.pg.query(`SELECT v.selected_cost_snapshot_id,COUNT(i.id)::int AS items FROM quote_versions v
+      JOIN quote_items i ON i.quote_version_id=v.id WHERE v.id=$1 GROUP BY v.id`,[driver.draftVersion])).rows[0];
+    assert.ok(priced.selected_cost_snapshot_id);assert.equal(priced.items,2);
+    assert.equal((await request('/api/v3/files/links?entityType=quotation_version&entityId='+driver.draftVersion)).links.length,1);
+    const stale=(await f.dispatch(f.adminPrincipal,[op('quotation.draft.save','quotation',q,{quotationId:q,expectedVersion:draftVersion,clientId:target.id,items:[{description:'Stale',quantity:1,unitPricePiasters:100}]})])).results[0];
+    assert.equal(stale.response?.status,'rejected');
+    for (const [method,path,body] of [
+      ['GET','/api/v3/files/links?entityType=quotation_version&entityId='+driver.draftVersion,null],
+      ['POST','/api/v3/clients/'+target.id+'/primary-phone',{phone:'01655550103',reason:'test',expectedVersion:2}],
+      ['POST','/api/v3/clients/'+target.id+'/merge',{sourceClientId:source.id,reason:'test',confirmed:true}]
+    ]) {const denied=await callApi(f.handler,method,path,f.workerToken,body);assert.equal(denied.statusCode,403,denied.body);}
+  } finally {await f.pg.close();}
+});
+
 test('Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost', async () => {
   const f = await setupWorkshopFixture();
   const date = (await f.pg.query("SELECT (NOW() AT TIME ZONE 'Africa/Cairo')::date::text AS day")).rows[0].day;
@@ -425,6 +498,14 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       AND payload->>'quotationId'=$1`,[quoteId])).rows;
     assert.equal(notice.length,1);
     assert.equal(notice[0].payload.pricePreserved,true);
+    const cashBefore=(await f.pg.query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries")).rows[0].n;
+    const tooMuch=String((BigInt(afterPrice.input_snapshot.calculation.grandTotalWithTaxPiasters)/100n)+1000n);
+    const refused=(await f.dispatch(f.adminPrincipal,[op('quotation.approve','quotation',quoteId,{quotationId:quoteId,depositEgp:tooMuch})])).results[0];
+    assert.equal(refused.response?.status,'rejected',JSON.stringify(refused));
+    assert.equal((await f.pg.query('SELECT COUNT(*)::int AS n FROM workshop_orders w JOIN quote_versions v ON v.id=w.approved_quote_version_id WHERE v.quotation_id=$1',[quoteId])).rows[0].n,0);
+    assert.equal((await f.pg.query('SELECT status FROM quotations WHERE id=$1',[quoteId])).rows[0].status,'presented');
+    assert.equal((await f.pg.query("SELECT COUNT(*)::int AS n FROM invoices")).rows[0].n,0);
+    assert.equal((await f.pg.query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries")).rows[0].n,cashBefore);
     await ui.quote(quoteId, { depositEgp: '100', depositExemptionReason: '' });
     const converted = lastUiResponse.details;
     const orderId = converted.workOrderId, invoiceId = converted.invoiceId;
@@ -533,10 +614,22 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     observed('quality','operations','One quality approval by operations; replay deduplicated');
     await ui.orderExpectFailure('deliver',orderId,await orderVersion(orderId),{deliveredQuantity:'3',customerAccepted:'true'});
     assert.equal((await orderState(orderId)).status,'ready');
-    await orderClick('deliver', orderId, { deliveredQuantity: '4', customerAccepted: 'true' }, { 'data-wk-qty': '4' });
+    const deliveryItems=(await f.pg.query(`SELECT q.id,q.description,q.quantity::text AS required FROM quote_items q
+      JOIN workshop_orders w ON w.approved_quote_version_id=q.quote_version_id WHERE w.id=$1 ORDER BY q.display_position`,[orderId])).rows;
+    assert.equal(deliveryItems.length,2);
+    await ui.delivery(orderId,await orderVersion(orderId),deliveryItems,{deliveredItem0:'1',deliveredItem1:'3',customerAccepted:'true'},true);
+    assert.equal((await orderState(orderId)).status,'ready');
+    const duplicateItem=(await f.dispatch(f.adminPrincipal,[op('workshop.delivery.confirm','workshop_order',orderId,{
+      deliveredQuantity:'4',customerAccepted:true,deliveredItems:deliveryItems.map(()=>({quoteItemId:deliveryItems[0].id,quantity:'2'}))
+    })])).results[0];
+    assert.equal(duplicateItem.response?.status,'rejected');
+    await ui.delivery(orderId,await orderVersion(orderId),deliveryItems,{deliveredItem0:'2',deliveredItem1:'2',customerAccepted:'true'});
     await replayAndDenyWorker(lastUiOperation);
+    const repeatedDelivery=(await f.dispatch(f.adminPrincipal,[{...lastUiOperation,envelope:{...lastUiOperation.envelope,operationId:randomUUID()}}])).results[0];
+    assert.equal(repeatedDelivery.response?.status,'rejected');
     assert.equal((await orderState(orderId)).status,'delivered');
     assert.equal(Number((await f.pg.query('SELECT COUNT(*) AS n FROM deliveries WHERE workshop_order_id=$1',[orderId])).rows[0].n),1);
+    assert.equal((await f.pg.query('SELECT COUNT(*)::int AS n FROM delivery_items i JOIN deliveries d ON d.id=i.delivery_id WHERE d.workshop_order_id=$1',[orderId])).rows[0].n,2);
     observed('deliver','admin','Partial delivery rejected; one full delivery, replay deduplicated and worker denied');
     const invoice = (await f.pg.query("SELECT total_piasters::text AS total,tax_piasters::text AS tax,status FROM invoices WHERE id=$1",[invoiceId])).rows[0];
     assert.equal(invoice.status,'partially_paid');

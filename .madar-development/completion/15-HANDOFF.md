@@ -1,5 +1,9 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Current scoped work: [R10 client, quotation and delivery review](32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md).
+> Read its remaining limitations before continuing. No server, network,
+> persistent database, push or deployment is authorized.
+
 > Start with [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md) and the standalone V5.4 handoff. The checkpoint below is historical. Continue only inside the authorized workspace with no server, network, persistent DB, push or deployment.
 
 - **Branch:** `preview/madar-v3-integrated-ui`

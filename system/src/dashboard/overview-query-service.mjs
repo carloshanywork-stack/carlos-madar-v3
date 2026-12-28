@@ -270,6 +270,10 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
   const res = await db.query(`
       SELECT w.id, w.display_number, w.status, w.accepted_scope, w.approved_at, w.version, w.received_at, w.responsible_employee_id,
            COALESCE((SELECT jsonb_agg(jsonb_build_object('id',q.id,'description',q.description,'quantity',q.quantity::text,
+             'required',(q.quantity+COALESCE((SELECT SUM(c.quantity_delta) FROM workshop_change_orders c
+               LEFT JOIN workshop_production_scope s ON s.change_order_id=c.id
+               WHERE c.workshop_order_id=w.id AND c.status='approved' AND (s.quote_item_id=q.id OR
+                 (s.quote_item_id IS NULL AND (SELECT COUNT(*) FROM quote_items z WHERE z.quote_version_id=w.approved_quote_version_id)=1))),0))::text,
              'good',COALESCE((SELECT SUM(CASE WHEN e.kind='rework_open' THEN -e.quantity ELSE e.quantity END)
                FROM workshop_production_events e WHERE e.quote_item_id=q.id AND e.workshop_order_id=w.id),0)::text,
                'components',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',c.id,'materialId',c.material_id,'dimensions',

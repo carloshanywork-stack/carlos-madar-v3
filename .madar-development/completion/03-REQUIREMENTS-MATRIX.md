@@ -3,6 +3,7 @@
 > Current takeover evidence and limitations are in [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md). Historical readiness columns are not proof of full integration. In particular, check the limited scope of D075, D077 and the control evidence before treating a row as accepted.
 > The later [R2 financial review](24-R2-MANUAL-FINANCIAL-REVIEW.md) records individual evidence and remaining gaps for inventory, treasury, custody and payroll. Its scoped results supersede historical readiness labels for those decisions.
 > [R3 valuation and payroll review](25-R3-VALUATION-PAYROLL-REVIEW.md) records the newer scoped evidence and outstanding acceptance limits.
+> [R10 client, quotation and delivery review](32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md) supersedes the historical D063–D073 and D014/D092 readiness labels only to the extent of the individual evidence described there.
 
 > Generated directly from `.madar-development/MADAR-V3-STANDALONE-PROMPT-V5.md` and actual workspace verification on 2026-12-27.
 > Readiness states are strictly separated: `CODE IMPLEMENTED`, `VERIFIED LOCALLY`, `VERIFIED IN ISOLATED BROWSER`, `VERIFIED ON VERCEL` (PENDING — no local CLI/auth), `VERIFIED ON PHYSICAL DEVICE` (BLOCKED — no device), `OWNER ACCEPTED` (PENDING).

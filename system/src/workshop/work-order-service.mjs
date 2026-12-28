@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { requireCompleteProduction } from './production-tracking-service.mjs';
+import { productionProgress, requireCompleteProduction } from './production-tracking-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
 import {
   assertFullQuantityDelivery,
@@ -582,7 +582,7 @@ export async function rejectWorkshopExtraCost(tx, actor, request) {
 export async function confirmWorkshopDelivery(tx, actor, request) {
   requireAdmin(actor);
   if (!request || typeof request !== 'object' || Array.isArray(request)
-      || Object.keys(request).some((key) => !['deliveredQuantity', 'customerAccepted', 'evidenceFileId', 'requireQualityPhoto'].includes(key))
+      || Object.keys(request).some((key) => !['deliveredQuantity', 'deliveredItems', 'customerAccepted', 'evidenceFileId', 'requireQualityPhoto'].includes(key))
       || typeof request.customerAccepted !== 'boolean') {
     throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'بيانات تأكيد التسليم مش صالحة.');
   }
@@ -631,6 +631,28 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     deliveredQuantity: Number(quantity),
     approvedAdjustedQuantity: Number(requiredQuantity)
   });
+  const progress = await productionProgress(tx, actor.entityId);
+  if (progress.unmapped) throw new DomainError('WORKSHOP_DELIVERY_SCOPE', 409, 'اربط تعديلات الكميات بالمنتجات قبل التسليم.');
+  let deliveredItems = [];
+  if (progress.items.length) {
+    const supplied = request.deliveredItems ?? (progress.items.length === 1
+      ? [{ quoteItemId: progress.items[0].id, quantity }] : null);
+    if (!Array.isArray(supplied) || supplied.length !== progress.items.length)
+      throw new DomainError('WORKSHOP_DELIVERY_ITEMS_REQUIRED', 409, 'سجل الكمية المسلّمة لكل منتج على حدة.');
+    const seen = new Set(); let total = 0n;
+    for (const entry of supplied) {
+      const item = progress.items.find(i => i.id === entry?.quoteItemId);
+      const actual = parseScaledQuantity(entry?.quantity), required = item && parseScaledQuantity(item.required);
+      if (!item || seen.has(item.id) || actual === null || actual < 0n || required === null)
+        throw new DomainError('WORKSHOP_DELIVERY_ITEMS_INVALID', 400, 'بيانات تسليم المنتجات غير صالحة أو مكررة.');
+      if (actual < required) throw new DomainError('WORKSHOP_DELIVERY_ITEM_INCOMPLETE', 409, 'لا يمكن تسليم الطلب قبل اكتمال كل منتج.');
+      seen.add(item.id); total += actual;
+      deliveredItems.push({ quoteItemId: item.id, required: item.required, quantity: formatScaledQuantity(actual) });
+    }
+    if (total !== parseScaledQuantity(quantity)) throw new DomainError('WORKSHOP_DELIVERY_ITEMS_TOTAL', 400, 'إجمالي كميات المنتجات لا يطابق كمية التسليم.');
+  } else if (request.deliveredItems !== undefined) {
+    throw new DomainError('WORKSHOP_DELIVERY_ITEMS_INVALID', 400, 'لا توجد بنود معتمدة لتفصيل التسليم.');
+  }
   const quality = (await tx.query(`SELECT decision,photo_file_id FROM workshop_quality_decisions
     WHERE workshop_order_id=$1 ORDER BY decided_at DESC,id DESC LIMIT 1`, [actor.entityId])).rows[0];
   if (!quality || quality.decision !== 'approved') {
@@ -644,6 +666,9 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
   await tx.query(`INSERT INTO deliveries (id, workshop_order_id, delivered_by, accepted_by, delivered_at, accepted_at, delivered_quantity, evidence_file_id, operation_id)
     VALUES ($1,$2,$3,$4,NOW(),CASE WHEN $5 THEN NOW() ELSE NULL END,$6,$7,$8)`,
   [deliveryId, actor.entityId, actor.userId, request.customerAccepted ? actor.userId : null, request.customerAccepted, quantity, evidenceFileId, actor.operationId]);
+  for (const item of deliveredItems) await tx.query(`INSERT INTO delivery_items
+    (delivery_id,quote_item_id,required_quantity,delivered_quantity) VALUES ($1,$2,$3,$4)`,
+    [deliveryId,item.quoteItemId,item.required,item.quantity]);
   const updated = await tx.query("UPDATE workshop_orders SET status='delivered',version=version+1 WHERE id=$1 AND status='ready' RETURNING version", [actor.entityId]);
   if (!updated.rows[0]) throw new DomainError('WORKSHOP_ORDER_STATE_CHANGED', 409, 'حالة أمر الورشة اتغيرت.');
   await audit(tx, actor, 'workshop.order.delivered', {
@@ -652,7 +677,7 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     orderedQuantity: formatScaledQuantity(orderedScaled),
     approvedQuantityAdjustment: formatScaledQuantity(approvedDeltaScaled),
     customerAccepted: request.customerAccepted,
-    evidenceFileId, paymentRecordedSeparately: true
+    evidenceFileId, deliveredItems, paymentRecordedSeparately: true
   }, 'delivery');
   return Object.freeze({
     status: 'applied', deliveryId, evidenceFileId,

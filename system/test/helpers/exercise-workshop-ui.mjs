@@ -112,6 +112,10 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
       context.rows=[{id,production_items:items,production_cycles:[]}];
       return clickAndSubmit('order',{'data-wk-action':'production','data-wk-id':id,'data-wk-ver':String(version)},values);
     },
+    delivery: (id, version, items, values, expectFailure = false) => {
+      context.rows=[{id,production_items:items}];
+      return clickAndSubmit('order',{'data-wk-action':'deliver','data-wk-id':id,'data-wk-ver':String(version)},values,expectFailure);
+    },
     orderExpectFailure: (action, id, version, values) => clickAndSubmit('order', {
       'data-wk-action': action, 'data-wk-id': id, 'data-wk-ver': String(version ?? 1)
     }, values, true),
@@ -119,6 +123,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
       await context.downloadLinkedFile(file, entityType, entityId);
       return downloadedBlob;
     },
+    upload:(file,entityType,entityId,role)=>context.uploadLinkedFile(file,entityType,entityId,role),
     async collect(clientId, clientName, invoiceId, date, amountEgp, retryAfterLostResponse = false, expectRejected = false) {
       async function open() {
         const before = body.children.length;

@@ -84,7 +84,8 @@ test('mixed sheet and repeated rework retain physical and monetary balances',asy
     const photo=await seedWorkshopQualityPhoto(pg,order.id,uid);
     await adapter.transaction(tx=>decideWorkshopQuality(tx,actor(),{decision:'approved',photoFileId:photo,reason:'Quality accepted'}));
     await assert.rejects(()=>adapter.transaction(tx=>confirmWorkshopDelivery(tx,actor(),{deliveredQuantity:'2',customerAccepted:true})),e=>e.code==='PARTIAL_DELIVERY_FORBIDDEN');
-    await adapter.transaction(tx=>confirmWorkshopDelivery(tx,actor(),{deliveredQuantity:'3',customerAccepted:true}));
+    await adapter.transaction(tx=>confirmWorkshopDelivery(tx,actor(),{deliveredQuantity:'3',customerAccepted:true,
+      deliveredItems:[{quoteItemId:items[0],quantity:'2'},{quoteItemId:items[1],quantity:'1'}]}));
     assert.equal((await pg.query('SELECT status FROM workshop_orders WHERE id=$1',[order.id])).rows[0].status,'delivered');
     assert.equal((await pg.query('SELECT SUM(selling_price_piasters)::text AS v FROM quote_items WHERE quote_version_id=$1',[order.q])).rows[0].v,'20000');
     // A second order consumes one independently stored remainder, with two new remainders.

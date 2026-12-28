@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 // Exercise the shipped calculation and submit handlers against an injected API.
 // This is a DOM event harness, not browser rendering or visual acceptance.
-export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation}) {
+export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation,draft=null,clientBranchId=null}) {
   const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
   const clickStart=source.indexOf("form.querySelector('#qt-sheet-calculate').addEventListener");
   const clickEnd=source.indexOf('const updateTotal =',clickStart);
@@ -54,8 +54,8 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
     '[data-parcel-max="lengthMm"]':field('300'),'[data-parcel-max="widthMm"]':field('150'),
     '[data-parcel-max="heightMm"]':field('60'),'[data-sheet-cost="overheadPiasters"]':field('')}),
     querySelectorAll:selector=>selector==='[data-pack-roll]' ? [roll] : []};
-  class FormData { get(key) { return {clientId,displayNumber:'Q-UI-INTEGRATION',validUntil:''}[key]; } }
-  const context={draft:null,form,itemsHost:{querySelectorAll:()=>products},sheetRows:{querySelectorAll:()=>materials},
+  class FormData { get(key) { return {clientId,clientBranchId,displayNumber:'Q-UI-INTEGRATION',validUntil:''}[key]; } }
+  const context={draft,form,itemsHost:{querySelectorAll:()=>products},sheetRows:{querySelectorAll:()=>materials},
     sheetPanel:panel,sheetResult:{},
     sheetRevision:0,appliedSheetPricing:null,appliedSheetUnitPrice:null,appliedSheetTotals:null,
     apiRequest,submitV3SyncOperation:submitOperation,backdrop,FormData,crypto:{randomUUID:()=>quoteId},
