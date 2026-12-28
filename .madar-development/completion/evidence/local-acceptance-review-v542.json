@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T05:15:38.689Z",
+  "generatedAt": "2026-12-28T05:17:53.831Z",
   "evidence": "offline-v542-verified-regression.log",
   "note": "Individual requirement topics and source/test leads are listed for review. Named passing tests and existing files do not establish complete acceptance. No row is certified by this generator.",
   "decisions": [
@@ -17,6 +17,15 @@
       "namedPassingTests": [
         "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/finance/sales-invoice-service.test.mjs",
+          "line": 101,
+          "title": "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows",
+          "referenceLine": 101,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -29,6 +38,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -41,6 +51,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -55,6 +66,15 @@
         "test/acceptance/v5-persistence-e2e.test.mjs:36"
       ],
       "namedPassingTests": [],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 36,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -67,6 +87,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -88,6 +109,22 @@
         "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment",
         "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+          "line": 35,
+          "title": "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment",
+          "referenceLine": 35,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v53-review-fixes.test.mjs",
+          "line": 197,
+          "title": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser",
+          "referenceLine": 197,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -104,6 +141,17 @@
       "namedPassingTests": [
         "D007 continuous open accounting periods auto-open missing and reopen closed months with audit"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+          "line": 13,
+          "title": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit",
+          "referenceLine": 13,
+          "nearbyAssertions": [
+            "assert.ok(openId);"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -116,6 +164,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -131,6 +180,15 @@
         "test/auth/sessions.test.mjs:255"
       ],
       "namedPassingTests": [],
+      "passingTestBlocks": [
+        {
+          "path": "test/auth/sessions.test.mjs",
+          "line": 88,
+          "title": "session authentication binds app, role, device approval, expiry, and server-side permissions",
+          "referenceLine": 157,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -146,6 +204,19 @@
       ],
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -165,6 +236,36 @@
       "namedPassingTests": [
         "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 33,
+          "title": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+          "referenceLine": 33,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/workshop/sheet-quote-pricing.test.mjs",
+          "line": 11,
+          "title": "five of ten pieces charge half a sheet, with separate actual cost",
+          "referenceLine": 17,
+          "nearbyAssertions": [
+            "assert.equal(result.netPiasters, '158000');",
+            "assert.equal(result.roundingAdjustmentPiasters, '500');",
+            "assert.equal(result.unitPricePiasters, 31600);"
+          ]
+        },
+        {
+          "path": "test/workshop/sheet-quote-pricing.test.mjs",
+          "line": 23,
+          "title": "multiple materials and inclusive 85 percent threshold",
+          "referenceLine": 32,
+          "nearbyAssertions": [
+            "assert.equal(result.netPiasters, result.totalPiasters);",
+            "assert.equal(result.totalPiasters, '1400000');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -183,6 +284,43 @@
       "namedPassingTests": [
         "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 81,
+          "title": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard",
+          "referenceLine": 81,
+          "nearbyAssertions": [
+            "assert.equal(applyCommercialRoundingUp(99_500).roundedPiasters, 99_500n);",
+            "assert.equal(applyCommercialRoundingUp(99_501).roundedPiasters, 100_000n);",
+            "assert.equal(applyCommercialRoundingUp(100_000).roundedPiasters, 100_000n);",
+            "assert.equal(applyCommercialRoundingUp(100_100).roundedPiasters, 101_000n);",
+            "assert.equal(applyCommercialRoundingUp(1_000_000).roundedPiasters, 1_000_000n);",
+            "assert.equal(applyCommercialRoundingUp(1_000_100).roundedPiasters, 1_005_000n);"
+          ]
+        },
+        {
+          "path": "test/workshop/sheet-quote-pricing.test.mjs",
+          "line": 11,
+          "title": "five of ten pieces charge half a sheet, with separate actual cost",
+          "referenceLine": 17,
+          "nearbyAssertions": [
+            "assert.equal(result.netPiasters, '158000');",
+            "assert.equal(result.roundingAdjustmentPiasters, '500');",
+            "assert.equal(result.unitPricePiasters, 31600);"
+          ]
+        },
+        {
+          "path": "test/workshop/sheet-quote-pricing.test.mjs",
+          "line": 23,
+          "title": "multiple materials and inclusive 85 percent threshold",
+          "referenceLine": 32,
+          "nearbyAssertions": [
+            "assert.equal(result.netPiasters, result.totalPiasters);",
+            "assert.equal(result.totalPiasters, '1400000');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -198,6 +336,15 @@
       ],
       "namedPassingTests": [
         "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-workshop-integration.test.mjs",
+          "line": 426,
+          "title": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits",
+          "referenceLine": 426,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -217,6 +364,26 @@
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-workshop-integration.test.mjs",
+          "line": 365,
+          "title": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery",
+          "referenceLine": 365,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -233,6 +400,26 @@
       "namedPassingTests": [
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+          "line": 117,
+          "title": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+          "referenceLine": 117,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -254,6 +441,26 @@
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+          "line": 117,
+          "title": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+          "referenceLine": 117,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -271,6 +478,24 @@
       ],
       "namedPassingTests": [
         "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 101,
+          "nearbyAssertions": [
+            "assert.equal(def.status, 'open');"
+          ]
+        },
+        {
+          "path": "test/acceptance/v53-full-integration.test.mjs",
+          "line": 83,
+          "title": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search",
+          "referenceLine": 83,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -299,6 +524,36 @@
         "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently",
         "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 22,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 195,
+          "title": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+          "referenceLine": 195,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v53-full-integration.test.mjs",
+          "line": 23,
+          "title": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently",
+          "referenceLine": 23,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v53-review-fixes.test.mjs",
+          "line": 42,
+          "title": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds",
+          "referenceLine": 42,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -315,6 +570,15 @@
       "namedPassingTests": [
         "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 33,
+          "title": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+          "referenceLine": 33,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -327,6 +591,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -339,6 +604,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -351,6 +617,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -368,6 +635,17 @@
       "namedPassingTests": [
         "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 57,
+          "title": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.equal(/owner-funding|personal-funding|owner\\.deposit/i.test(srv), false, 'D023 prohibits owner personal funding flow');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -379,6 +657,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -398,6 +677,26 @@
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+          "line": 117,
+          "title": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+          "referenceLine": 117,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -412,6 +711,19 @@
       ],
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -429,6 +741,15 @@
       "namedPassingTests": [
         "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 33,
+          "title": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+          "referenceLine": 33,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -440,6 +761,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -452,6 +774,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -470,6 +793,27 @@
       "namedPassingTests": [
         "D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 72,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v53-batch2-features.test.mjs",
+          "line": 64,
+          "title": "D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files",
+          "referenceLine": 64,
+          "nearbyAssertions": [
+            "assert.equal(parsed.rows.length, 2);",
+            "assert.equal(parsed.skipped.length, 1);",
+            "assert.deepEqual(parsed.rows[0], { employeeId: 'EMP-101', workDate: '2026-12-01', checkIn: '09:05', checkOut: '17:10' });",
+            "assert.deepEqual(parsed.rows[1], { employeeId: 'EMP-102', workDate: '2026-12-01', checkIn: '09:00', checkOut: '17:00' });"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -482,6 +826,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -494,6 +839,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -509,6 +855,15 @@
       ],
       "namedPassingTests": [
         "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 195,
+          "title": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+          "referenceLine": 195,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -526,6 +881,15 @@
       "namedPassingTests": [
         "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 195,
+          "title": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+          "referenceLine": 195,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -538,6 +902,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -552,6 +917,19 @@
         "test/acceptance/phase13-sync-and-recovery.test.mjs:55"
       ],
       "namedPassingTests": [],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+          "line": 35,
+          "title": "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment",
+          "referenceLine": 55,
+          "nearbyAssertions": [
+            "assert.equal(incomplete.status, 'needs_review');",
+            "assert.equal(incomplete.proposedAbsenceDeductionPiasters, 0);",
+            "assert.equal(incomplete.proposedLateDeductionPiasters, 0);"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -572,6 +950,24 @@
         "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
         "payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 195,
+          "title": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+          "referenceLine": 195,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/payroll/calculator.test.mjs",
+          "line": 57,
+          "title": "payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.throws(() => applyPayrollPayment(payroll, [], {"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -587,6 +983,19 @@
       ],
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -604,6 +1013,15 @@
       "namedPassingTests": [
         "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 195,
+          "title": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+          "referenceLine": 195,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -620,6 +1038,15 @@
       "namedPassingTests": [
         "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 195,
+          "title": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+          "referenceLine": 195,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -632,6 +1059,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -644,6 +1072,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -659,6 +1088,15 @@
       ],
       "namedPassingTests": [
         "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 195,
+          "title": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+          "referenceLine": 195,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -677,6 +1115,15 @@
       "namedPassingTests": [
         "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v53-full-integration.test.mjs",
+          "line": 83,
+          "title": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search",
+          "referenceLine": 83,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -689,6 +1136,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -706,6 +1154,25 @@
       "namedPassingTests": [
         "V5 SCENARIO D inventory revaluation and D046 unknown shortage"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 49,
+          "nearbyAssertions": [
+            "assert.equal(shUnknown.costStatus, 'unknown');",
+            "assert.equal(shUnknown.estimatedCostPiasters, null);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 172,
+          "title": "V5 SCENARIO D inventory revaluation and D046 unknown shortage",
+          "referenceLine": 172,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -722,6 +1189,20 @@
       "namedPassingTests": [
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -734,6 +1215,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -747,6 +1229,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -763,6 +1246,22 @@
       "namedPassingTests": [
         "V5 D012 commercial rounding boundaries & D050 low-margin approval guard"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 81,
+          "title": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard",
+          "referenceLine": 81,
+          "nearbyAssertions": [
+            "assert.equal(applyCommercialRoundingUp(99_500).roundedPiasters, 99_500n);",
+            "assert.equal(applyCommercialRoundingUp(99_501).roundedPiasters, 100_000n);",
+            "assert.equal(applyCommercialRoundingUp(100_000).roundedPiasters, 100_000n);",
+            "assert.equal(applyCommercialRoundingUp(100_100).roundedPiasters, 101_000n);",
+            "assert.equal(applyCommercialRoundingUp(1_000_000).roundedPiasters, 1_000_000n);",
+            "assert.equal(applyCommercialRoundingUp(1_000_100).roundedPiasters, 1_005_000n);"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -778,6 +1277,15 @@
       ],
       "namedPassingTests": [
         "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 33,
+          "title": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+          "referenceLine": 33,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -803,6 +1311,41 @@
         "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)",
         "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 33,
+          "title": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+          "referenceLine": 33,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 239,
+          "title": "V5 D102 refund obligation and D052 workshop KPI target separation",
+          "referenceLine": 239,
+          "nearbyAssertions": [
+            "assert.equal(pendingRefund.status, 'refund_liability_pending');"
+          ]
+        },
+        {
+          "path": "test/acceptance/v53-full-integration.test.mjs",
+          "line": 62,
+          "title": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)",
+          "referenceLine": 62,
+          "nearbyAssertions": [
+            "assert.equal(cairoBusinessMonth('2026-11-30T21:00:00Z'), '2026-11');",
+            "assert.equal(cairoBusinessMonth('2026-11-30T23:00:00Z'), '2026-12');"
+          ]
+        },
+        {
+          "path": "test/acceptance/v53-review-fixes.test.mjs",
+          "line": 42,
+          "title": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds",
+          "referenceLine": 42,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -819,6 +1362,17 @@
       "namedPassingTests": [
         "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 57,
+          "title": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.equal(/owner-funding|personal-funding|owner\\.deposit/i.test(srv), false, 'D023 prohibits owner personal funding flow');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -834,6 +1388,19 @@
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -845,6 +1412,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -858,6 +1426,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -870,6 +1439,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -882,6 +1452,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -901,6 +1472,26 @@
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+          "line": 117,
+          "title": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+          "referenceLine": 117,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -918,6 +1509,20 @@
       "namedPassingTests": [
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -932,6 +1537,18 @@
         "test/acceptance/v5-persistence-e2e.test.mjs:110"
       ],
       "namedPassingTests": [],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 110,
+          "nearbyAssertions": [
+            "assert.equal((await getQuotationAutosave(pg, admin, 'draft-1')).payload.note, 'secret');",
+            "await assert.rejects(() => getQuotationAutosave(pg, ops, 'draft-1'), (e) => e.status === 403);"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -943,6 +1560,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -961,6 +1579,22 @@
       "namedPassingTests": [
         "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API",
         "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v53-batch2-features.test.mjs",
+          "line": 95,
+          "title": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API",
+          "referenceLine": 95,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v53-review-fixes.test.mjs",
+          "line": 197,
+          "title": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser",
+          "referenceLine": 197,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -981,6 +1615,22 @@
         "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API",
         "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v53-batch2-features.test.mjs",
+          "line": 95,
+          "title": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API",
+          "referenceLine": 95,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v53-review-fixes.test.mjs",
+          "line": 197,
+          "title": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser",
+          "referenceLine": 197,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1000,6 +1650,26 @@
       "namedPassingTests": [
         "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
         "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 93,
+          "title": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+          "referenceLine": 93,
+          "nearbyAssertions": [
+            "assert.equal(computeMidMonthProrataSalary({ monthlySalaryPiasters: 900_000, workedDays: 15 }).proratedSalaryPiasters, '450000');",
+            "assert.throws(() => evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000 }), (e) => e.code === 'PAYROLL_DEPARTURE_BLOCKED_BY_ADVANCE');",
+            "assert.equal(evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000, recoveryMethod: 'deduct_from_final' }).netSettlementPiasters, '300000');"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+          "line": 78,
+          "title": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+          "referenceLine": 78,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1022,6 +1692,26 @@
         "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
         "V5.4 D066: cloning a quotation creates an independent draft with historical or current prices"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 93,
+          "title": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+          "referenceLine": 93,
+          "nearbyAssertions": [
+            "assert.equal(computeMidMonthProrataSalary({ monthlySalaryPiasters: 900_000, workedDays: 15 }).proratedSalaryPiasters, '450000');",
+            "assert.throws(() => evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000 }), (e) => e.code === 'PAYROLL_DEPARTURE_BLOCKED_BY_ADVANCE');",
+            "assert.equal(evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000, recoveryMethod: 'deduct_from_final' }).netSettlementPiasters, '300000');"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+          "line": 210,
+          "title": "V5.4 D066: cloning a quotation creates an independent draft with historical or current prices",
+          "referenceLine": 210,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1040,6 +1730,28 @@
         "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
         "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 93,
+          "title": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+          "referenceLine": 93,
+          "nearbyAssertions": [
+            "assert.equal(computeMidMonthProrataSalary({ monthlySalaryPiasters: 900_000, workedDays: 15 }).proratedSalaryPiasters, '450000');",
+            "assert.throws(() => evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000 }), (e) => e.code === 'PAYROLL_DEPARTURE_BLOCKED_BY_ADVANCE');",
+            "assert.equal(evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000, recoveryMethod: 'deduct_from_final' }).netSettlementPiasters, '300000');"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+          "line": 78,
+          "title": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+          "referenceLine": 158,
+          "nearbyAssertions": [
+            "assert.equal(revised.status, 'applied');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1056,6 +1768,27 @@
       "namedPassingTests": [
         "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+          "line": 78,
+          "title": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+          "referenceLine": 131,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1076,6 +1809,27 @@
         "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+          "line": 78,
+          "title": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+          "referenceLine": 78,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1087,6 +1841,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1098,6 +1853,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1109,6 +1865,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1121,6 +1878,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1133,6 +1891,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1149,6 +1908,17 @@
       "namedPassingTests": [
         "D075 compatible fixed-orientation products share a sheet without double charging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 21,
+          "title": "D075 compatible fixed-orientation products share a sheet without double charging",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(independent.products.reduce((n,p)=>n+BigInt(p.materialRefPiasters),0n),110000n);"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1161,6 +1931,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1173,6 +1944,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1189,6 +1961,20 @@
       "namedPassingTests": [
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1201,6 +1987,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1213,6 +2000,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1225,6 +2013,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1237,6 +2026,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1254,6 +2044,20 @@
       "namedPassingTests": [
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1266,6 +2070,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1277,6 +2082,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1292,6 +2098,15 @@
       ],
       "namedPassingTests": [
         "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-workshop-integration.test.mjs",
+          "line": 491,
+          "title": "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state",
+          "referenceLine": 491,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1312,6 +2127,26 @@
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+          "line": 269,
+          "title": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it",
+          "referenceLine": 269,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1330,6 +2165,26 @@
       "namedPassingTests": [
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+          "line": 269,
+          "title": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it",
+          "referenceLine": 269,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1351,6 +2206,26 @@
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+          "line": 117,
+          "title": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+          "referenceLine": 117,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1362,6 +2237,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1374,6 +2250,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1392,6 +2269,26 @@
         "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
         "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 27,
+          "title": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+          "referenceLine": 27,
+          "nearbyAssertions": [
+            "assert.throws(() => assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7 }), (e) => e.code === 'PARTIAL_DELIVERY_FORBIDDEN');",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 7, approvedAdjustedQuantity: 7 }).allowed, true);",
+            "assert.equal(assertFullQuantityDelivery({ orderedQuantity: 10, deliveredQuantity: 12 }).excessQuantity, 2);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v54-workshop-integration.test.mjs",
+          "line": 365,
+          "title": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery",
+          "referenceLine": 365,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1404,6 +2301,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1420,6 +2318,15 @@
       "namedPassingTests": [
         "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-workshop-integration.test.mjs",
+          "line": 426,
+          "title": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits",
+          "referenceLine": 426,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1431,6 +2338,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1443,6 +2351,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1455,6 +2364,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1470,6 +2380,17 @@
       ],
       "namedPassingTests": [
         "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 57,
+          "title": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.equal(/owner-funding|personal-funding|owner\\.deposit/i.test(srv), false, 'D023 prohibits owner personal funding flow');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1487,6 +2408,17 @@
       "namedPassingTests": [
         "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 57,
+          "title": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.equal(/owner-funding|personal-funding|owner\\.deposit/i.test(srv), false, 'D023 prohibits owner personal funding flow');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1498,6 +2430,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1513,6 +2446,17 @@
       ],
       "namedPassingTests": [
         "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 57,
+          "title": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.equal(/owner-funding|personal-funding|owner\\.deposit/i.test(srv), false, 'D023 prohibits owner personal funding flow');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1537,6 +2481,31 @@
         "V5 D102 refund obligation and D052 workshop KPI target separation",
         "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 22,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v5-policy-acceptance.test.mjs",
+          "line": 239,
+          "title": "V5 D102 refund obligation and D052 workshop KPI target separation",
+          "referenceLine": 239,
+          "nearbyAssertions": [
+            "assert.equal(pendingRefund.status, 'refund_liability_pending');"
+          ]
+        },
+        {
+          "path": "test/acceptance/v53-full-integration.test.mjs",
+          "line": 83,
+          "title": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search",
+          "referenceLine": 83,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1552,6 +2521,20 @@
       ],
       "namedPassingTests": [
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1569,6 +2552,20 @@
       "namedPassingTests": [
         "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 41,
+          "title": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+          "referenceLine": 41,
+          "nearbyAssertions": [
+            "assert.equal(q.autoChargedToCustomer, false);",
+            "assert.equal(q.state, 'quarantined_pending_review');",
+            "assert.equal(convertCompatibleUnits({ quantity: 2500, fromUnit: 'mm', toUnit: 'm' }).quantity, 2.5);",
+            "assert.throws(() => convertCompatibleUnits({ quantity: 10, fromUnit: 'sheet', toUnit: 'kg' }), (e) => e.code === 'UNIT_CONVERSION_UNDEFINED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1584,6 +2581,17 @@
       ],
       "namedPassingTests": [
         "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 57,
+          "title": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.equal(/owner-funding|personal-funding|owner\\.deposit/i.test(srv), false, 'D023 prohibits owner personal funding flow');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1601,6 +2609,17 @@
       "namedPassingTests": [
         "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 57,
+          "title": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+          "referenceLine": 57,
+          "nearbyAssertions": [
+            "assert.equal(/owner-funding|personal-funding|owner\\.deposit/i.test(srv), false, 'D023 prohibits owner personal funding flow');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1612,6 +2631,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1625,6 +2645,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1640,6 +2661,19 @@
       ],
       "namedPassingTests": [
         "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 93,
+          "title": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+          "referenceLine": 93,
+          "nearbyAssertions": [
+            "assert.equal(computeMidMonthProrataSalary({ monthlySalaryPiasters: 900_000, workedDays: 15 }).proratedSalaryPiasters, '450000');",
+            "assert.throws(() => evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000 }), (e) => e.code === 'PAYROLL_DEPARTURE_BLOCKED_BY_ADVANCE');",
+            "assert.equal(evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000, recoveryMethod: 'deduct_from_final' }).netSettlementPiasters, '300000');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1657,6 +2691,19 @@
       "namedPassingTests": [
         "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 93,
+          "title": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+          "referenceLine": 93,
+          "nearbyAssertions": [
+            "assert.equal(computeMidMonthProrataSalary({ monthlySalaryPiasters: 900_000, workedDays: 15 }).proratedSalaryPiasters, '450000');",
+            "assert.throws(() => evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000 }), (e) => e.code === 'PAYROLL_DEPARTURE_BLOCKED_BY_ADVANCE');",
+            "assert.equal(evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000, recoveryMethod: 'deduct_from_final' }).netSettlementPiasters, '300000');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1672,6 +2719,19 @@
       ],
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1689,6 +2749,19 @@
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1701,6 +2774,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1713,6 +2787,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1728,6 +2803,19 @@
       ],
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1745,6 +2833,19 @@
       "namedPassingTests": [
         "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+          "line": 21,
+          "title": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+          "referenceLine": 21,
+          "nearbyAssertions": [
+            "assert.equal(prov.profitState, 'provisional');",
+            "assert.equal(prov.variancePiasters, '-50000');",
+            "assert.throws(() => evaluateOrderProfitLifecycle({ estimatedProfitPiasters: 300000, actualRevenuePiasters: 1000000, actualCostPiasters: 750000, costFinalized: true, reopenReason: '' }), (e) => e.code === 'COST_REOPEN_REASON_REQUIRED');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1756,6 +2857,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1767,6 +2869,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1781,6 +2884,18 @@
         "test/acceptance/phase13-sync-and-recovery.test.mjs:113"
       ],
       "namedPassingTests": [],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+          "line": 84,
+          "title": "Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores",
+          "referenceLine": 113,
+          "nearbyAssertions": [
+            "await assert.rejects(dst.query(replayInsert, [randomUUID(), randomUUID(), opId, src.meta.adminUserId]),",
+            "assert.notEqual(await sumTreasury(src.pg), await sumTreasury(dst), 'Restored store is independent');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1795,6 +2910,18 @@
         "test/acceptance/phase13-sync-and-recovery.test.mjs:113"
       ],
       "namedPassingTests": [],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+          "line": 84,
+          "title": "Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores",
+          "referenceLine": 113,
+          "nearbyAssertions": [
+            "await assert.rejects(dst.query(replayInsert, [randomUUID(), randomUUID(), opId, src.meta.adminUserId]),",
+            "assert.notEqual(await sumTreasury(src.pg), await sumTreasury(dst), 'Restored store is independent');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1806,6 +2933,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1823,6 +2951,25 @@
       ],
       "namedPassingTests": [
         "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v5-persistence-e2e.test.mjs",
+          "line": 22,
+          "title": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+          "referenceLine": 110,
+          "nearbyAssertions": [
+            "assert.equal((await getQuotationAutosave(pg, admin, 'draft-1')).payload.note, 'secret');",
+            "await assert.rejects(() => getQuotationAutosave(pg, ops, 'draft-1'), (e) => e.status === 403);"
+          ]
+        },
+        {
+          "path": "test/acceptance/v53-batch2-features.test.mjs",
+          "line": 126,
+          "title": "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs",
+          "referenceLine": 126,
+          "nearbyAssertions": []
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1845,6 +2992,22 @@
         "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search",
         "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v53-full-integration.test.mjs",
+          "line": 83,
+          "title": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search",
+          "referenceLine": 83,
+          "nearbyAssertions": []
+        },
+        {
+          "path": "test/acceptance/v53-review-fixes.test.mjs",
+          "line": 117,
+          "title": "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps",
+          "referenceLine": 117,
+          "nearbyAssertions": []
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1860,6 +3023,19 @@
       ],
       "namedPassingTests": [
         "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
+      ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 93,
+          "title": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+          "referenceLine": 93,
+          "nearbyAssertions": [
+            "assert.equal(computeMidMonthProrataSalary({ monthlySalaryPiasters: 900_000, workedDays: 15 }).proratedSalaryPiasters, '450000');",
+            "assert.throws(() => evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000 }), (e) => e.code === 'PAYROLL_DEPARTURE_BLOCKED_BY_ADVANCE');",
+            "assert.equal(evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000, recoveryMethod: 'deduct_from_final' }).netSettlementPiasters, '300000');"
+          ]
+        }
       ],
       "status": "REVIEW_REQUIRED"
     },
@@ -1877,6 +3053,19 @@
       "namedPassingTests": [
         "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules"
       ],
+      "passingTestBlocks": [
+        {
+          "path": "test/acceptance/v54-all-partial-decisions.test.mjs",
+          "line": 93,
+          "title": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+          "referenceLine": 93,
+          "nearbyAssertions": [
+            "assert.equal(computeMidMonthProrataSalary({ monthlySalaryPiasters: 900_000, workedDays: 15 }).proratedSalaryPiasters, '450000');",
+            "assert.throws(() => evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000 }), (e) => e.code === 'PAYROLL_DEPARTURE_BLOCKED_BY_ADVANCE');",
+            "assert.equal(evaluateDepartureSettlement({ earnedSalaryPiasters: 500_000, unpaidAdvancePiasters: 200_000, recoveryMethod: 'deduct_from_final' }).netSettlementPiasters, '300000');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1888,6 +3077,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1899,6 +3089,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1911,6 +3102,7 @@
       ],
       "testReferences": [],
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     }
   ],
@@ -1921,6 +3113,7 @@
       "testLead": "test/dashboard/overview-query.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1929,6 +3122,7 @@
       "testLead": "test/api/live-demo-e2e.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1937,6 +3131,7 @@
       "testLead": "scripts/build-vercel-preview.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1945,6 +3140,7 @@
       "testLead": "test/web/interactive-dialog.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1953,6 +3149,7 @@
       "testLead": "test/finance/sales-invoice-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1961,6 +3158,7 @@
       "testLead": "test/finance/slice-04-finance-gl.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1969,6 +3167,7 @@
       "testLead": "test/workshop/sheet-quote-pricing.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1977,6 +3176,18 @@
       "testLead": "test/workshop/owner-policy-v2.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [
+        {
+          "path": "test/workshop/sheet-quote-pricing.test.mjs",
+          "line": 23,
+          "title": "multiple materials and inclusive 85 percent threshold",
+          "referenceLine": 32,
+          "nearbyAssertions": [
+            "assert.equal(result.netPiasters, result.totalPiasters);",
+            "assert.equal(result.totalPiasters, '1400000');"
+          ]
+        }
+      ],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1985,6 +3196,7 @@
       "testLead": "test/workshop/quote-pricing-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -1993,6 +3205,7 @@
       "testLead": "test/workshop/quotation-approval.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2001,6 +3214,7 @@
       "testLead": "test/workshop/mixed-sheet-allocation.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2009,6 +3223,7 @@
       "testLead": "test/workshop/quotation-approval.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2017,6 +3232,7 @@
       "testLead": "test/acceptance/v54-workshop-integration.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2025,6 +3241,7 @@
       "testLead": "test/acceptance/v54-mandatory-financial-reconciliation.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2033,6 +3250,7 @@
       "testLead": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2041,6 +3259,7 @@
       "testLead": "test/sync/operation-engine.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2049,6 +3268,7 @@
       "testLead": "test/finance/sales-invoice-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2057,6 +3277,7 @@
       "testLead": "test/workshop/work-order-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2065,6 +3286,7 @@
       "testLead": "test/workshop/work-order-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2073,6 +3295,7 @@
       "testLead": "test/workshop/work-order-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2081,6 +3304,7 @@
       "testLead": "test/finance/workshop-material-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2089,6 +3313,7 @@
       "testLead": "test/workshop/stage10-cancel-and-delivery.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2097,6 +3322,7 @@
       "testLead": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2105,6 +3331,7 @@
       "testLead": "test/workshop/work-order-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2113,6 +3340,7 @@
       "testLead": "test/acceptance/v54-workshop-integration.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2121,6 +3349,7 @@
       "testLead": "test/maintenance/cycle-service.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2129,6 +3358,7 @@
       "testLead": "test/dashboard/command-center.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2137,6 +3367,7 @@
       "testLead": "test/db/local-schema-migrations.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2145,6 +3376,7 @@
       "testLead": "test/db/schema-draft.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2153,6 +3385,7 @@
       "testLead": "test/auth/sessions.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2161,6 +3394,7 @@
       "testLead": "test/payroll/payroll-admin.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2169,6 +3403,7 @@
       "testLead": "test/acceptance/v5-persistence-e2e.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2177,6 +3412,7 @@
       "testLead": "test/acceptance/phase13-sync-and-recovery.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2185,6 +3421,7 @@
       "testLead": null,
       "testLeadExists": false,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "EXTERNAL_BLOCKED"
     },
     {
@@ -2193,6 +3430,7 @@
       "testLead": "test/acceptance/control-discovery.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     },
     {
@@ -2201,6 +3439,7 @@
       "testLead": "test/acceptance/v54-all-partial-decisions.test.mjs",
       "testLeadExists": true,
       "namedPassingTests": [],
+      "passingTestBlocks": [],
       "status": "REVIEW_REQUIRED"
     }
   ],

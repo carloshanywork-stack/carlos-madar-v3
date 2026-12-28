@@ -16,6 +16,7 @@ This review covers the work after `25ba8d2` on the preview branch. It does not c
 - Syntax passed for 297 local modules. Boundary verification and the in-memory schema test passed. The quotation evidence recorder passed and observed 7 of 647 discovered controls.
 - The guarded regression excluded tests matching `in-process-api-v5`, `live-demo-e2e`, `local-runtime-bootstrap`, `diagnostic-report`, `v2-merge-m3`, `v2-merge-m2`, `encrypted-local-file-store`, `file-metadata-service`, `file-transfer-service`, `windows-dpapi-file-key-provider`, `local-postgres-control`, `boundaries`, `owned-loopback-server`, `cloud-buffer-drain` and `loopback-sync-transport`. Some excluded tests require sockets, persistent databases, platform services or filesystem access. Replacement in-memory transfer tests were included.
 - The register currently has 69 decisions with a matching named passing test. Such matches are leads for review and are not full acceptance evidence.
+- It also links 75 decisions to passing test blocks that explicitly mention their IDs, including file and line references. Nearby assertions are included where available. These references still need review against the complete requirement and its UI effects.
 
 ## Acceptance boundaries
 

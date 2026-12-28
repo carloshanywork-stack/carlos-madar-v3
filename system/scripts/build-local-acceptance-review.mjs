@@ -11,6 +11,7 @@ const passes = log.split(/\r?\n/).flatMap((line) => {
   const match = line.match(/^✔ (.*?) \([\d.]+ms\)$/);
   return match ? [match[1]] : [];
 });
+const passingTitles = new Set(passes);
 async function walk(dir) {
   const result = [];
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -21,6 +22,33 @@ async function walk(dir) {
   return result;
 }
 const sources = [...await walk(resolve(root, 'src')), ...await walk(resolve(root, 'apps')), ...await walk(resolve(root, 'db'))];
+// Link IDs mentioned inside actual passing test blocks, including assertions
+// annotated with an ID inside a test whose title covers several decisions.
+const testBlocksById = new Map();
+for (const path of (await walk(resolve(root, 'test'))).filter(p=>p.endsWith('.test.mjs'))) {
+  const lines = (await readFile(resolve(root, path), 'utf8')).split(/\r?\n/);
+  const starts = [];
+  for (const [index,line] of lines.entries()) {
+    const match = line.match(/^\s*(?:test|it)\(\s*(['"])(.*?)\1/);
+    if (match) starts.push({index,title:match[2]});
+  }
+  for (const [index,block] of starts.entries()) {
+    if (!passingTitles.has(block.title)) continue;
+    const end = starts[index+1]?.index ?? lines.length;
+    const seen = new Set();
+    for (let line=block.index; line<end; line++) {
+      for (const match of lines[line].matchAll(/\b(?:D\d{3}|FIX-\d{3})\b/g)) {
+        const id=match[0];
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const entries=testBlocksById.get(id) ?? [];
+        entries.push({path,line:block.index+1,title:block.title,referenceLine:line+1,
+          nearbyAssertions:lines.slice(line,Math.min(line+7,end)).filter(s=>/\bassert\./.test(s)).map(s=>s.trim())});
+        testBlocksById.set(id,entries);
+      }
+    }
+  }
+}
 const topics = new Map();
 for (const row of inventory.decisions) {
   const owner = row.ownerDecision;
@@ -101,6 +129,7 @@ const decisions = inventory.decisions.map((row) => ({
   sourceCandidates: [...new Set(sourceLeads(row))],
   testReferences: row.explicitTestReferences,
   namedPassingTests: namedPasses(row.id),
+  passingTestBlocks: testBlocksById.get(row.id) ?? [],
   status: 'REVIEW_REQUIRED'
 }));
 const defects = [];
@@ -108,7 +137,8 @@ for (const [index, row] of inventory.defects.entries()) {
   const path = defectLeads[index];
   defects.push({ id: row.id, historicalDescription: row.historicalMatrixRow,
     testLead: path, testLeadExists: path ? await exists(path) : false,
-    namedPassingTests: namedPasses(row.id), status: row.id === 'FIX-034' ? 'EXTERNAL_BLOCKED' : 'REVIEW_REQUIRED' });
+    namedPassingTests: namedPasses(row.id), passingTestBlocks:testBlocksById.get(row.id) ?? [],
+    status: row.id === 'FIX-034' ? 'EXTERNAL_BLOCKED' : 'REVIEW_REQUIRED' });
 }
 const scenarios = [];
 for (const [index, row] of inventory.scenarios.entries()) {
