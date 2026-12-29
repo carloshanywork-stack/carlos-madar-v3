@@ -25,6 +25,7 @@ import { exerciseV5WorkshopUi } from '../helpers/exercise-v5-workshop-ui.mjs';
 import { exerciseShipmentFinanceUi } from '../helpers/exercise-shipment-finance-ui.mjs';
 import { exerciseAccountMappingUi } from '../helpers/exercise-account-mapping-ui.mjs';
 import { allocateCostFromUi, decideCostFromUi } from '../helpers/exercise-workshop-cost-ui.mjs';
+import { exerciseStockPostUi } from '../helpers/exercise-stock-post-ui.mjs';
 import { getOperationReceipt } from '../../src/sync/operation-receipt-service.mjs';
 import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
 import { createManualOffcut } from '../../src/finance/offcut-service.mjs';
@@ -1316,7 +1317,13 @@ test('R14 stock valuation mapping review preserves history and posts each adjust
       stock:await query("SELECT id,posting_status,journal_id FROM stock_valuation_adjustments ORDER BY id")
     });
     const before=await snapshot(),failedId=randomUUID();
-    const failed=await send('inventory.valuation.post','stock_valuation',plus,{},failedId);
+    let failed;
+    const postUi=(id,operationId,expectFailure=false)=>exerciseStockPostUi({id,kind:'stock',postingStatus:'pending_mapping',materialCode:'R14-M',warehouseCode:'R14-W'},
+      async(command,type,entity,payload)=>{
+        const response=await send(command,type,entity,JSON.parse(JSON.stringify(payload)),operationId);
+        if(response.status!=='applied') {failed=response;throw new Error(response.errorCode);}
+      },expectFailure);
+    await postUi(plus,failedId,true);
     assert.equal(failed.mappingKey,'inventory_revaluation_gain');assert.deepEqual(await snapshot(),before);
     const receipt=await getOperationReceipt(f.pg,f.adminPrincipal,failedId);
     assert.equal(receipt.result.mappingKey,'inventory_revaluation_gain');
@@ -1332,13 +1339,15 @@ test('R14 stock valuation mapping review preserves history and posts each adjust
     assert.equal(denied.status,403);
     await map('inventory_revaluation_gain',gainId);
     const retry=randomUUID();
-    for(let i=0;i<2;i++) assert.equal((await send('inventory.valuation.post','stock_valuation',plus,{},retry)).status,'applied');
+    await postUi(plus,retry);
+    assert.equal((await send('inventory.valuation.post','stock_valuation',plus,{},retry)).status,'applied');
     const posted=await snapshot(),oldLines=posted.lines;
     const missing=await send('inventory.valuation.post','stock_valuation',minus,{});
     assert.equal(missing.mappingKey,'inventory_revaluation_loss');assert.deepEqual(await snapshot(),posted);
     await map('inventory_revaluation_loss',lossId);
     const retryMinus=randomUUID();
-    for(let i=0;i<2;i++) assert.equal((await send('inventory.valuation.post','stock_valuation',minus,{},retryMinus)).status,'applied');
+    await postUi(minus,retryMinus);
+    assert.equal((await send('inventory.valuation.post','stock_valuation',minus,{},retryMinus)).status,'applied');
     const after=await snapshot();
     assert.equal(after.journals.filter(j=>j.source_id===plus||j.source_id===minus).length,2);
     assert.ok(oldLines.every(l=>after.lines.some(n=>JSON.stringify(n)===JSON.stringify(l))));

@@ -21,6 +21,7 @@ import {
 import { getInventoryOverview } from '../../src/finance/inventory-query-service.mjs';
 import { getV3OperationRegistry } from '../../src/sync/v3-operation-dispatcher.mjs';
 import { requestPostStockValuation } from '../../src/finance/stock-valuation-service.mjs';
+import { exerciseCustodyCashUi } from '../helpers/exercise-custody-cash-ui.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schemaFiles = [
@@ -155,17 +156,22 @@ test('cash custody accounts remain independent and rejected or repeated advances
   }
   const advance = actor(ids.admin);
   const request = { custodyAccountId: first, amountPiasters: 3000, issueDate: '2026-12-14' };
-  await advanceCashCustody(db, advance, request);
+  const cashUi=(action,actor,account,amount)=>exerciseCustodyCashUi(action,{custodyAccountId:account,amount,
+    issueDate:'2026-12-14',returnDate:'2026-12-14'},(command,type,payload)=>{
+      assert.equal(type,'custody_movement');
+      return (command==='custody.cash.advance'?advanceCashCustody:returnCashCustody)(db,actor,JSON.parse(JSON.stringify(payload)));
+    });
+  await cashUi('cash-advance',advance,first,'30');
   assert.deepEqual(await balances(), ['2000', '3000', '0']);
-  assert.equal((await advanceCashCustody(db, advance, request)).duplicate, true);
+  assert.equal((await cashUi('cash-advance',advance,first,'30')).duplicate, true);
   await assert.rejects(advanceCashCustody(db, actor(ids.admin), { ...request, custodyAccountId: second }), e => e.code === 'TREASURY_INSUFFICIENT');
   await assert.rejects(advanceCashCustody(db, actor(ids.admin, randomUUID(), randomUUID(), 'rep'), { ...request, amountPiasters: 1 }), e => e.code === 'INVENTORY_FORBIDDEN');
   await assert.rejects(returnCashCustody(db, actor(ids.admin), { custodyAccountId: second, amountPiasters: 1, returnDate: '2026-12-14' }), e => e.code === 'CUSTODY_CASH_INSUFFICIENT');
   assert.deepEqual(await balances(), ['2000', '3000', '0']);
-  await advanceCashCustody(db, actor(ids.admin), { ...request, custodyAccountId: second, amountPiasters: 1000 });
-  const returned = actor(ids.admin), returnRequest = { custodyAccountId: first, amountPiasters: 500, returnDate: '2026-12-14' };
-  await returnCashCustody(db, returned, returnRequest);
-  assert.equal((await returnCashCustody(db, returned, returnRequest)).duplicate, true);
+  await cashUi('cash-advance',actor(ids.admin),second,'10');
+  const returned = actor(ids.admin);
+  await cashUi('cash-return',returned,first,'5');
+  assert.equal((await cashUi('cash-return',returned,first,'5')).duplicate, true);
   assert.deepEqual(await balances(), ['1500', '2500', '1000']);
   assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM custody_movements')).rows[0].n, 3);
   await db.query('UPDATE materials SET width=1000, length=1000 WHERE id=$1', [ids.tool]);

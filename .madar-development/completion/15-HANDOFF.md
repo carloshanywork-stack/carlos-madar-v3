@@ -1,5 +1,8 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R16 financial interactions](38-R16-FINANCIAL-INTERACTION-REVIEW.md).
+> Dynamic controls and visual acceptance remain partially unverified.
+
 > Latest scoped review: [R15 multi-product journey](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md).
 > Visual browser and print layout acceptance remain pending.
 

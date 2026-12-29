@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { createCustodySettlementDraft, postCustodySettlement } from '../../src/finance/custody-settlement-service.mjs';
 import { getV3OperationRegistry } from '../../src/sync/v3-operation-dispatcher.mjs';
+import { exerciseCustodySettlementUi } from '../helpers/exercise-custody-settlement-ui.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schemaFiles = [
@@ -69,10 +70,20 @@ test('custody settlement drafts review partial cash/material returns and post on
   assert.equal(registry['custody.settlement.post']?.requiredPermission, 'finance.manage');
 
   const cashDraftActor = actor(ids.admin);
-  const cashDraftRequest = { custodyAccountId: ids.cashAccount, settlementDate: '2026-12-14', cashAmountPiasters: '2500', lines: [], notes: 'Partial cash return' };
-  const cashDraft = await createCustodySettlementDraft(db, cashDraftActor, cashDraftRequest);
+  let cashDraft;
+  const cashUi=async()=>{
+    let result;
+    await exerciseCustodySettlementUi('create',{id:ids.cashAccount,kind:'cash'},null,
+      {custodyAccountId:ids.cashAccount,settlementDate:'2026-12-14',cashAmount:'25',notes:'Partial cash return'},
+      async(command,type,payload)=>{
+        assert.equal(command,'custody.settlement.create');assert.equal(type,'custody_settlement');
+        result=await createCustodySettlementDraft(db,cashDraftActor,JSON.parse(JSON.stringify(payload)));
+      });
+    return result;
+  };
+  cashDraft=await cashUi();
   assert.equal(cashDraft.status, 'applied');
-  assert.equal((await createCustodySettlementDraft(db, cashDraftActor, cashDraftRequest)).duplicate, true);
+  assert.equal((await cashUi()).duplicate, true);
   assert.equal((await db.query(`SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS balance
     FROM custody_movements WHERE custody_account_id=$1`, [ids.cashAccount])).rows[0].balance, '10000');
 
@@ -87,9 +98,13 @@ test('custody settlement drafts review partial cash/material returns and post on
   }), (error) => error.code === 'CUSTODY_MATERIAL_INSUFFICIENT');
 
   const cashPostActor = actor(ids.admin, cashDraft.settlementId);
-  const cashPost = await postCustodySettlement(db, cashPostActor, { settlementId: cashDraft.settlementId });
+  const postUi=actor=>exerciseCustodySettlementUi('post',null,{id:cashDraft.settlementId},{},(command,type,payload)=>{
+    assert.equal(command,'custody.settlement.post');assert.equal(type,'custody_settlement');
+    return postCustodySettlement(db,actor,JSON.parse(JSON.stringify(payload)));
+  });
+  const cashPost = await postUi(cashPostActor);
   assert.equal(cashPost.accountClosed, false);
-  assert.equal((await postCustodySettlement(db, cashPostActor, { settlementId: cashDraft.settlementId })).duplicate, true);
+  assert.equal((await postUi(cashPostActor)).duplicate, true);
   const cashState = await db.query(`SELECT ca.status, COALESCE(SUM(CASE WHEN cm.direction='in' THEN cm.amount_piasters ELSE -cm.amount_piasters END),0)::text AS balance
     FROM custody_accounts ca JOIN custody_movements cm ON cm.custody_account_id=ca.id WHERE ca.id=$1 GROUP BY ca.status`, [ids.cashAccount]);
   assert.equal(cashState.rows[0].status, 'active');

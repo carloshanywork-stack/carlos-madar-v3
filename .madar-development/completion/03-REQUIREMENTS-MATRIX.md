@@ -1,5 +1,7 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
+> [R16 financial interactions](38-R16-FINANCIAL-INTERACTION-REVIEW.md) adds scoped UI-handler evidence for custody, valuation, settlements, payroll and carrier finance. Global acceptance remains partial.
+
 > [R15 multi-product journey](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md) adds scoped UI-handler and persistence evidence for pricing, delivery, collection, cost review and the workshop KPI.
 
 > Current takeover evidence and limitations are in [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md). Historical readiness columns are not proof of full integration. In particular, check the limited scope of D075, D077 and the control evidence before treating a row as accepted.

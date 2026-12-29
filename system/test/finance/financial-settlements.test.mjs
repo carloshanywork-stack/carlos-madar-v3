@@ -9,6 +9,7 @@ import { createOperationDispatcher } from '../../src/sync/operation-dispatcher.m
 import { returnSalesInvoice } from '../../src/finance/financial-settlement-service.mjs';
 import { cancelSalesInvoice } from '../../src/finance/sales-invoice-service.mjs';
 import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
+import { exerciseRefundUi } from '../helpers/exercise-refund-ui.mjs';
 
 test('financial settlements preserve balances, reject unauthorized and roll back interrupted posting',async()=>{
   const {pg,adapter,meta}=await createSyntheticDemoDatabase();
@@ -90,11 +91,19 @@ test('financial settlements preserve balances, reject unauthorized and roll back
     const drain=async(direction,n)=>pg.query(`INSERT INTO treasury_entries
       (id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,posted_by,status)
       VALUES ($1,$2,'synthetic',$3,'synthetic',$4,$5,NOW(),$6,'posted')`,[randomUUID(),direction,n,randomUUID(),randomUUID(),uid]);
+    const refundOverview=()=>getV5WorkflowsOverview(adapter,principal);
+    const refundRow={id:obligation.id,amount_piasters:obligation.n,paid_piasters:'0'};
+    let refundOp,refundResult;
+    const refundSubmit=async(command,type,id,payload)=>{
+      refundOp=makeOp(command,type,id,JSON.parse(JSON.stringify(payload)));refundResult=await send(refundOp);
+      if(refundResult.status!=='applied') throw new Error(refundResult.errorCode);
+    };
     await drain('out',(initial+80000n).toString());
-    assert.equal((await send(makeOp('finance.refund-obligation.settle','refund_obligation',obligation.id,{obligationId:obligation.id}))).errorCode,'TREASURY_INSUFFICIENT');
+    await exerciseRefundUi(await refundOverview(),refundRow,refundSubmit,true);
+    assert.equal(refundResult.errorCode,'TREASURY_INSUFFICIENT');
     await drain('in',(initial+80000n).toString());
-    const payout=makeOp('finance.refund-obligation.settle','refund_obligation',obligation.id,{obligationId:obligation.id});
-    await applied(payout);await applied(payout);assert.equal(await cash(),initial+50000n);
+    await exerciseRefundUi(await refundOverview(),refundRow,refundSubmit);
+    await applied(refundOp);assert.equal(await cash(),initial+50000n);
     const countId=randomUUID(),book=await cash();
     await applied(makeOp('finance.treasury-count.record','treasury_count',countId,{countedPiasters:Number(book-1000n),reason:'Synthetic count'}));
     assert.equal(await cash(),book);

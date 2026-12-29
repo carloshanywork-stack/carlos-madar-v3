@@ -1,5 +1,8 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> [R16 offline financial interactions](evidence/local-r16-financial-interactions.log):
+> 13/13 passed. See [R16 review](38-R16-FINANCIAL-INTERACTION-REVIEW.md) for limits.
+
 > [R15 offline journey](evidence/local-r15-workshop-journey.log): 2/2 passed.
 > See [R15 review](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md) for scope and limits.
 

@@ -381,12 +381,18 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     const approve = await target.dispatch(target.principal, [op('payroll.run.approve', 'payroll_run', runId, { payrollRunId: runId }, '22000000-0000-4000-8000-000000000161')]);
     assert.equal(approve.results[0].response?.status, 'applied', JSON.stringify(approve.results[0]));
 
-    // 6. Partial payments are rejected, then the full worker salary is paid.
-    const partial = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', '22000000-0000-4000-8000-000000000171', {
-      payrollLineId: workerLine.id, amountPiasters: 200000
-    }, '22000000-0000-4000-8000-000000000181')]);
-    assert.equal(partial.results[0].response?.status, 'rejected');
-    assert.equal(partial.results[0].response?.errorCode, 'PAYROLL_PARTIAL_PAYMENT_FORBIDDEN');
+    // 6. Use the shipped payment dialog for rejected and successful payouts.
+    let lastPaymentOperation,lastPaymentResponse;
+    const paymentUiRequest=async(path,options)=>{
+      assert.equal(path,'/api/v3/sync/push');
+      const operations=JSON.parse(options.body).operations;lastPaymentOperation=operations[0];
+      const response=await target.dispatch(target.principal,operations);
+      lastPaymentResponse=response.results[0].response;return response;
+    };
+    const paymentUi=(amount,expectFailure=false)=>exercisePayrollRecoveryUi(paymentUiRequest,workerLine.id,{amountEgp:String(amount/100)},
+      {kind:'pay',expectFailure,remaining:521667});
+    await paymentUi(200000,true);
+    assert.equal(lastPaymentResponse?.errorCode,'PAYROLL_PARTIAL_PAYMENT_FORBIDDEN');
     async function treasuryBalance() {
       return (await pg.query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS balance FROM treasury_entries WHERE status='posted'")).rows[0].balance;
     }
@@ -395,18 +401,14 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
         VALUES ($1,$2,'synthetic_test',$3,'test',$4,$5,NOW(),$6,'posted')`, [randomUUID(), direction, amount, randomUUID(), randomUUID(), ids.adminUser]);
     }
     await syntheticTreasury('out', 5000000);
-    const blocked = await target.dispatch(target.principal, [op('payroll.payment.create', 'payroll_payment', randomUUID(), {
-      payrollLineId: workerLine.id, amountPiasters: 521667
-    }, randomUUID())]);
-    assert.equal(blocked.results[0].response?.errorCode, 'TREASURY_INSUFFICIENT');
+    await paymentUi(521667,true);
+    assert.equal(lastPaymentResponse?.errorCode,'TREASURY_INSUFFICIENT');
     assert.equal(await treasuryBalance(), '0');
     assert.equal((await pg.query('SELECT COUNT(*)::int AS n FROM payroll_payments')).rows[0].n, 0);
     await syntheticTreasury('in', 5000000);
-    const workerPayment = op('payroll.payment.create', 'payroll_payment', '22000000-0000-4000-8000-000000000175', {
-      payrollLineId: workerLine.id, amountPiasters: 521667
-    }, '22000000-0000-4000-8000-000000000176');
-    const fullWorker = await target.dispatch(target.principal, [workerPayment]);
-    assert.equal(fullWorker.results[0].response?.status, 'applied', JSON.stringify(fullWorker.results[0]));
+    await paymentUi(521667);
+    const workerPayment=lastPaymentOperation;
+    assert.equal(lastPaymentResponse?.status,'applied');
     assert.equal(await treasuryBalance(), '4478333');
     const replay = await target.dispatch(target.principal, [workerPayment]);
     assert.equal(replay.results[0].response?.status, 'applied');

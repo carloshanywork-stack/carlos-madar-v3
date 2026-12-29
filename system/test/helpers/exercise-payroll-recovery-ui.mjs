@@ -4,7 +4,7 @@ import { webcrypto } from 'node:crypto';
 import { runInNewContext } from 'node:vm';
 
 // Execute the shipped recovery click, dialog submission and sync code without sockets.
-export async function exercisePayrollRecoveryUi(apiRequest, lineId, values) {
+export async function exercisePayrollRecoveryUi(apiRequest, lineId, values, {kind='recovery',expectFailure=false,remaining=0}={}) {
   const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
   function section(start,end) {
     const a=source.indexOf(start), b=source.indexOf(end,a+start.length);
@@ -17,7 +17,7 @@ export async function exercisePayrollRecoveryUi(apiRequest, lineId, values) {
     addEventListener(name,fn){this.events[name]=fn;}
     querySelector(selector){if(!this.parts.has(selector)) this.parts.set(selector,new Element()); return this.parts.get(selector);}
     querySelectorAll(){return [];}
-    getAttribute(name){return name==='data-line-recovery'?lineId:name==='data-line-name'?'Synthetic employee':null;}
+    getAttribute(name){return name==='data-line-'+kind?lineId:name==='data-line-name'?'Synthetic employee':name==='data-line-remaining'?String(remaining):null;}
     async trigger(name,fields={}){this.values=fields; assert.equal(typeof this.events[name],'function'); await this.events[name]({preventDefault(){},target:this});}
   }
   class FormData { constructor(form){this.values=form.values;} entries(){return Object.entries(this.values).values();} }
@@ -27,10 +27,17 @@ export async function exercisePayrollRecoveryUi(apiRequest, lineId, values) {
     showToast(){},renderPayrollConsole:async()=>{},window:{setTimeout(){}},escapeHtmlSafe:String};
   runInNewContext(section('async function submitV3SyncOperation(','function openSimpleActionDialog(')+
     section('function openSimpleActionDialog(','async function renderQuotationsConsole(')+
-    section("box.querySelectorAll('[data-line-recovery]')","box.querySelectorAll('[data-line-pay]')"),
+    (kind==='recovery'?section("box.querySelectorAll('[data-line-recovery]')","box.querySelectorAll('[data-line-pay]')"):
+      kind==='pay'?section("box.querySelectorAll('[data-line-pay]')","box.querySelectorAll('[data-line-settle]')"):
+      section("box.querySelectorAll('[data-line-settle]')","box.querySelectorAll('[data-payslip-pdf]')")),
     Object.assign(context,{box:{querySelectorAll:()=>[button]}}));
   await button.trigger('click');
   const backdrop=body.children.at(-1); assert.ok(backdrop);
   await backdrop.children[0].children[0].trigger('submit',values);
+  if(expectFailure) {
+    assert.notEqual(backdrop.removed,true);
+    const error=backdrop.children[0].children[0].querySelector('[data-role="err"]');
+    assert.equal(error.hidden,false);assert.ok(error.textContent);return error.textContent;
+  }
   assert.equal(backdrop.removed,true,'Recovery dialog did not complete');
 }

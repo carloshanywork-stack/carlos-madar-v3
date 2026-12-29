@@ -1,5 +1,11 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R16
+
+See [38-R16-FINANCIAL-INTERACTION-REVIEW.md](38-R16-FINANCIAL-INTERACTION-REVIEW.md).
+The guarded run covers 13 tests. The source-bound synthetic inventory records
+41/759 observed controls. Browser and real multi-client acceptance remain open.
+
 ## Latest scoped review — R15
 
 See [37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md).
