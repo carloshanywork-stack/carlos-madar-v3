@@ -21,6 +21,7 @@ import { exerciseClientQuoteUi } from '../helpers/exercise-client-quote-ui.mjs';
 import { createMemoryFileStores } from '../helpers/memory-file-stores.mjs';
 import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-service.mjs';
 import { mergeClients } from '../../src/maintenance/client-master-service.mjs';
+import { exerciseV5WorkshopUi } from '../helpers/exercise-v5-workshop-ui.mjs';
 
 const env = {
   MADAR_V3_MODE: 'local-test',
@@ -845,4 +846,158 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal((await smart()).overheadBasisSource,'monthly-budget-estimate');
     console.log('R1_EFFECTS '+JSON.stringify(effects));
   } finally { await f.pg.close(); }
+});
+
+test('R12 workshop changes, carrier delivery and partial complaint persist their separate effects',async()=>{
+  const f=await setupWorkshopFixture();
+  const effects=[];
+  let principal=f.adminPrincipal,last;
+  const send=async(p,operation,expected='applied')=>{
+    const result=(await f.dispatch(p,[operation])).results[0];
+    if(expected==='rejected' && result.status===403) return {status:'rejected',errorCode:result.error?.code};
+    assert.equal(result.response?.status,expected,JSON.stringify(result));
+    return result.response;
+  };
+  const submit=async(command,type,id,payload)=>{
+    last=op(command,type,id,JSON.parse(JSON.stringify(payload)));
+    return send(principal,last);
+  };
+  const order=async(number)=>{
+    const q=randomUUID();
+    await submit('quotation.create','quotation',q,{clientId:f.clientId,displayNumber:number,
+      description:'Synthetic frame',quantity:2,unitPricePiasters:10000});
+    await submit('quotation.present','quotation',q,{quotationId:q});
+    const approved=await submit('quotation.approve','quotation',q,{quotationId:q,stageNames:['design'],
+      responsibleEmployeeId:f.workerEmpId,depositExemptionReason:'Synthetic test'});
+    return approved.details;
+  };
+  const scalar=async(sql,args)=>(await f.pg.query(sql,args)).rows[0];
+  try {
+    const {workOrderId:id,invoiceId}=await order('R12-CHANGE');
+    const item=await scalar('SELECT q.id FROM quote_items q JOIN workshop_orders w ON w.approved_quote_version_id=q.quote_version_id WHERE w.id=$1',[id]);
+    principal=f.workerPrincipal;
+    await submit('workshop.order.accept','workshop_order',id,{workOrderId:id});
+    await submit('workshop.order.start','workshop_order',id,{workOrderId:id});
+    const ui=await exerciseV5WorkshopUi({orders:[{id,items:[{id:item.id,description:'Synthetic frame',quantity:'2'}]}],
+      submitOp:submit,uploadLinkedFile:async()=>({fileId:photo})});
+    let photo;
+    principal=f.workerPrincipal;
+    await ui.change({workshopOrderId:id,title:'Extra frame',description:'Customer requested one more',
+      quantityDelta:'1',quoteItemId:item.id,priceDeltaEgp:'100',costDeltaEgp:'30'});
+    const change=last.envelope.entityId;
+    await send(f.workerPrincipal,op('workshop.change-order.customer-decision','workshop_change_order',change,{changeOrderId:change,decision:'approved'}),'rejected');
+    principal=f.adminPrincipal;
+    await ui.price(change,'100','30');
+    assert.equal((await scalar('SELECT pricing_confirmed FROM workshop_change_orders WHERE id=$1',[change])).pricing_confirmed,true);
+    const approve=op('workshop.change-order.decide','workshop_change_order',change,{changeOrderId:change,decision:'approved'});
+    assert.equal((await send(f.adminPrincipal,approve,'rejected')).errorCode,'CHANGE_ORDER_CUSTOMER_APPROVAL_REQUIRED');
+    principal=f.workerPrincipal;
+    await ui.customer(change,'approved');
+    await send(f.workerPrincipal,op('workshop.change-order.decide','workshop_change_order',change,{changeOrderId:change,decision:'approved'}),'rejected');
+    principal=f.adminPrincipal;
+    await ui.approve(change,'approved');
+    const approvedOperation=last;
+    await send(f.adminPrincipal,approvedOperation);
+    await send(f.adminPrincipal,op('workshop.change-order.price','workshop_change_order',change,{
+      changeOrderId:change,priceDeltaPiasters:1,costDeltaPiasters:0
+    }),'rejected');
+    const rows=await scalar(`SELECT COUNT(*)::int AS n FROM invoice_versions v
+      WHERE v.snapshot->'linkage'->>'extraCostId'=$1`,[change]);
+    assert.equal(rows.n,1);
+    assert.equal((await scalar('SELECT total_piasters::text AS n FROM invoices WHERE id=$1',[invoiceId])).n,'20000');
+    assert.equal((await scalar('SELECT COUNT(*)::int AS n FROM workshop_production_scope WHERE change_order_id=$1',[change])).n,1);
+    principal=f.workerPrincipal;
+    await submit('workshop.production.record','workshop_order',id,{quoteItemId:item.id,kind:'produced',quantity:'3',reason:'Verified output'});
+    await submit('workshop.stage.start','workshop_order',id,{stageName:'design'});
+    await submit('workshop.stage.complete','workshop_order',id,{stageName:'design'});
+    await submit('workshop.order.complete','workshop_order',id,{workOrderId:id});
+    const quality=await seedWorkshopQualityPhoto(f.pg,id,f.adminPrincipal.userId);
+    principal=f.adminPrincipal;
+    await submit('workshop.quality.decide','workshop_order',id,{decision:'approved',photoFileId:quality,reason:'Checked'});
+    const deliveryUi=await createWorkshopUiDriver(async(path,options={})=>{
+      const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body?JSON.parse(options.body):null);
+      if(r.statusCode>=400) throw new Error(JSON.parse(r.body).error.message);
+      return JSON.parse(r.body);
+    },[],null,f.adminPrincipal.userId);
+    const version=(await scalar('SELECT version FROM workshop_orders WHERE id=$1',[id])).version;
+    await deliveryUi.delivery(id,Number(version),[{id:item.id,description:'Synthetic frame',required:'3'}],{
+      deliveredItem0:'3',customerAccepted:'true',shipmentMethod:'carrier',carrierName:'Synthetic carrier',
+      carrierCost:'30',carrierCollected:'40',trackingNumber:'TRACK-12'
+    });
+    const shipment=await scalar(`SELECT s.* FROM workshop_shipment_details s JOIN deliveries d ON d.id=s.delivery_id WHERE d.workshop_order_id=$1`,[id]);
+    assert.equal(shipment.carrier_name,'Synthetic carrier');assert.equal(String(shipment.cost_piasters),'3000');
+    const cashBefore=await scalar("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries WHERE status='posted'",[]);
+    photo=await seedWorkshopQualityPhoto(f.pg,id,f.adminPrincipal.userId);
+    await f.pg.query("UPDATE file_links SET role='defect_photo' WHERE file_id=$1",[photo]);
+    principal=f.workerPrincipal;
+    await ui.defect({workshopOrderId:id,caseKind:'post_delivery_complaint',quoteItemId:item.id,affectedQuantity:'1',reason:'One damaged frame'},[{type:'image/png'}]);
+    const defect=last.envelope.entityId,defectOperation=last;
+    await send(f.workerPrincipal,defectOperation);
+    await send(f.workerPrincipal,op('workshop.defect-case.create','workshop_defect_case',randomUUID(),{
+      workshopOrderId:id,caseKind:'post_delivery_complaint',quoteItemId:item.id,affectedQuantity:'1',reason:'One damaged frame',evidenceFileIds:[photo]
+    }),'rejected');
+    await send(f.workerPrincipal,op('workshop.defect-case.decide','workshop_defect_case',defect,{caseId:defect,decision:'repair',companyCostPiasters:1200}),'rejected');
+    principal=f.adminPrincipal;
+    await ui.decide(defect,'repair','12');
+    const decision=last;await send(f.adminPrincipal,decision);
+    const comparison=(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:id})).orders[0];
+    assert.equal(comparison.recordedLossAndDefectPiasters,'1200');
+    assert.equal(comparison.approvedPriceDeltaPiasters,'10000');
+    assert.equal(comparison.estimatedShippingCostPiasters,'3000');
+    assert.deepEqual(await scalar("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries WHERE status='posted'",[]),cashBefore);
+    principal=f.workerPrincipal;
+    await ui.defect({workshopOrderId:id,caseKind:'carrier_loss',quoteItemId:item.id,affectedQuantity:'1',reason:'Carrier lost one frame'});
+    const loss=last.envelope.entityId;
+    principal=f.adminPrincipal;
+    await ui.decide(loss,'carrier_claim','0');
+    assert.equal((await scalar('SELECT decision FROM workshop_defect_cases WHERE id=$1',[loss])).decision,'carrier_claim');
+    principal=f.workerPrincipal;
+    await ui.defect({workshopOrderId:id,caseKind:'post_delivery_complaint',quoteItemId:item.id,affectedQuantity:'1',reason:'Refund damaged frame'},[{type:'image/png'}]);
+    const refundCase=last.envelope.entityId;
+    principal=f.adminPrincipal;
+    await ui.decide(refundCase,'refund','0','100');
+    const refund=await scalar('SELECT refund_net_piasters::text AS n,refund_settlement_id FROM workshop_defect_cases WHERE id=$1',[refundCase]);
+    assert.equal(refund.n,'10000');assert.ok(refund.refund_settlement_id);
+    assert.equal((await scalar('SELECT total_piasters::text AS n FROM invoices WHERE id=$1',[invoiceId])).n,'10000');
+    assert.equal((await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:id})).orders[0].quotedRevenuePiasters,'20000');
+    assert.deepEqual(await scalar("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries WHERE status='posted'",[]),cashBefore);
+    const second=await order('R12-CANCEL');
+    const day=(await scalar("SELECT to_char(NOW() AT TIME ZONE 'Africa/Cairo','YYYY-MM-DD') AS day",[])).day;
+    await submit('sales.payment.collect','payment',randomUUID(),{clientId:f.clientId,receivedDate:day,
+      amountPiasters:5000,allocations:[{invoiceId:second.invoiceId,amountPiasters:5000}]});
+    const material=randomUUID();
+    await f.pg.query("INSERT INTO treasury_entries(id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,status) VALUES($1,'in','opening',10000,'synthetic',$2,$3,NOW(),'posted')",[randomUUID(),randomUUID(),randomUUID()]);
+    await f.pg.query("INSERT INTO materials(id,code,name,unit,status,created_at,updated_at) VALUES($1,'R12-M','Synthetic material','sheet','active',NOW(),NOW())",[material]);
+    for(const [key,type] of [['workshop_materials_unallocated','asset'],['inventory_materials','asset']]){
+      const account=randomUUID();
+      await f.pg.query('INSERT INTO accounts(id,code,name,account_type,active,created_at) VALUES($1,$2,$2,$3,TRUE,NOW())',[account,key,type]);
+      await f.pg.query('INSERT INTO account_mappings(id,mapping_key,account_id,approved,updated_at) VALUES($1,$2,$3,TRUE,NOW())',[randomUUID(),key,account]);
+    }
+    const purchase=randomUUID();
+    await submit('workshop.material-purchase.create','workshop_material_purchase',purchase,{
+      materialId:material,quantity:'2',unit:'sheet',totalPiasters:'2000',purchaseDate:day,paidFrom:'treasury',reason:'Synthetic stock purchase'
+    });
+    const cashPurchased=await scalar("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries WHERE status='posted'",[]);
+    let cancelOperation;
+    const cancelUi=await createWorkshopUiDriver(async(path,options={})=>{
+      if(path==='/api/v3/sync/push') cancelOperation=JSON.parse(options.body).operations[0];
+      const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body?JSON.parse(options.body):null);
+      if(r.statusCode>=400) throw new Error(JSON.parse(r.body).error.message);
+      return JSON.parse(r.body);
+    },[],null,f.adminPrincipal.userId);
+    await cancelUi.order('cancel',second.workOrderId,1,{cancellationDate:day,reason:'Customer cancelled before production'},{'data-wk-phase':'before'});
+    await send(f.adminPrincipal,cancelOperation);
+    await send(f.adminPrincipal,{...cancelOperation,envelope:{...cancelOperation.envelope,operationId:randomUUID()}},'rejected');
+    const afterCancel=await scalar('SELECT status,manufacturing_started_at FROM workshop_orders WHERE id=$1',[second.workOrderId]);
+    assert.equal(afterCancel.status,'cancelled');assert.equal(afterCancel.manufacturing_started_at,null);
+    assert.equal((await scalar('SELECT status FROM workshop_material_purchases WHERE id=$1',[purchase])).status,'posted');
+    assert.equal((await scalar('SELECT quantity::text AS n FROM workshop_material_purchases WHERE id=$1',[purchase])).n,'2.0000');
+    assert.equal(BigInt((await scalar("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries WHERE status='posted'",[])).n),BigInt(cashPurchased.n)-5000n);
+    assert.equal((await scalar('SELECT status FROM invoices WHERE id=$1',[second.invoiceId])).status,'cancelled');
+    effects.push('change: price fixed before customer and owner approval, linked invoice and scope, replay deduplicated',
+      'carrier: saved cost and collection declaration, no cash posting',
+      'complaint: linked photo, role denial, repair cost and partial refund reflected on original',
+      'cancellation: purchased stock retained, paid amount refunded once, invoice cancelled');
+    console.log('R12_EFFECTS '+JSON.stringify(effects));
+  } finally {await f.pg.close();}
 });

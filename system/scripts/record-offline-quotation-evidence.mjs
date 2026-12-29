@@ -152,7 +152,25 @@ const r11Records=[
     interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,state:'EFFECT_VERIFIED',
     artifact:r11Artifact,artifactSha256:hash(r11Log.toString('utf8').replaceAll('\r\n','\n'))};
 });
-const replacement=[record,...extra,...dashboardRecords,...workshopRecords,previousApproval,...r10Records,...r11Records], ids=new Set(replacement.map(r=>r.controlId));
+const r12=spawnSync(process.execPath,[
+  '--require','./scripts/offline-test-guard.cjs','--test','--test-name-pattern',
+  'R12 workshop','test/api/slice-03-zero-price-and-lifecycle.test.mjs'
+],{cwd:system,encoding:'utf8',maxBuffer:4*1024*1024});
+if(r12.error||r12.status!==0 || !r12.stdout.includes('R12_EFFECTS ')) throw new Error('R12 integration failed: '+(r12.error?.message??r12.stdout+' '+r12.stderr));
+const r12Log=Buffer.from((r12.stdout+'\n'+r12.stderr).trimEnd()+'\n');
+const r12Artifact='local-r12-workshop-effects.log';
+await writeFile(resolve(evidence,r12Artifact),r12Log);
+const r12Records=[
+  ['v5-co-form','operations','Create a change and fix its price before customer and owner approval'],
+  ['v5-defect-form','operations','Open a linked partial complaint or carrier loss and review its persisted effect']
+].map(([domId,role,actual])=>{
+  const c=matrix.controls.find(c=>c.file==='v5-workflows.mjs' && c.domId===domId);
+  if(!c) throw new Error('Missing R12 control '+domId);
+  return {controlId:c.controlId,sourceHash:matrix.sourceHashes[c.file],role,variant:'r12-'+domId,
+    interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,state:'EFFECT_VERIFIED',
+    artifact:r12Artifact,artifactSha256:hash(r12Log.toString('utf8').replaceAll('\r\n','\n'))};
+});
+const replacement=[record,...extra,...dashboardRecords,...workshopRecords,previousApproval,...r10Records,...r11Records,...r12Records], ids=new Set(replacement.map(r=>r.controlId));
 await writeFile(path,JSON.stringify([...records.filter(r=>!(ids.has(r.controlId) && r.interactionMode==='synthetic-dom')),...replacement],null,2)+'\n');
 const updated=await generateControlMatrix();
 console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

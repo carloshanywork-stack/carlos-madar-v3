@@ -140,8 +140,12 @@ test('V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict res
     assert.equal(updatedIn, '09:30');
 
     // D017/028 defect decision admin-only
-    const dCase = await adapter.transaction((tx) => createDefectReviewCase(tx, ops, {
-      workshopOrderId: woId, productLabel: 'لافتة', affectedQuantity: 2, reason: 'عيب دهان'
+    const workerEmployee = (await pg.query('SELECT employee_id FROM users WHERE id=$1',[meta.workerUserId])).rows[0].employee_id;
+    await pg.query('UPDATE workshop_orders SET responsible_employee_id=$2 WHERE id=$1',[woId,workerEmployee]);
+    const qv = (await pg.query('SELECT approved_quote_version_id FROM workshop_orders WHERE id=$1',[woId])).rows[0].approved_quote_version_id;
+    await pg.query("INSERT INTO quote_items(id,quote_version_id,description,quantity,selling_price_piasters,display_position) VALUES($1,$2,'لافتة',2,10000,0)",[randomUUID(),qv]);
+    const dCase = await adapter.transaction((tx) => createDefectReviewCase(tx, { ...ops, employeeId:workerEmployee }, {
+      workshopOrderId: woId, caseKind:'manufacturing_defect', productLabel: 'لافتة', affectedQuantity: 2, reason: 'عيب دهان'
     }));
     await assert.rejects(() => adapter.transaction((tx) => decideDefectReviewCase(tx, ops, { caseId: dCase.id, decision: 'repair', companyCostPiasters: 5000 })), (e) => e.status === 403);
     const decided = await adapter.transaction((tx) => decideDefectReviewCase(tx, admin, { caseId: dCase.id, decision: 'repair', companyCostPiasters: 15_000 }));

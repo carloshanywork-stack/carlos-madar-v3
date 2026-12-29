@@ -29,6 +29,16 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
              FROM quote_items qi
              WHERE qi.quote_version_id = wo.approved_quote_version_id
            ), 0)::bigint AS quoted_revenue_piasters,
+           COALESCE((SELECT SUM(c.price_delta_piasters) FROM workshop_change_orders c
+             WHERE c.workshop_order_id=wo.id AND c.status='approved'),0)::bigint AS approved_price_delta,
+           COALESCE((SELECT SUM(c.cost_delta_piasters) FROM workshop_change_orders c
+             WHERE c.workshop_order_id=wo.id AND c.status='approved'),0)::bigint AS approved_cost_delta,
+           COALESCE((SELECT SUM(c.refund_net_piasters) FROM workshop_defect_cases c
+             WHERE c.workshop_order_id=wo.id AND c.status IN ('decided','closed')),0)::bigint AS defect_refund_net,
+           (SELECT s.cost_piasters FROM workshop_shipment_details s JOIN deliveries d ON d.id=s.delivery_id
+             WHERE d.workshop_order_id=wo.id ORDER BY d.delivered_at DESC LIMIT 1) AS actual_shipping_piasters,
+           (SELECT s.collected_piasters FROM workshop_shipment_details s JOIN deliveries d ON d.id=s.delivery_id
+             WHERE d.workshop_order_id=wo.id ORDER BY d.delivered_at DESC LIMIT 1) AS declared_shipping_collected,
            COALESCE((
              SELECT SUM(wma.amount_piasters)::bigint
              FROM workshop_material_cost_allocations wma
@@ -77,14 +87,14 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
   }
 
   const rows = ordersRes.rows.map((r) => {
-    const expected = BigInt(r.expected_cost_piasters ?? 0);
+    const expected = BigInt(r.expected_cost_piasters ?? 0) + BigInt(r.approved_cost_delta ?? 0);
     const material = BigInt(r.actual_material_piasters ?? 0);
     const extra = BigInt(r.approved_extra_piasters ?? 0);
     const service = BigInt(r.service_expense_piasters ?? 0);
     const recorded = recordedCosts.get(r.id) ?? 0n;
     const calculation=r.input_snapshot?.calculation;
     const estimatedOverhead=(calculation?.products ?? []).reduce((sum,p)=>sum+BigInt(p.overheadPiasters ?? 0),0n);
-    const estimatedShipping=BigInt(calculation?.shippingActualCostPiasters ?? 0);
+    const estimatedShipping=BigInt(r.actual_shipping_piasters ?? calculation?.shippingActualCostPiasters ?? 0);
     const shippingRevenue=BigInt(calculation?.shippingCollectedPiasters ?? 0);
     const approval = latestApproval.get(r.id);
     // Until reviewed, these are estimates. Keep the approved components in the
@@ -94,7 +104,7 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
     const shipping=approved && approval.shipping!=null ? BigInt(approval.shipping) : estimatedShipping;
     const direct=material + extra + service + recorded;
     const actual = direct + overhead + shipping;
-    const revenue = BigInt(r.quoted_revenue_piasters ?? 0) + shippingRevenue;
+    const revenue = BigInt(r.quoted_revenue_piasters ?? 0) + shippingRevenue + BigInt(r.approved_price_delta ?? 0) - BigInt(r.defect_refund_net ?? 0);
     const variance = actual - expected;
     const variancePercent = expected > 0n ? Number(((Number(variance) / Number(expected)) * 100).toFixed(1)) : 0;
     const actualProfit = revenue - actual;
@@ -119,6 +129,8 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
       recordedLossAndDefectPiasters: recorded.toString(),
       postedDirectCostPiasters:direct.toString(), estimatedOverheadPiasters:estimatedOverhead.toString(),
       estimatedShippingCostPiasters:estimatedShipping.toString(), shippingRevenuePiasters:shippingRevenue.toString(),
+      approvedPriceDeltaPiasters:String(r.approved_price_delta ?? 0),
+      declaredShippingCollectedPiasters:r.declared_shipping_collected == null ? null : String(r.declared_shipping_collected),
       allocatedOverheadPiasters:overhead.toString(), shippingCostPiasters:shipping.toString(),
       costComponentsApproved:finalized,
       actualTotalCostPiasters: actual.toString(),

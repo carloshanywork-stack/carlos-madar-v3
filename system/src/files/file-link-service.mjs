@@ -6,7 +6,7 @@ const ROLES = Object.freeze({
   visit: new Set(['before', 'after']),
   maintenance_card: new Set(['before', 'after', 'attachment']),
   sales_invoice: new Set(['attachment']),
-  workshop_order: new Set(['quality_final']),
+  workshop_order: new Set(['quality_final', 'defect_photo']),
   quotation_version: new Set(['attachment'])
 });
 

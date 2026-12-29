@@ -23,7 +23,7 @@ async function audit(tx,a,action,data) {
 async function bumpOrder(tx,id) {
   return (await tx.query('UPDATE workshop_orders SET version=version+1 WHERE id=$1 RETURNING version',[id])).rows[0].version;
 }
-async function releasePlanSources(tx,a,planId,why) {
+export async function releasePlanSources(tx,a,planId,why) {
   const rows=(await tx.query("SELECT offcut_id,allocation_id FROM workshop_cut_plan_sources WHERE plan_id=$1 AND source_kind='offcut' AND status='reserved' FOR UPDATE",[planId])).rows;
   const released=new Map(), adapter={transaction:fn=>fn(tx)};
   for(const row of rows) {

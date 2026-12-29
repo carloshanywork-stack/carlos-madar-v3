@@ -27,6 +27,7 @@ import {
 } from '../../src/finance/recurring-expense-service.mjs';
 import {
   createWorkshopChangeOrder,
+  priceWorkshopChangeOrder,
   decideWorkshopChangeOrder,
   recordWorkerReassignment,
   recordWorkshopChangeOrderCustomerDecision
@@ -366,6 +367,7 @@ test('V5.4 D014/D092: delivery gate uses quote quantity plus approved change-ord
   const w = await seedWorld();
   try {
     const converted = await createConvertedOrder(w, { quantity: 2 });
+    await w.db.query('UPDATE workshop_orders SET responsible_employee_id=$2 WHERE id=$1',[converted.workOrderId,w.empId]);
     await w.db.query(`UPDATE workshop_orders SET status='ready' WHERE id=$1`, [converted.workOrderId]);
 
     // Partial delivery of 1 of 2 is forbidden and leaves no delivery row.
@@ -381,7 +383,7 @@ test('V5.4 D014/D092: delivery gate uses quote quantity plus approved change-ord
 
     // Change order requires customer approval before admin approval.
     const ops = operationsActor(w);
-    const admin = { userId: w.userId, role: 'admin' };
+    const admin = { ...adminActor(w, undefined, undefined), entityType:undefined, entityId:undefined };
     const change = await createWorkshopChangeOrder(w.db, admin, {
       workshopOrderId: converted.workOrderId,
       title: 'Add one unit',
@@ -427,6 +429,7 @@ test('V5.4 D013/D094: change-order chain rejects non-positive resulting quantity
   const w = await seedWorld();
   try {
     const converted = await createConvertedOrder(w, { quantity: 2, displayNumber: 'Q-CHANGE' });
+    await w.db.query('UPDATE workshop_orders SET responsible_employee_id=$2 WHERE id=$1',[converted.workOrderId,w.empId]);
     const ops = operationsActor(w);
     const admin = { userId: w.userId, role: 'admin' };
 
@@ -448,6 +451,9 @@ test('V5.4 D013/D094: change-order chain rejects non-positive resulting quantity
     assert.equal(Number(stored.q), -2);
 
     // Negative delta that would result in zero required quantity is rejected at admin approval.
+    await assert.rejects(() => recordWorkshopChangeOrderCustomerDecision(w.db, ops, { changeOrderId: opsChange.id, decision: 'approved' }),
+      e => e.code === 'CHANGE_ORDER_PRICE_REQUIRED');
+    await priceWorkshopChangeOrder(w.db, admin, { changeOrderId:opsChange.id, priceDeltaPiasters:0, costDeltaPiasters:0 });
     await recordWorkshopChangeOrderCustomerDecision(w.db, ops, { changeOrderId: opsChange.id, decision: 'approved' });
     await assert.rejects(
       () => decideWorkshopChangeOrder(w.db, admin, { changeOrderId: opsChange.id, decision: 'approved' }),

@@ -8,6 +8,7 @@ import {
 } from '../core/v54-policy-enforcement.mjs';
 import { cancelSalesInvoice, issueAutoNumberedSalesInvoice, ensureWalkInClient } from '../finance/sales-invoice-service.mjs';
 import { issueWorkshopMaterials } from './material-issue-service.mjs';
+import { releasePlanSources } from './saved-cut-plan-service.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const WORKER_APPS = new Set(['web', 'windows']);
@@ -582,7 +583,7 @@ export async function rejectWorkshopExtraCost(tx, actor, request) {
 export async function confirmWorkshopDelivery(tx, actor, request) {
   requireAdmin(actor);
   if (!request || typeof request !== 'object' || Array.isArray(request)
-      || Object.keys(request).some((key) => !['deliveredQuantity', 'deliveredItems', 'customerAccepted', 'evidenceFileId', 'requireQualityPhoto'].includes(key))
+      || Object.keys(request).some((key) => !['deliveredQuantity', 'deliveredItems', 'customerAccepted', 'evidenceFileId', 'requireQualityPhoto', 'shipment'].includes(key))
       || typeof request.customerAccepted !== 'boolean') {
     throw new DomainError('WORKSHOP_DELIVERY_INVALID', 400, 'بيانات تأكيد التسليم مش صالحة.');
   }
@@ -662,6 +663,14 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     throw new DomainError('WORKSHOP_QUALITY_PHOTO_MISMATCH', 409, 'الصورة المحددة مش صورة الجودة المعتمدة.');
   }
   const evidenceFileId = await requireQualityPhoto(tx, actor.entityId, quality.photo_file_id);
+  const shipment = request.shipment ?? { method: 'pickup' };
+  if (!shipment || !['pickup','carrier'].includes(shipment.method) ||
+      (shipment.method === 'carrier' && (
+        typeof shipment.carrierName !== 'string' || !shipment.carrierName.trim() || shipment.carrierName.length > 200 ||
+        !Number.isSafeInteger(shipment.costPiasters) || shipment.costPiasters < 0 ||
+        !Number.isSafeInteger(shipment.collectedPiasters) || shipment.collectedPiasters < 0 ||
+        (shipment.trackingNumber != null && (typeof shipment.trackingNumber !== 'string' || shipment.trackingNumber.length > 200))
+      ))) throw new DomainError('WORKSHOP_SHIPMENT_INVALID', 400, 'بيانات شركة الشحن والتكلفة والمبلغ المحصل مطلوبة.');
   const deliveryId = randomUUID();
   await tx.query(`INSERT INTO deliveries (id, workshop_order_id, delivered_by, accepted_by, delivered_at, accepted_at, delivered_quantity, evidence_file_id, operation_id)
     VALUES ($1,$2,$3,$4,NOW(),CASE WHEN $5 THEN NOW() ELSE NULL END,$6,$7,$8)`,
@@ -669,6 +678,10 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
   for (const item of deliveredItems) await tx.query(`INSERT INTO delivery_items
     (delivery_id,quote_item_id,required_quantity,delivered_quantity) VALUES ($1,$2,$3,$4)`,
     [deliveryId,item.quoteItemId,item.required,item.quantity]);
+  if (shipment.method === 'carrier') await tx.query(`INSERT INTO workshop_shipment_details
+    (delivery_id,carrier_name,cost_piasters,collected_piasters,tracking_number,recorded_by)
+    VALUES ($1,$2,$3,$4,$5,$6)`, [deliveryId,shipment.carrierName.trim(),shipment.costPiasters,
+      shipment.collectedPiasters,shipment.trackingNumber?.trim() || null,actor.userId]);
   const updated = await tx.query("UPDATE workshop_orders SET status='delivered',version=version+1 WHERE id=$1 AND status='ready' RETURNING version", [actor.entityId]);
   if (!updated.rows[0]) throw new DomainError('WORKSHOP_ORDER_STATE_CHANGED', 409, 'حالة أمر الورشة اتغيرت.');
   await audit(tx, actor, 'workshop.order.delivered', {
@@ -677,7 +690,7 @@ export async function confirmWorkshopDelivery(tx, actor, request) {
     orderedQuantity: formatScaledQuantity(orderedScaled),
     approvedQuantityAdjustment: formatScaledQuantity(approvedDeltaScaled),
     customerAccepted: request.customerAccepted,
-    evidenceFileId, deliveredItems, paymentRecordedSeparately: true
+    evidenceFileId, deliveredItems, shipment, paymentRecordedSeparately: true
   }, 'delivery');
   return Object.freeze({
     status: 'applied', deliveryId, evidenceFileId,
@@ -1004,7 +1017,7 @@ export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
   }
 
   const order = (await tx.query(`
-    SELECT id, display_number, status, approved_quote_version_id, version
+    SELECT id, display_number, status, approved_quote_version_id, version, manufacturing_started_at
     FROM workshop_orders WHERE id=$1 FOR UPDATE
   `, [actor.entityId])).rows[0];
   if (!order) throw new DomainError('WORKSHOP_ORDER_NOT_FOUND', 404, 'أمر الورشة مش موجود.');
@@ -1020,12 +1033,21 @@ export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
       EXISTS(SELECT 1 FROM work_sessions WHERE workshop_order_id=$1) AS has_session,
       EXISTS(SELECT 1 FROM stage_logs WHERE workshop_order_id=$1) AS has_stage
   `, [actor.entityId])).rows[0];
-  const started = ['in_progress', 'quality_review', 'ready'].includes(order.status)
+  const started = Boolean(order.manufacturing_started_at) || ['in_progress', 'quality_review', 'ready'].includes(order.status)
     || activity.has_session === true || activity.has_stage === true;
 
   // Release any active reserved offcuts ONLY when cancelling before production starts
   let releasedOffcutsCount = 0;
+  let releasedPlansCount = 0;
   if (!started) {
+    const plans = (await tx.query(`SELECT id FROM workshop_cut_plan_revisions WHERE workshop_order_id=$1 AND status='selected' FOR UPDATE`, [actor.entityId])).rows;
+    for (const plan of plans) {
+      if ((await tx.query("SELECT 1 FROM workshop_cut_plan_sources WHERE plan_id=$1 AND status='settled' LIMIT 1", [plan.id])).rows[0])
+        throw new DomainError('WORKSHOP_CANCEL_SETTLED_PLAN', 409, 'المخطط اتسوّى بالفعل؛ راجع تسوية الخامات قبل الإلغاء.');
+      await releasePlanSources(tx, actor, plan.id, reason);
+      await tx.query("UPDATE workshop_cut_plan_revisions SET status='rejected' WHERE id=$1", [plan.id]);
+      releasedPlansCount++;
+    }
     const allocs = await tx.query(`
       UPDATE offcut_allocations SET status='released'
       WHERE workshop_order_id=$1 AND status='reserved'
@@ -1117,6 +1139,8 @@ export async function cancelWorkshopOrderWithSettlement(tx, actor, request) {
     phase: started ? 'after_start' : 'before_start',
     policyApplied: started ? 'retain_paid_waive_remaining' : 'full_refund_release_reservations',
     releasedOffcutsCount,
+    releasedPlansCount,
+    purchasedMaterialDisposition: started ? 'requires_production_reconciliation' : 'retained_in_inventory',
     cancellationDate,
     reason,
     ...settlement,

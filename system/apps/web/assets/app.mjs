@@ -948,6 +948,7 @@ function renderActiveSectionSafely() {
       updateBreadcrumb(['إدارة التسعير والعمليات', tabNames[initTab] || 'لوحة العمليات']);
       return renderV5WorkflowsPanel(content, {
         apiRequest,
+        uploadLinkedFile,
         initialTab: initTab,
         submitOp: async (...args) => {
           const out = await submitV3SyncOperation(...args);
@@ -6352,7 +6353,7 @@ async function renderWorkshopConsole(statusFilter = '') {
                     ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-qty="' + escapeHtmlSafe(r.accepted_scope?.quantity ?? 1) + '">تأكيد التسليم</button>' +
                       (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
                     : '—';
-              return `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span></td><td data-col-key="deadline">${deadlineCell}</td><td data-col-key="priority">${priorityCell}</td><td data-col-key="actions"><div class="v3-toolbar">${planActions}${reconciliationActions}${stateActions}</div></td></tr>`;
+              return `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span>${r.shipment ? `<small>${escapeHtmlSafe(r.shipment.carrierName)} · ${escapeHtmlSafe(r.shipment.trackingNumber || 'بدون تتبع')} · تكلفة ${fmtEgp(r.shipment.costPiasters)} · تحصيل معلن ${fmtEgp(r.shipment.collectedPiasters)}</small>` : ''}</td><td data-col-key="deadline">${deadlineCell}</td><td data-col-key="priority">${priorityCell}</td><td data-col-key="actions"><div class="v3-toolbar">${planActions}${reconciliationActions}${stateActions}</div></td></tr>`;
             }).join('') : '<tr><td colspan="8">لا توجد أوامر مطابقة.</td></tr>'}
           </tbody>
         </table></div>
@@ -6731,7 +6732,12 @@ async function renderWorkshopConsole(statusFilter = '') {
               ...(deliveryItems.length ? deliveryItems.map((item, i) => ({ name: 'deliveredItem' + i,
                 label: 'كمية ' + item.description, type: 'number', value: item.required || item.quantity, required: true })) :
                 [{ name: 'deliveredQuantity', label: 'الكمية المسلّمة', type: 'number', value: defaultQty, required: true }]),
-              { name: 'customerAccepted', label: 'استلام وقبول العميل / الناقل', type: 'select', options: [{ value: 'true', label: 'نعم — تم الاستلام' }, { value: 'false', label: 'لا — تسليم قيد المراجعة' }] }
+              { name: 'customerAccepted', label: 'استلام وقبول العميل / الناقل', type: 'select', options: [{ value: 'true', label: 'نعم — تم الاستلام' }, { value: 'false', label: 'لا — تسليم قيد المراجعة' }] },
+              { name: 'shipmentMethod', label: 'طريقة التسليم', type: 'select', options: [{ value: 'pickup', label: 'استلام من الورشة' }, { value: 'carrier', label: 'شركة شحن' }] },
+              { name: 'carrierName', label: 'شركة الشحن عند اختيارها', type: 'text' },
+              { name: 'carrierCost', label: 'تكلفة الشحن بالجنيه', type: 'number' },
+              { name: 'carrierCollected', label: 'المبلغ المحصل للشحن بالجنيه (يسجل النقد منفصلًا)', type: 'number' },
+              { name: 'trackingNumber', label: 'رقم التتبع إن توفر', type: 'text' }
             ],
             onSubmit: async (values) => {
               const payload = {
@@ -6745,6 +6751,12 @@ async function renderWorkshopConsole(statusFilter = '') {
                 payload.deliveredQuantity = `${total / 10000n}.${String(total % 10000n).padStart(4, '0')}`;
               }
               const fileId = String(values.evidenceFileId || '').trim();
+              if (values.shipmentMethod === 'carrier') payload.shipment = {
+                method: 'carrier', carrierName: String(values.carrierName || '').trim(),
+                costPiasters: Math.round(Number(values.carrierCost) * 100),
+                collectedPiasters: Math.round(Number(values.carrierCollected) * 100),
+                trackingNumber: String(values.trackingNumber || '').trim() || null
+              };
               if (fileId) payload.evidenceFileId = fileId;
               await submitV3SyncOperation('workshop.delivery.confirm', 'workshop_order', id, payload, ver);
               showToast('تم تأكيد تسليم الأمر بنجاح.');

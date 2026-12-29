@@ -1,5 +1,9 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R12 workshop change and delivery](34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md).
+> Continue with the remaining limitations in that review, especially carrier
+> receipt reconciliation and reserved-offcut cancellation acceptance.
+
 > Latest scoped review: [R11 merge and quotation actions](33-R11-CLIENT-MERGE-QUOTE-ACTIONS-REVIEW.md).
 
 > Current scoped work: [R10 client, quotation and delivery review](32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md).

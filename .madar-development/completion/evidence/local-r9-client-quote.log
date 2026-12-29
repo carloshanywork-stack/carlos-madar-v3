@@ -1,4 +1,4 @@
-✔ R9 D063–073: phone history, merge, frozen versions, draft repricing and explicit prior acceptance (5387.3907ms)
+✔ R9 D063–073: phone history, merge, frozen versions, draft repricing and explicit prior acceptance (5713.02ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -6,4 +6,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6977.7311
+ℹ duration_ms 7112.6312

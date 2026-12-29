@@ -98,7 +98,7 @@ export function attachGlobalSearchResults(form, input, { apiRequest, onSelectRes
   });
 }
 
-export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profile, onNotify, initialTab = null, quotationId = null }) {
+export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, uploadLinkedFile, profile, onNotify, initialTab = null, quotationId = null }) {
   if (!container) return;
   const isAdmin = profile?.role === 'admin';
   const canOps = isAdmin || profile?.role === 'operations';
@@ -826,6 +826,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         <label><span>عنوان التغيير</span><input name="title" class="input" required placeholder="مثال: تعديل مقاس أو إضافة إضاءة"></label>
         <label><span>وصف التغيير</span><input name="description" class="input" minlength="3" required></label>
         <label><span>فرق الكمية (اختياري)</span><input name="quantityDelta" class="input" type="number" step="0.0001" value="0"></label>
+        <label><span>المنتج الذي يتغير عدده</span><select name="quoteItemId" class="input"><option value="">منتج واحد أو تغيير دون كمية</option></select></label>
         ${isAdmin ? '<label><span>فرق سعر البيع (ج.م)</span><input name="priceDeltaEgp" class="input" type="number" step="0.01" value="0"></label><label><span>فرق التكلفة (ج.م)</span><input name="costDeltaEgp" class="input" type="number" step="0.01" value="0"></label>' : ''}
         <button type="submit" class="button button-primary">تسجيل أمر التغيير</button>
       </form>
@@ -836,11 +837,12 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         const customerPending = c.status === 'pending' && (c.customer_approval_status || 'pending') === 'pending';
         const canAdminApprove = c.status === 'pending' && c.customer_approval_status === 'approved';
         const actions = c.status !== 'pending' ? 'محسوم' : [
-          customerPending ? `<button type="button" class="button button-quiet" data-co-customer="${esc(c.id)}:approved">موافقة العميل</button> <button type="button" class="button button-quiet" data-co-customer="${esc(c.id)}:rejected">رفض العميل</button>` : '',
+          customerPending ? `${c.pricing_confirmed ? `<button type="button" class="button button-quiet" data-co-customer="${esc(c.id)}:approved">موافقة العميل</button> ` : 'بانتظار تحديد السعر '}` +
+            `<button type="button" class="button button-quiet" data-co-customer="${esc(c.id)}:rejected">رفض العميل</button>` : '',
           isAdmin ? `${canAdminApprove ? `<button type="button" class="button button-quiet" data-co-dec="${esc(c.id)}:approved">اعتماد وتنفيذ</button> ` : ''}<button type="button" class="button button-quiet" data-co-dec="${esc(c.id)}:rejected">رفض</button>` : ''
         ].filter(Boolean).join(' ');
         const qtyDelta = Number(c.quantity_delta || 0);
-        return `<tr><td>${esc(lookupLabel(orders, c.workshop_order_id, (o) => o.display_number))}</td><td>${esc(c.title)}</td><td>${qtyDelta ? esc(String(qtyDelta)) : '—'}</td><td>${esc(coStatusLabel[c.status] || c.status)}</td><td>${esc(custLabel[c.customer_approval_status] || '—')}</td>${isAdmin ? `<td>${fmtEgp(c.price_delta_piasters)}</td>` : ''}<td>${actions}</td></tr>`;
+        return `<tr><td>${esc(lookupLabel(orders, c.workshop_order_id, (o) => o.display_number))}</td><td>${esc(c.title)}</td><td>${qtyDelta ? esc(String(qtyDelta)) : '—'}</td><td>${esc(coStatusLabel[c.status] || c.status)}</td><td>${esc(custLabel[c.customer_approval_status] || '—')}</td>${isAdmin ? `<td>${c.status==='pending' && customerPending ? `<input class="input" type="number" step=".01" data-co-price-value="${esc(c.id)}" value="${Number(c.price_delta_piasters||0)/100}" aria-label="فرق السعر"><input class="input" type="number" step=".01" data-co-cost-value="${esc(c.id)}" value="${Number(c.cost_delta_piasters||0)/100}" aria-label="فرق التكلفة"><button type="button" class="button button-quiet" data-co-price="${esc(c.id)}">تثبيت السعر</button>` : fmtEgp(c.price_delta_piasters)}</td>` : ''}<td>${actions}</td></tr>`;
       }).join('') : `<tr><td colspan="${isAdmin ? 7 : 6}">لا توجد أوامر تغيير مسجلة.</td></tr>`}</tbody></table>
 
       <form id="v5-reassign-form" class="form-grid v5-subsection">
@@ -916,7 +918,15 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         } catch (e) { notify(`تعذر تسجيل التسوية: ${e.message}`); }
       });
     }
-    bodyEl.querySelector('#v5-co-form').addEventListener('submit', async (ev) => {
+    const changeForm = bodyEl.querySelector('#v5-co-form');
+    const fillChangeItems = () => {
+      const order = orders.find(o => o.id === changeForm.workshopOrderId.value);
+      changeForm.quoteItemId.innerHTML = '<option value="">منتج واحد أو تغيير دون كمية</option>' +
+        (order?.items || []).map(i => `<option value="${esc(i.id)}">${esc(i.description)}</option>`).join('');
+    };
+    changeForm.workshopOrderId.addEventListener('change', fillChangeItems);
+    fillChangeItems();
+    changeForm.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const f = ev.currentTarget;
       try {
@@ -925,12 +935,25 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
           title: f.title.value.trim(),
           description: f.description.value.trim(),
           quantityDelta: Number(f.quantityDelta?.value || 0),
+          quoteItemId: f.quoteItemId.value || null,
           ...(isAdmin ? { priceDeltaPiasters: Math.round((Number(f.priceDeltaEgp?.value) || 0) * 100), costDeltaPiasters: Math.round((Number(f.costDeltaEgp?.value) || 0) * 100) } : {})
         });
         notify('تم تسجيل أمر التغيير بانتظار موافقة العميل ثم الاعتماد.');
         await loadOverview(); renderChangesTab();
       } catch (e) { notify(`تعذر التسجيل: ${e.message}`); }
     });
+    bodyEl.querySelectorAll('[data-co-price]').forEach(btn => btn.addEventListener('click', async () => {
+      const id=btn.dataset.coPrice;
+      try {
+        const price=Number(bodyEl.querySelector(`[data-co-price-value="${id}"]`).value);
+        const cost=Number(bodyEl.querySelector(`[data-co-cost-value="${id}"]`).value);
+        await submitOp('workshop.change-order.price','workshop_change_order',id,{
+          changeOrderId:id,priceDeltaPiasters:Math.round(price*100),costDeltaPiasters:Math.round(cost*100)
+        });
+        notify('تم تثبيت فرق السعر قبل تسجيل موافقة العميل.');
+        await loadOverview(); renderChangesTab();
+      } catch(e) { notify(`خطأ: ${e.message}`); }
+    }));
     bodyEl.querySelectorAll('[data-co-customer]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const [changeOrderId, decision] = btn.dataset.coCustomer.split(':');
@@ -1293,22 +1316,37 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         <h3>فتح حالة عيب أو فقد شحن</h3>
         <label><span>أمر الورشة</span><select name="workshopOrderId" class="input" required>${orderOptions()}</select></label>
         <label><span>نوع الحالة</span><select name="caseKind" class="input"><option value="post_delivery_complaint">شكوى بعد التسليم</option><option value="manufacturing_defect">عيب تصنيع</option><option value="carrier_loss">فقد شركة شحن</option></select></label>
-        <label><span>المنتج المتأثر</span><input name="productLabel" class="input" required></label>
+        <label><span>المنتج المتأثر</span><select name="quoteItemId" class="input" required><option value="">اختر أمر الورشة أولًا</option></select></label>
         <label><span>الكمية المتأثرة</span><input name="affectedQuantity" class="input" type="number" min="0.01" step="0.01" value="1" required></label>
         <label><span>السبب</span><input name="reason" class="input" required></label>
+        <label><span>صور القطع المتأثرة</span><input name="defectPhotos" type="file" accept="image/*" multiple class="input"></label>
         <button type="submit" class="button button-primary">فتح حالة مراجعة</button>
       </form>
       <table class="data-table"><thead><tr><th>الأمر</th><th>المنتج</th><th>الكمية</th><th>النوع</th><th>القرار</th>${isAdmin ? '<th>التكلفة على الشركة</th><th>اعتماد القرار</th>' : ''}</tr></thead>
-      <tbody>${rows.length ? rows.map((r) => `<tr><td>${esc(lookupLabel(orders, r.workshop_order_id, (o) => o.display_number))}</td><td>${esc(r.product_label)}</td><td>${esc(r.affected_quantity)}</td><td>${esc(kindLabel[r.case_kind] || r.case_kind)}</td><td>${esc(r.decision ? (decLabel[r.decision] || r.decision) : 'مفتوحة')}</td>${isAdmin ? `<td>${fmtEgp(r.company_cost_piasters)}</td><td>${r.status === 'open' ? `<div class="toolbar-row"><select class="input" data-def-kind="${esc(r.id)}"><option value="repair">إصلاح</option><option value="replacement">استبدال</option><option value="refund">رد مبلغ</option><option value="carrier_claim">مطالبة شحن</option></select><input class="input" type="number" min="0" step="0.01" value="0" data-def-cost="${esc(r.id)}" placeholder="تكلفة ج.م"><button type="button" class="button button-quiet" data-dec-def="${esc(r.id)}">اعتماد</button></div>` : 'محسومة'}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${isAdmin ? 7 : 5}">لا توجد حالات عيوب مسجلة.</td></tr>`}</tbody></table>
+      <tbody>${rows.length ? rows.map((r) => `<tr><td>${esc(lookupLabel(orders, r.workshop_order_id, (o) => o.display_number))}</td><td>${esc(r.product_label)}</td><td>${esc(r.affected_quantity)}</td><td>${esc(kindLabel[r.case_kind] || r.case_kind)}</td><td>${esc(r.decision ? (decLabel[r.decision] || r.decision) : 'مفتوحة')}</td>${isAdmin ? `<td>${fmtEgp(r.company_cost_piasters)}</td><td>${r.status === 'open' ? `<div class="toolbar-row"><select class="input" data-def-kind="${esc(r.id)}">${r.case_kind === 'carrier_loss' ? '<option value="carrier_claim">مطالبة شحن</option>' : '<option value="repair">إصلاح</option>'}<option value="replacement">استبدال</option><option value="refund">رد مبلغ</option></select><input class="input" type="number" min="0" step="0.01" value="0" data-def-refund="${esc(r.id)}" placeholder="قيمة الرد قبل الضريبة"><input class="input" type="number" min="0" step="0.01" value="0" data-def-cost="${esc(r.id)}" placeholder="تكلفة ج.م"><button type="button" class="button button-quiet" data-dec-def="${esc(r.id)}">اعتماد</button></div>` : 'محسومة'}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${isAdmin ? 7 : 5}">لا توجد حالات عيوب مسجلة.</td></tr>`}</tbody></table>
     `;
-    bodyEl.querySelector('#v5-defect-form').addEventListener('submit', async (ev) => {
+    const defectForm = bodyEl.querySelector('#v5-defect-form');
+    const fillDefectItems = () => {
+      const order = orders.find(o => o.id === defectForm.workshopOrderId.value);
+      defectForm.quoteItemId.innerHTML = '<option value="">اختر المنتج</option>' +
+        (order?.items || []).map(i => `<option value="${esc(i.id)}">${esc(i.description)} · ${esc(i.quantity)}</option>`).join('');
+    };
+    defectForm.workshopOrderId.addEventListener('change', fillDefectItems);
+    fillDefectItems();
+    defectForm.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const f = ev.currentTarget;
       try {
+        const evidenceFileIds = [];
+        for (const photo of Array.from(f.defectPhotos?.files || [])) {
+          if (!uploadLinkedFile || !photo.type.startsWith('image/')) throw new Error('اختار صورًا صالحة للمراجعة.');
+          const link = await uploadLinkedFile(photo, 'workshop_order', f.workshopOrderId.value, 'defect_photo');
+          evidenceFileIds.push(link.fileId);
+        }
         await submitOp('workshop.defect-case.create', 'workshop_defect_case', makeUuid(), {
           workshopOrderId: f.workshopOrderId.value,
           caseKind: f.caseKind.value,
-          productLabel: f.productLabel.value.trim(),
+          quoteItemId: f.quoteItemId.value, evidenceFileIds,
           affectedQuantity: f.affectedQuantity.value,
           reason: f.reason.value.trim()
         });
@@ -1325,7 +1363,8 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, profil
         const companyCostPiasters = egpToPiasters(costInp?.value);
         try {
           await submitOp('workshop.defect-case.decide', 'workshop_defect_case', id, {
-            caseId: id, decision, companyCostPiasters
+            caseId: id, decision, companyCostPiasters,
+            refundNetPiasters: decision === 'refund' ? egpToPiasters(bodyEl.querySelector(`[data-def-refund="${id}"]`)?.value) : 0
           });
           notify(`تم اعتماد قرار "${decLabel[decision] || decision}" بتكلفة ${fmtEgp(companyCostPiasters)}.`);
           await loadOverview(); renderDefectsTab();

@@ -1,0 +1,14 @@
+✔ V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center (10909.338ms)
+✔ V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery (10417.7929ms)
+✔ V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits (3424.0641ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14487.4089
+
+
+Syntax check passed for 320 local modules.

@@ -313,6 +313,10 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
            COALESCE((SELECT jsonb_agg(jsonb_build_object('id',i.id,'materialName',m.name,'planned',i.planned_quantity::text,
              'issued',i.issued_quantity::text,'status',i.status,'shortageId',i.shortage_id) ORDER BY m.name)
              FROM workshop_material_issues i JOIN materials m ON m.id=i.material_id WHERE i.workshop_order_id=w.id),'[]'::jsonb) AS material_issues,
+           (SELECT jsonb_build_object('carrierName',s.carrier_name,'costPiasters',s.cost_piasters::text,
+             'collectedPiasters',s.collected_piasters::text,'trackingNumber',s.tracking_number)
+             FROM workshop_shipment_details s JOIN deliveries d ON d.id=s.delivery_id
+             WHERE d.workshop_order_id=w.id ORDER BY d.delivered_at DESC LIMIT 1) AS shipment,
            w.delivery_deadline::text AS delivery_deadline, w.is_urgent, w.on_hold,
            w.urgent_changed_by, w.urgent_changed_at,
            e.full_name AS employee_name,
@@ -357,6 +361,7 @@ export async function listWorkshopOrdersAdmin(db, principal, { status = '', limi
       });
       return {
         ...row,
+        shipment: canSeeFinance ? row.shipment : null,
         saved_cut_plan: principal.role==='admin' || (principal.role==='operations' && principal.employeeId && principal.employeeId===row.responsible_employee_id)
           ? row.saved_cut_plan : null,
         sheet_sources: canSeeFinance ? row.sheet_sources : [],

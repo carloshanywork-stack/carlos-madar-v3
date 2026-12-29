@@ -1,5 +1,12 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R12
+
+See [34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md](34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md).
+The offline control inventory records 32/747 observed effects. Shipping
+receipt reconciliation, carrier recovery, and reserved-offcut cancellation
+acceptance remain open. No visual browser acceptance was performed.
+
 ## Latest scoped review — R11
 
 See [33-R11-CLIENT-MERGE-QUOTE-ACTIONS-REVIEW.md](33-R11-CLIENT-MERGE-QUOTE-ACTIONS-REVIEW.md).
