@@ -1,5 +1,9 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md).
+> Continue on main. Preserve untracked handoff documents. Phase 13 physical
+> recovery and visual acceptance remain open.
+
 > Latest scoped review: [R17 field maintenance](39-R17-FIELD-MAINTENANCE-REVIEW.md).
 > Continue from the current main tree. Preserve untracked handoff files and
 > maintain local-only isolation. Physical device and visual acceptance remain open.

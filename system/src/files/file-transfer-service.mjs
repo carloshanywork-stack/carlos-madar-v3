@@ -65,6 +65,7 @@ export async function createFileUploadTransfer(db, principal, stagingStore, file
 
   const row = await db.transaction(async (tx) => {
     await assertApprovedDevice(tx, principal);
+    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [input.operationId]);
     const prior = await tx.query(`
       SELECT t.id, t.state, t.direction, t.expected_sha256, t.expected_bytes, t.completed_bytes,
              t.device_id, COALESCE(t.requested_display_name, f.display_name) AS display_name
@@ -118,7 +119,8 @@ async function findOwnedTransfer(tx, principal, transferId, { lock = false } = {
   const result = await tx.query(`
     SELECT t.id, t.file_id, t.device_id, t.direction, t.expected_sha256, t.expected_bytes,
            t.completed_bytes, t.state, t.operation_id,
-           COALESCE(t.requested_display_name, f.display_name) AS display_name, f.scan_state
+           COALESCE(t.requested_display_name, f.display_name) AS display_name, f.scan_state,
+           t.scope_entity_type,t.scope_entity_id
     FROM file_transfers t
     JOIN files f ON f.id=t.file_id
     JOIN devices d ON d.id=t.device_id AND d.owner_user_id=$2 AND d.status='approved'
@@ -230,6 +232,15 @@ export async function completeFileUploadTransfer(db, principal, stagingStore, fi
   return Object.freeze({ ...projectTransfer(completed), fileId: current.file_id, scanState: indexed.scanState });
 }
 
+function assertDownloadScope(row, entityType, entityId) {
+  if (!row.scope_entity_type || !row.scope_entity_id) {
+    throw new DomainError('FILE_TRANSFER_SCOPE_UNKNOWN', 409, 'جلسة التنزيل القديمة محتاجة تبدأ من جديد.');
+  }
+  if (row.scope_entity_type !== entityType || row.scope_entity_id !== entityId) {
+    throw new DomainError('FILE_TRANSFER_SCOPE_MISMATCH', 403, 'جلسة التنزيل مرتبطة بكيان مختلف.');
+  }
+}
+
 function validateDownloadInput(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)
       || Object.keys(input).some((key) => !['operationId', 'fileId', 'entityType', 'entityId'].includes(key))
@@ -246,13 +257,16 @@ export async function createFileDownloadTransfer(db, principal, input) {
   validateDownloadInput(input);
   return db.transaction(async (tx) => {
     await assertApprovedDevice(tx, principal);
+    await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [input.operationId]);
     const prior = await tx.query(`
-      SELECT t.id, t.file_id, t.device_id, t.direction, t.expected_sha256, t.expected_bytes, t.completed_bytes, t.state
+      SELECT t.id, t.file_id, t.device_id, t.direction, t.expected_sha256, t.expected_bytes, t.completed_bytes, t.state,
+             t.scope_entity_type,t.scope_entity_id
       FROM file_transfers t WHERE t.operation_id=$1 FOR UPDATE OF t
     `, [input.operationId]);
     if (prior.rows.length > 0) {
       const row = prior.rows[0];
-      if (row.device_id !== principal.deviceId || row.file_id !== input.fileId || row.direction !== 'download') {
+      if (row.device_id !== principal.deviceId || row.file_id !== input.fileId || row.direction !== 'download'
+          || row.scope_entity_type !== input.entityType || row.scope_entity_id !== input.entityId) {
         throw new DomainError('FILE_TRANSFER_ID_REUSED', 409, 'معرّف التنزيل مستخدم في جلسة مختلفة.');
       }
       const file = await assertActiveFileLink(tx, principal, input.fileId, input.entityType, input.entityId);
@@ -269,11 +283,11 @@ export async function createFileDownloadTransfer(db, principal, input) {
     const zeroBytes = Number(file.byte_size) === 0;
     const result = await tx.query(`
       INSERT INTO file_transfers
-        (id, file_id, device_id, direction, expected_sha256, expected_bytes, completed_bytes, state, started_at, completed_at, operation_id)
-      VALUES ($1,$2,$3,'download',$4,$5,$6,$7,NOW(),$8,$9)
+        (id, file_id, device_id, direction, expected_sha256, expected_bytes, completed_bytes, state, started_at, completed_at, operation_id,scope_entity_type,scope_entity_id)
+      VALUES ($1,$2,$3,'download',$4,$5,$6,$7,NOW(),$8,$9,$10,$11)
       RETURNING id, file_id, direction, expected_sha256, expected_bytes, completed_bytes, state
     `, [transferId, input.fileId, principal.deviceId, file.sha256, Number(file.byte_size), zeroBytes ? 0 : 0,
-      zeroBytes ? 'verified' : 'pending', zeroBytes ? new Date().toISOString() : null, input.operationId]);
+      zeroBytes ? 'verified' : 'pending', zeroBytes ? new Date().toISOString() : null, input.operationId, input.entityType, input.entityId]);
     return Object.freeze({ ...projectTransfer(result.rows[0]), fileId: result.rows[0].file_id });
   });
 }
@@ -288,6 +302,7 @@ export async function getFileDownloadTransfer(db, principal, transferId, entityT
   return db.transaction(async (tx) => {
     const row = await findOwnedTransfer(tx, principal, transferId);
     if (row.direction !== 'download') throw new DomainError('FILE_TRANSFER_DIRECTION_INVALID', 409, 'الجلسة مش مخصصة لتنزيل ملف.');
+    assertDownloadScope(row, entityType, entityId);
     const file = await assertActiveFileLink(tx, principal, row.file_id, entityType, entityId);
     if (file.sha256 !== row.expected_sha256 || Number(file.byte_size) !== Number(row.expected_bytes)) {
       throw new DomainError('FILE_TRANSFER_STATE_CHANGED', 409, 'بيانات الملف اتغيرت أثناء التنزيل.');
@@ -308,6 +323,7 @@ export async function readFileDownloadChunk(db, principal, fileStore, transferId
   return db.transaction(async (tx) => {
     const row = await findOwnedTransfer(tx, principal, transferId, { lock: true });
     if (row.direction !== 'download') throw new DomainError('FILE_TRANSFER_DIRECTION_INVALID', 409, 'الجلسة مش مخصصة لتنزيل ملف.');
+    assertDownloadScope(row, entityType, entityId);
     const file = await assertActiveFileLink(tx, principal, row.file_id, entityType, entityId);
     const expectedBytes = Number(row.expected_bytes);
     const completedBytes = Number(row.completed_bytes);
@@ -324,6 +340,10 @@ export async function readFileDownloadChunk(db, principal, fileStore, transferId
       sha256: row.expected_sha256, byteSize: expectedBytes
     });
     if (!content) throw new DomainError('FILE_BLOB_MISSING', 503, 'النسخة المحلية للمرفق مش موجودة.');
+    if (!Buffer.isBuffer(content) || content.length !== expectedBytes
+        || createHash('sha256').update(content).digest('hex') !== row.expected_sha256) {
+      throw new DomainError('FILE_INTEGRITY_FAILED', 422, 'بصمة نسخة المرفق غير مطابقة؛ لم يتقدم التنزيل.');
+    }
     const bytes = content.subarray(offset, offset + length);
     if (offset === completedBytes && length > 0) {
       const nextOffset = offset + length;

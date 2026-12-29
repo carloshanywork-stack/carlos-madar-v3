@@ -1,0 +1,18 @@
+✔ D007 continuous open accounting periods auto-open missing and reopen closed months with audit (4278.735ms)
+✔ V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment (5.1667ms)
+✔ Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores (3611.3358ms)
+✔ R18 actual upload/download handlers recover lost replies and recheck assignment after synthetic restore (6816.3696ms)
+✔ file transfer API validates sessions, JSON metadata, binary chunks and resume offsets (25.5107ms)
+✔ admin unlinked-file preview route accepts only a bounded limit and returns a read-only preview (1.203ms)
+✔ admin orphan blob routes strictly page inventory and require empty explicit quarantine or restore commands (3.9609ms)
+✔ admin file-content review routes page pending files and reject unapproved review inputs (3.9353ms)
+✔ all V3 PostgreSQL design modules run only in memory and enforce declared constraints (4411.1762ms)
+✔ interrupted transfer resumes after snapshot restore, rejects conflicts and protects downloads (5489.9176ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27535.434

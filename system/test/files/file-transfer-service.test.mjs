@@ -34,8 +34,8 @@ import {
   listPendingFileContentReviews,
   reviewPendingFileContent
 } from '../../src/files/file-content-review-service.mjs';
-import { createWindowsDefenderAmsiScanner } from '../../src/files/windows-defender-amsi-scanner.mjs';
 import { resolveV3Path } from '../../src/safety/boundaries.mjs';
+import { createMemoryFileStores } from '../helpers/memory-file-stores.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schemaFiles = [
@@ -49,6 +49,7 @@ async function createTarget() {
   const db = new PGlite();
   for (const file of schemaFiles) await db.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
   await db.exec(await readFile(resolve(root, 'db/migrations/019-transfer-requested-name.sql'), 'utf8'));
+  await db.exec(await readFile(resolve(root, 'db/migrations/040-file-download-scope.sql'), 'utf8'));
   const ids = {
     department: randomUUID(), employee: randomUUID(), adminEmployee: randomUUID(), user: randomUUID(), admin: randomUUID(),
     device: randomUUID(), adminDevice: randomUUID(), client: randomUUID(), area: randomUUID(), site: randomUUID(),
@@ -321,13 +322,7 @@ test('file upload rejects unauthorized users, invalid ranges and mismatched fina
 
 test('uploaded file stays blocked through scanner failure, then audited clean review enables linked download', async () => {
   const { db, ids } = await createTarget();
-  const suffix = randomUUID();
-  const stageRoot = '.local-data/file-review-stage-' + suffix;
-  const fileRoot = '.local-data/file-review-content-' + suffix;
-  const stagePath = resolveV3Path(stageRoot);
-  const filePath = resolveV3Path(fileRoot);
-  const staging = createEncryptedTransferStagingStore({ key: randomBytes(32), rootRelative: stageRoot });
-  const files = createEncryptedLocalFileStore({ key: randomBytes(32), rootRelative: fileRoot });
+  const { staging, files } = createMemoryFileStores();
   const rep = { userId: ids.user, deviceId: ids.device, employeeId: ids.employee, role: 'rep', permissionCodes: ['file.upload', 'visit.create'] };
   const admin = { userId: ids.admin, deviceId: ids.adminDevice, employeeId: ids.adminEmployee, role: 'admin', permissionCodes: ['file.upload', 'maintenance.manage'] };
   const bytes = Buffer.from('synthetic harmless attachment for isolated review workflow');
@@ -354,9 +349,7 @@ test('uploaded file stays blocked through scanner failure, then audited clean re
     assert.equal((await db.query('SELECT scan_state FROM files WHERE id=$1', [uploaded.fileId])).rows[0].scan_state, 'pending');
     assert.equal((await db.query(`SELECT COUNT(*)::int AS n FROM audit_log WHERE entity_type='file' AND entity_id=$1`, [uploaded.fileId])).rows[0].n, 0);
 
-    const scanner = process.platform === 'win32'
-      ? createWindowsDefenderAmsiScanner()
-      : {
+    const scanner = {
           async scan(input) {
             assert.deepEqual(input.bytes, bytes);
             assert.equal(input.sha256, sha256);
@@ -420,10 +413,6 @@ test('uploaded file stays blocked through scanner failure, then audited clean re
       role: 'after', displayPosition: 1
     }), (error) => error.code === 'FILE_NOT_READY');
   } finally {
-    staging.close();
-    files.close();
     await db.close();
-    await rm(stagePath, { recursive: true, force: true });
-    await rm(filePath, { recursive: true, force: true });
   }
 });

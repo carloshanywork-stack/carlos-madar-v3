@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 
 // Disposable adapters for in-process file API tests. No encryption or disk I/O.
-export function createMemoryFileStores() {
-  const chunks = new Map();
-  const blobs = new Map();
+export function createMemoryFileStores(state = { chunks: new Map(), blobs: new Map() }) {
+  const { chunks, blobs } = state;
   const key = (id, offset) => id + '/' + offset;
   return {
+    state,
     staging: {
       async putChunk(id, offset, input) {
         const bytes = Buffer.from(input);

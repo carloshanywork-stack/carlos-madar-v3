@@ -1,5 +1,9 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md)
+> passed 10/10 focused guarded tests. Synthetic handler and in-memory restore
+> evidence only. See the review for the legacy scanner run and limits.
+
 > [R17 field maintenance](39-R17-FIELD-MAINTENANCE-REVIEW.md) — 14/14 guarded
 > tests passed. [Results](evidence/local-r17-field-maintenance.log).
 

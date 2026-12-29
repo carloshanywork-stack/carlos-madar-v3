@@ -1,5 +1,10 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
+> [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md)
+> adds scoped evidence for phase 13 and SCENARIO F attachment recovery.
+> The synthetic handler test does not certify rendered controls, physical
+> devices, real network interruption, or full D120 draft recovery.
+
 > [R17 field maintenance](39-R17-FIELD-MAINTENANCE-REVIEW.md) records the
 > scoped FIX-026 and SCENARIO F evidence. Physical and visual acceptance remain open.
 

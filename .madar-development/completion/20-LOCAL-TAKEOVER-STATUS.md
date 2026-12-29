@@ -1,5 +1,11 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R18
+
+See [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md).
+The focused in-memory run passed 10/10. No new rendered controls were verified.
+Physical device, visual and network acceptance remain open.
+
 ## Latest scoped review — R17
 
 See [39-R17-FIELD-MAINTENANCE-REVIEW.md](39-R17-FIELD-MAINTENANCE-REVIEW.md).

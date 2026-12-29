@@ -89,14 +89,24 @@ async function assertEntityAccess(tx, principal, entityType, entityId) {
       || !UUID_RE.test(principal.employeeId ?? '')) {
     throw new DomainError('FORBIDDEN', 403, 'صلاحية الكيان مش متاحة للحساب ده.');
   }
+  if (!['visit','maintenance_card'].includes(entityType)) {
+    throw new DomainError('FORBIDDEN', 403, 'نوع المرفق مش متاح للمندوب.');
+  }
   const query = entityType === 'visit'
-    ? `SELECT v.id FROM visits v JOIN maintenance_cards c ON c.id=v.card_id
-       WHERE v.id=$1 AND v.rep_employee_id=$2 AND c.deleted_at IS NULL`
-    : `SELECT c.id FROM maintenance_cards c JOIN maintenance_orders o ON o.id=c.order_id
-       JOIN order_assignments a ON a.order_id=o.id
-       WHERE c.id=$1 AND c.deleted_at IS NULL AND a.employee_id=$2 AND a.unassigned_at IS NULL
-         AND a.status IN ('assigned','accepted','completed')`;
-  if ((await tx.query(query, [entityId, principal.employeeId])).rows.length !== 1) {
+    ? `SELECT DISTINCT v.id FROM visits v JOIN maintenance_cards c ON c.id=v.card_id
+       JOIN maintenance_orders o ON o.id=c.order_id AND o.deleted_at IS NULL
+       JOIN order_assignments a ON a.order_id=o.id AND a.unassigned_at IS NULL
+         AND a.status IN ('assigned','accepted','completed')
+       JOIN users u ON u.employee_id=a.employee_id AND u.status='active' AND u.deleted_at IS NULL
+       JOIN employees e ON e.id=u.employee_id AND e.status='active' AND e.deleted_at IS NULL
+       WHERE v.id=$1 AND v.rep_employee_id=$2 AND c.deleted_at IS NULL AND a.employee_id=$2 AND u.id=$3`
+    : `SELECT DISTINCT c.id FROM maintenance_cards c JOIN maintenance_orders o ON o.id=c.order_id AND o.deleted_at IS NULL
+       JOIN order_assignments a ON a.order_id=o.id AND a.unassigned_at IS NULL
+         AND a.status IN ('assigned','accepted','completed')
+       JOIN users u ON u.employee_id=a.employee_id AND u.status='active' AND u.deleted_at IS NULL
+       JOIN employees e ON e.id=u.employee_id AND e.status='active' AND e.deleted_at IS NULL
+       WHERE c.id=$1 AND c.deleted_at IS NULL AND a.employee_id=$2 AND u.id=$3`;
+  if ((await tx.query(query, [entityId, principal.employeeId, principal.userId])).rows.length !== 1) {
     throw new DomainError('FILE_ENTITY_FORBIDDEN', 403, 'المرفق مش تابع لزيارة أو كارت مسند للحساب ده.');
   }
 }
@@ -119,6 +129,7 @@ async function readLink(tx, linkId) {
 }
 
 async function priorOperation(tx, principal, operationId, kind, details) {
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [operationId]);
   const result = await tx.query(`SELECT file_id, actor_id, operation_kind, details FROM file_operations WHERE operation_id=$1 FOR UPDATE`, [operationId]);
   if (result.rows.length === 0) return null;
   const row = result.rows[0];
@@ -156,10 +167,10 @@ export async function attachFileLink(db, principal, input) {
   const details = { file_id: input.fileId, entity_type: input.entityType, entity_id: input.entityId, role: input.role, display_position: position };
   return db.transaction(async (tx) => {
     const prior = await priorOperation(tx, principal, input.operationId, 'attach', details);
+    await assertEntityAccess(tx, principal, input.entityType, input.entityId);
     if (prior) {
       return projectLink(await readLink(tx, prior.details.link_id));
     }
-    await assertEntityAccess(tx, principal, input.entityType, input.entityId);
     await assertMutableQuoteLink(tx,input.entityType,input.entityId);
     if (input.entityType==='workshop_order' && !(await tx.query(`SELECT id FROM workshop_orders WHERE id=$1
       AND status IN ('in_progress','quality_review','ready') FOR SHARE`,[input.entityId])).rows.length) {
@@ -228,8 +239,8 @@ export async function detachFileLink(db, principal, linkId, operationId) {
     const first = await readLink(tx, linkId);
     const details = { link_id: linkId };
     const prior = await priorOperation(tx, principal, operationId, 'detach', details);
-    if (prior) return projectLink(await readLink(tx, linkId));
     await assertEntityAccess(tx, principal, first.entity_type, first.entity_id);
+    if (prior) return projectLink(await readLink(tx, linkId));
     await assertMutableQuoteLink(tx,first.entity_type,first.entity_id);
     if (first.deleted_at) throw new DomainError('FILE_LINK_ALREADY_DELETED', 409, 'الرابط محذوف بالفعل.');
     if (principal.role !== 'admin' && first.created_by !== principal.userId) {
@@ -301,9 +312,9 @@ export async function restoreFileLink(db, principal, fileStore, linkId, operatio
     const row = await readLink(tx, linkId);
     const details = { link_id: linkId };
     const prior = await priorOperation(tx, principal, operationId, 'restore', details);
+    await assertEntityAccess(tx, principal, row.entity_type, row.entity_id);
     if (prior) return projectLink(await readLink(tx, linkId));
     if (!row.deleted_at) throw new DomainError('FILE_LINK_NOT_DELETED', 409, 'الرابط مش في سلة المحذوفات.');
-    await assertEntityAccess(tx, principal, row.entity_type, row.entity_id);
     await assertMutableQuoteLink(tx,row.entity_type,row.entity_id);
     const content = await fileStore.get(row.sha256.slice(0, 2) + '/' + row.sha256 + '.m3f', { sha256: row.sha256, byteSize: Number(row.byte_size) });
     if (!content || row.scan_state === 'rejected') throw new DomainError('FILE_RESTORE_UNAVAILABLE', 409, 'الملف مش متاح للاسترجاع الآمن.');
