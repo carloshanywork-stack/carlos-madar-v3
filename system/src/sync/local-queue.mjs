@@ -20,6 +20,12 @@ const ONLINE_FINANCE_COMMANDS = new Set([
   'expense', 'expenses', 'advance', 'settlement'
 ]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function validSession(session) {
+  return isRecord(session) && UUID_RE.test(session.userId ?? '') && UUID_RE.test(session.deviceId ?? '');
+}
+function ownedBy(operation, session) {
+  return !session || (operation.actorId === session.userId && operation.deviceId === session.deviceId);
+}
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -228,25 +234,28 @@ export async function enqueueOfflineInvoiceNumber(repository, session, {
   });
 }
 
-export async function listReadyOperations(repository, { now = Date.now(), limit = 25 } = {}) {
+export async function listReadyOperations(repository, { now = Date.now(), limit = 25, session = null } = {}) {
   if (!Number.isSafeInteger(now) || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new TypeError('invalid queue selection window');
   const operations = await repository.listOperations();
   const byId = new Map(operations.map((operation) => [operation.operationId, operation]));
   return Object.freeze(operations
-    .filter((operation) => operation.status === 'queued' && operation.nextAttemptAt <= now
-      && operation.dependencies.every((id) => byId.get(id)?.status === 'applied'))
+    .filter((operation) => ownedBy(operation, session) && operation.status === 'queued' && operation.nextAttemptAt <= now
+      && operation.dependencies.every((id) => byId.get(id)?.status === 'applied' && ownedBy(byId.get(id), session)))
     .sort((left, right) => left.createdAt - right.createdAt || left.operationId.localeCompare(right.operationId))
     .slice(0, limit));
 }
 
-export async function claimOperation(repository, operationId, { now = Date.now(), leaseMs = 60000 } = {}) {
+export async function claimOperation(repository, operationId, { now = Date.now(), leaseMs = 60000, session = null } = {}) {
   if (!UUID_RE.test(operationId ?? '') || !Number.isSafeInteger(now) || !Number.isSafeInteger(leaseMs) || leaseMs < 1000 || leaseMs > 300000) {
     throw new TypeError('invalid operation claim');
   }
   return repository.transaction(async (tx) => {
     const operation = await tx.getOperation(operationId);
-    if (!operation || operation.status !== 'queued' || operation.nextAttemptAt > now) return null;
-    const statuses = await Promise.all(operation.dependencies.map(async (id) => (await tx.getOperation(id))?.status));
+    if (!operation || !ownedBy(operation, session) || operation.status !== 'queued' || operation.nextAttemptAt > now) return null;
+    const statuses = await Promise.all(operation.dependencies.map(async (id) => {
+      const dependency = await tx.getOperation(id);
+      return dependency && ownedBy(dependency, session) ? dependency.status : null;
+    }));
     if (statuses.some((status) => status !== 'applied')) return null;
     const claimed = Object.freeze({ ...operation, status: 'sending', attempts: operation.attempts + 1, sendingAt: now, leaseUntil: now + leaseMs });
     await tx.updateOperation(claimed);
@@ -270,13 +279,13 @@ export async function recordNetworkFailure(repository, operationId, errorCode, {
   });
 }
 
-export async function recoverExpiredSending(repository, { now = Date.now() } = {}) {
+export async function recoverExpiredSending(repository, { now = Date.now(), session = null } = {}) {
   if (!Number.isSafeInteger(now)) throw new TypeError('invalid queue recovery clock');
   return repository.transaction(async (tx) => {
     const operations = await tx.listOperations();
     const recovered = [];
     for (const operation of operations) {
-      if (operation.status !== 'sending' || operation.leaseUntil > now) continue;
+      if (!ownedBy(operation, session) || operation.status !== 'sending' || operation.leaseUntil > now) continue;
       const queued = Object.freeze({ ...operation, status: 'queued', nextAttemptAt: now, sendingAt: null, leaseUntil: null, lastErrorCode: 'SENDER_LEASE_EXPIRED' });
       await tx.updateOperation(queued);
       recovered.push(queued.operationId);
@@ -334,11 +343,11 @@ export async function applyReceivedOutcome(repository, operationId) {
   });
 }
 
-export async function applyPendingReceipts(repository, { limit = 100 } = {}) {
+export async function applyPendingReceipts(repository, { limit = 100, session = null } = {}) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) throw new TypeError('invalid receipt recovery limit');
   const operations = await repository.listOperations();
   const results = [];
-  for (const operation of operations.filter((item) => item.status === 'received').slice(0, limit)) {
+  for (const operation of operations.filter((item) => ownedBy(item, session) && item.status === 'received').slice(0, limit)) {
     try {
       const applied = await applyReceivedOutcome(repository, operation.operationId);
       if (applied) results.push(Object.freeze({ operationId: applied.operationId, status: applied.status }));
@@ -377,6 +386,7 @@ async function sendWithTimeout(transport, operation, timeoutMs) {
 
 export async function syncReadyOperations(repository, {
   transport,
+  session = null,
   connectivity = 'offline',
   now = Date.now(),
   limit = 25,
@@ -392,15 +402,18 @@ export async function syncReadyOperations(repository, {
   if (!Number.isSafeInteger(baseDelayMs) || !Number.isSafeInteger(maxDelayMs) || baseDelayMs < 1 || maxDelayMs < baseDelayMs) {
     throw new TypeError('invalid sync retry schedule');
   }
+  if ((connectivity === 'online' || session !== null) && !validSession(session)) {
+    throw new DomainError('QUEUE_SESSION_REQUIRED', 401, 'جلسة المستخدم والجهاز مطلوبة لاستكمال الطابور.');
+  }
 
-  await recoverExpiredSending(repository, { now });
-  const receiptResults = await applyPendingReceipts(repository);
+  await recoverExpiredSending(repository, { now, session });
+  const receiptResults = await applyPendingReceipts(repository, { session });
   if (connectivity !== 'online') return Object.freeze(receiptResults);
 
-  const ready = await listReadyOperations(repository, { now, limit });
+  const ready = await listReadyOperations(repository, { now, limit, session });
   const results = [...receiptResults];
   for (const candidate of ready) {
-    const operation = await claimOperation(repository, candidate.operationId, { now });
+    const operation = await claimOperation(repository, candidate.operationId, { now, session });
     if (!operation) continue;
     try {
       const response = await sendWithTimeout(transport, operation, timeoutMs);

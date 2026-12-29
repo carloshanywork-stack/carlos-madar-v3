@@ -22,16 +22,21 @@ async function readBoundedJson(response) {
   }
 }
 
-export function createLoopbackSyncTransport({ tokenProvider, fetchImpl = globalThis.fetch } = {}) {
-  if (typeof tokenProvider !== 'function' || typeof fetchImpl !== 'function') {
-    throw new TypeError('loopback sync transport requires a token provider and fetch implementation');
+export function createLoopbackSyncTransport({ sessionProvider, fetchImpl = globalThis.fetch } = {}) {
+  if (typeof sessionProvider !== 'function' || typeof fetchImpl !== 'function') {
+    throw new TypeError('loopback sync transport requires a session provider and fetch implementation');
   }
   return async function sendQueuedOperation(operation, { signal } = {}) {
     if (!operation || typeof operation !== 'object' || typeof operation.command !== 'string'
         || !operation.envelope || typeof operation.envelope !== 'object' || !operation.payload || typeof operation.payload !== 'object') {
       throw new DomainError('SYNC_OPERATION_INVALID', 400, 'العملية المحلية مش بصيغة صالحة للإرسال.');
     }
-    const token = await tokenProvider();
+    const session = await sessionProvider();
+    if (!session) throw new DomainError('SYNC_SESSION_REQUIRED', 401, 'جلسة V3 المحلية مش متاحة للمزامنة.');
+    if (session.userId !== operation.actorId || session.deviceId !== operation.deviceId) {
+      throw new DomainError('SYNC_SESSION_MISMATCH', 403, 'العملية تخص مستخدم أو جهاز مختلف.');
+    }
+    const token = session.accessToken;
     if (typeof token !== 'string' || !ACCESS_TOKEN_RE.test(token)) {
       throw new DomainError('SYNC_SESSION_REQUIRED', 401, 'جلسة V3 المحلية مش متاحة للمزامنة.');
     }
@@ -58,6 +63,12 @@ export function createLoopbackSyncTransport({ tokenProvider, fetchImpl = globalT
         || !body.results[0]?.response || body.results[0].response.operationId !== operation.operationId) {
       throw new DomainError('SYNC_RESPONSE_INVALID', 502, 'رد المزامنة مش مطابق للعملية المحلية.');
     }
-    return body.results[0].response;
+    const receipt = body.results[0].response;
+    // Domain responses may include display details and a duplicate flag.
+    // Persist only the receipt fields accepted by the local queue.
+    const fields = { applied: ['entityVersion'], pending_admin: ['approvalId'],
+      conflict: ['conflictId','currentVersion'], rejected: ['errorCode'] }[receipt.status];
+    if (!fields) throw new DomainError('SYNC_RESPONSE_INVALID', 502, 'حالة إيصال المزامنة غير صالحة.');
+    return Object.fromEntries(['operationId','entityType','entityId','status',...fields].map(key => [key,receipt[key]]));
   };
 }

@@ -1,5 +1,9 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md).
+> Continue on main. Preserve untracked handoff documents. Use the guarded
+> offline suite. D120 and scenario H still require real browser acceptance.
+
 > Latest scoped review: [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md).
 > Continue on main. Preserve untracked handoff documents. Phase 13 physical
 > recovery and visual acceptance remain open.

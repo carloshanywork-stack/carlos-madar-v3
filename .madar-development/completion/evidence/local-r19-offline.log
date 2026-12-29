@@ -1,0 +1,28 @@
+PASS offline guard blocks CJS, named ESM, direct child and worker launch before execution
+PASS D120 real draft save, lost acknowledgement, conflict review and queued replay preserve one effect
+PASS local draft recovery preserves the exact unacknowledged request and isolates users
+PASS local queue writes a safe mutation and its operation atomically and idempotently
+PASS dependent operations wait for applied receipts; receipts remain stored after server acknowledgement
+PASS network retry uses backoff without changing the operation id and expired send leases recover
+PASS financial operations offline remain unnumbered drafts and authority fields never enter the queue
+PASS server receipts must match an in-flight operation and use a known result state
+PASS sync worker times out safely, preserves the operation id, and applies a later receipt
+PASS sync worker applies a saved receipt on the next local pass without resending it
+PASS command center workshop toggle updates visibility, accessibility and remembered state
+PASS command center layout selection activates or resets and refreshes
+PASS command center customization opens with the active device scope and refresh callback
+PASS quote calculation sends linked material and service-only product with monthly basis
+PASS an edit while calculation is pending discards the stale response
+PASS supplier charges and a reasoned price override are submitted independently
+PASS automatic packaging submits actual roll settings and parcel limits
+PASS sheet toggle loads active materials once and add buttons append their rows
+PASS material reconciliation button submits the issue id and entered quantities
+PASS timer button opens its own dialog without an unrelated action variable
+PASS production and sheet controls submit the selected order and parsed geometry
+PASS H synthetic photo controls send the chosen decision and retain errors on denial
+PASS H role-dependent workflow template exposes only applicable actions
+PASS H theme toggle handler updates document state and CSS declares RTL, breakpoints and A4 print
+PASS source discovery never claims an interaction and keeps IDs across line changes
+PASS repeated controls receive distinct source identifiers
+PASS R18 actual upload/download handlers recover lost replies and recheck assignment after synthetic restore
+SUMMARY {"tests":27,"failed":0,"passed":27,"cancelled":0,"skipped":0,"todo":0,"topLevel":27,"suites":0}

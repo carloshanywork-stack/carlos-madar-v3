@@ -244,7 +244,7 @@ test('sync worker times out safely, preserves the operation id, and applies a la
   await enqueueOperation(repository, session, operation(id), { now: 1000 });
   let timedOut = false;
   const first = await syncReadyOperations(repository, {
-    connectivity: 'online',
+    connectivity: 'online', session,
     now: 1100,
     timeoutMs: 10,
     baseDelayMs: 200,
@@ -262,14 +262,14 @@ test('sync worker times out safely, preserves the operation id, and applies a la
 
   let sends = 0;
   const early = await syncReadyOperations(repository, {
-    connectivity: 'online', now: 1299, timeoutMs: 50,
+    connectivity: 'online', session, now: 1299, timeoutMs: 50,
     transport: async () => { sends += 1; throw new Error('must not send early'); }
   });
   assert.deepEqual(early, []);
   assert.equal(sends, 0);
 
   const resumed = await syncReadyOperations(repository, {
-    connectivity: 'online', now: 1300, timeoutMs: 50,
+    connectivity: 'online', session, now: 1300, timeoutMs: 50,
     transport: async (claimed) => {
       sends += 1;
       assert.equal(claimed.operationId, id);

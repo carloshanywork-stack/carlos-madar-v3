@@ -45,6 +45,7 @@ class MemoryQueueRepository {
 
 function operation() {
   return {
+    actorId: '11111111-1111-4111-8111-111111111111', deviceId: '22222222-2222-4222-8222-222222222222',
     operationId: randomUUID(),
     command: 'maintenance.visit.start',
     envelope: { operationId: randomUUID(), entityType: 'visit', entityId: randomUUID(), schemaVersion: 1, occurredAt: new Date().toISOString() },
@@ -52,12 +53,16 @@ function operation() {
   };
 }
 
+function syntheticSession(item, token) {
+  return { userId: item.actorId, deviceId: item.deviceId, accessToken: token.repeat(43) };
+}
+
 test('loopback sync transport sends one bounded operation only to the fixed V3 API', async () => {
   const item = operation();
   item.envelope.operationId = item.operationId;
   let request;
   const transport = createLoopbackSyncTransport({
-    tokenProvider: async () => 'A'.repeat(43),
+    sessionProvider: async () => syntheticSession(item, 'A'),
     fetchImpl: async (url, options) => {
       request = { url, options };
       const payload = JSON.parse(options.body);
@@ -89,18 +94,18 @@ test('loopback sync transport sends one bounded operation only to the fixed V3 A
 test('loopback sync transport rejects missing sessions, mismatched receipts, and remote redirects', async () => {
   const item = operation();
   let requests = 0;
-  const missingSession = createLoopbackSyncTransport({ tokenProvider: async () => null, fetchImpl: async () => { requests += 1; } });
+  const missingSession = createLoopbackSyncTransport({ sessionProvider: async () => null, fetchImpl: async () => { requests += 1; } });
   await assert.rejects(() => missingSession(item), (error) => error.code === 'SYNC_SESSION_REQUIRED');
   assert.equal(requests, 0);
 
   const mismatch = createLoopbackSyncTransport({
-    tokenProvider: async () => 'B'.repeat(43),
+    sessionProvider: async () => syntheticSession(item, 'B'),
     fetchImpl: async () => ({ ok: true, headers: { get: () => null }, text: async () => JSON.stringify({ results: [] }) })
   });
   await assert.rejects(() => mismatch(item), (error) => error.code === 'SYNC_RESPONSE_INVALID');
 
   const rejected = createLoopbackSyncTransport({
-    tokenProvider: async () => 'B'.repeat(43),
+    sessionProvider: async () => syntheticSession(item, 'B'),
     fetchImpl: async (_url, options) => {
       assert.equal(options.redirect, 'error');
       return { ok: false, headers: { get: () => null }, text: async () => JSON.stringify({ error: { code: 'UNAUTHENTICATED' } }) };
@@ -158,8 +163,8 @@ test('encrypted local queue worker sends through authenticated V3 HTTP loopback 
     };
     await enqueueOperation(repository, { userId: loggedIn.userId, deviceId: loggedIn.deviceId }, draft, { connectivity: 'offline', now: 1000 });
     const worker = await syncReadyOperations(repository, {
-      connectivity: 'online', now: 1100,
-      transport: createLoopbackSyncTransport({ tokenProvider: async () => loggedIn.accessToken })
+      connectivity: 'online', session: { userId: loggedIn.userId, deviceId: loggedIn.deviceId }, now: 1100,
+      transport: createLoopbackSyncTransport({ sessionProvider: async () => loggedIn })
     });
     assert.deepEqual(worker, [{ operationId, status: 'applied' }]);
     assert.equal((await repository.state.operations.get(operationId)).receipt.status, 'applied');

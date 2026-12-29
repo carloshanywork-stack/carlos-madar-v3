@@ -1,5 +1,11 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R19
+
+See [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md).
+The focused guarded suite passed 27/27. Synthetic effects cover 51/763 controls.
+Real visual, device and network acceptance remain open.
+
 ## Latest scoped review — R18
 
 See [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md).

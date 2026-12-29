@@ -1,5 +1,9 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md)
+> passed 27/27 focused guarded tests, 10/10 R18 recorder checks and 345 syntax
+> checks. The default test command runs the curated offline suite.
+
 > [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md)
 > passed 10/10 focused guarded tests. Synthetic handler and in-memory restore
 > evidence only. See the review for the legacy scanner run and limits.

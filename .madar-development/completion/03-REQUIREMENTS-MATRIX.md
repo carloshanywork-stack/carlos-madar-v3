@@ -1,5 +1,9 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
+> [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md)
+> records scoped draft recovery, test isolation and synthetic interface evidence.
+> Browser, physical device and full visual acceptance remain open.
+
 > [R18 offline transfer recovery](40-R18-OFFLINE-TRANSFER-RECOVERY-REVIEW.md)
 > adds scoped evidence for phase 13 and SCENARIO F attachment recovery.
 > The synthetic handler test does not certify rendered controls, physical
@@ -147,7 +151,7 @@
 | D117 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D118 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D119 | 02 | `system/src/` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D120 | 13 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
+| D120 | 13 | `system/apps/web/assets/quote-draft-recovery.mjs`; `system/src/sync/local-queue.mjs` | YES (in-memory) | YES | PARTIAL (synthetic) | YES | YES | PARTIAL | NO | N/A | PARTIAL — R19 autosave, conflict review and owner-bound queue retry; real browser and device pending |
 | D121 | 11 | `system/src/dashboard/command-center-service.mjs` | YES (`readSafeSource`) | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (unavailable fallback) |
 | D122 | 12B | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs; app.mjs` | YES (`user_table_preferences`) | YES (sync op + overview) | YES (bound to `invoices`/`workshop_orders`/`quotations`) | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + 3 tables bound) |
 | D123 | 12B | `system/src/dashboard/global-search-service.mjs; v5-workflows.mjs; app.mjs` | YES (assignment join) | YES (`GET /api/v3/search`) | YES (dropdown) | YES | YES (2-rep isolation) | NO | NO | N/A | VERIFIED LOCALLY (strict RBAC isolation) |
@@ -213,7 +217,7 @@ Total Defects Tracked: **36**
 | E — Payroll | VERIFIED LOCALLY (DB + API + UI) | `calculator.mjs` + `attendance-service.mjs` + offline `.xlsx` (`jszip`) + `D006` salary corrections wired |
 | F — Maintenance | PARTIAL / PHYSICAL DEVICE BLOCKED | R17 covers CIB creation, assignment, synthetic visit sync, review, report snapshot and radar. Physical GPS/camera, device transfer and visual acceptance pending. |
 | G — Role Privacy | VERIFIED LOCALLY | `rbac-privacy-audit.test.mjs` + `recordMaterialShortage` + `createDefectReviewCase` redaction |
-| H — UI Acceptance | IN PROGRESS | 490 live control constructors discovered / 0 inline styles; static audit passed; full browser sweep pending |
+| H — UI Acceptance | IN PROGRESS | R19 records 51/763 scoped synthetic effects; RTL, breakpoints, themes and print CSS checked statically; visual browser sweep pending |
 
 ## Current local integration review
 

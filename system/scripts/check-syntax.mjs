@@ -1,6 +1,6 @@
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { Script, SourceTextModule } from 'node:vm';
 
 const root = resolve('.');
 const roots = ['apps', 'src', 'scripts', 'test'];
@@ -23,7 +23,13 @@ for (const name of roots) {
 }
 
 for (const file of files) {
-  const result = spawnSync(process.execPath, ['--check', file], { stdio: 'inherit' });
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  const source = (await readFile(file, 'utf8')).replace(/^#![^\n]*(?:\n|$)/, '');
+  try {
+    if (extname(file) === '.cjs') new Script(source, { filename: file });
+    else new SourceTextModule(source, { identifier: file });
+  } catch (error) {
+    console.error(file, error.message);
+    process.exitCode = 1;
+  }
 }
-process.stdout.write('Syntax check passed for ' + files.length + ' local modules.\n');
+if (!process.exitCode) process.stdout.write('Syntax check passed for ' + files.length + ' local modules.\n');

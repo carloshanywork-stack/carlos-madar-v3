@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process';
+import '../scripts/offline-test-guard.cjs';
+import { run } from 'node:test';
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -11,9 +12,21 @@ const files = [
   'test/api/file-transfers.test.mjs',
   'test/db/schema-draft.test.mjs'
 ];
-const run = spawnSync(process.execPath, ['--require','./scripts/offline-test-guard.cjs',
-  '--test','--test-concurrency=1', ...files], { cwd: system, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
-if (run.error || run.status !== 0) throw new Error(run.error?.message ?? run.stdout + '\n' + run.stderr);
-const log = (run.stdout + '\n' + run.stderr).trimEnd().replaceAll('\r\n','\n') + '\n';
-await writeFile(resolve(system, '../.madar-development/completion/evidence/local-r18-offline-transfer.log'), log);
+const lines = [];
+let failed = false;
+for await (const event of run({ files: files.map(path => resolve(system, path)), isolation: 'none', concurrency: 1 })) {
+  if (event.type === 'test:pass' || event.type === 'test:fail') {
+    lines.push((event.type === 'test:pass' ? 'PASS ' : 'FAIL ') + event.data.name);
+    if (event.type === 'test:fail') failed = true;
+  }
+  if (event.type === 'test:summary' && event.data.file == null) {
+    lines.push('SUMMARY ' + JSON.stringify(event.data.counts));
+    if (!event.data.success) failed = true;
+  }
+}
+const log = lines.join('\n') + '\n';
+if (failed) throw new Error(log);
+if (!process.argv.includes('--check-only')) {
+  await writeFile(resolve(system, '../.madar-development/completion/evidence/local-r18-offline-transfer.log'), log);
+}
 process.stdout.write(log);
