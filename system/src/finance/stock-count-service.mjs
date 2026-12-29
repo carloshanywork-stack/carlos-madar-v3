@@ -97,12 +97,16 @@ export async function createStockCountSession(db, principal, input) {
     `, [countId, warehouseId, principal.userId, operationId]);
 
     const summary = [];
+    const counted = new Set();
     for (const [idx, line] of lines.entries()) {
       const materialId = UUID_RE.test(line?.materialId ?? '') ? line.materialId : null;
       const offcutId = UUID_RE.test(line?.offcutId ?? '') ? line.offcutId : null;
       if ((materialId === null) === (offcutId === null)) {
         invalid(`السطر ${idx + 1}: حدد خامة أو باقٍ واحد فقط.`, `lines.${idx}`);
       }
+      const key = materialId ?? offcutId;
+      if (counted.has(key)) invalid('الخامة أو الباقي مكرر في نفس الجرد.', `lines.${idx}`);
+      counted.add(key);
       const observedQty = Number(line?.observedQuantity);
       if (!Number.isFinite(observedQty) || observedQty < 0) {
         invalid(`السطر ${idx + 1}: الكمية الفعلية يجب أن تكون رقمًا غير سالب.`, `lines.${idx}.observedQuantity`);
@@ -157,6 +161,23 @@ export async function approveStockCountAdjustment(db, principal, countId, { reas
       FROM stock_count_lines
       WHERE stock_count_id = $1
     `, [countId]);
+
+    if (linesRes.rows.some(l => Number(l.observed_qty) !== Number(l.expected_qty))
+        && (typeof reason !== 'string' || reason.trim().length < 3 || reason.length > 500)) {
+      throw new DomainError('STOCK_COUNT_REASON_REQUIRED', 400, 'اكتب سبب اعتماد فرق الجرد.');
+    }
+    // Reject a stale count before posting any adjustment. Lock in stable order.
+    for (const line of [...linesRes.rows].sort((a,b) => String(a.material_id ?? a.offcut_id).localeCompare(String(b.material_id ?? b.offcut_id)))) {
+      if (line.material_id) {
+        await tx.query('SELECT id FROM materials WHERE id=$1 FOR UPDATE', [line.material_id]);
+        const balance = (await tx.query('SELECT COALESCE(SUM(quantity_delta),0)::text AS qty FROM stock_movements WHERE warehouse_id=$1 AND material_id=$2',
+          [sc.warehouse_id,line.material_id])).rows[0].qty;
+        if (Number(balance).toFixed(4) !== Number(line.expected_qty).toFixed(4))
+          throw new DomainError('STOCK_COUNT_STALE', 409, 'رصيد المخزون اتغير بعد العد. اعمل جرد جديد قبل الاعتماد.');
+      } else if (line.offcut_id && Number(line.observed_qty) !== Number(line.expected_qty)) {
+        throw new DomainError('STOCK_COUNT_OFFCUT_REVIEW_REQUIRED', 409, 'فرق الباقي يحتاج تسوية مستقلة قبل اعتماد الجرد.');
+      }
+    }
 
     let adjustmentsPosted = 0;
     const movements = [];

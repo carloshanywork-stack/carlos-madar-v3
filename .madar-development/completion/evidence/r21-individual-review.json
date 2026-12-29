@@ -1,0 +1,2046 @@
+{
+  "method": "Individual scoped assertions matched to the guarded run. No scoped pass certifies a whole decision.",
+  "testRunFailed": false,
+  "testSummary": {
+    "tests": 309,
+    "failed": 0,
+    "passed": 306,
+    "cancelled": 0,
+    "skipped": 3,
+    "todo": 0,
+    "topLevel": 292,
+    "suites": 0
+  },
+  "selection": {
+    "fullFiles": 108,
+    "scopedFiles": 3,
+    "excludedFiles": 29
+  },
+  "priorCounts": {
+    "decisions": {
+      "HISTORICAL_SCOPE": 62,
+      "PARTIAL_REVIEW": 65,
+      "DOCUMENTED_SCOPE": 1
+    },
+    "defects": {
+      "PARTIAL_REVIEW": 35,
+      "EXTERNAL_BLOCKED": 1
+    },
+    "scenarios": {
+      "PARTIAL_REVIEW": 8
+    },
+    "phases": {
+      "PARTIAL_REVIEW": 18
+    },
+    "primaryPhases": 16,
+    "subphases": [
+      "12A",
+      "12B"
+    ]
+  },
+  "counts": {
+    "SCOPED_PASS": 62,
+    "LOCAL_REVIEW_REQUIRED": 3
+  },
+  "externalChecks": 7,
+  "decisions": [
+    {
+      "id": "D002",
+      "requirement": "Optional configurable tax added on top of selling price.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/r21-pricing-document-parity.test.mjs",
+        "line": 10,
+        "test": "R21 legacy sheet quote retains exact rounded total, shipping and tax in print and invoice",
+        "observed": "Frozen legacy tax and shipping match the invoice and HTML totals."
+      },
+      "remaining": "Check native PDF output and every tax-rate variant.",
+      "externalCheck": null
+    },
+    {
+      "id": "D003",
+      "requirement": "Smart configurable commercial rounding; preserve cost to the piaster; allow manual override.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 81,
+        "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard",
+        "observed": "Commercial rounding boundaries and unchanged exact multiples."
+      },
+      "remaining": "Verify manual override across all UI and rounding variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D004",
+      "requirement": "Last purchase price for consumption cost & profitability; selling uses approved reference price.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/inventory-revaluation-service.mjs",
+          "sha256": "7bcd7cddfaf232ff84678feeba64bc0d65e1e122e77ea091d206f6492672c8f8"
+        },
+        {
+          "path": "src/finance/inventory-valuation.mjs",
+          "sha256": "c6dcd3b1c99160acdb41957683fa9096fd36ee3eb5db86714c3320b2538ca6f2"
+        }
+      ],
+      "evidence": {
+        "file": "test/finance/inventory-custody-service.test.mjs",
+        "line": 97,
+        "test": "latest purchase revalues remaining stock without rewriting prior issues or reference prices",
+        "observed": "Remaining stock is revalued and prior issues and reference price are preserved."
+      },
+      "remaining": "Verify every material unit and irregular remainder valuation path.",
+      "externalCheck": null
+    },
+    {
+      "id": "D005",
+      "requirement": "Revalue reusable offcuts by last purchase price while keeping original cost & revaluation date.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/inventory-revaluation-service.mjs",
+          "sha256": "7bcd7cddfaf232ff84678feeba64bc0d65e1e122e77ea091d206f6492672c8f8"
+        },
+        {
+          "path": "src/finance/inventory-valuation.mjs",
+          "sha256": "c6dcd3b1c99160acdb41957683fa9096fd36ee3eb5db86714c3320b2538ca6f2"
+        }
+      ],
+      "evidence": {
+        "file": "test/finance/inventory-custody-service.test.mjs",
+        "line": 97,
+        "test": "latest purchase revalues remaining stock without rewriting prior issues or reference prices",
+        "observed": "Offcut value changes while prior issued costs remain frozen."
+      },
+      "remaining": "Verify irregular offcut review and all valuation postings.",
+      "externalCheck": null
+    },
+    {
+      "id": "D007",
+      "requirement": "Financial months remain continuously open with full audit history of edits.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/open-period.mjs",
+          "sha256": "d82d44bc76b7bf088f93a719c3a171a9e57f4c949b76719ad1bcfc4df14cca8c"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+        "line": 13,
+        "test": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit",
+        "observed": "Missing periods open and closed periods reopen with audit."
+      },
+      "remaining": "Review all historical edit paths and correction impact.",
+      "externalCheck": null
+    },
+    {
+      "id": "D008",
+      "requirement": "Ready-to-use editable chart of accounts & expense categories.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/account-catalog-service.mjs",
+          "sha256": "79d958998d6ad1d3c32aaa41067405f3a50500a87f69b17f1b5b27af071ddd04"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/r20-pricing-guards.test.mjs",
+        "line": 12,
+        "test": "R20 account mapping requires a compatible active account and explicit review",
+        "observed": "Inactive or incompatible mappings require review before posting."
+      },
+      "remaining": "Owner must approve real account mappings and categories.",
+      "externalCheck": null
+    },
+    {
+      "id": "D009",
+      "requirement": "Direct login from new devices with username/password; no mandatory prior device approval.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/auth/sessions.mjs",
+          "sha256": "8c07c3909a27aaf0150164c66b8c457ef26f90985c5aac029dd68dcda05dd889"
+        }
+      ],
+      "evidence": {
+        "file": "test/auth/sessions.test.mjs",
+        "line": 157,
+        "test": "auto-registers a new device directly under D009 and logs audit entry",
+        "observed": "New device login registers directly and records audit."
+      },
+      "remaining": "Physical new-device login remains untested.",
+      "externalCheck": "Physical device or visual acceptance remains outside this run."
+    },
+    {
+      "id": "D010",
+      "requirement": "Show estimated & actual profit plus variance causes per work order.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/cost-comparison-service.mjs",
+          "sha256": "f85e27107174bc0600640b6b0d6e4007aef6be08aed4ab24efd7b93cf0877b1c"
+        },
+        {
+          "path": "src/workshop/cost-approval-service.mjs",
+          "sha256": "dad60dc646099c112dc92355e96941d1c4f42e0019f1e4c689117c38c2da8746"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 276,
+        "test": "Final cost approval requires delivery, preserves history and detects later cost changes",
+        "observed": "Final cost approval preserves history and detects subsequent changes."
+      },
+      "remaining": "Verify all report and UI profit variance causes.",
+      "externalCheck": null
+    },
+    {
+      "id": "D011",
+      "requirement": "Round once on complete quotation total before tax; show rounding adjustment.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 33,
+        "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+        "observed": "Rounding adjustment is applied to the quote total before tax."
+      },
+      "remaining": "Check visual display of rounding in all document variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D012",
+      "requirement": "Configurable rounding steps up: `<1000 → 5`, `<10000 → 10`, `<50000 → 50`, `>=50000 → 100`. Exact multiples unchanged.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 81,
+        "test": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard",
+        "observed": "Tier boundary and exact-multiple rounding assertions."
+      },
+      "remaining": "Review custom tier configuration through the UI.",
+      "externalCheck": null
+    },
+    {
+      "id": "D013",
+      "requirement": "Post-approval order change uses linked change order with customer & admin approval preserving original.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 428,
+        "test": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits",
+        "observed": "Linked changes require both approvals and reject invalid quantity or duplicate decisions."
+      },
+      "remaining": "Review all change-order rollback and permission variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D015",
+      "requirement": "Manual promised delivery date per order.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/production-tracking-service.mjs",
+          "sha256": "bcb89f456e81a72a489a49876fe73130cbd9592bc079804a3c0a7fc0b6facc26"
+        },
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+        "line": 117,
+        "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+        "observed": "Manual promised dates are read by admin and worker views."
+      },
+      "remaining": "Verify manual date editing in all interfaces.",
+      "externalCheck": null
+    },
+    {
+      "id": "D016",
+      "requirement": "Configurable delivery reminder (default 1 day before) + overdue orders in Command Center.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/production-tracking-service.mjs",
+          "sha256": "bcb89f456e81a72a489a49876fe73130cbd9592bc079804a3c0a7fc0b6facc26"
+        },
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+        "line": 117,
+        "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+        "observed": "Lead time and overdue status appear in command-center data."
+      },
+      "remaining": "Visual reminder presentation remains unverified.",
+      "externalCheck": "Physical device or visual acceptance remains outside this run."
+    },
+    {
+      "id": "D017",
+      "requirement": "Company bears full manufacturing defect repair/replacement cost linked to original order profitability.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/cost-approval-service.mjs",
+          "sha256": "dad60dc646099c112dc92355e96941d1c4f42e0019f1e4c689117c38c2da8746"
+        },
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        }
+      ],
+      "evidence": {
+        "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+        "line": 903,
+        "test": "R12 workshop changes, carrier delivery and partial complaint persist their separate effects",
+        "observed": "Partial defect review links repair cost to the original order."
+      },
+      "remaining": "Physical quality review remains manual.",
+      "externalCheck": null
+    },
+    {
+      "id": "D018",
+      "requirement": "Configurable debt aging alerts at 7, 14, 30 days from actual delivery.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/sales-invoice-service.mjs",
+          "sha256": "ed41c870600b000d7f084fd70cb6f22f22ebda2c866c924a5d397b65be8c3799"
+        },
+        {
+          "path": "src/dashboard/command-center-service.mjs",
+          "sha256": "33ac1dcf55b86cd36c22b54ae4489424bdd3e7a048fec2ca7d9d40c6cc841c6b"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v53-full-integration.test.mjs",
+        "line": 23,
+        "test": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently",
+        "observed": "Undelivered orders are excluded and repeated reminders are idempotent."
+      },
+      "remaining": "Review all alert scheduling and delivery date boundaries.",
+      "externalCheck": null
+    },
+    {
+      "id": "D019",
+      "requirement": "Discount order: line discounts → quote discount → commercial rounding → tax.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 33,
+        "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+        "observed": "Line discount precedes quote discount, rounding and tax."
+      },
+      "remaining": "Review fixed and percentage discount combinations.",
+      "externalCheck": null
+    },
+    {
+      "id": "D020",
+      "requirement": "Fixed EGP or percentage discount allowed at both product and quote levels.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 33,
+        "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+        "observed": "Fixed quote discount and percentage line discount are exercised."
+      },
+      "remaining": "Review quote-level percentage and line-level fixed discounts.",
+      "externalCheck": null
+    },
+    {
+      "id": "D021",
+      "requirement": "Freeze order material cost at withdrawal; apply latest purchase price to remaining & future issues.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/inventory-valuation.mjs",
+          "sha256": "c6dcd3b1c99160acdb41957683fa9096fd36ee3eb5db86714c3320b2538ca6f2"
+        },
+        {
+          "path": "src/finance/workshop-material-service.mjs",
+          "sha256": "b2273d9c094016acdf6ef8cf290eb613db417027415546ec1870b18c7e097682"
+        }
+      ],
+      "evidence": {
+        "file": "test/finance/inventory-custody-service.test.mjs",
+        "line": 97,
+        "test": "latest purchase revalues remaining stock without rewriting prior issues or reference prices",
+        "observed": "Previous issue retains its cost after a new purchase."
+      },
+      "remaining": "Verify all issue units and historical snapshots.",
+      "externalCheck": null
+    },
+    {
+      "id": "D022",
+      "requirement": "Block treasury payout when cash balance is insufficient.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/treasury-service.mjs",
+          "sha256": "832fb48de86a78759fe9f27bc366145f4910cce404c6923fec5a13bf38c51dd3"
+        },
+        {
+          "path": "src/finance/custody-settlement-service.mjs",
+          "sha256": "9138c3b1dd6ea7e92d7130ac66c8898c25de8de23fd16daeb740fd219a4927ea"
+        }
+      ],
+      "evidence": {
+        "file": "test/finance/inventory-custody-service.test.mjs",
+        "line": 141,
+        "test": "cash custody accounts remain independent and rejected or repeated advances do not move money",
+        "observed": "Rejected and repeated advances leave cash unchanged."
+      },
+      "remaining": "Review all treasury payout routes.",
+      "externalCheck": null
+    },
+    {
+      "id": "D023",
+      "requirement": "No personal owner-funding workflow in current scope.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/treasury-service.mjs",
+          "sha256": "832fb48de86a78759fe9f27bc366145f4910cce404c6923fec5a13bf38c51dd3"
+        },
+        {
+          "path": "src/finance/custody-settlement-service.mjs",
+          "sha256": "9138c3b1dd6ea7e92d7130ac66c8898c25de8de23fd16daeb740fd219a4927ea"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+        "line": 57,
+        "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+        "observed": "Server source check finds no owner-funding route."
+      },
+      "remaining": "Owner funding is outside scope; review any indirect routes.",
+      "externalCheck": null
+    },
+    {
+      "id": "D024",
+      "requirement": "One-click customer approval confirmation with optional proof, actor, and timestamp.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/quotation-approval-service.mjs",
+          "sha256": "7c224f7438f98a482f5485bd99c42d53b295f1c91a79703098c5b12b4e7c7233"
+        }
+      ],
+      "evidence": {
+        "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+        "line": 899,
+        "test": "Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost",
+        "observed": "Approval creates the order and deposit with retry protection."
+      },
+      "remaining": "Customer proof is manually supplied; review optional attachment variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D025",
+      "requirement": "Order sorting: urgent first, then nearest promised delivery date.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+        "line": 117,
+        "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+        "observed": "Urgency precedes nearest delivery date in the tested lists."
+      },
+      "remaining": "Visual sorting on physical devices remains unverified.",
+      "externalCheck": "Physical device or visual acceptance remains outside this run."
+    },
+    {
+      "id": "D027",
+      "requirement": "Discounts apply to products only; shipping stays separate.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 33,
+        "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+        "observed": "Shipping remains outside product discounts and KPI."
+      },
+      "remaining": "Review taxable shipping variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D028",
+      "requirement": "Post-delivery defect review covers affected pieces only (product, qty, reason, photos, linked order).",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        }
+      ],
+      "evidence": {
+        "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+        "line": 903,
+        "test": "R12 workshop changes, carrier delivery and partial complaint persist their separate effects",
+        "observed": "Partial complaint links affected quantity, photo and repair or refund."
+      },
+      "remaining": "Physical image and visual review remain unverified.",
+      "externalCheck": "Physical device or visual acceptance remains outside this run."
+    },
+    {
+      "id": "D048",
+      "requirement": "Physical count variance requires admin approval, reason, and movement log.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/stock-count-service.mjs",
+          "sha256": "52930aab2ff1f33685aa734521374ff690a45483ffd51ca3f02aa3e2ead7e7fb"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/r21-stock-count.test.mjs",
+        "line": 7,
+        "test": "R21 stock count requires reason and current balance, posts once with audit",
+        "observed": "Stale counts and missing reasons reject; approved variance posts once with audit."
+      },
+      "remaining": "Offcut count variances require separate review; cross-writer concurrency is not proven.",
+      "externalCheck": null
+    },
+    {
+      "id": "D049",
+      "requirement": "Versioned pricing/rounding/discount rules; drafts refresh with diff, sent quotes frozen.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/pricing-policy-service.mjs",
+          "sha256": "82908ae497a38c2ea9dacac116322016a5bd76ea269ba515e0491c37bf4d6a34"
+        },
+        {
+          "path": "src/workshop/quotation-material-repricing.mjs",
+          "sha256": "ddd8dbd35a829414c0902ac9f38240522a32907bdf1403c2b475ef647e935f07"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 105,
+        "test": "Policy activation reprices drafts with history and preserves presented quotations",
+        "observed": "Draft prices change with history while presented quotes stay frozen."
+      },
+      "remaining": "Review all policy revisions and draft notification variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D050",
+      "requirement": "Reject discounts > product value; margin `< 25%` requires explicit admin approval + reason.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        },
+        {
+          "path": "src/workshop/quotation-approval-service.mjs",
+          "sha256": "7c224f7438f98a482f5485bd99c42d53b295f1c91a79703098c5b12b4e7c7233"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/r20-pricing-guards.test.mjs",
+        "line": 86,
+        "test": "R20 exact margin threshold cannot be bypassed by display rounding",
+        "observed": "A margin just below 25 percent requires approval even at display boundaries."
+      },
+      "remaining": "Review discount limits in every UI entry path.",
+      "externalCheck": null
+    },
+    {
+      "id": "D051",
+      "requirement": "Allocate quote discount & rounding adjustment proportionally across eligible products with piaster tie-break.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        },
+        {
+          "path": "src/workshop/quotation-approval-service.mjs",
+          "sha256": "7c224f7438f98a482f5485bd99c42d53b295f1c91a79703098c5b12b4e7c7233"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 33,
+        "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+        "observed": "Piaster allocation of discount and rounding reconciles to product totals."
+      },
+      "remaining": "Review zero-base and equal-remainder allocation variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D052",
+      "requirement": "Workshop sales target = net issued sales after discounts & rounding, before tax, excluding shipping.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/dashboard/workshop-target-kpi.mjs",
+          "sha256": "4c9d9a0b31d02918d4d8070d6d4e183f43f2efbb6b170b3f69de8963fe72e058"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+        "line": 33,
+        "test": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+        "observed": "Workshop KPI excludes tax and shipping after allocation."
+      },
+      "remaining": "Review monthly report boundaries and cancellations.",
+      "externalCheck": null
+    },
+    {
+      "id": "D053",
+      "requirement": "Monthly report deducts actual fixed expenses once and reconciles against allocated overhead.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/finance-report-service.mjs",
+          "sha256": "b752a5d0f89648068f4698e86471db1c10312d125d64940aa72c1a747f74c3ea"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+        "line": 57,
+        "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+        "observed": "Monthly profit subtracts fixed expenses once after reversing allocated overhead."
+      },
+      "remaining": "Review all monthly report formats and actual fixed-cost reconciliation.",
+      "externalCheck": null
+    },
+    {
+      "id": "D054",
+      "requirement": "Reopen final cost settlement with documented reason keeping prior & new snapshot; customer price unchanged.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/cost-approval-service.mjs",
+          "sha256": "dad60dc646099c112dc92355e96941d1c4f42e0019f1e4c689117c38c2da8746"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 276,
+        "test": "Final cost approval requires delivery, preserves history and detects later cost changes",
+        "observed": "A later cost change is detected while the approved snapshot remains."
+      },
+      "remaining": "Review all reopen and subsequent settlement variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D055",
+      "requirement": "Editing approved prior-month entry preserves history, versions, and correction impact.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/open-period.mjs",
+          "sha256": "d82d44bc76b7bf088f93a719c3a171a9e57f4c949b76719ad1bcfc4df14cca8c"
+        },
+        {
+          "path": "src/finance/finance-report-service.mjs",
+          "sha256": "b752a5d0f89648068f4698e86471db1c10312d125d64940aa72c1a747f74c3ea"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+        "line": 13,
+        "test": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit",
+        "observed": "Reopening a closed month produces an audit entry."
+      },
+      "remaining": "Period reopening audit does not prove every prior-month edit and report refresh.",
+      "externalCheck": null
+    },
+    {
+      "id": "D056",
+      "requirement": "Archive/deactivate referenced clients, materials, employees instead of hard delete.",
+      "classification": "LOCAL_REVIEW_REQUIRED",
+      "sourceLeads": [
+        {
+          "path": "src/maintenance/client-master-service.mjs",
+          "sha256": "a5d1ed0202cffe98e1aae407afb3bddf45d39cccc309dd3b65433678f8e80b2c"
+        },
+        {
+          "path": "src/maintenance/directory-service.mjs",
+          "sha256": "57b4dffe349ebf3304b75095bed407b1fcbbe5988331c10be2cdd18555c5e240"
+        }
+      ],
+      "evidence": null,
+      "remaining": "Archive of referenced clients, materials and employees needs individual verification.",
+      "externalCheck": null
+    },
+    {
+      "id": "D057",
+      "requirement": "Unmapped accounting entries flagged for review before posting (never auto-guess account).",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/account-mapping-policy.mjs",
+          "sha256": "4520f466a6fe4fd707b71c758ab19133a807170e17f9575b08d3c176f2a15f90"
+        },
+        {
+          "path": "src/finance/account-catalog-service.mjs",
+          "sha256": "79d958998d6ad1d3c32aaa41067405f3a50500a87f69b17f1b5b27af071ddd04"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/r20-pricing-guards.test.mjs",
+        "line": 12,
+        "test": "R20 account mapping requires a compatible active account and explicit review",
+        "observed": "Missing or incompatible mappings block posting and an approved retry posts once."
+      },
+      "remaining": "Owner approval of real account mappings remains external.",
+      "externalCheck": null
+    },
+    {
+      "id": "D058",
+      "requirement": "Real packaging & offcut settings; missing settings show reviewable estimate, never fake fixture costs.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/packaging-calculator.mjs",
+          "sha256": "1f2f81d37159039183072e383ac9031af26f466ac784d3b980c41d8611235070"
+        },
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        }
+      ],
+      "evidence": {
+        "file": "test/workshop/packaging-calculator.test.mjs",
+        "line": 10,
+        "test": "packaging estimator separates bubble and stretch, counts overlap, layers, end cover and manual overrides",
+        "observed": "Configured roll usage and manual packaging overrides are calculated."
+      },
+      "remaining": "Review missing configuration and manual estimate in the UI.",
+      "externalCheck": null
+    },
+    {
+      "id": "D059",
+      "requirement": "Only Admin and Workshop Supervisor may mark orders urgent (with audit log).",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+        "line": 117,
+        "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+        "observed": "Urgency changes are checked for authorized roles and audited."
+      },
+      "remaining": "Physical role-specific screens remain unverified.",
+      "externalCheck": "Physical device or visual acceptance remains outside this run."
+    },
+    {
+      "id": "D060",
+      "requirement": "In-app alerts only; outbound client sending is manual by owner.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/dashboard/command-center-service.mjs",
+          "sha256": "33ac1dcf55b86cd36c22b54ae4489424bdd3e7a048fec2ca7d9d40c6cc841c6b"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+        "line": 41,
+        "test": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+        "observed": "Source scan finds no automatic customer messaging sender."
+      },
+      "remaining": "Static route scan cannot prove absence of every outbound integration.",
+      "externalCheck": null
+    },
+    {
+      "id": "D061",
+      "requirement": "Auto-save long quotation drafts, restore latest, isolate per user.",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/quotation-approval-service.mjs",
+          "sha256": "7c224f7438f98a482f5485bd99c42d53b295f1c91a79703098c5b12b4e7c7233"
+        },
+        {
+          "path": "src/sync/local-queue.mjs",
+          "sha256": "926ac17fd8e9afa08d136a470470f3ade44b81d2f6c1def3d8ae9812ad81ae6e"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/r19-draft-queue-recovery.test.mjs",
+        "line": 81,
+        "test": "D120 real draft save, lost acknowledgement, conflict review and queued replay preserve one effect",
+        "observed": "Owner-scoped draft save and replay retain one effect after a lost reply."
+      },
+      "remaining": "Real browser storage and long-draft recovery remain unverified.",
+      "externalCheck": null
+    },
+    {
+      "id": "D080",
+      "requirement": "service-only line item",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        },
+        {
+          "path": "src/workshop/packaging-calculator.mjs",
+          "sha256": "1f2f81d37159039183072e383ac9031af26f466ac784d3b980c41d8611235070"
+        },
+        {
+          "path": "src/finance/unit-conversion.mjs",
+          "sha256": "bf94f1b60e0276acd10652d1d6cf72c447802998941f91fdf9c6cab2b1cbd074"
+        }
+      ],
+      "evidence": {
+        "file": "test/web/quotation-pricing-interaction.test.mjs",
+        "line": 57,
+        "test": "quote calculation sends linked material and service-only product with monthly basis",
+        "observed": "Service-only product is included in quote calculation requests."
+      },
+      "remaining": "Review service-only invoice and print paths.",
+      "externalCheck": null
+    },
+    {
+      "id": "D081",
+      "requirement": "external vendor cost vs charge separate",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        },
+        {
+          "path": "src/workshop/packaging-calculator.mjs",
+          "sha256": "1f2f81d37159039183072e383ac9031af26f466ac784d3b980c41d8611235070"
+        },
+        {
+          "path": "src/finance/unit-conversion.mjs",
+          "sha256": "bf94f1b60e0276acd10652d1d6cf72c447802998941f91fdf9c6cab2b1cbd074"
+        }
+      ],
+      "evidence": {
+        "file": "test/web/quotation-pricing-interaction.test.mjs",
+        "line": 86,
+        "test": "supplier charges and a reasoned price override are submitted independently",
+        "observed": "Supplier charge is sent independently of cost and manual override."
+      },
+      "remaining": "Review supplier charge through persistence and invoice.",
+      "externalCheck": null
+    },
+    {
+      "id": "D082",
+      "requirement": "manual admin price override with reason",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        },
+        {
+          "path": "src/workshop/packaging-calculator.mjs",
+          "sha256": "1f2f81d37159039183072e383ac9031af26f466ac784d3b980c41d8611235070"
+        },
+        {
+          "path": "src/finance/unit-conversion.mjs",
+          "sha256": "bf94f1b60e0276acd10652d1d6cf72c447802998941f91fdf9c6cab2b1cbd074"
+        }
+      ],
+      "evidence": {
+        "file": "test/workshop/quote-pricing-service.test.mjs",
+        "line": 100,
+        "test": "R20 legacy quote overrides require a reason and low-margin approval",
+        "observed": "Manual price override requires a reason and low-margin approval."
+      },
+      "remaining": "Review all override approval and permission paths.",
+      "externalCheck": null
+    },
+    {
+      "id": "D083",
+      "requirement": "compatible unit conversions only",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        },
+        {
+          "path": "src/workshop/packaging-calculator.mjs",
+          "sha256": "1f2f81d37159039183072e383ac9031af26f466ac784d3b980c41d8611235070"
+        },
+        {
+          "path": "src/finance/unit-conversion.mjs",
+          "sha256": "bf94f1b60e0276acd10652d1d6cf72c447802998941f91fdf9c6cab2b1cbd074"
+        }
+      ],
+      "evidence": {
+        "file": "test/finance/unit-conversion.test.mjs",
+        "line": 5,
+        "test": "Inventory conversion is exact, dimensional and refuses precision loss",
+        "observed": "Compatible conversions preserve precision and incompatible units reject."
+      },
+      "remaining": "Review all compatible units in UI and stored values.",
+      "externalCheck": null
+    },
+    {
+      "id": "D084",
+      "requirement": "manual packaging estimate when config missing",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/unified-pricing-engine.mjs",
+          "sha256": "83a49f94e7730297f12672b1e01d31598fc002a282d599e95f3de6361f68347a"
+        },
+        {
+          "path": "src/workshop/packaging-calculator.mjs",
+          "sha256": "1f2f81d37159039183072e383ac9031af26f466ac784d3b980c41d8611235070"
+        },
+        {
+          "path": "src/finance/unit-conversion.mjs",
+          "sha256": "bf94f1b60e0276acd10652d1d6cf72c447802998941f91fdf9c6cab2b1cbd074"
+        }
+      ],
+      "evidence": {
+        "file": "test/workshop/packaging-calculator.test.mjs",
+        "line": 32,
+        "test": "packaging estimator rejects zero dimensions, empty lengths, impossible overlap, missing override reasons and duplicate roll types",
+        "observed": "Missing dimensions and override reasons are rejected."
+      },
+      "remaining": "Review missing packaging settings in the UI.",
+      "externalCheck": null
+    },
+    {
+      "id": "D086",
+      "requirement": "worker reassignment history",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/core/v54-policy-enforcement.mjs",
+          "sha256": "4a491b42ac8cc29830b07a2a7b1c6f1be92a6b1d9699275b6aa337937a2c4d9b"
+        },
+        {
+          "path": "src/finance/v5-persistence-service.mjs",
+          "sha256": "7b61cd5508a64b23f6ccef9c1212df69ffb6e4005bf0b5dd332be0e178ae3b26"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 497,
+        "test": "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state",
+        "observed": "Reassignment pauses the running session and validates current worker."
+      },
+      "remaining": "Review concurrent reassignment and history visibility.",
+      "externalCheck": null
+    },
+    {
+      "id": "D087",
+      "requirement": "customer pause reason/duration",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/core/v54-policy-enforcement.mjs",
+          "sha256": "4a491b42ac8cc29830b07a2a7b1c6f1be92a6b1d9699275b6aa337937a2c4d9b"
+        },
+        {
+          "path": "src/finance/v5-persistence-service.mjs",
+          "sha256": "7b61cd5508a64b23f6ccef9c1212df69ffb6e4005bf0b5dd332be0e178ae3b26"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+        "line": 269,
+        "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it",
+        "observed": "Hold records its reason and duration."
+      },
+      "remaining": "Review pause duration on all order states.",
+      "externalCheck": null
+    },
+    {
+      "id": "D088",
+      "requirement": "proposed delivery date requires admin approval",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/core/v54-policy-enforcement.mjs",
+          "sha256": "4a491b42ac8cc29830b07a2a7b1c6f1be92a6b1d9699275b6aa337937a2c4d9b"
+        },
+        {
+          "path": "src/finance/v5-persistence-service.mjs",
+          "sha256": "7b61cd5508a64b23f6ccef9c1212df69ffb6e4005bf0b5dd332be0e178ae3b26"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+        "line": 269,
+        "test": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it",
+        "observed": "Proposed deadline remains unchanged until admin approval."
+      },
+      "remaining": "Review rejected and repeated date approvals.",
+      "externalCheck": null
+    },
+    {
+      "id": "D089",
+      "requirement": "overdue stays visible",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/core/v54-policy-enforcement.mjs",
+          "sha256": "4a491b42ac8cc29830b07a2a7b1c6f1be92a6b1d9699275b6aa337937a2c4d9b"
+        },
+        {
+          "path": "src/finance/v5-persistence-service.mjs",
+          "sha256": "7b61cd5508a64b23f6ccef9c1212df69ffb6e4005bf0b5dd332be0e178ae3b26"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+        "line": 117,
+        "test": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+        "observed": "Overdue orders remain visible until delivery."
+      },
+      "remaining": "Visual overdue presentation remains unverified.",
+      "externalCheck": null
+    },
+    {
+      "id": "D094",
+      "requirement": "mid-build spec change linked",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/finance/workshop-shipment-finance-service.mjs",
+          "sha256": "7ef8086b2c12d74e09f80d69d0afb33c0f4806203746e0c7a3b8062f0d769bb8"
+        }
+      ],
+      "evidence": {
+        "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+        "line": 903,
+        "test": "R12 workshop changes, carrier delivery and partial complaint persist their separate effects",
+        "observed": "Approved change retains the original scope and linked financial effect."
+      },
+      "remaining": "Review negative change and invoice variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D095",
+      "requirement": "cancel after purchase before start = full refund + separate material fate",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/finance/workshop-shipment-finance-service.mjs",
+          "sha256": "7ef8086b2c12d74e09f80d69d0afb33c0f4806203746e0c7a3b8062f0d769bb8"
+        }
+      ],
+      "evidence": {
+        "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+        "line": 903,
+        "test": "R12 workshop changes, carrier delivery and partial complaint persist their separate effects",
+        "observed": "Pre-production cancellation retains purchased stock and refunds once."
+      },
+      "remaining": "Review all cancellation settlement variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D096",
+      "requirement": "shipping carrier/cost/collected/tracking",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/finance/workshop-shipment-finance-service.mjs",
+          "sha256": "7ef8086b2c12d74e09f80d69d0afb33c0f4806203746e0c7a3b8062f0d769bb8"
+        }
+      ],
+      "evidence": {
+        "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+        "line": 1057,
+        "test": "R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit",
+        "observed": "Carrier expense, receipt and payable are reconciled independently."
+      },
+      "remaining": "Review tracking updates and carrier reconciliation variants.",
+      "externalCheck": null
+    },
+    {
+      "id": "D097",
+      "requirement": "carrier loss incident",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/workshop/work-order-service.mjs",
+          "sha256": "ab48ea217df56b4c79dd5fb6c2f973aca72adaeaf47690b725cc9e751031af47"
+        },
+        {
+          "path": "src/finance/workshop-shipment-finance-service.mjs",
+          "sha256": "7ef8086b2c12d74e09f80d69d0afb33c0f4806203746e0c7a3b8062f0d769bb8"
+        }
+      ],
+      "evidence": {
+        "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+        "line": 1057,
+        "test": "R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit",
+        "observed": "Approved compensation affects original profit once with reversal protection."
+      },
+      "remaining": "Review partial and full compensation and reversals.",
+      "externalCheck": null
+    },
+    {
+      "id": "D103",
+      "requirement": "misallocated expense correction",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/financial-settlement-service.mjs",
+          "sha256": "f7813a71fd95a69048efcde157b1f29a7df3442b4af52d645bcb7ba346889df4"
+        },
+        {
+          "path": "src/finance/treasury-service.mjs",
+          "sha256": "832fb48de86a78759fe9f27bc366145f4910cce404c6923fec5a13bf38c51dd3"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 304,
+        "test": "Reassigning a service expense changes order costs without a second cash movement",
+        "observed": "Moving an expense changes order costs without another cash movement."
+      },
+      "remaining": "Review correction reversal and invalid allocations.",
+      "externalCheck": null
+    },
+    {
+      "id": "D104",
+      "requirement": "recurring expense future update preserving past",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/financial-settlement-service.mjs",
+          "sha256": "f7813a71fd95a69048efcde157b1f29a7df3442b4af52d645bcb7ba346889df4"
+        },
+        {
+          "path": "src/finance/treasury-service.mjs",
+          "sha256": "832fb48de86a78759fe9f27bc366145f4910cce404c6923fec5a13bf38c51dd3"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 327,
+        "test": "Recurring obligations preserve prior rates and only move cash when paid",
+        "observed": "Future rate changes leave existing obligations unchanged."
+      },
+      "remaining": "Review future effective months and duplicate generation.",
+      "externalCheck": null
+    },
+    {
+      "id": "D105",
+      "requirement": "budget overrun alert + allowed with approval",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/recurring-expense-service.mjs",
+          "sha256": "c495387ef80eb529d55dea18a12d0253f55e643a1dd029756071aaf5a177869e"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+        "line": 57,
+        "test": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+        "observed": "Budget overrun requires approval and is allowed after review."
+      },
+      "remaining": "Review budget override in the UI and audit.",
+      "externalCheck": null
+    },
+    {
+      "id": "D108",
+      "requirement": "prior-month edit refreshes reports with audit",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/finance-report-service.mjs",
+          "sha256": "b752a5d0f89648068f4698e86471db1c10312d125d64940aa72c1a747f74c3ea"
+        },
+        {
+          "path": "src/finance/open-period.mjs",
+          "sha256": "d82d44bc76b7bf088f93a719c3a171a9e57f4c949b76719ad1bcfc4df14cca8c"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-workshop-integration.test.mjs",
+        "line": 137,
+        "test": "Financial report snapshots remain unchanged after later cash movements",
+        "observed": "Historical report snapshot survives later cash movements."
+      },
+      "remaining": "Review live prior-month report refresh separately from frozen snapshots.",
+      "externalCheck": null
+    },
+    {
+      "id": "D117",
+      "requirement": "Deactivate departing user/sessions",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/auth/sessions.mjs",
+          "sha256": "8c07c3909a27aaf0150164c66b8c457ef26f90985c5aac029dd68dcda05dd889"
+        },
+        {
+          "path": "src/auth/admin-access-service.mjs",
+          "sha256": "250c113c74c17ee0c82445321f0e9680b64666452620632f9e6e3eebd960177a"
+        },
+        {
+          "path": "src/sync/operation-engine.mjs",
+          "sha256": "2075c54c24a32e0a921d914d2ae8201c22e2c3dce799b17c9286a7b23d0c17da"
+        }
+      ],
+      "evidence": {
+        "file": "test/auth/admin-access.test.mjs",
+        "line": 28,
+        "test": "admin access provisions role-bound accounts, lists safe device data, and revokes disabled sessions",
+        "observed": "Disabling an account revokes its sessions."
+      },
+      "remaining": "Review every session revocation route.",
+      "externalCheck": null
+    },
+    {
+      "id": "D118",
+      "requirement": "re-check permission before sensitive ops",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/auth/sessions.mjs",
+          "sha256": "8c07c3909a27aaf0150164c66b8c457ef26f90985c5aac029dd68dcda05dd889"
+        },
+        {
+          "path": "src/auth/admin-access-service.mjs",
+          "sha256": "250c113c74c17ee0c82445321f0e9680b64666452620632f9e6e3eebd960177a"
+        },
+        {
+          "path": "src/sync/operation-engine.mjs",
+          "sha256": "2075c54c24a32e0a921d914d2ae8201c22e2c3dce799b17c9286a7b23d0c17da"
+        }
+      ],
+      "evidence": {
+        "file": "test/auth/sessions.test.mjs",
+        "line": 88,
+        "test": "session authentication binds app, role, device approval, expiry, and server-side permissions",
+        "observed": "Session resolution checks server-side role and permissions."
+      },
+      "remaining": "Review permission rechecks on all sensitive commands.",
+      "externalCheck": null
+    },
+    {
+      "id": "D121",
+      "requirement": "dashboard unavailable source state",
+      "classification": "LOCAL_REVIEW_REQUIRED",
+      "sourceLeads": [
+        {
+          "path": "src/dashboard/command-center-service.mjs",
+          "sha256": "33ac1dcf55b86cd36c22b54ae4489424bdd3e7a048fec2ca7d9d40c6cc841c6b"
+        },
+        {
+          "path": "src/dashboard/overview-query-service.mjs",
+          "sha256": "bd4f1c681fe95b9967593297955dc1332e5cc9614a004c9bbef4a692d08d2ae0"
+        }
+      ],
+      "evidence": null,
+      "remaining": "Add a dedicated unavailable-source interaction and recovery test.",
+      "externalCheck": null
+    },
+    {
+      "id": "D122",
+      "requirement": "customizable table columns per user",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/finance/v5-persistence-service.mjs",
+          "sha256": "7b61cd5508a64b23f6ccef9c1212df69ffb6e4005bf0b5dd332be0e178ae3b26"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v53-batch2-features.test.mjs",
+        "line": 127,
+        "test": "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs",
+        "observed": "Column visibility is applied by CSS class in a synthetic DOM."
+      },
+      "remaining": "Review per-device persistence and other tables.",
+      "externalCheck": null
+    },
+    {
+      "id": "D123",
+      "requirement": "authorized global search",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/dashboard/global-search-service.mjs",
+          "sha256": "5d21ca3ee2334df976ab0f363806753388b5f20299e5afb88c9378f708faed30"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v53-review-fixes.test.mjs",
+        "line": 117,
+        "test": "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps",
+        "observed": "Two representatives see only their assigned machines in search."
+      },
+      "remaining": "Review all role-filtered search categories and UI interactions.",
+      "externalCheck": null
+    },
+    {
+      "id": "D124",
+      "requirement": "snooze reminder keeping issue open",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/dashboard/command-center-service.mjs",
+          "sha256": "33ac1dcf55b86cd36c22b54ae4489424bdd3e7a048fec2ca7d9d40c6cc841c6b"
+        },
+        {
+          "path": "src/core/v54-policy-enforcement.mjs",
+          "sha256": "4a491b42ac8cc29830b07a2a7b1c6f1be92a6b1d9699275b6aa337937a2c4d9b"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+        "line": 93,
+        "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+        "observed": "Snoozing leaves the issue unresolved."
+      },
+      "remaining": "Review snooze expiry in the persisted alert workflow.",
+      "externalCheck": null
+    },
+    {
+      "id": "D125",
+      "requirement": "deduplicate repeated alerts",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/dashboard/command-center-service.mjs",
+          "sha256": "33ac1dcf55b86cd36c22b54ae4489424bdd3e7a048fec2ca7d9d40c6cc841c6b"
+        },
+        {
+          "path": "src/core/v54-policy-enforcement.mjs",
+          "sha256": "4a491b42ac8cc29830b07a2a7b1c6f1be92a6b1d9699275b6aa337937a2c4d9b"
+        }
+      ],
+      "evidence": {
+        "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+        "line": 93,
+        "test": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+        "observed": "Duplicate issue keys merge into one decision with the latest value."
+      },
+      "remaining": "Review duplicate alert keys across repeated refreshes.",
+      "externalCheck": null
+    },
+    {
+      "id": "D126",
+      "requirement": "UI vs report mismatch is critical defect",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/safety/boundaries.mjs",
+          "sha256": "9744f299f0ef2b0ed08d3f4c400fdbd85925fa1aa360ff848cf5ae392f549f6a"
+        },
+        {
+          "path": "src/dashboard/overview-query-service.mjs",
+          "sha256": "bd4f1c681fe95b9967593297955dc1332e5cc9614a004c9bbef4a692d08d2ae0"
+        }
+      ],
+      "evidence": {
+        "file": "test/web/r19-visual-contract.test.mjs",
+        "line": 48,
+        "test": "H theme toggle handler updates document state and CSS declares RTL, breakpoints and A4 print",
+        "observed": "CSS contract covers RTL, breakpoints and A4 print without visual rendering."
+      },
+      "remaining": "Actual visual and report parity requires browser acceptance.",
+      "externalCheck": "Physical device or visual acceptance remains outside this run."
+    },
+    {
+      "id": "D127",
+      "requirement": "disable/label unready preview features (no fake success)",
+      "classification": "SCOPED_PASS",
+      "sourceLeads": [
+        {
+          "path": "src/safety/boundaries.mjs",
+          "sha256": "9744f299f0ef2b0ed08d3f4c400fdbd85925fa1aa360ff848cf5ae392f549f6a"
+        },
+        {
+          "path": "src/dashboard/overview-query-service.mjs",
+          "sha256": "bd4f1c681fe95b9967593297955dc1332e5cc9614a004c9bbef4a692d08d2ae0"
+        }
+      ],
+      "evidence": {
+        "file": "test/web/r19-visual-contract.test.mjs",
+        "line": 32,
+        "test": "H role-dependent workflow template exposes only applicable actions",
+        "observed": "Synthetic template hides inapplicable actions for tested roles."
+      },
+      "remaining": "Actual visual acceptance remains unverified.",
+      "externalCheck": "Physical device or visual acceptance remains outside this run."
+    },
+    {
+      "id": "D128",
+      "requirement": "permanent agent memory",
+      "classification": "LOCAL_REVIEW_REQUIRED",
+      "sourceLeads": [
+        {
+          "path": "../.madar-development/completion/15-HANDOFF.md",
+          "sha256": "74e765b7165c1592c3545db71d2711e3d08936df752a63aaf896e35f2413be29"
+        }
+      ],
+      "evidence": null,
+      "remaining": "Independent takeover has not been exercised.",
+      "externalCheck": null
+    }
+  ],
+  "unchangedScope": [
+    {
+      "id": "D001",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D006",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D014",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D026",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D029",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D030",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D031",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D032",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D033",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D034",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D035",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D036",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D037",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D038",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D039",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D040",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D041",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D042",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D043",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D044",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D045",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D046",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D047",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D062",
+      "status": "DOCUMENTED_SCOPE"
+    },
+    {
+      "id": "D063",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D064",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D065",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D066",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D067",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D068",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D069",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D070",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D071",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D072",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D073",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D074",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D075",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D076",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D077",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D078",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D079",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D085",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D090",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D091",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D092",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D093",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D098",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D099",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D100",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D101",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D102",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D106",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D107",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D109",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D110",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D111",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D112",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D113",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D114",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D115",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D116",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D119",
+      "status": "HISTORICAL_SCOPE"
+    },
+    {
+      "id": "D120",
+      "status": "HISTORICAL_SCOPE"
+    }
+  ],
+  "defects": [
+    {
+      "id": "FIX-001",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify both original tests under the current guard."
+    },
+    {
+      "id": "FIX-002",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review all historical test entry points for persistent DB access."
+    },
+    {
+      "id": "FIX-003",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review every preview command and unsupported route."
+    },
+    {
+      "id": "FIX-004",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify every remaining UI submission path."
+    },
+    {
+      "id": "FIX-005",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Check remaining invoice types and concurrent writers."
+    },
+    {
+      "id": "FIX-006",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify every payout path and account mapping."
+    },
+    {
+      "id": "FIX-007",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Visually inspect generated PDF and print parity."
+    },
+    {
+      "id": "FIX-008",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify all remaining legacy entry points."
+    },
+    {
+      "id": "FIX-009",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review legacy pricing paths and policy parity."
+    },
+    {
+      "id": "FIX-010",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review historical snapshots containing both formats."
+    },
+    {
+      "id": "FIX-011",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review remaining dynamic editor variants."
+    },
+    {
+      "id": "FIX-012",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Check large real workloads and request size boundaries."
+    },
+    {
+      "id": "FIX-013",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify all presentation and exemption entry points."
+    },
+    {
+      "id": "FIX-014",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review all legacy calculation paths."
+    },
+    {
+      "id": "FIX-015",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify preview and all cancellation variants."
+    },
+    {
+      "id": "FIX-016",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Check real concurrent writers and number allocation."
+    },
+    {
+      "id": "FIX-017",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify alert scheduling with changed delivery dates."
+    },
+    {
+      "id": "FIX-018",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Check supervisor and admin variants individually."
+    },
+    {
+      "id": "FIX-019",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Check reassignment history and role variants."
+    },
+    {
+      "id": "FIX-020",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Check alternate receipt and restart paths."
+    },
+    {
+      "id": "FIX-021",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Check all shortage and mixed-source issue variants."
+    },
+    {
+      "id": "FIX-022",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Physical geometry and concurrent reservations remain open."
+    },
+    {
+      "id": "FIX-023",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify every photo bypass and visual variant."
+    },
+    {
+      "id": "FIX-024",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify all rework UI variants and final approval."
+    },
+    {
+      "id": "FIX-025",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Physical photo review and complete replacement journey remain open."
+    },
+    {
+      "id": "FIX-026",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Physical Android GPS and camera acceptance remain open."
+    },
+    {
+      "id": "FIX-027",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify all report filters and period changes."
+    },
+    {
+      "id": "FIX-028",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review all service startup paths."
+    },
+    {
+      "id": "FIX-029",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify all target schema variants in isolation."
+    },
+    {
+      "id": "FIX-030",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review every sensitive endpoint and device combination."
+    },
+    {
+      "id": "FIX-031",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify remaining historical payroll correction paths."
+    },
+    {
+      "id": "FIX-032",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review recurring obligation updates across periods."
+    },
+    {
+      "id": "FIX-033",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Actual device persistence and network interruption remain open."
+    },
+    {
+      "id": "FIX-034",
+      "status": "EXTERNAL_BLOCKED",
+      "remaining": "Native CDR parsing remains externally blocked."
+    },
+    {
+      "id": "FIX-035",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Full rendered interaction and visual sweep remain open."
+    },
+    {
+      "id": "FIX-036",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Review remaining historical assumptions individually."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "A",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R15 synthetic journey; visual browser and physical production remain open."
+    },
+    {
+      "id": "B",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R12/R13 cancellation and refund scopes; live financial acceptance remains open."
+    },
+    {
+      "id": "C",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R5/R16 synthetic balances and rollback; real account approval remains open."
+    },
+    {
+      "id": "D",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R3/R16 synthetic valuation; irregular geometry and physical stock remain open."
+    },
+    {
+      "id": "E",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R4/R16 synthetic payroll; real attendance import and legal review remain open."
+    },
+    {
+      "id": "F",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R17/R18 synthetic maintenance and transfers; physical GPS, camera and device remain open."
+    },
+    {
+      "id": "G",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R17/R19 synthetic role denials; exhaustive browser role variants remain open."
+    },
+    {
+      "id": "H",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "R19 static CSS and synthetic handlers; actual visual and print acceptance remain open."
+    }
+  ],
+  "phases": [
+    {
+      "id": "00",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "01",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "02",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "03",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "04",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "05",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "06",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "07",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "08",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "09",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "10",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "11",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "12",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "12A",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "12B",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "13",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "14",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    },
+    {
+      "id": "15",
+      "status": "PARTIAL_REVIEW",
+      "remaining": "Verify the phase exit criteria against linked decisions and defects. No deployment or owner acceptance inferred."
+    }
+  ]
+}

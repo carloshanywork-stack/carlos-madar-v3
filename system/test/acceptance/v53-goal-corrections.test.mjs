@@ -95,7 +95,8 @@ test('Migration 005: true autosave conflict/retry/isolation, change orders, reas
 
   const admin1 = { userId: meta.adminUserId, role: 'admin' };
   const admin2 = { userId: admin2Id, role: 'admin' };
-  const ops = { userId: meta.workerUserId, role: 'operations' };
+  const workerEmployeeId = (await pg.query('SELECT employee_id FROM users WHERE id=$1', [meta.workerUserId])).rows[0].employee_id;
+  const ops = { userId: meta.workerUserId, employeeId: workerEmployeeId, role: 'operations' };
 
   // 1. Autosave isolation per user & per quotation + idempotent retry + conflict protection
   const op1 = randomUUID();
@@ -132,9 +133,16 @@ test('Migration 005: true autosave conflict/retry/isolation, change orders, reas
 
   // 3. Change orders, reassignment history, and production variances
   const woId = (await pg.query('SELECT id FROM workshop_orders LIMIT 1')).rows[0].id;
+  await pg.query('UPDATE workshop_orders SET responsible_employee_id=$2 WHERE id=$1', [woId, workerEmployeeId]);
+  const qv = (await pg.query('SELECT approved_quote_version_id FROM workshop_orders WHERE id=$1', [woId])).rows[0].approved_quote_version_id;
+  let item = (await pg.query('SELECT id FROM quote_items WHERE quote_version_id=$1 LIMIT 1', [qv])).rows[0];
+  if (!item) {
+    item = { id: randomUUID() };
+    await pg.query("INSERT INTO quote_items(id,quote_version_id,description,quantity,selling_price_piasters,display_position) VALUES($1,$2,'Synthetic item',1,10000,0)", [item.id,qv]);
+  }
   const workerEmpId = (await pg.query('SELECT employee_id FROM users WHERE id=$1', [meta.workerUserId])).rows[0].employee_id;
 
-  const co = await createWorkshopChangeOrder(pg, admin1, { workshopOrderId: woId, title: 'إضافة إضاءة', description: 'إضافة شريط LED أبيض', priceDeltaPiasters: 50000, costDeltaPiasters: 20000, quantityDelta: 1 });
+  const co = await createWorkshopChangeOrder(pg, admin1, { workshopOrderId: woId, quoteItemId: item.id, title: 'إضافة إضاءة', description: 'إضافة شريط LED أبيض', priceDeltaPiasters: 0, costDeltaPiasters: 20000, quantityDelta: 1 });
   assert.equal(co.state, 'pending');
   assert.equal(co.customerApprovalStatus, 'pending');
   await assert.rejects(() => decideWorkshopChangeOrder(pg, ops, { changeOrderId: co.id, decision: 'approved' }), (e) => e.status === 403);
@@ -146,12 +154,12 @@ test('Migration 005: true autosave conflict/retry/isolation, change orders, reas
   assert.equal(coCustomer.customerDecision, 'approved');
   const coDec = await decideWorkshopChangeOrder(pg, admin1, { changeOrderId: co.id, decision: 'approved', note: 'اعتماد الإدارة' });
   assert.equal(coDec.decision, 'approved');
-  assert.equal(Number(coDec.resultingRequiredQuantity), 1);
+  assert.equal(Number(coDec.resultingRequiredQuantity), 2);
 
-  const re = await recordWorkerReassignment(pg, ops, { workshopOrderId: woId, fromEmployeeId: null, toEmployeeId: workerEmpId, reason: 'ضغط عمل في الخط الأول' });
+  const re = await recordWorkerReassignment(pg, ops, { workshopOrderId: woId, fromEmployeeId: workerEmpId, toEmployeeId: admin2Emp, reason: 'ضغط عمل في الخط الأول' });
   assert.equal(re.status, 'applied');
   const reassignedWorkerId = (await pg.query('SELECT responsible_employee_id FROM workshop_orders WHERE id=$1', [woId])).rows[0].responsible_employee_id;
-  assert.equal(reassignedWorkerId, workerEmpId);
+  assert.equal(reassignedWorkerId, admin2Emp);
 
   const va = await recordProductionVariance(pg, admin1, { workshopOrderId: woId, varianceKind: 'rework', quantity: 2, description: 'إعادة قص بسبب خطأ تثبيت', companyCostPiasters: 15000 });
   assert.equal(va.companyCostPiasters, '15000');
@@ -168,8 +176,8 @@ test('Migration 005: true autosave conflict/retry/isolation, change orders, reas
   const opsOv = await getV5WorkflowsOverview(adapter, ops);
   assert.equal(opsOv.catalogs.clients.length, 0, 'operations must not receive client catalog');
   assert.equal('reference_unit_price_piasters' in opsOv.catalogs.materials[0], false, 'operations must not see material prices');
-  assert.equal('price_delta_piasters' in opsOv.changeOrders[0], false, 'operations must not see change-order prices');
-  assert.equal('company_cost_piasters' in opsOv.variances[0], false, 'operations must not see variance costs');
+  assert.equal(opsOv.changeOrders.length, 0, 'previous assignee must not see change orders');
+  assert.equal(opsOv.variances.length, 0, 'previous assignee must not see variances');
 
   await adapter.end();
 });

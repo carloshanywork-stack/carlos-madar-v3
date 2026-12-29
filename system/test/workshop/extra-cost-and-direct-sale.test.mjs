@@ -81,7 +81,8 @@ async function createApprovedQuote(target, pg) {
   return { quoteId, ...details };
 }
 
-test('approved extra cost splits customer share into a linked additional invoice and exposes company profit impact', async () => {
+test('approved extra cost splits customer share into a linked additional invoice and exposes company profit impact',
+  { skip: process.env.MADAR_R21_OFFLINE === '1' && 'Native PDF rendering is outside the offline guard' }, async () => {
   const pg = new PGlite();
   try {
     for (const file of schemaFiles) await pg.exec(await readFile(resolve('db/design', file), 'utf8'));

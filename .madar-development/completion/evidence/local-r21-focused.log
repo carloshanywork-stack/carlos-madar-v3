@@ -1,0 +1,8 @@
+PASS test/acceptance/r21-stock-count.test.mjs R21 stock count requires reason and current balance, posts once with audit
+PASS test/acceptance/v5-persistence-e2e.test.mjs V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging
+PASS test/workshop/work-order-service.test.mjs worker accepts one queued order, persists timer segments, and sees item specifications without pricing
+PASS test/workshop/work-order-service.test.mjs material issue reserves available stock and reconciles only against posted actual costs
+PASS test/workshop/work-order-service.test.mjs cancelled manufacturing can settle an unpurchased shortage without inventing consumption
+PASS test/workshop/work-order-service.test.mjs worker production stages are scope-limited and order completion requires stages and a stopped timer
+PASS test/workshop/work-order-service.test.mjs only the admin confirms delivery and payment remains a separate operation
+SUMMARY {"tests":7,"failed":0,"passed":7,"cancelled":0,"skipped":0,"todo":0,"topLevel":7,"suites":0}

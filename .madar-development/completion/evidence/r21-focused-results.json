@@ -1,0 +1,70 @@
+{
+  "mode": "single process, R19 guard, synthetic in-memory fixtures",
+  "summary": {
+    "tests": 7,
+    "failed": 0,
+    "passed": 7,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "topLevel": 7,
+    "suites": 0
+  },
+  "summaries": [
+    {
+      "tests": 7,
+      "failed": 0,
+      "passed": 7,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "topLevel": 7,
+      "suites": 0
+    }
+  ],
+  "failed": false,
+  "cases": [
+    {
+      "file": "test/acceptance/r21-stock-count.test.mjs",
+      "line": 7,
+      "name": "R21 stock count requires reason and current balance, posts once with audit",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-persistence-e2e.test.mjs",
+      "line": 23,
+      "name": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 73,
+      "name": "worker accepts one queued order, persists timer segments, and sees item specifications without pricing",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 107,
+      "name": "material issue reserves available stock and reconciles only against posted actual costs",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 131,
+      "name": "cancelled manufacturing can settle an unpurchased shortage without inventing consumption",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 149,
+      "name": "worker production stages are scope-limited and order completion requires stages and a stopped timer",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 172,
+      "name": "only the admin confirms delivery and payment remains a separate operation",
+      "outcome": "PASS"
+    }
+  ]
+}

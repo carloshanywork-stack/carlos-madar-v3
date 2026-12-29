@@ -1,0 +1,310 @@
+PASS test/acceptance/control-discovery.test.mjs source discovery never claims an interaction and keeps IDs across line changes
+PASS test/acceptance/control-discovery.test.mjs repeated controls receive distinct source identifiers
+PASS test/acceptance/in-process-api-v5.test.mjs V5.3 socket-free in-process API serves health, overview, invoices, treasury, workshop & enforces 401/403
+PASS test/acceptance/phase13-sync-and-recovery.test.mjs D007 continuous open accounting periods auto-open missing and reopen closed months with audit
+PASS test/acceptance/phase13-sync-and-recovery.test.mjs V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment
+PASS test/acceptance/phase13-sync-and-recovery.test.mjs Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores
+PASS test/acceptance/r18-file-transfer-ui.test.mjs R18 actual upload/download handlers recover lost replies and recheck assignment after synthetic restore
+PASS test/acceptance/r19-draft-queue-recovery.test.mjs D120 real draft save, lost acknowledgement, conflict review and queued replay preserve one effect
+PASS test/acceptance/r19-offline-guard.test.mjs offline guard blocks CJS, named ESM, direct child and worker launch before execution
+PASS test/acceptance/r20-pricing-guards.test.mjs R20 account mapping requires a compatible active account and explicit review
+PASS test/acceptance/r20-pricing-guards.test.mjs R20 valuation and account mapping deny missing finance permission before reads
+PASS test/acceptance/r20-pricing-guards.test.mjs R20 invoice validation accepts more than one hundred quote lines
+PASS test/acceptance/r20-pricing-guards.test.mjs R20 legacy pricing accepts more than one hundred materials
+PASS test/acceptance/r20-pricing-guards.test.mjs R20 exact margin threshold cannot be bypassed by display rounding
+PASS test/acceptance/r20-pricing-guards.test.mjs R20 quote rejects competing pricing snapshots before any database write
+PASS test/acceptance/r21-pricing-document-parity.test.mjs R21 legacy sheet quote retains exact rounded total, shipping and tax in print and invoice
+PASS test/acceptance/r21-stock-count.test.mjs R21 stock count requires reason and current balance, posts once with audit
+PASS test/acceptance/v5-persistence-e2e.test.mjs V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging
+PASS test/acceptance/v5-policy-acceptance.test.mjs D075 compatible fixed-orientation products share a sheet without double charging
+PASS test/acceptance/v5-policy-acceptance.test.mjs V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture
+PASS test/acceptance/v5-policy-acceptance.test.mjs V5 D012 commercial rounding boundaries & D050 low-margin approval guard
+PASS test/acceptance/v5-policy-acceptance.test.mjs V5 Phase 05 cutting examples (1/5/8/9/10/15/25/30) and exact 85% boundary (17/20)
+PASS test/acceptance/v5-policy-acceptance.test.mjs V5 SCENARIO D inventory revaluation and D046 unknown shortage
+PASS test/acceptance/v5-policy-acceptance.test.mjs V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging
+PASS test/acceptance/v5-policy-acceptance.test.mjs V5 D102 refund obligation and D052 workshop KPI target separation
+PASS test/acceptance/v53-batch2-features.test.mjs D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files
+PASS test/acceptance/v53-batch2-features.test.mjs D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API
+PASS test/acceptance/v53-batch2-features.test.mjs D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs
+PASS test/acceptance/v53-full-integration.test.mjs V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently
+PASS test/acceptance/v53-full-integration.test.mjs V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)
+PASS test/acceptance/v53-full-integration.test.mjs V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search
+PASS test/acceptance/v53-goal-corrections.test.mjs Shipping profitability: 300 EGP charge vs 200 EGP actual cost = 100 EGP contribution outside discounts & workshop KPI
+PASS test/acceptance/v53-goal-corrections.test.mjs Stale quotation calculations rejected across quantity, material, dimensions, discount, shipping, and tax edits
+PASS test/acceptance/v53-goal-corrections.test.mjs Migration 005: true autosave conflict/retry/isolation, change orders, reassignment history, variances, and real catalogs
+PASS test/acceptance/v53-goal-corrections.test.mjs UX cleanup audit: v5-workflows.mjs contains zero technical codes, zero UUID labels, zero hardcoded demo materials, zero inline styles
+PASS test/acceptance/v53-review-fixes.test.mjs V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds
+PASS test/acceptance/v53-review-fixes.test.mjs V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps
+PASS test/acceptance/v53-review-fixes.test.mjs V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser
+PASS test/acceptance/v54-all-partial-decisions.test.mjs V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules
+PASS test/acceptance/v54-all-partial-decisions.test.mjs V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check
+PASS test/acceptance/v54-all-partial-decisions.test.mjs V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules
+PASS test/acceptance/v54-mandatory-financial-reconciliation.test.mjs V5.4 Mandatory Financial Acceptance: 10,000 products + 300 shipping (non-taxable, cost 200) + 14% tax = 11,700 total, 3,000 deposit, 8,700 balance across EVERY layer
+PASS test/acceptance/v54-mandatory-financial-reconciliation.test.mjs V5.4 Rounding reconciliation: 1,000 EGP divided across 3 units stays EXACTLY 1,000.00 EGP (never 999.99 EGP)
+PASS test/acceptance/v54-quotation-lifecycle-integration.test.mjs R9 D063–073: phone history, merge, frozen versions, draft repricing and explicit prior acceptance
+PASS test/acceptance/v54-quotation-lifecycle-integration.test.mjs V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original
+PASS test/acceptance/v54-quotation-lifecycle-integration.test.mjs V5.4 D066: cloning a quotation creates an independent draft with historical or current prices
+PASS test/acceptance/v54-remaining-33-decisions.test.mjs V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls
+PASS test/acceptance/v54-remaining-33-decisions.test.mjs V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging
+PASS test/acceptance/v54-scheduling-hold-integration.test.mjs V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center
+PASS test/acceptance/v54-scheduling-hold-integration.test.mjs V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it
+PASS test/acceptance/v54-workshop-integration.test.mjs Policy activation reprices drafts with history and preserves presented quotations
+PASS test/acceptance/v54-workshop-integration.test.mjs Financial report snapshots remain unchanged after later cash movements
+PASS test/acceptance/v54-workshop-integration.test.mjs Starter accounts remain unapproved until reviewed and categories require an expense account
+PASS test/acceptance/v54-workshop-integration.test.mjs Material quality holds block allocation, release restores availability and scrap posts company loss
+PASS test/acceptance/v54-workshop-integration.test.mjs Final cost approval requires delivery, preserves history and detects later cost changes
+PASS test/acceptance/v54-workshop-integration.test.mjs Reassigning a service expense changes order costs without a second cash movement
+PASS test/acceptance/v54-workshop-integration.test.mjs Recurring obligations preserve prior rates and only move cash when paid
+PASS test/acceptance/v54-workshop-integration.test.mjs V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery
+PASS test/acceptance/v54-workshop-integration.test.mjs V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits
+PASS test/acceptance/v54-workshop-integration.test.mjs V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state
+PASS test/acceptance/workshop-plan-offcut.test.mjs reviewed irregular source is reserved once, settled without revaluing historical consumption, and reusable only after review
+PASS test/acceptance/workshop-plan-offcut.test.mjs residual geometry rejects overlap, holes, self intersections and outside boundaries
+PASS test/acceptance/workshop-saved-cut-plan.test.mjs saved revisions require measured confirmation and preserve source value; irregular reuse stays inside outline
+PASS test/acceptance/workshop-sheet-production.test.mjs mixed sheet and repeated rework retain physical and monetary balances
+PASS test/api/admin-access.test.mjs admin access APIs authenticate, validate filters, and delegate safe account and device operations
+PASS test/api/admin-diagnostics.test.mjs admin diagnostic APIs delegate scoped filters, manual imports, and status decisions
+PASS test/api/admin-diagnostics.test.mjs admin diagnostic APIs reject bad filters, unauthenticated callers, and unsupported routes
+PASS test/api/admin-emergency.test.mjs emergency API authenticates, records an approved peer heartbeat, and returns a read-only reconciliation plan
+PASS test/api/admin-emergency.test.mjs emergency reconciliation integration requires management permission and does not trust caller role/approval
+PASS test/api/admin-releases.test.mjs admin release APIs delegate scoped filters, creation, and status decisions
+PASS test/api/admin-releases.test.mjs admin release APIs reject bad filters, unauthenticated callers, and unsupported routes
+PASS test/api/approval-review.test.mjs admin approval APIs authenticate, validate filters, and delegate decisions
+PASS test/api/assigned-maintenance-work.test.mjs rep maintenance work API authenticates and delegates only supported paging filters
+PASS test/api/assigned-maintenance-work.test.mjs rep maintenance work API reports missing integration and requires authentication
+PASS test/api/audit-read.test.mjs admin audit listing validates filters, pages by a stable cursor, and bounds large before/after values
+PASS test/api/audit-read.test.mjs audit listing is restricted to online-capable admins with the server permission
+PASS test/api/audit-read.test.mjs admin audit API authenticates, delegates filters, and rejects duplicate query parameters
+PASS test/api/auth-source-rate-limit.test.mjs login source rate limit uses the socket peer, ignores forwarded headers, and leaves other sources independent
+PASS test/api/auth-source-rate-limit.test.mjs trusted proxy IP parsing and rightmost-untrusted X-Forwarded-For resolution
+PASS test/api/auth-source-rate-limit.test.mjs trusted proxy gives each forwarded client its own source bucket without locking other users
+PASS test/api/auth-source-rate-limit.test.mjs per-account bucket blocks the same login across different sources after 20 failures
+PASS test/api/auth-source-rate-limit.test.mjs device approval code endpoint applies the same source rate limit
+PASS test/api/conflict-review.test.mjs admin conflict APIs authenticate, validate paging filters, and delegate one decision
+PASS test/api/cut-plans.test.mjs cut plan API returns an authenticated review-only rectangle proposal and SVG
+PASS test/api/cut-plans.test.mjs cut plan API requires a V3 admin session and workshop permission
+PASS test/api/device-approval-code.test.mjs device approval code resolves with local-test default only outside production
+PASS test/api/device-approval-code.test.mjs device approval code comparison is hash based and handles differing lengths
+PASS test/api/device-approval-code.test.mjs approve-by-code fails closed with 503 in production when the approval code is missing or weak
+PASS test/api/device-approval-code.test.mjs approve-by-code rejects a wrong code with 403 in production and never queries the database
+PASS test/api/device-approval-code.test.mjs approve-by-code approves an allowed pending device with the local-test default code
+PASS test/api/device-approval-code.test.mjs approve-by-code refuses to approve a web device for a rep user even with the correct code
+PASS test/api/directory-read.test.mjs maintenance directory API authenticates, delegates filters, and rejects bad query shapes
+PASS test/api/file-transfers.test.mjs file transfer API validates sessions, JSON metadata, binary chunks and resume offsets
+PASS test/api/file-transfers.test.mjs admin unlinked-file preview route accepts only a bounded limit and returns a read-only preview
+PASS test/api/file-transfers.test.mjs admin orphan blob routes strictly page inventory and require empty explicit quarantine or restore commands
+PASS test/api/file-transfers.test.mjs admin file-content review routes page pending files and reject unapproved review inputs
+PASS test/api/gps-playback.test.mjs GPS playback endpoint authenticates and rejects unknown or repeated filters
+PASS test/api/machine-history.test.mjs machine history API authenticates, validates paging filters, and delegates the UUID path
+PASS test/api/maintenance-cycles.test.mjs maintenance cycle API authenticates and strictly validates cycle creation and area publication requests
+PASS test/api/maintenance-cycles.test.mjs cycle integrations enforce maintenance.manage before deriving trusted service actor permissions
+PASS test/api/maintenance-reports.test.mjs maintenance report API authenticates, creates idempotent drafts, lists versions and reads one version
+PASS test/api/offcuts.test.mjs offcut candidate endpoint validates filters and delegates an authenticated request
+PASS test/api/offcuts.test.mjs offcut candidate endpoint requires an authenticated finance administrator
+PASS test/api/operation-receipt.test.mjs operation receipt lookup is bound to both authenticated user and device
+PASS test/api/operation-receipt.test.mjs operation receipt endpoint authenticates, validates the ID, and returns only the projected receipt
+PASS test/api/pricing.test.mjs pricing calculation endpoint authenticates the admin and returns exact piaster snapshots
+PASS test/api/pricing.test.mjs pricing calculation endpoint denies unauthenticated and non-admin callers and rejects route filters
+PASS test/api/pricing.test.mjs packaging estimate endpoint authenticates an admin and rejects unknown paths and duplicate roll types
+PASS test/api/pricing.test.mjs saved quote version route and reference preview use authenticated admin integrations
+PASS test/api/route-proposal.test.mjs remaining-route proposal API authenticates and accepts exactly one duty session id
+PASS test/api/sales-statement.test.mjs customer sales statement JSON/PDF routes authenticate callers and reject filters
+PASS test/api/sales-statement.test.mjs overdue invoice route authenticates and validates the bounded result filter
+PASS test/api/sales-statement.test.mjs sales invoice document route can retrieve an immutable numbered version and rejects ambiguous version filters
+PASS test/api/sync-pull.test.mjs sync pull uses the authenticated principal and rejects duplicate or unknown filters
+PASS test/api/sync-pull.test.mjs sync pull requires authentication and an explicitly injected integration
+PASS test/api/sync-push.test.mjs sync push API uses server-resolved identity and returns bounded JSON errors
+PASS test/api/sync-push.test.mjs sync push API rejects non-JSON, malformed JSON, and oversized bodies
+PASS test/api/sync-push.test.mjs auth session routes delegate identity and decisions to the injected auth service
+PASS test/api/web-assets.test.mjs local API serves the V3 web shell and fixed assets with restrictive headers
+PASS test/api/web-assets.test.mjs local API serves every module the V3 web shell imports
+PASS test/api/web-assets.test.mjs GPS track presentation module is served for the web shell
+PASS test/api/web-assets.test.mjs auth profile endpoint returns only the current session profile projection
+PASS test/api/web-assets.test.mjs first-admin setup API exposes setup status and delegates a one-time local request
+PASS test/api/web-shell-access.test.mjs navigation contract gives each role one entry point and denies the field rep web
+PASS test/api/web-shell-access.test.mjs navigation contract keeps old links and deep-link routes working
+PASS test/api/web-shell-access.test.mjs web shell keeps the petrol visual contract without inline styles or external assets
+PASS test/api/web-shell-access.test.mjs local API serves deep links as the SPA shell and keeps unknown routes 404
+PASS test/api/workshop-orders.test.mjs worker order list authenticates the device and rejects route filters
+PASS test/auth/admin-access.test.mjs admin access provisions role-bound accounts, lists safe device data, and revokes disabled sessions
+PASS test/auth/admin-access.test.mjs admin access checks role, permission, and strict filters before reading data
+PASS test/auth/export-and-file-permissions.test.mjs Card 06: unauthenticated requests to file downloads and exports are rejected with 401
+PASS test/auth/export-and-file-permissions.test.mjs Card 06: FORBIDDEN errors from export/file services propagate with 403
+PASS test/auth/first-admin-setup.test.mjs first V3 admin setup is one-time, provisions only the local web device, and supports login
+PASS test/auth/rbac-privacy-audit.test.mjs RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep
+PASS test/auth/sessions.test.mjs uses salted password hashes and refuses invalid policy inputs
+PASS test/auth/sessions.test.mjs limits repeated failures and clears the counter after a valid credential
+PASS test/auth/sessions.test.mjs stores only a hash for an unknown login and does not grow it during the lock window
+PASS test/auth/sessions.test.mjs auto-registers a new device directly under D009 and logs audit entry
+PASS test/auth/sessions.test.mjs resolves trusted role/permissions and rejects disabled employee sessions
+PASS test/auth/sessions.test.mjs allows direct new-device login under D009 while enforcing role-to-app boundaries
+PASS test/auth/sessions.test.mjs enforces admin Android online-only and revocation
+PASS test/auth/sessions.test.mjs session authentication binds app, role, device approval, expiry, and server-side permissions
+PASS test/dashboard/command-center.test.mjs resolveEffectiveRule applies most specific scope and rejects equal-priority ties
+PASS test/dashboard/command-center.test.mjs command center layouts persist per user and device without cross-account leakage
+PASS test/dashboard/command-center.test.mjs non-admin operations role is denied command center and sees only workshop counters in overview
+PASS test/dashboard/command-center.test.mjs command center reconciles invoice creation, partial collection, and cancellation
+PASS test/dashboard/overview-query.test.mjs dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset
+PASS test/dashboard/v2-screens.test.mjs Phase 2 V2 screens: serves /assets/v2-screens.mjs and requires auth on all endpoints
+PASS test/dashboard/v2-screens.test.mjs Phase 2 V2 screens: technician workspace excludes pricing fields
+PASS test/finance/custody-settlement-service.test.mjs custody settlement drafts review partial cash/material returns and post once without closing the account
+PASS test/finance/customer-sales-statement-document.test.mjs customer statement PDF HTML is Arabic, RTL, includes balances and payment allocation, and escapes user content
+PASS test/finance/finance-report-service.test.mjs financial report separates posted P&L, treasury movement, and invoice receivables
+PASS test/finance/financial-settlements.test.mjs financial settlements preserve balances, reject unauthorized and roll back interrupted posting
+PASS test/finance/inventory-custody-service.test.mjs latest purchase revalues remaining stock without rewriting prior issues or reference prices
+PASS test/finance/inventory-custody-service.test.mjs cash custody accounts remain independent and rejected or repeated advances do not move money
+PASS test/finance/inventory-custody-service.test.mjs cash and material custody keeps treasury, inventory, and consumed cost separate across months
+PASS test/finance/master-plan-examples.test.mjs Master Plan §11: invoice 3,000 EGP with 1,000 + 500 payments leaves 1,500 EGP
+PASS test/finance/master-plan-examples.test.mjs Master Plan §11: one receipt of 8,000 EGP across three invoices totaling 12,000 EGP leaves 4,000 EGP
+PASS test/finance/master-plan-examples.test.mjs Master Plan §11: work sessions 09:00-10:00 and 10:30-11:00 equal 90 working minutes
+PASS test/finance/master-plan-examples.test.mjs Master Plan §11: extra expense 200 EGP with 80 EGP charged to customer reduces profit by 120 EGP
+PASS test/finance/master-plan-examples.test.mjs Master Plan §11: disjoint end-of-year invoice numbering across two Windows devices
+PASS test/finance/offcut-service.test.mjs offcuts keep dimension and book value, then reserve/release atomically and idempotently
+PASS test/finance/offcut-service.test.mjs offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically
+PASS test/finance/offline-invoice-numbers.test.mjs annual invoice number ranges stay disjoint and consumed or cancelled numbers cannot be reused
+PASS test/finance/sales-invoice-service.test.mjs sales invoice issue uses reserved Windows number, explicit discount and VAT, and balanced approved mappings
+PASS test/finance/sales-invoice-service.test.mjs sales invoice fails closed on missing tax mapping and leaves the reserved number reusable only for this invoice
+PASS test/finance/sales-invoice-service.test.mjs one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows
+PASS test/finance/sales-invoice-service.test.mjs sales invoice and payment reject unsupported clients, wrong app, duplicate allocations, and authority gaps
+PASS test/finance/sales-invoice-service.test.mjs invoice cancellation reverses the posted invoice, refunds explicit cash, retains the remainder, and audits the order impact
+PASS test/finance/sales-invoice-service.test.mjs invoice cancellation fails closed for unapproved tax treatment and refunds above collected cash
+PASS test/finance/sales-invoice-service.test.mjs overdue reminder generation persists one admin-only local reminder per invoice without sending externally
+PASS test/finance/slice-04-finance-gl.test.mjs Slice 04: sales.invoice.issue rejects combining discountPiasters and discountRateBps
+PASS test/finance/slice-04-finance-gl.test.mjs Slice 04: additive migration for ETA 2026, WHT 1%/3%, and customer credit ledger preserves existing rows
+PASS test/finance/unit-conversion.test.mjs Inventory conversion is exact, dimensional and refuses precision loss
+PASS test/finance/workshop-material-service.test.mjs workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once
+PASS test/maintenance/assigned-work-service.test.mjs assigned maintenance work is paged, actor-scoped, and limited to an explicit safe projection
+PASS test/maintenance/assigned-work-service.test.mjs assigned maintenance work rejects wrong role, app, permission, and malformed filters before querying
+PASS test/maintenance/client-master.test.mjs normalizeEgyptianPhone unifies Egyptian mobile, prefixes, punctuation, and Arabic digits
+PASS test/maintenance/client-master.test.mjs client master enforces unique normalized phones, branches, unified profile, and duplicate review
+PASS test/maintenance/cycle-service.test.mjs maintenance cycles and area publication are CIB-only, idempotent, and month-aware
+PASS test/maintenance/directory-query-service.test.mjs maintenance directory read supports scoped filters, allowlisted fields, and stable keyset pages
+PASS test/maintenance/directory-service.test.mjs maintenance directory separates same-named areas by client and records machine identity history
+PASS test/maintenance/gps-session-service.test.mjs duty GPS opens and closes once, accepts delayed points only inside duty, and deduplicates device events
+PASS test/maintenance/gps-session-service.test.mjs GPS playback is admin-only, distinguishes gaps from stops, and reports straight-line distance as an estimate
+PASS test/maintenance/gps-track-presentation.test.mjs GPS track presentation collapses stationary jitter without modifying source points
+PASS test/maintenance/gps-track-presentation.test.mjs GPS track presentation breaks gaps before jitter filtering
+PASS test/maintenance/gps-track-presentation.test.mjs GPS presentation rejects invalid coordinates and invalid jitter thresholds
+PASS test/maintenance/machine-history.test.mjs machine history is admin-only, allowlists identity fields, and pages by event time
+PASS test/maintenance/machine-history.test.mjs machine history rejects unauthorized actors, missing machines, and invalid filters
+PASS test/maintenance/maintenance-catalog-and-pptx.test.mjs Maintenance catalog seeds 7 categories / 5 action types, enforces countable quantity + justification, and audits changes
+PASS test/maintenance/maintenance-catalog-and-pptx.test.mjs Image rotation persists on file_links, Sharp rotates in memory, and CIB PPTX renders Machine Index without internal notes
+PASS test/maintenance/report-version-service.test.mjs monthly report versions snapshot selected photos and public content while keeping internal notes out of PowerPoint
+PASS test/maintenance/report-version-service.test.mjs PDF internal notes require an explicit admin selection after a card photo is selected and remain absent from PowerPoint
+PASS test/maintenance/report-version-service.test.mjs report draft refuses non-admins, non-CIB reports, and photos from outside the selected month
+PASS test/maintenance/route-proposal-service.test.mjs route proposal groups a geocoded site, keeps individual machine locations separate, excludes completed cards and writes nothing
+PASS test/maintenance/route-proposal-service.test.mjs nearest-neighbor estimate is deterministic and refuses missing origins
+PASS test/maintenance/supervisor-radar-v2.test.mjs Supervisor Radar enforces admin-only access, Card 05 tenant isolation, overdue attendance, and 8-metric route analysis
+PASS test/maintenance/supervisor-radar-v2.test.mjs Location correction updates site atomically, approve-all fails atomically on reshoot (409), and Excel exports valid xlsx
+PASS test/payroll/calculator.test.mjs payroll calculator matches the approved piaster examples and halts ambiguous cases
+PASS test/payroll/calculator.test.mjs payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id
+PASS test/payroll/calculator.test.mjs payroll entitlement uses the 30-day month and stops for a day-31 start
+PASS test/payroll/calculator.test.mjs advance plans cover a single first salary, count, and fixed amount without piaster loss
+PASS test/sync/android-envelope-contract.test.mjs DEFECT 01 & 02 contract: Android envelope shape passes backend operation engine validation and persists GPS duty + points
+PASS test/sync/approval-review.test.mjs admin approvals apply once, preserve stale requests, and update receipts, pull, and audit atomically
+PASS test/sync/approval-review.test.mjs approval review requires an online web admin with the database permission
+PASS test/sync/change-feed.test.mjs pull returns only safe actor-scoped operation outcomes with a resumable server cursor
+PASS test/sync/change-feed.test.mjs pull rejects missing permission, malformed cursors, and out-of-scope adapter rows
+PASS test/sync/change-feed.test.mjs pull limits page size and rejects unknown filters
+PASS test/sync/change-feed.test.mjs shared material snapshots use a strict projection, keyset cursor, version, and tombstone
+PASS test/sync/change-feed.test.mjs shared snapshots deny reps and unknown entity types before querying
+PASS test/sync/conflict-review.test.mjs admin conflict review projects safe values, applies a current-version decision, and updates receipt plus pull
+PASS test/sync/conflict-review.test.mjs accepting the current value closes a conflict without changing the entity and emits a rejection receipt
+PASS test/sync/conflict-review.test.mjs site conflict merges stay inside the machine client and failed decisions remain open
+PASS test/sync/conflict-review.test.mjs conflict details and decisions require the online web admin permission
+PASS test/sync/local-queue.test.mjs all queue recovery paths require the owner session and reject other devices
+PASS test/sync/local-queue.test.mjs local queue writes a safe mutation and its operation atomically and idempotently
+PASS test/sync/local-queue.test.mjs dependent operations wait for applied receipts; receipts remain stored after server acknowledgement
+PASS test/sync/local-queue.test.mjs network retry uses backoff without changing the operation id and expired send leases recover
+PASS test/sync/local-queue.test.mjs financial operations offline remain unnumbered drafts and authority fields never enter the queue
+PASS test/sync/local-queue.test.mjs server receipts must match an in-flight operation and use a known result state
+PASS test/sync/local-queue.test.mjs sync worker times out safely, preserves the operation id, and applies a later receipt
+PASS test/sync/local-queue.test.mjs sync worker applies a saved receipt on the next local pass without resending it
+PASS test/sync/operation-engine.test.mjs applies a mutation once and replays the stored receipt
+PASS test/sync/operation-engine.test.mjs rejects a changed payload under a previously used operation id
+PASS test/sync/operation-engine.test.mjs rolls back partial domain writes for an accepted business rejection
+PASS test/sync/operation-engine.test.mjs stores conflicts without returning entity values to the client
+PASS test/sync/operation-engine.test.mjs records an explicit pending admin approval
+PASS test/sync/operation-engine.test.mjs accepts concurrent work from ten separately authenticated representatives
+PASS test/sync/operation-engine.test.mjs rejects authority fields and non-JSON values before creating an operation
+PASS test/sync/operation-engine.test.mjs rechecks server permissions, session, and device state against the database
+PASS test/sync/operation-engine.test.mjs dispatches only server-registered commands and binds the command into idempotency
+PASS test/sync/operation-engine.test.mjs sanitizes unexpected errors and allow-lists public details
+PASS test/sync/operation-engine.test.mjs sync operation engine authenticates, applies once, and records safe outcomes in ephemeral PostgreSQL
+PASS test/web/account-mapping-review.test.mjs R14 mapping rejection opens the selected account settings for admin only
+PASS test/web/command-center-interaction.test.mjs command center workshop toggle updates visibility, accessibility and remembered state
+PASS test/web/command-center-interaction.test.mjs command center layout selection activates or resets and refreshes
+PASS test/web/command-center-interaction.test.mjs command center customization opens with the active device scope and refresh callback
+PASS test/web/interactive-dialog.test.mjs dialog submits values once while pending and closes only after success
+PASS test/web/interactive-dialog.test.mjs dialog retains input on failure, permits retry and supports cancel
+PASS test/web/quotation-pricing-interaction.test.mjs quote calculation sends linked material and service-only product with monthly basis
+PASS test/web/quotation-pricing-interaction.test.mjs an edit while calculation is pending discards the stale response
+PASS test/web/quotation-pricing-interaction.test.mjs supplier charges and a reasoned price override are submitted independently
+PASS test/web/quotation-pricing-interaction.test.mjs automatic packaging submits actual roll settings and parcel limits
+PASS test/web/quotation-pricing-interaction.test.mjs sheet toggle loads active materials once and add buttons append their rows
+PASS test/web/quote-draft-recovery.test.mjs local draft recovery preserves the exact unacknowledged request and isolates users
+PASS test/web/r19-visual-contract.test.mjs H synthetic photo controls send the chosen decision and retain errors on denial
+PASS test/web/r19-visual-contract.test.mjs H role-dependent workflow template exposes only applicable actions
+PASS test/web/r19-visual-contract.test.mjs H theme toggle handler updates document state and CSS declares RTL, breakpoints and A4 print
+PASS test/web/workshop-cut-plan-review.test.mjs saved plan review submits measured pieces before prefilling settlement
+PASS test/web/workshop-cut-plan-review.test.mjs offcut source editor and residual review submit the selected version and measured geometry
+PASS test/web/workshop-issue-interaction.test.mjs material reconciliation button submits the issue id and entered quantities
+PASS test/web/workshop-issue-interaction.test.mjs timer button opens its own dialog without an unrelated action variable
+PASS test/web/workshop-issue-interaction.test.mjs production and sheet controls submit the selected order and parsed geometry
+PASS test/workshop/mixed-sheet-allocation.test.mjs mixed fixed-orientation rectangles share sheets with exact allocations and nonoverlapping runs
+PASS test/workshop/mixed-sheet-allocation.test.mjs mixed sheets apply the 85 percent threshold per source and reject rotation-only fits
+PASS test/workshop/mixed-sheet-allocation.test.mjs external cost, customer charge and reasoned override remain distinct
+PASS test/workshop/mixed-sheet-allocation.test.mjs automatic packaging groups units within parcel limits and recalculates roll cost
+PASS test/workshop/owner-policy-v2.test.mjs 85% threshold policy comparison: old sheet-5-percent vs new exact-85-inclusive
+PASS test/workshop/owner-policy-v2.test.mjs Stage 06 exact rectangular grid acceptance examples (no rotation, 2000x800 sheet / 400x400 piece)
+PASS test/workshop/owner-policy-v2.test.mjs Stage 07 pricing engine V2 synthetic example (x3 default, overhead exception x1, 25% margin guard)
+PASS test/workshop/owner-policy-v2.test.mjs Stage 05 cutting plan comparator ranks by total cost ASC then waste percent ASC
+PASS test/workshop/packaging-calculator.test.mjs packaging estimator separates bubble and stretch, counts overlap, layers, end cover and manual overrides
+PASS test/workshop/packaging-calculator.test.mjs packaging estimator rejects zero dimensions, empty lengths, impossible overlap, missing override reasons and duplicate roll types
+PASS test/workshop/pricing-calculator.test.mjs sheet billing rounds up to five percent and treats over 85 percent as a full sheet
+PASS test/workshop/pricing-calculator.test.mjs pricing separates original material cost from reference price and never double counts offcut savings
+PASS test/workshop/pricing-calculator.test.mjs pricing examples apply one multiplier to total cost and permit an explicit below-cost final price with warnings
+PASS test/workshop/pricing-calculator.test.mjs pricing accepts multiplierOverride as string and rejects numeric multiplierOverride
+PASS test/workshop/quotation-approval.test.mjs quotation create + idempotent customer approval converts once to work order without price leakage
+PASS test/workshop/quote-pricing-service.test.mjs quote pricing saves immutable cost and selling snapshots, replays once, and requires explicit reference decisions
+PASS test/workshop/quote-pricing-service.test.mjs quote pricing and reference previews are restricted to an online admin
+PASS test/workshop/quote-pricing-service.test.mjs R20 legacy quote overrides require a reason and low-margin approval
+PASS test/workshop/rectangular-cut-planner.test.mjs rectangular planner uses available offcuts first, fits multiple parts without overlap, and returns review-only SVG
+PASS test/workshop/rectangular-cut-planner.test.mjs DXF export rejects malformed geometry and invalid sheet indexes
+PASS test/workshop/rectangular-cut-planner.test.mjs rectangular planner allows 90 degree rotation, respects material and stock counts, and reports every unplaced unit
+PASS test/workshop/rectangular-cut-planner.test.mjs rectangular planner fails closed on occupied or invalid offcuts, overlapping constraints, and non-integer dimensions
+PASS test/workshop/rectangular-cut-planner.test.mjs mixed geometry returns independent remainder candidates without counting kerf or margins
+PASS test/workshop/rectangular-cut-planner.test.mjs cut dialog adds and removes sizes and submits mixed geometry to the planner
+PASS test/workshop/sheet-quote-pricing.test.mjs five of ten pieces charge half a sheet, with separate actual cost
+PASS test/workshop/sheet-quote-pricing.test.mjs multiple materials and inclusive 85 percent threshold
+PASS test/workshop/sheet-quote-pricing.test.mjs invalid dimensions and fractional part counts are rejected
+PASS test/workshop/sheet-quote-pricing.test.mjs monthly overhead estimate is reproducible and tax is separate from net
+PASS test/workshop/stage10-cancel-and-delivery.test.mjs Stage 08 + 10: 10,000 EGP order with 7,000 EGP deposit — cancel BEFORE start refunds 7,000 and releases reserved offcut
+PASS test/workshop/stage10-cancel-and-delivery.test.mjs Stage 10: 10,000 EGP order with 7,000 EGP paid — cancel AFTER start retains 7,000, refunds 0, waives remaining 3,000
+PASS test/workshop/stage10-cancel-and-delivery.test.mjs Stage 10: delivery enforces mandatory quality photo when requested and prevents double delivery
+PASS test/workshop/work-order-service.test.mjs worker accepts one queued order, persists timer segments, and sees item specifications without pricing
+PASS test/workshop/work-order-service.test.mjs material issue reserves available stock and reconciles only against posted actual costs
+PASS test/workshop/work-order-service.test.mjs cancelled manufacturing can settle an unpurchased shortage without inventing consumption
+PASS test/workshop/work-order-service.test.mjs worker production stages are scope-limited and order completion requires stages and a stopped timer
+PASS test/workshop/work-order-service.test.mjs only the admin confirms delivery and payment remains a separate operation
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs R11 quotation actions: provisional draft, rejection, price modes and prior acceptance
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs R11 client merge: conflict details, rollback, preserved documents and retry
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs R10 client quote UI: phone history, merge, branch selection and version attachment isolation
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost
+SKIP test/api/slice-03-zero-price-and-lifecycle.test.mjs R15 multi-product UI journey: shipping, tax, deposit, collection and KPI
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs R12 workshop changes, carrier delivery and partial complaint persist their separate effects
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs R13 cancellation releases a reserved offcut once and rolls back on failure
+PASS test/api/slice-03-zero-price-and-lifecycle.test.mjs R14 stock valuation mapping review preserves history and posts each adjustment once
+PASS test/payroll/payroll-admin.test.mjs R14 payroll mapping review blocks posting then allows one new approval
+PASS test/payroll/payroll-admin.test.mjs zero net is approved once without a cash voucher, including concurrent attempts
+PASS test/payroll/payroll-admin.test.mjs attendance calendar, leave, permission, missing records and approved overtime affect payroll
+PASS test/payroll/payroll-admin.test.mjs excess advance blocks preparation until reviewed rescheduling, and concurrent payout cannot duplicate cash
+PASS test/payroll/payroll-admin.test.mjs employee exit holds final payroll until recovery is chosen and closes after settlement
+PASS test/payroll/payroll-admin.test.mjs dated salary changes, mid-month hires and reviewed day 31 amounts retain separate snapshots
+SKIP test/payroll/payroll-admin.test.mjs payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports
+SKIP test/workshop/extra-cost-and-direct-sale.test.mjs approved extra cost splits customer share into a linked additional invoice and exposes company profit impact
+PASS test/workshop/extra-cost-and-direct-sale.test.mjs direct sales invoice quick-issue numbers once, supports discount and VAT, and lists clients
+SUMMARY {"tests":309,"failed":0,"passed":306,"cancelled":0,"skipped":3,"todo":0,"topLevel":292,"suites":0}

@@ -68,6 +68,11 @@ async function seedFinanceBasics(pg, adminUserId) {
             ($2,'MDF-18','خشب MDF 18مم','sheet',1220,2440,18,'active',NOW(),NOW(),1)`,
     [matA, matB]
   );
+  for (const [id, price] of [[matA, 100000], [matB, 60000]]) {
+    for (const kind of ['reference', 'actual']) await pg.query(`INSERT INTO material_prices
+      (id,material_id,price_kind,price_piasters,unit,effective_from,approved_by,operation_id)
+      VALUES($1,$2,$3,$4,'sheet',NOW(),$5,$6)`, [randomUUID(),id,kind,price,adminUserId,randomUUID()]);
+  }
   return { matA, matB };
 }
 

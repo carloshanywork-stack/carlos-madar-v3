@@ -9,6 +9,7 @@ import { seedWorkshopQualityPhoto } from '../helpers/synthetic-workshop-quality.
 import { reconcileWorkshopMaterialIssue } from '../../src/workshop/material-issue-service.mjs';
 import { assertWorkshopMaterialAvailable } from '../../src/finance/workshop-material-availability.mjs';
 import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
+import { recordProduction } from '../../src/workshop/production-tracking-service.mjs';
 import {
   acceptWorkshopOrder,
   cancelWorkshopOrderWithSettlement,
@@ -171,8 +172,20 @@ test('worker production stages are scope-limited and order completion requires s
 test('only the admin confirms delivery and payment remains a separate operation', async () => {
   const target = await createTarget();
   try {
+    const purchaseId = randomUUID();
+    await target.db.query(`INSERT INTO workshop_material_purchases (id,material_id,quantity,unit,total_piasters,unit_cost_piasters,
+      purchased_at,paid_from,status,operation_id,created_by,created_at) VALUES ($1,$2,2,'sheet',20000,10000,NOW(),'treasury','posted',$3,$4,NOW())`,
+      [purchaseId,target.materialId,randomUUID(),target.userId]);
     await execute(target.db, acceptWorkshopOrder, actor(target));
     await execute(target.db, startWorkshopOrder, actor(target));
+    const issue = (await target.db.query('SELECT id FROM workshop_material_issues WHERE workshop_order_id=$1',[target.orderId])).rows[0];
+    await target.db.query(`INSERT INTO workshop_material_cost_allocations (id,purchase_id,material_id,allocation_kind,workshop_order_id,
+      quantity,amount_piasters,reason,operation_id,allocated_by,allocated_at,status)
+      VALUES ($1,$2,$3,'consumption',$4,1,10000,'Synthetic cost',$5,$6,NOW(),'posted')`,
+      [randomUUID(),purchaseId,target.materialId,target.orderId,randomUUID(),target.userId]);
+    await execute(target.db,reconcileWorkshopMaterialIssue,{...actor(target,{role:'admin',appCode:'web'}),
+      entityType:'workshop_material_issue',entityId:issue.id,requiredPermission:'finance.manage'},
+      {consumed:'1',scrap:'0',returned:'0',offcutIds:[],reason:'Synthetic reconciliation'});
     await execute(target.db, startWorkshopSession, actor(target));
     for (const stageName of ['design', 'cut']) {
       await execute(target.db, startWorkshopStage, actor(target), { stageName });
@@ -182,9 +195,12 @@ test('only the admin confirms delivery and payment remains a separate operation'
     await execute(target.db, completeWorkshopOrder, actor(target));
     await assert.rejects(execute(target.db, confirmWorkshopDelivery, actor(target), { deliveredQuantity: '1.5', customerAccepted: true }), (error) => error.code === 'WORKSHOP_FORBIDDEN');
     const admin = actor(target, { role: 'admin', appCode: 'web' });
+    const itemId = (await target.db.query('SELECT id FROM quote_items WHERE quote_version_id=(SELECT approved_quote_version_id FROM workshop_orders WHERE id=$1)', [target.orderId])).rows[0].id;
+    await execute(target.db, recordProduction, actor(target), { quoteItemId: itemId, kind: 'produced', quantity: '1.5000', reason: 'Synthetic verified output' });
     await assert.rejects(execute(target.db, decideWorkshopQuality, admin, { decision:'approved', reason:'Review' }),
       error => error.code === 'WORKSHOP_QUALITY_PHOTO_REQUIRED');
     const photoFileId = await seedWorkshopQualityPhoto(target.db, target.orderId, target.userId);
+    const rework = await execute(target.db, recordProduction, actor(target), { quoteItemId: itemId, kind: 'rework_open', quantity: '1.5000', reason: 'Synthetic rework' });
     await execute(target.db, decideWorkshopQuality, actor(target, { role:'admin', appCode:'web' }),
       { decision:'rework', reason:'Needs rework' });
     await assert.rejects(execute(target.db, confirmWorkshopDelivery, admin,
@@ -194,6 +210,7 @@ test('only the admin confirms delivery and payment remains a separate operation'
       await execute(target.db, completeWorkshopStage, actor(target), { stageName });
     }
     await execute(target.db, completeWorkshopOrder, actor(target));
+    await execute(target.db, recordProduction, actor(target), { quoteItemId: itemId, kind: 'rework_close', cycleId: rework.cycleId, quantity: '1.5000', reason: 'Synthetic rework complete' });
     await execute(target.db, decideWorkshopQuality, actor(target, { role:'admin', appCode:'web' }),
       { decision:'approved', photoFileId, reason:'Quality passed' });
     const delivery = await execute(target.db, confirmWorkshopDelivery, admin, { deliveredQuantity: '1.5000', customerAccepted: true });

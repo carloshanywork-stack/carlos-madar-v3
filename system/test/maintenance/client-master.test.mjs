@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import {
   addClientBranch,
   addClientPhone,
@@ -56,6 +57,7 @@ test('client master enforces unique normalized phones, branches, unified profile
     for (const file of schemaFiles) {
       await pg.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
     }
+    await applyPendingSqlMigrations(pg);
     const db = wrapPglite(pg);
     const deptId = randomUUID();
     const empId = randomUUID();

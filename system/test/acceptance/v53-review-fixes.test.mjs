@@ -204,10 +204,11 @@ test('V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5
 
   const dbAdapter = adapter;
   const admin = { userId: adminUserId, role: 'admin', login: 'demo.admin1', permissionCodes: ['directory.manage', 'finance.manage', 'payroll.manage'] };
-  const ops = { userId: randomUUID(), role: 'operations', permissionCodes: ['workshop.production'] };
+  const ops = { userId: workerUserId, employeeId: empWorkerId, role: 'operations', permissionCodes: ['workshop.production'] };
 
   // Seed a material, shortage, and defect case with costs to verify operations redaction
   const woId = (await pg.query('SELECT id FROM workshop_orders LIMIT 1')).rows[0].id;
+  await pg.query('UPDATE workshop_orders SET responsible_employee_id=$2 WHERE id=$1', [woId, empWorkerId]);
   const matId = randomUUID();
   await pg.query(`INSERT INTO materials (id, code, name, unit, status, created_at, updated_at, version) VALUES ($1,'MAT-REV-1','أكريليك اختبار','sheet','active',NOW(),NOW(),1)`, [matId]);
   await pg.query(`INSERT INTO material_shortages (id, workshop_order_id, material_id, shortage_quantity, cost_status, estimated_cost_piasters, status, recorded_by, recorded_at) VALUES ($1,$2,$3,2,'estimated_last_known',55000,'open',$4,NOW())`, [randomUUID(), woId, matId, adminUserId]);

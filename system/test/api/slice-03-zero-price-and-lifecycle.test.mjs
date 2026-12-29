@@ -256,6 +256,12 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
 
     const orderComplete = await fixture.dispatch(fixture.workerPrincipal, [op('workshop.order.complete', 'workshop_order', workOrderId, { workOrderId })]);
     assert.equal(orderComplete.results[0].response?.status, 'applied', JSON.stringify(orderComplete.results[0]));
+    const items = (await fixture.pg.query('SELECT id,quantity::text AS quantity FROM quote_items WHERE quote_version_id=(SELECT approved_quote_version_id FROM workshop_orders WHERE id=$1)', [workOrderId])).rows;
+    for (const item of items) {
+      const result = await fixture.dispatch(fixture.workerPrincipal, [op('workshop.production.record', 'workshop_order', workOrderId,
+        { quoteItemId: item.id, kind: 'produced', quantity: item.quantity, reason: 'Synthetic verified output' })]);
+      assert.equal(result.results[0].response?.status, 'applied', JSON.stringify(result.results[0]));
+    }
 
     const photoFileId = await seedWorkshopQualityPhoto(fixture.pg, workOrderId, fixture.adminPrincipal.userId);
     const quality = await fixture.dispatch(fixture.adminPrincipal, [op('workshop.quality.decide', 'workshop_order', workOrderId, {
@@ -891,7 +897,8 @@ async function runOfflineWorkshopJourney(scenarioR15=false) {
   } finally { await f.pg.close(); }
 }
 test('Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost',()=>runOfflineWorkshopJourney());
-test('R15 multi-product UI journey: shipping, tax, deposit, collection and KPI',()=>runOfflineWorkshopJourney(true));
+test('R15 multi-product UI journey: shipping, tax, deposit, collection and KPI',
+  { skip: process.env.MADAR_R21_OFFLINE === '1' && 'Native PDF rendering is outside the offline guard' }, ()=>runOfflineWorkshopJourney(true));
 
 test('R12 workshop changes, carrier delivery and partial complaint persist their separate effects',async()=>{
   const f=await setupWorkshopFixture();

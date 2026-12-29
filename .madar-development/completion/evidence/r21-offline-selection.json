@@ -1,0 +1,307 @@
+{
+  "selected": [
+    "test/acceptance/control-discovery.test.mjs",
+    "test/acceptance/in-process-api-v5.test.mjs",
+    "test/acceptance/phase13-sync-and-recovery.test.mjs",
+    "test/acceptance/r18-file-transfer-ui.test.mjs",
+    "test/acceptance/r19-draft-queue-recovery.test.mjs",
+    "test/acceptance/r19-offline-guard.test.mjs",
+    "test/acceptance/r20-pricing-guards.test.mjs",
+    "test/acceptance/r21-pricing-document-parity.test.mjs",
+    "test/acceptance/r21-stock-count.test.mjs",
+    "test/acceptance/v5-persistence-e2e.test.mjs",
+    "test/acceptance/v5-policy-acceptance.test.mjs",
+    "test/acceptance/v53-batch2-features.test.mjs",
+    "test/acceptance/v53-full-integration.test.mjs",
+    "test/acceptance/v53-goal-corrections.test.mjs",
+    "test/acceptance/v53-review-fixes.test.mjs",
+    "test/acceptance/v54-all-partial-decisions.test.mjs",
+    "test/acceptance/v54-mandatory-financial-reconciliation.test.mjs",
+    "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+    "test/acceptance/v54-remaining-33-decisions.test.mjs",
+    "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+    "test/acceptance/v54-workshop-integration.test.mjs",
+    "test/acceptance/workshop-plan-offcut.test.mjs",
+    "test/acceptance/workshop-saved-cut-plan.test.mjs",
+    "test/acceptance/workshop-sheet-production.test.mjs",
+    "test/api/admin-access.test.mjs",
+    "test/api/admin-diagnostics.test.mjs",
+    "test/api/admin-emergency.test.mjs",
+    "test/api/admin-releases.test.mjs",
+    "test/api/approval-review.test.mjs",
+    "test/api/assigned-maintenance-work.test.mjs",
+    "test/api/audit-read.test.mjs",
+    "test/api/auth-source-rate-limit.test.mjs",
+    "test/api/conflict-review.test.mjs",
+    "test/api/cut-plans.test.mjs",
+    "test/api/device-approval-code.test.mjs",
+    "test/api/directory-read.test.mjs",
+    "test/api/file-transfers.test.mjs",
+    "test/api/gps-playback.test.mjs",
+    "test/api/machine-history.test.mjs",
+    "test/api/maintenance-cycles.test.mjs",
+    "test/api/maintenance-reports.test.mjs",
+    "test/api/offcuts.test.mjs",
+    "test/api/operation-receipt.test.mjs",
+    "test/api/pricing.test.mjs",
+    "test/api/route-proposal.test.mjs",
+    "test/api/sales-statement.test.mjs",
+    "test/api/sync-pull.test.mjs",
+    "test/api/sync-push.test.mjs",
+    "test/api/web-assets.test.mjs",
+    "test/api/web-shell-access.test.mjs",
+    "test/api/workshop-orders.test.mjs",
+    "test/auth/admin-access.test.mjs",
+    "test/auth/export-and-file-permissions.test.mjs",
+    "test/auth/first-admin-setup.test.mjs",
+    "test/auth/rbac-privacy-audit.test.mjs",
+    "test/auth/sessions.test.mjs",
+    "test/dashboard/command-center.test.mjs",
+    "test/dashboard/overview-query.test.mjs",
+    "test/dashboard/v2-screens.test.mjs",
+    "test/finance/custody-settlement-service.test.mjs",
+    "test/finance/customer-sales-statement-document.test.mjs",
+    "test/finance/finance-report-service.test.mjs",
+    "test/finance/financial-settlements.test.mjs",
+    "test/finance/inventory-custody-service.test.mjs",
+    "test/finance/master-plan-examples.test.mjs",
+    "test/finance/offcut-service.test.mjs",
+    "test/finance/offline-invoice-numbers.test.mjs",
+    "test/finance/sales-invoice-service.test.mjs",
+    "test/finance/slice-04-finance-gl.test.mjs",
+    "test/finance/unit-conversion.test.mjs",
+    "test/finance/workshop-material-service.test.mjs",
+    "test/maintenance/assigned-work-service.test.mjs",
+    "test/maintenance/client-master.test.mjs",
+    "test/maintenance/cycle-service.test.mjs",
+    "test/maintenance/directory-query-service.test.mjs",
+    "test/maintenance/directory-service.test.mjs",
+    "test/maintenance/gps-session-service.test.mjs",
+    "test/maintenance/gps-track-presentation.test.mjs",
+    "test/maintenance/machine-history.test.mjs",
+    "test/maintenance/maintenance-catalog-and-pptx.test.mjs",
+    "test/maintenance/report-version-service.test.mjs",
+    "test/maintenance/route-proposal-service.test.mjs",
+    "test/maintenance/supervisor-radar-v2.test.mjs",
+    "test/payroll/calculator.test.mjs",
+    "test/sync/android-envelope-contract.test.mjs",
+    "test/sync/approval-review.test.mjs",
+    "test/sync/change-feed.test.mjs",
+    "test/sync/conflict-review.test.mjs",
+    "test/sync/local-queue.test.mjs",
+    "test/sync/operation-engine.test.mjs",
+    "test/web/account-mapping-review.test.mjs",
+    "test/web/command-center-interaction.test.mjs",
+    "test/web/interactive-dialog.test.mjs",
+    "test/web/quotation-pricing-interaction.test.mjs",
+    "test/web/quote-draft-recovery.test.mjs",
+    "test/web/r19-visual-contract.test.mjs",
+    "test/web/workshop-cut-plan-review.test.mjs",
+    "test/web/workshop-issue-interaction.test.mjs",
+    "test/workshop/mixed-sheet-allocation.test.mjs",
+    "test/workshop/owner-policy-v2.test.mjs",
+    "test/workshop/packaging-calculator.test.mjs",
+    "test/workshop/pricing-calculator.test.mjs",
+    "test/workshop/quotation-approval.test.mjs",
+    "test/workshop/quote-pricing-service.test.mjs",
+    "test/workshop/rectangular-cut-planner.test.mjs",
+    "test/workshop/sheet-quote-pricing.test.mjs",
+    "test/workshop/stage10-cancel-and-delivery.test.mjs",
+    "test/workshop/work-order-service.test.mjs"
+  ],
+  "scoped": [
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "pattern": "^(?!R15 multi-product UI journey)",
+      "excluded": "R15 full PDF endpoint requires native Chromium; HTML and totals are tested separately."
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "pattern": "^(R14 payroll mapping review|zero net is approved|attendance calendar|excess advance blocks|employee exit holds|dated salary changes)",
+      "excluded": "Payroll run lifecycle test invokes native PDF rendering."
+    },
+    {
+      "file": "test/workshop/extra-cost-and-direct-sale.test.mjs",
+      "pattern": "^direct sales invoice quick-issue",
+      "excluded": "Extra cost test invokes native PDF rendering."
+    }
+  ],
+  "excluded": [
+    {
+      "file": "test/api/live-demo-e2e.test.mjs",
+      "reasons": [
+        "Requires a server, transport or external runtime."
+      ]
+    },
+    {
+      "file": "test/api/vercel-proxy-guard.test.mjs",
+      "reasons": [
+        "test/api/vercel-proxy-guard.test.mjs imports ../../../api/proxy-guard.mjs"
+      ]
+    },
+    {
+      "file": "test/db/local-runtime-bootstrap.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/db/local-schema-bootstrap.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/db/local-schema-migrations.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/db/postgres-transaction-adapter.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/db/schema-draft.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/diagnostics/admin-diagnostics-service.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/diagnostics/diagnostic-report.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/erp/v2-merge-m3.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/files/encrypted-local-file-store.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/files/file-metadata-service.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/files/file-transfer-service.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/files/offline-transfer-recovery.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/files/windows-dpapi-file-key-provider.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/maintenance/report-document-service.test.mjs",
+      "reasons": [
+        "Direct system, socket, native rendering or filesystem mutation in test source."
+      ]
+    },
+    {
+      "file": "test/maintenance/v2-merge-m2.test.mjs",
+      "reasons": [
+        "Direct system, socket, native rendering or filesystem mutation in test source."
+      ]
+    },
+    {
+      "file": "test/migration/migration-plan-review.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/migration/source-review-catalog.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/migration/synthetic-import.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/safety/boundaries.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/safety/owned-loopback-server.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/sync/cloud-buffer-drain.test.mjs",
+      "reasons": [
+        "Requires a server, transport or external runtime."
+      ]
+    },
+    {
+      "file": "test/sync/emergency-coordinator.test.mjs",
+      "reasons": [
+        "Requires a server, transport or external runtime."
+      ]
+    },
+    {
+      "file": "test/sync/loopback-sync-transport.test.mjs",
+      "reasons": [
+        "Requires a server, transport or external runtime."
+      ]
+    },
+    {
+      "file": "test/sync/phase3-sync-and-health.test.mjs",
+      "reasons": [
+        "Requires a server, transport or external runtime."
+      ]
+    },
+    {
+      "file": "test/system/health-center.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/system/local-postgres-control.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    },
+    {
+      "file": "test/system/release-management-service.test.mjs",
+      "reasons": [
+        "System, native, filesystem or migration environment tests excluded from this in-process run."
+      ]
+    }
+  ],
+  "reviewedModules": 261,
+  "limitation": "Literal project imports only. Package internals, computed imports and native code are not statically proven safe. R19 guard remains active."
+}

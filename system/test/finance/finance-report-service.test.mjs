@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { getFinanceProfitabilityReport } from '../../src/finance/finance-report-service.mjs';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 
 const files = [
   'POSTGRES-SCHEMA-DRAFT.sql',
@@ -18,9 +19,7 @@ test('financial report separates posted P&L, treasury movement, and invoice rece
   const pg = new PGlite();
   try {
     for (const file of files) await pg.exec(await readFile(resolve('db/design', file), 'utf8'));
-    for (const file of ['008-workshop-cost-approvals.sql','017-workshop-approved-cost-components.sql','018-expense-fixed-classification.sql']) {
-      await pg.exec(await readFile(resolve('db/migrations',file),'utf8'));
-    }
+    await applyPendingSqlMigrations(pg);
     await pg.query("INSERT INTO departments (id,code,name,created_at,updated_at) VALUES ($1,'OPS','ورشة',NOW(),NOW())", [id(2)]);
     await pg.query("INSERT INTO cost_centers (id,code,name,department_id,active) VALUES ($1,'WORKSHOP','الورشة',$2,TRUE)", [id(3), id(2)]);
     await pg.query("INSERT INTO accounting_periods (id,month,status,created_at) VALUES ($1,'2026-12','open',NOW())", [id(4)]);

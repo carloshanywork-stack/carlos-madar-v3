@@ -1,0 +1,1882 @@
+{
+  "mode": "single process, R19 guard, synthetic in-memory fixtures",
+  "summary": {
+    "tests": 309,
+    "failed": 0,
+    "passed": 306,
+    "cancelled": 0,
+    "skipped": 3,
+    "todo": 0,
+    "topLevel": 292,
+    "suites": 0
+  },
+  "summaries": [
+    {
+      "tests": 309,
+      "failed": 0,
+      "passed": 306,
+      "cancelled": 0,
+      "skipped": 3,
+      "todo": 0,
+      "topLevel": 292,
+      "suites": 0
+    }
+  ],
+  "failed": false,
+  "cases": [
+    {
+      "file": "test/acceptance/control-discovery.test.mjs",
+      "line": 5,
+      "name": "source discovery never claims an interaction and keeps IDs across line changes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/control-discovery.test.mjs",
+      "line": 15,
+      "name": "repeated controls receive distinct source identifiers",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/in-process-api-v5.test.mjs",
+      "line": 53,
+      "name": "V5.3 socket-free in-process API serves health, overview, invoices, treasury, workshop & enforces 401/403",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+      "line": 13,
+      "name": "D007 continuous open accounting periods auto-open missing and reopen closed months with audit",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+      "line": 35,
+      "name": "V5 attendance import deduplication, conflict preservation, day evaluation & D006 salary adjustment",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/phase13-sync-and-recovery.test.mjs",
+      "line": 84,
+      "name": "Phase 13 isolated snapshot export/restore parity across two disposable PGlite stores",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r18-file-transfer-ui.test.mjs",
+      "line": 105,
+      "name": "R18 actual upload/download handlers recover lost replies and recheck assignment after synthetic restore",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r19-draft-queue-recovery.test.mjs",
+      "line": 81,
+      "name": "D120 real draft save, lost acknowledgement, conflict review and queued replay preserve one effect",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r19-offline-guard.test.mjs",
+      "line": 8,
+      "name": "offline guard blocks CJS, named ESM, direct child and worker launch before execution",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r20-pricing-guards.test.mjs",
+      "line": 12,
+      "name": "R20 account mapping requires a compatible active account and explicit review",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r20-pricing-guards.test.mjs",
+      "line": 54,
+      "name": "R20 valuation and account mapping deny missing finance permission before reads",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r20-pricing-guards.test.mjs",
+      "line": 63,
+      "name": "R20 invoice validation accepts more than one hundred quote lines",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r20-pricing-guards.test.mjs",
+      "line": 77,
+      "name": "R20 legacy pricing accepts more than one hundred materials",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r20-pricing-guards.test.mjs",
+      "line": 86,
+      "name": "R20 exact margin threshold cannot be bypassed by display rounding",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r20-pricing-guards.test.mjs",
+      "line": 100,
+      "name": "R20 quote rejects competing pricing snapshots before any database write",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r21-pricing-document-parity.test.mjs",
+      "line": 10,
+      "name": "R21 legacy sheet quote retains exact rounded total, shipping and tax in print and invoice",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r21-stock-count.test.mjs",
+      "line": 7,
+      "name": "R21 stock count requires reason and current balance, posts once with audit",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-persistence-e2e.test.mjs",
+      "line": 23,
+      "name": "V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, attendance, defects, prefs, autosave & D018 aging",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+      "line": 21,
+      "name": "D075 compatible fixed-orientation products share a sheet without double charging",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+      "line": 33,
+      "name": "V5 D011/D019/D027/D051/D052 exact multi-product discount, rounding, allocation and tax fixture",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+      "line": 81,
+      "name": "V5 D012 commercial rounding boundaries & D050 low-margin approval guard",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+      "line": 123,
+      "name": "V5 Phase 05 cutting examples (1/5/8/9/10/15/25/30) and exact 85% boundary (17/20)",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+      "line": 172,
+      "name": "V5 SCENARIO D inventory revaluation and D046 unknown shortage",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+      "line": 195,
+      "name": "V5 SCENARIO E payroll rules (D033/D034/D037/D039/D040/D043) and D018 delivery debt aging",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v5-policy-acceptance.test.mjs",
+      "line": 239,
+      "name": "V5 D102 refund obligation and D052 workshop KPI target separation",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-batch2-features.test.mjs",
+      "line": 64,
+      "name": "D030 offline XLSX attendance parser decodes shared strings, inline strings, Excel serial dates, and rejects corrupt files",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-batch2-features.test.mjs",
+      "line": 95,
+      "name": "D063/D064 client phone history preserves transferred phones and merge audit trail via in-process API",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-batch2-features.test.mjs",
+      "line": 127,
+      "name": "D122 applyTableColumnPreferences toggles .is-col-hidden without inline styles & live web assets have zero inline styles or hardcoded remote URLs",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-full-integration.test.mjs",
+      "line": 23,
+      "name": "V5.3 D018 reminders ignore undelivered workshop orders and honor configurable thresholds idempotently",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-full-integration.test.mjs",
+      "line": 62,
+      "name": "V5.3 D052 adjacent Cairo business month boundary (UTC 23:00 Nov 30 == Dec 01 Cairo)",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-full-integration.test.mjs",
+      "line": 83,
+      "name": "V5.3 dispatcher registry wiring, D102 refund settlement, D044 conflict resolve, D017 defect decision & D123 global search",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-goal-corrections.test.mjs",
+      "line": 22,
+      "name": "Shipping profitability: 300 EGP charge vs 200 EGP actual cost = 100 EGP contribution outside discounts & workshop KPI",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-goal-corrections.test.mjs",
+      "line": 50,
+      "name": "Stale quotation calculations rejected across quantity, material, dimensions, discount, shipping, and tax edits",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-goal-corrections.test.mjs",
+      "line": 85,
+      "name": "Migration 005: true autosave conflict/retry/isolation, change orders, reassignment history, variances, and real catalogs",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-goal-corrections.test.mjs",
+      "line": 185,
+      "name": "UX cleanup audit: v5-workflows.mjs contains zero technical codes, zero UUID labels, zero hardcoded demo materials, zero inline styles",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-review-fixes.test.mjs",
+      "line": 42,
+      "name": "V5.3 Review Fixes 1 & 2 (D052 & D018): command center filters Cairo month and reads configurable decision_rules thresholds",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-review-fixes.test.mjs",
+      "line": 117,
+      "name": "V5.3 Review Fix 3 (D123): rep global search strictly isolates assigned machines across two reps",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v53-review-fixes.test.mjs",
+      "line": 197,
+      "name": "V5.3 D063/D064 client merge, D006 salary correction, in-process /api/v3/v5/overview, and CSV parser",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+      "line": 27,
+      "name": "V5.4 D014/D015/D016/D025/D059/D087/D088/D089/D092 workshop scheduling, delivery & hold rules",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+      "line": 57,
+      "name": "V5.4 D023/D053/D098/D099/D101/D105/D106 financial rules & negative owner-funding check",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-all-partial-decisions.test.mjs",
+      "line": 93,
+      "name": "V5.4 D065/D066/D067/D109/D110/D124/D125 payroll, quotation & alert deduplication rules",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-mandatory-financial-reconciliation.test.mjs",
+      "line": 79,
+      "name": "V5.4 Mandatory Financial Acceptance: 10,000 products + 300 shipping (non-taxable, cost 200) + 14% tax = 11,700 total, 3,000 deposit, 8,700 balance across EVERY layer",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-mandatory-financial-reconciliation.test.mjs",
+      "line": 265,
+      "name": "V5.4 Rounding reconciliation: 1,000 EGP divided across 3 units stays EXACTLY 1,000.00 EGP (never 999.99 EGP)",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+      "line": 28,
+      "name": "R9 D063–073: phone history, merge, frozen versions, draft repricing and explicit prior acceptance",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+      "line": 192,
+      "name": "V5.4 D065-D069: provisional draft without client, client edit only in draft, present/convert require client, reject keeps history, revision preserves original",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-quotation-lifecycle-integration.test.mjs",
+      "line": 324,
+      "name": "V5.4 D066: cloning a quotation creates an independent draft with historical or current prices",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+      "line": 21,
+      "name": "V5.4 D010/D026/D054 profit lifecycle, D038/D111 advance schedule, D112/D115/D116 payroll controls",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-remaining-33-decisions.test.mjs",
+      "line": 41,
+      "name": "V5.4 D047/D078/D083 material quarantine & unit conversion, D068/D069 quote lifecycle, D103/D104 expense rules, D060 no auto-messaging",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+      "line": 117,
+      "name": "V5.4 D015/D016/D025/D059/D089: manual deadlines, urgency priority, overdue alerts and configurable lead time across service, admin list, worker list and command center",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-scheduling-hold-integration.test.mjs",
+      "line": 269,
+      "name": "V5.4 D087/D088: customer-caused hold records reason/duration, proposes a new deadline, and only admin approval applies it",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 105,
+      "name": "Policy activation reprices drafts with history and preserves presented quotations",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 137,
+      "name": "Financial report snapshots remain unchanged after later cash movements",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 154,
+      "name": "Starter accounts remain unapproved until reviewed and categories require an expense account",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 182,
+      "name": "Material quality holds block allocation, release restores availability and scrap posts company loss",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 276,
+      "name": "Final cost approval requires delivery, preserves history and detects later cost changes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 304,
+      "name": "Reassigning a service expense changes order costs without a second cash movement",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 327,
+      "name": "Recurring obligations preserve prior rates and only move cash when paid",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 366,
+      "name": "V5.4 D014/D092: delivery gate uses quote quantity plus approved change-order delta and rejects partial delivery",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 428,
+      "name": "V5.4 D013/D094: change-order chain rejects non-positive resulting quantity, duplicate customer decisions, and reflects operations limits",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/v54-workshop-integration.test.mjs",
+      "line": 497,
+      "name": "V5.4 D086: reassignment updates responsible worker, pauses running session, and validates target/current state",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/workshop-plan-offcut.test.mjs",
+      "line": 14,
+      "name": "reviewed irregular source is reserved once, settled without revaluing historical consumption, and reusable only after review",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/workshop-plan-offcut.test.mjs",
+      "line": 134,
+      "name": "residual geometry rejects overlap, holes, self intersections and outside boundaries",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/workshop-saved-cut-plan.test.mjs",
+      "line": 13,
+      "name": "saved revisions require measured confirmation and preserve source value; irregular reuse stays inside outline",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/workshop-sheet-production.test.mjs",
+      "line": 15,
+      "name": "mixed sheet and repeated rework retain physical and monetary balances",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/admin-access.test.mjs",
+      "line": 33,
+      "name": "admin access APIs authenticate, validate filters, and delegate safe account and device operations",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/admin-diagnostics.test.mjs",
+      "line": 32,
+      "name": "admin diagnostic APIs delegate scoped filters, manual imports, and status decisions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/admin-diagnostics.test.mjs",
+      "line": 71,
+      "name": "admin diagnostic APIs reject bad filters, unauthenticated callers, and unsupported routes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/admin-emergency.test.mjs",
+      "line": 39,
+      "name": "emergency API authenticates, records an approved peer heartbeat, and returns a read-only reconciliation plan",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/admin-emergency.test.mjs",
+      "line": 79,
+      "name": "emergency reconciliation integration requires management permission and does not trust caller role/approval",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/admin-releases.test.mjs",
+      "line": 32,
+      "name": "admin release APIs delegate scoped filters, creation, and status decisions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/admin-releases.test.mjs",
+      "line": 75,
+      "name": "admin release APIs reject bad filters, unauthenticated callers, and unsupported routes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/approval-review.test.mjs",
+      "line": 19,
+      "name": "admin approval APIs authenticate, validate filters, and delegate decisions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/assigned-maintenance-work.test.mjs",
+      "line": 31,
+      "name": "rep maintenance work API authenticates and delegates only supported paging filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/assigned-maintenance-work.test.mjs",
+      "line": 52,
+      "name": "rep maintenance work API reports missing integration and requires authentication",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/audit-read.test.mjs",
+      "line": 49,
+      "name": "admin audit listing validates filters, pages by a stable cursor, and bounds large before/after values",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/audit-read.test.mjs",
+      "line": 80,
+      "name": "audit listing is restricted to online-capable admins with the server permission",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/audit-read.test.mjs",
+      "line": 87,
+      "name": "admin audit API authenticates, delegates filters, and rejects duplicate query parameters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/auth-source-rate-limit.test.mjs",
+      "line": 40,
+      "name": "login source rate limit uses the socket peer, ignores forwarded headers, and leaves other sources independent",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/auth-source-rate-limit.test.mjs",
+      "line": 58,
+      "name": "trusted proxy IP parsing and rightmost-untrusted X-Forwarded-For resolution",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/auth-source-rate-limit.test.mjs",
+      "line": 80,
+      "name": "trusted proxy gives each forwarded client its own source bucket without locking other users",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/auth-source-rate-limit.test.mjs",
+      "line": 103,
+      "name": "per-account bucket blocks the same login across different sources after 20 failures",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/auth-source-rate-limit.test.mjs",
+      "line": 116,
+      "name": "device approval code endpoint applies the same source rate limit",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/conflict-review.test.mjs",
+      "line": 34,
+      "name": "admin conflict APIs authenticate, validate paging filters, and delegate one decision",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/cut-plans.test.mjs",
+      "line": 35,
+      "name": "cut plan API returns an authenticated review-only rectangle proposal and SVG",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/cut-plans.test.mjs",
+      "line": 71,
+      "name": "cut plan API requires a V3 admin session and workshop permission",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/device-approval-code.test.mjs",
+      "line": 39,
+      "name": "device approval code resolves with local-test default only outside production",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/device-approval-code.test.mjs",
+      "line": 59,
+      "name": "device approval code comparison is hash based and handles differing lengths",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/device-approval-code.test.mjs",
+      "line": 68,
+      "name": "approve-by-code fails closed with 503 in production when the approval code is missing or weak",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/device-approval-code.test.mjs",
+      "line": 101,
+      "name": "approve-by-code rejects a wrong code with 403 in production and never queries the database",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/device-approval-code.test.mjs",
+      "line": 161,
+      "name": "approve-by-code approves an allowed pending device with the local-test default code",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/device-approval-code.test.mjs",
+      "line": 184,
+      "name": "approve-by-code refuses to approve a web device for a rep user even with the correct code",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/directory-read.test.mjs",
+      "line": 28,
+      "name": "maintenance directory API authenticates, delegates filters, and rejects bad query shapes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/file-transfers.test.mjs",
+      "line": 32,
+      "name": "file transfer API validates sessions, JSON metadata, binary chunks and resume offsets",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/file-transfers.test.mjs",
+      "line": 96,
+      "name": "admin unlinked-file preview route accepts only a bounded limit and returns a read-only preview",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/file-transfers.test.mjs",
+      "line": 114,
+      "name": "admin orphan blob routes strictly page inventory and require empty explicit quarantine or restore commands",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/file-transfers.test.mjs",
+      "line": 156,
+      "name": "admin file-content review routes page pending files and reject unapproved review inputs",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/gps-playback.test.mjs",
+      "line": 20,
+      "name": "GPS playback endpoint authenticates and rejects unknown or repeated filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/machine-history.test.mjs",
+      "line": 17,
+      "name": "machine history API authenticates, validates paging filters, and delegates the UUID path",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/maintenance-cycles.test.mjs",
+      "line": 28,
+      "name": "maintenance cycle API authenticates and strictly validates cycle creation and area publication requests",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/maintenance-cycles.test.mjs",
+      "line": 72,
+      "name": "cycle integrations enforce maintenance.manage before deriving trusted service actor permissions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/maintenance-reports.test.mjs",
+      "line": 23,
+      "name": "maintenance report API authenticates, creates idempotent drafts, lists versions and reads one version",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/offcuts.test.mjs",
+      "line": 23,
+      "name": "offcut candidate endpoint validates filters and delegates an authenticated request",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/offcuts.test.mjs",
+      "line": 38,
+      "name": "offcut candidate endpoint requires an authenticated finance administrator",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/operation-receipt.test.mjs",
+      "line": 31,
+      "name": "operation receipt lookup is bound to both authenticated user and device",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/operation-receipt.test.mjs",
+      "line": 71,
+      "name": "operation receipt endpoint authenticates, validates the ID, and returns only the projected receipt",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/pricing.test.mjs",
+      "line": 24,
+      "name": "pricing calculation endpoint authenticates the admin and returns exact piaster snapshots",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/pricing.test.mjs",
+      "line": 46,
+      "name": "pricing calculation endpoint denies unauthenticated and non-admin callers and rejects route filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/pricing.test.mjs",
+      "line": 57,
+      "name": "packaging estimate endpoint authenticates an admin and rejects unknown paths and duplicate roll types",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/pricing.test.mjs",
+      "line": 75,
+      "name": "saved quote version route and reference preview use authenticated admin integrations",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/route-proposal.test.mjs",
+      "line": 20,
+      "name": "remaining-route proposal API authenticates and accepts exactly one duty session id",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sales-statement.test.mjs",
+      "line": 21,
+      "name": "customer sales statement JSON/PDF routes authenticate callers and reject filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sales-statement.test.mjs",
+      "line": 42,
+      "name": "overdue invoice route authenticates and validates the bounded result filter",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sales-statement.test.mjs",
+      "line": 56,
+      "name": "sales invoice document route can retrieve an immutable numbered version and rejects ambiguous version filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sync-pull.test.mjs",
+      "line": 27,
+      "name": "sync pull uses the authenticated principal and rejects duplicate or unknown filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sync-pull.test.mjs",
+      "line": 50,
+      "name": "sync pull requires authentication and an explicitly injected integration",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sync-push.test.mjs",
+      "line": 32,
+      "name": "sync push API uses server-resolved identity and returns bounded JSON errors",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sync-push.test.mjs",
+      "line": 75,
+      "name": "sync push API rejects non-JSON, malformed JSON, and oversized bodies",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/sync-push.test.mjs",
+      "line": 97,
+      "name": "auth session routes delegate identity and decisions to the injected auth service",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-assets.test.mjs",
+      "line": 32,
+      "name": "local API serves the V3 web shell and fixed assets with restrictive headers",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-assets.test.mjs",
+      "line": 87,
+      "name": "local API serves every module the V3 web shell imports",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-assets.test.mjs",
+      "line": 102,
+      "name": "GPS track presentation module is served for the web shell",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-assets.test.mjs",
+      "line": 112,
+      "name": "auth profile endpoint returns only the current session profile projection",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-assets.test.mjs",
+      "line": 134,
+      "name": "first-admin setup API exposes setup status and delegates a one-time local request",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-shell-access.test.mjs",
+      "line": 39,
+      "name": "navigation contract gives each role one entry point and denies the field rep web",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-shell-access.test.mjs",
+      "line": 55,
+      "name": "navigation contract keeps old links and deep-link routes working",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-shell-access.test.mjs",
+      "line": 76,
+      "name": "web shell keeps the petrol visual contract without inline styles or external assets",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/web-shell-access.test.mjs",
+      "line": 127,
+      "name": "local API serves deep links as the SPA shell and keeps unknown routes 404",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/workshop-orders.test.mjs",
+      "line": 20,
+      "name": "worker order list authenticates the device and rejects route filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/admin-access.test.mjs",
+      "line": 28,
+      "name": "admin access provisions role-bound accounts, lists safe device data, and revokes disabled sessions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/admin-access.test.mjs",
+      "line": 110,
+      "name": "admin access checks role, permission, and strict filters before reading data",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/export-and-file-permissions.test.mjs",
+      "line": 19,
+      "name": "Card 06: unauthenticated requests to file downloads and exports are rejected with 401",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/export-and-file-permissions.test.mjs",
+      "line": 45,
+      "name": "Card 06: FORBIDDEN errors from export/file services propagate with 403",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/first-admin-setup.test.mjs",
+      "line": 19,
+      "name": "first V3 admin setup is one-time, provisions only the local web device, and supports login",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/rbac-privacy-audit.test.mjs",
+      "line": 36,
+      "name": "RBAC privacy audit blocks financial and admin leaks for workshop supervisor and rep",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 97,
+      "name": "uses salted password hashes and refuses invalid policy inputs",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 106,
+      "name": "limits repeated failures and clears the counter after a valid credential",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 131,
+      "name": "stores only a hash for an unknown login and does not grow it during the lock window",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 157,
+      "name": "auto-registers a new device directly under D009 and logs audit entry",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 181,
+      "name": "resolves trusted role/permissions and rejects disabled employee sessions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 205,
+      "name": "allows direct new-device login under D009 while enforcing role-to-app boundaries",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 225,
+      "name": "enforces admin Android online-only and revocation",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/auth/sessions.test.mjs",
+      "line": 88,
+      "name": "session authentication binds app, role, device approval, expiry, and server-side permissions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/dashboard/command-center.test.mjs",
+      "line": 70,
+      "name": "resolveEffectiveRule applies most specific scope and rejects equal-priority ties",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/dashboard/command-center.test.mjs",
+      "line": 91,
+      "name": "command center layouts persist per user and device without cross-account leakage",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/dashboard/command-center.test.mjs",
+      "line": 159,
+      "name": "non-admin operations role is denied command center and sees only workshop counters in overview",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/dashboard/command-center.test.mjs",
+      "line": 175,
+      "name": "command center reconciles invoice creation, partial collection, and cancellation",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/dashboard/overview-query.test.mjs",
+      "line": 6,
+      "name": "dashboard overview, invoices, treasury, and workshop queries read isolated synthetic in-memory dataset",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/dashboard/v2-screens.test.mjs",
+      "line": 22,
+      "name": "Phase 2 V2 screens: serves /assets/v2-screens.mjs and requires auth on all endpoints",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/dashboard/v2-screens.test.mjs",
+      "line": 49,
+      "name": "Phase 2 V2 screens: technician workspace excludes pricing fields",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/custody-settlement-service.test.mjs",
+      "line": 65,
+      "name": "custody settlement drafts review partial cash/material returns and post once without closing the account",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/customer-sales-statement-document.test.mjs",
+      "line": 5,
+      "name": "customer statement PDF HTML is Arabic, RTL, includes balances and payment allocation, and escapes user content",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/finance-report-service.test.mjs",
+      "line": 18,
+      "name": "financial report separates posted P&L, treasury movement, and invoice receivables",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/financial-settlements.test.mjs",
+      "line": 14,
+      "name": "financial settlements preserve balances, reject unauthorized and roll back interrupted posting",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/inventory-custody-service.test.mjs",
+      "line": 97,
+      "name": "latest purchase revalues remaining stock without rewriting prior issues or reference prices",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/inventory-custody-service.test.mjs",
+      "line": 141,
+      "name": "cash custody accounts remain independent and rejected or repeated advances do not move money",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/inventory-custody-service.test.mjs",
+      "line": 190,
+      "name": "cash and material custody keeps treasury, inventory, and consumed cost separate across months",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/master-plan-examples.test.mjs",
+      "line": 5,
+      "name": "Master Plan §11: invoice 3,000 EGP with 1,000 + 500 payments leaves 1,500 EGP",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/master-plan-examples.test.mjs",
+      "line": 13,
+      "name": "Master Plan §11: one receipt of 8,000 EGP across three invoices totaling 12,000 EGP leaves 4,000 EGP",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/master-plan-examples.test.mjs",
+      "line": 33,
+      "name": "Master Plan §11: work sessions 09:00-10:00 and 10:30-11:00 equal 90 working minutes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/master-plan-examples.test.mjs",
+      "line": 42,
+      "name": "Master Plan §11: extra expense 200 EGP with 80 EGP charged to customer reduces profit by 120 EGP",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/master-plan-examples.test.mjs",
+      "line": 49,
+      "name": "Master Plan §11: disjoint end-of-year invoice numbering across two Windows devices",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/offcut-service.test.mjs",
+      "line": 47,
+      "name": "offcuts keep dimension and book value, then reserve/release atomically and idempotently",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/offcut-service.test.mjs",
+      "line": 189,
+      "name": "offcut sale posts the receipt, treasury deposit, inventory disposal journal, and sold state atomically",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/offline-invoice-numbers.test.mjs",
+      "line": 32,
+      "name": "annual invoice number ranges stay disjoint and consumed or cancelled numbers cannot be reused",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/sales-invoice-service.test.mjs",
+      "line": 64,
+      "name": "sales invoice issue uses reserved Windows number, explicit discount and VAT, and balanced approved mappings",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/sales-invoice-service.test.mjs",
+      "line": 88,
+      "name": "sales invoice fails closed on missing tax mapping and leaves the reserved number reusable only for this invoice",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/sales-invoice-service.test.mjs",
+      "line": 103,
+      "name": "one cash receipt allocates across invoices, blocks D001 overpayments, and preserves historical overpaid audit rows",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/sales-invoice-service.test.mjs",
+      "line": 222,
+      "name": "sales invoice and payment reject unsupported clients, wrong app, duplicate allocations, and authority gaps",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/sales-invoice-service.test.mjs",
+      "line": 244,
+      "name": "invoice cancellation reverses the posted invoice, refunds explicit cash, retains the remainder, and audits the order impact",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/sales-invoice-service.test.mjs",
+      "line": 295,
+      "name": "invoice cancellation fails closed for unapproved tax treatment and refunds above collected cash",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/sales-invoice-service.test.mjs",
+      "line": 324,
+      "name": "overdue reminder generation persists one admin-only local reminder per invoice without sending externally",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/slice-04-finance-gl.test.mjs",
+      "line": 17,
+      "name": "Slice 04: sales.invoice.issue rejects combining discountPiasters and discountRateBps",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/slice-04-finance-gl.test.mjs",
+      "line": 77,
+      "name": "Slice 04: additive migration for ETA 2026, WHT 1%/3%, and customer credit ledger preserves existing rows",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/unit-conversion.test.mjs",
+      "line": 5,
+      "name": "Inventory conversion is exact, dimensional and refuses precision loss",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/finance/workshop-material-service.test.mjs",
+      "line": 66,
+      "name": "workshop purchases update actual price without sheet stock and cost allocations consume the unallocated pool once",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/assigned-work-service.test.mjs",
+      "line": 88,
+      "name": "assigned maintenance work is paged, actor-scoped, and limited to an explicit safe projection",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/assigned-work-service.test.mjs",
+      "line": 134,
+      "name": "assigned maintenance work rejects wrong role, app, permission, and malformed filters before querying",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/client-master.test.mjs",
+      "line": 44,
+      "name": "normalizeEgyptianPhone unifies Egyptian mobile, prefixes, punctuation, and Arabic digits",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/client-master.test.mjs",
+      "line": 54,
+      "name": "client master enforces unique normalized phones, branches, unified profile, and duplicate review",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/cycle-service.test.mjs",
+      "line": 43,
+      "name": "maintenance cycles and area publication are CIB-only, idempotent, and month-aware",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/directory-query-service.test.mjs",
+      "line": 19,
+      "name": "maintenance directory read supports scoped filters, allowlisted fields, and stable keyset pages",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/directory-service.test.mjs",
+      "line": 48,
+      "name": "maintenance directory separates same-named areas by client and records machine identity history",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/gps-session-service.test.mjs",
+      "line": 37,
+      "name": "duty GPS opens and closes once, accepts delayed points only inside duty, and deduplicates device events",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/gps-session-service.test.mjs",
+      "line": 97,
+      "name": "GPS playback is admin-only, distinguishes gaps from stops, and reports straight-line distance as an estimate",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/gps-track-presentation.test.mjs",
+      "line": 13,
+      "name": "GPS track presentation collapses stationary jitter without modifying source points",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/gps-track-presentation.test.mjs",
+      "line": 31,
+      "name": "GPS track presentation breaks gaps before jitter filtering",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/gps-track-presentation.test.mjs",
+      "line": 49,
+      "name": "GPS presentation rejects invalid coordinates and invalid jitter thresholds",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/machine-history.test.mjs",
+      "line": 18,
+      "name": "machine history is admin-only, allowlists identity fields, and pages by event time",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/machine-history.test.mjs",
+      "line": 44,
+      "name": "machine history rejects unauthorized actors, missing machines, and invalid filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/maintenance-catalog-and-pptx.test.mjs",
+      "line": 82,
+      "name": "Maintenance catalog seeds 7 categories / 5 action types, enforces countable quantity + justification, and audits changes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/maintenance-catalog-and-pptx.test.mjs",
+      "line": 153,
+      "name": "Image rotation persists on file_links, Sharp rotates in memory, and CIB PPTX renders Machine Index without internal notes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/report-version-service.test.mjs",
+      "line": 79,
+      "name": "monthly report versions snapshot selected photos and public content while keeping internal notes out of PowerPoint",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/report-version-service.test.mjs",
+      "line": 124,
+      "name": "PDF internal notes require an explicit admin selection after a card photo is selected and remain absent from PowerPoint",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/report-version-service.test.mjs",
+      "line": 150,
+      "name": "report draft refuses non-admins, non-CIB reports, and photos from outside the selected month",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/route-proposal-service.test.mjs",
+      "line": 71,
+      "name": "route proposal groups a geocoded site, keeps individual machine locations separate, excludes completed cards and writes nothing",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/route-proposal-service.test.mjs",
+      "line": 93,
+      "name": "nearest-neighbor estimate is deterministic and refuses missing origins",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/supervisor-radar-v2.test.mjs",
+      "line": 94,
+      "name": "Supervisor Radar enforces admin-only access, Card 05 tenant isolation, overdue attendance, and 8-metric route analysis",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/maintenance/supervisor-radar-v2.test.mjs",
+      "line": 125,
+      "name": "Location correction updates site atomically, approve-all fails atomically on reshoot (409), and Excel exports valid xlsx",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/calculator.test.mjs",
+      "line": 19,
+      "name": "payroll calculator matches the approved piaster examples and halts ambiguous cases",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/calculator.test.mjs",
+      "line": 56,
+      "name": "payroll payments stay within the cash due and treasury, enforce D037 full-only by default, and replay once per operation id",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/calculator.test.mjs",
+      "line": 86,
+      "name": "payroll entitlement uses the 30-day month and stops for a day-31 start",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/calculator.test.mjs",
+      "line": 101,
+      "name": "advance plans cover a single first salary, count, and fixed amount without piaster loss",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/android-envelope-contract.test.mjs",
+      "line": 28,
+      "name": "DEFECT 01 & 02 contract: Android envelope shape passes backend operation engine validation and persists GPS duty + points",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/approval-review.test.mjs",
+      "line": 39,
+      "name": "admin approvals apply once, preserve stale requests, and update receipts, pull, and audit atomically",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/approval-review.test.mjs",
+      "line": 75,
+      "name": "approval review requires an online web admin with the database permission",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/change-feed.test.mjs",
+      "line": 33,
+      "name": "pull returns only safe actor-scoped operation outcomes with a resumable server cursor",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/change-feed.test.mjs",
+      "line": 59,
+      "name": "pull rejects missing permission, malformed cursors, and out-of-scope adapter rows",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/change-feed.test.mjs",
+      "line": 69,
+      "name": "pull limits page size and rejects unknown filters",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/change-feed.test.mjs",
+      "line": 76,
+      "name": "shared material snapshots use a strict projection, keyset cursor, version, and tombstone",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/change-feed.test.mjs",
+      "line": 106,
+      "name": "shared snapshots deny reps and unknown entity types before querying",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/conflict-review.test.mjs",
+      "line": 62,
+      "name": "admin conflict review projects safe values, applies a current-version decision, and updates receipt plus pull",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/conflict-review.test.mjs",
+      "line": 103,
+      "name": "accepting the current value closes a conflict without changing the entity and emits a rejection receipt",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/conflict-review.test.mjs",
+      "line": 126,
+      "name": "site conflict merges stay inside the machine client and failed decisions remain open",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/conflict-review.test.mjs",
+      "line": 157,
+      "name": "conflict details and decisions require the online web admin permission",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 69,
+      "name": "all queue recovery paths require the owner session and reject other devices",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 92,
+      "name": "local queue writes a safe mutation and its operation atomically and idempotently",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 121,
+      "name": "dependent operations wait for applied receipts; receipts remain stored after server acknowledgement",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 144,
+      "name": "network retry uses backoff without changing the operation id and expired send leases recover",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 166,
+      "name": "financial operations offline remain unnumbered drafts and authority fields never enter the queue",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 222,
+      "name": "server receipts must match an in-flight operation and use a known result state",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 266,
+      "name": "sync worker times out safely, preserves the operation id, and applies a later receipt",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/local-queue.test.mjs",
+      "line": 315,
+      "name": "sync worker applies a saved receipt on the next local pass without resending it",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 95,
+      "name": "applies a mutation once and replays the stored receipt",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 126,
+      "name": "rejects a changed payload under a previously used operation id",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 134,
+      "name": "rolls back partial domain writes for an accepted business rejection",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 151,
+      "name": "stores conflicts without returning entity values to the client",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 167,
+      "name": "records an explicit pending admin approval",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 183,
+      "name": "accepts concurrent work from ten separately authenticated representatives",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 303,
+      "name": "rejects authority fields and non-JSON values before creating an operation",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 335,
+      "name": "rechecks server permissions, session, and device state against the database",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 368,
+      "name": "dispatches only server-registered commands and binds the command into idempotency",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 417,
+      "name": "sanitizes unexpected errors and allow-lists public details",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/sync/operation-engine.test.mjs",
+      "line": 90,
+      "name": "sync operation engine authenticates, applies once, and records safe outcomes in ephemeral PostgreSQL",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/account-mapping-review.test.mjs",
+      "line": 6,
+      "name": "R14 mapping rejection opens the selected account settings for admin only",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/command-center-interaction.test.mjs",
+      "line": 31,
+      "name": "command center workshop toggle updates visibility, accessibility and remembered state",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/command-center-interaction.test.mjs",
+      "line": 43,
+      "name": "command center layout selection activates or resets and refreshes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/command-center-interaction.test.mjs",
+      "line": 53,
+      "name": "command center customization opens with the active device scope and refresh callback",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/interactive-dialog.test.mjs",
+      "line": 39,
+      "name": "dialog submits values once while pending and closes only after success",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/interactive-dialog.test.mjs",
+      "line": 52,
+      "name": "dialog retains input on failure, permits retry and supports cancel",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/quotation-pricing-interaction.test.mjs",
+      "line": 57,
+      "name": "quote calculation sends linked material and service-only product with monthly basis",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/quotation-pricing-interaction.test.mjs",
+      "line": 75,
+      "name": "an edit while calculation is pending discards the stale response",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/quotation-pricing-interaction.test.mjs",
+      "line": 86,
+      "name": "supplier charges and a reasoned price override are submitted independently",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/quotation-pricing-interaction.test.mjs",
+      "line": 111,
+      "name": "automatic packaging submits actual roll settings and parcel limits",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/quotation-pricing-interaction.test.mjs",
+      "line": 134,
+      "name": "sheet toggle loads active materials once and add buttons append their rows",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/quote-draft-recovery.test.mjs",
+      "line": 6,
+      "name": "local draft recovery preserves the exact unacknowledged request and isolates users",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/r19-visual-contract.test.mjs",
+      "line": 9,
+      "name": "H synthetic photo controls send the chosen decision and retain errors on denial",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/r19-visual-contract.test.mjs",
+      "line": 32,
+      "name": "H role-dependent workflow template exposes only applicable actions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/r19-visual-contract.test.mjs",
+      "line": 48,
+      "name": "H theme toggle handler updates document state and CSS declares RTL, breakpoints and A4 print",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/workshop-cut-plan-review.test.mjs",
+      "line": 7,
+      "name": "saved plan review submits measured pieces before prefilling settlement",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/workshop-cut-plan-review.test.mjs",
+      "line": 34,
+      "name": "offcut source editor and residual review submit the selected version and measured geometry",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/workshop-issue-interaction.test.mjs",
+      "line": 7,
+      "name": "material reconciliation button submits the issue id and entered quantities",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/workshop-issue-interaction.test.mjs",
+      "line": 28,
+      "name": "timer button opens its own dialog without an unrelated action variable",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/web/workshop-issue-interaction.test.mjs",
+      "line": 40,
+      "name": "production and sheet controls submit the selected order and parsed geometry",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/mixed-sheet-allocation.test.mjs",
+      "line": 8,
+      "name": "mixed fixed-orientation rectangles share sheets with exact allocations and nonoverlapping runs",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/mixed-sheet-allocation.test.mjs",
+      "line": 38,
+      "name": "mixed sheets apply the 85 percent threshold per source and reject rotation-only fits",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/mixed-sheet-allocation.test.mjs",
+      "line": 49,
+      "name": "external cost, customer charge and reasoned override remain distinct",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/mixed-sheet-allocation.test.mjs",
+      "line": 63,
+      "name": "automatic packaging groups units within parcel limits and recalculates roll cost",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/owner-policy-v2.test.mjs",
+      "line": 11,
+      "name": "85% threshold policy comparison: old sheet-5-percent vs new exact-85-inclusive",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/owner-policy-v2.test.mjs",
+      "line": 33,
+      "name": "Stage 06 exact rectangular grid acceptance examples (no rotation, 2000x800 sheet / 400x400 piece)",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/owner-policy-v2.test.mjs",
+      "line": 75,
+      "name": "Stage 07 pricing engine V2 synthetic example (x3 default, overhead exception x1, 25% margin guard)",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/owner-policy-v2.test.mjs",
+      "line": 134,
+      "name": "Stage 05 cutting plan comparator ranks by total cost ASC then waste percent ASC",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/packaging-calculator.test.mjs",
+      "line": 10,
+      "name": "packaging estimator separates bubble and stretch, counts overlap, layers, end cover and manual overrides",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/packaging-calculator.test.mjs",
+      "line": 32,
+      "name": "packaging estimator rejects zero dimensions, empty lengths, impossible overlap, missing override reasons and duplicate roll types",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/pricing-calculator.test.mjs",
+      "line": 5,
+      "name": "sheet billing rounds up to five percent and treats over 85 percent as a full sheet",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/pricing-calculator.test.mjs",
+      "line": 20,
+      "name": "pricing separates original material cost from reference price and never double counts offcut savings",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/pricing-calculator.test.mjs",
+      "line": 38,
+      "name": "pricing examples apply one multiplier to total cost and permit an explicit below-cost final price with warnings",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/pricing-calculator.test.mjs",
+      "line": 60,
+      "name": "pricing accepts multiplierOverride as string and rejects numeric multiplierOverride",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/quotation-approval.test.mjs",
+      "line": 20,
+      "name": "quotation create + idempotent customer approval converts once to work order without price leakage",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/quote-pricing-service.test.mjs",
+      "line": 32,
+      "name": "quote pricing saves immutable cost and selling snapshots, replays once, and requires explicit reference decisions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/quote-pricing-service.test.mjs",
+      "line": 94,
+      "name": "quote pricing and reference previews are restricted to an online admin",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/quote-pricing-service.test.mjs",
+      "line": 100,
+      "name": "R20 legacy quote overrides require a reason and low-margin approval",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/rectangular-cut-planner.test.mjs",
+      "line": 11,
+      "name": "rectangular planner uses available offcuts first, fits multiple parts without overlap, and returns review-only SVG",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/rectangular-cut-planner.test.mjs",
+      "line": 42,
+      "name": "DXF export rejects malformed geometry and invalid sheet indexes",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/rectangular-cut-planner.test.mjs",
+      "line": 52,
+      "name": "rectangular planner allows 90 degree rotation, respects material and stock counts, and reports every unplaced unit",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/rectangular-cut-planner.test.mjs",
+      "line": 85,
+      "name": "rectangular planner fails closed on occupied or invalid offcuts, overlapping constraints, and non-integer dimensions",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/rectangular-cut-planner.test.mjs",
+      "line": 95,
+      "name": "mixed geometry returns independent remainder candidates without counting kerf or margins",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/rectangular-cut-planner.test.mjs",
+      "line": 120,
+      "name": "cut dialog adds and removes sizes and submits mixed geometry to the planner",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/sheet-quote-pricing.test.mjs",
+      "line": 11,
+      "name": "five of ten pieces charge half a sheet, with separate actual cost",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/sheet-quote-pricing.test.mjs",
+      "line": 23,
+      "name": "multiple materials and inclusive 85 percent threshold",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/sheet-quote-pricing.test.mjs",
+      "line": 37,
+      "name": "invalid dimensions and fractional part counts are rejected",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/sheet-quote-pricing.test.mjs",
+      "line": 43,
+      "name": "monthly overhead estimate is reproducible and tax is separate from net",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/stage10-cancel-and-delivery.test.mjs",
+      "line": 112,
+      "name": "Stage 08 + 10: 10,000 EGP order with 7,000 EGP deposit — cancel BEFORE start refunds 7,000 and releases reserved offcut",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/stage10-cancel-and-delivery.test.mjs",
+      "line": 189,
+      "name": "Stage 10: 10,000 EGP order with 7,000 EGP paid — cancel AFTER start retains 7,000, refunds 0, waives remaining 3,000",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/stage10-cancel-and-delivery.test.mjs",
+      "line": 258,
+      "name": "Stage 10: delivery enforces mandatory quality photo when requested and prevents double delivery",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 73,
+      "name": "worker accepts one queued order, persists timer segments, and sees item specifications without pricing",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 107,
+      "name": "material issue reserves available stock and reconciles only against posted actual costs",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 131,
+      "name": "cancelled manufacturing can settle an unpurchased shortage without inventing consumption",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 149,
+      "name": "worker production stages are scope-limited and order completion requires stages and a stopped timer",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/work-order-service.test.mjs",
+      "line": 172,
+      "name": "only the admin confirms delivery and payment remains a separate operation",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 167,
+      "name": "Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 207,
+      "name": "Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 281,
+      "name": "R11 quotation actions: provisional draft, rejection, price modes and prior acceptance",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 343,
+      "name": "R11 client merge: conflict details, rollback, preserved documents and retry",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 402,
+      "name": "R10 client quote UI: phone history, merge, branch selection and version attachment isolation",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 899,
+      "name": "Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 900,
+      "name": "R15 multi-product UI journey: shipping, tax, deposit, collection and KPI",
+      "outcome": "SKIP"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 903,
+      "name": "R12 workshop changes, carrier delivery and partial complaint persist their separate effects",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 1057,
+      "name": "R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 1225,
+      "name": "R13 cancellation releases a reserved offcut once and rolls back on failure",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "line": 1293,
+      "name": "R14 stock valuation mapping review preserves history and posts each adjustment once",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "line": 71,
+      "name": "R14 payroll mapping review blocks posting then allows one new approval",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "line": 108,
+      "name": "zero net is approved once without a cash voucher, including concurrent attempts",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "line": 138,
+      "name": "attendance calendar, leave, permission, missing records and approved overtime affect payroll",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "line": 176,
+      "name": "excess advance blocks preparation until reviewed rescheduling, and concurrent payout cannot duplicate cash",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "line": 205,
+      "name": "employee exit holds final payroll until recovery is chosen and closes after settlement",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "line": 237,
+      "name": "dated salary changes, mid-month hires and reviewed day 31 amounts retain separate snapshots",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "line": 305,
+      "name": "payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports",
+      "outcome": "SKIP"
+    },
+    {
+      "file": "test/workshop/extra-cost-and-direct-sale.test.mjs",
+      "line": 84,
+      "name": "approved extra cost splits customer share into a linked additional invoice and exposes company profit impact",
+      "outcome": "SKIP"
+    },
+    {
+      "file": "test/workshop/extra-cost-and-direct-sale.test.mjs",
+      "line": 167,
+      "name": "direct sales invoice quick-issue numbers once, supports discount and VAT, and lists clients",
+      "outcome": "PASS"
+    }
+  ]
+}

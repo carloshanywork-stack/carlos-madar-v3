@@ -209,6 +209,13 @@ async function buildQuotation(tx, actor, request, draft=null) {
         || request.sheetPricing.materials.some((m) => !UUID_RE.test(m.materialId))) {
       throw new DomainError('QUOTE_SHEET_PRICE_MISMATCH', 400, 'سعر البند أو كميته لا يطابق حساب الخامات. أعد الحساب قبل الحفظ.');
     }
+    // The displayed unit price is rounded. Persist the authoritative line total
+    // and keep shipping separate so approval and printing retain the quote total.
+    const productNet = BigInt(sheetCalculation.netPiasters) - BigInt(sheetCalculation.price.shippingCollectedPiasters);
+    if (productNet <= 0n || productNet > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new DomainError('QUOTE_SHEET_PRICE_MISMATCH', 400, 'إجمالي المنتج غير صالح.');
+    }
+    normalizedItems[0].lineTotalPiasters = Number(productNet);
     const ids = [...new Set(request.sheetPricing.materials.map((m) => m.materialId))];
     const catalog = await tx.query("SELECT id, unit FROM materials WHERE id=ANY($1::uuid[]) AND status='active'", [ids]);
     if (catalog.rows.length !== ids.length || catalog.rows.some((m) => m.unit !== 'sheet')) {
@@ -954,15 +961,22 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   `, [quote.version_id])).rows[0]?.input_snapshot;
 
   const isUnified = Boolean(snapshot?.unifiedPricing && snapshot?.calculation);
+  const isSheet = Boolean(snapshot?.sheetPricing && snapshot?.calculation?.price);
   const taxRateBps = isUnified
     ? Math.round(Number(snapshot.calculation.taxRatePercent ?? 0) * 100)
     : (snapshot?.sheetPricing ? Number(snapshot.calculation?.taxRateBps ?? 0) : 0);
-  const shippingCollectedPiasters = isUnified ? Number(snapshot.calculation.shippingCollectedPiasters ?? 0) : 0;
-  const shippingActualCostPiasters = isUnified ? Number(snapshot.calculation.shippingActualCostPiasters ?? 0) : 0;
-  const shippingTaxable = isUnified ? snapshot.calculation.shippingTaxable === true : false;
-  const exactTaxPiasters = isUnified ? Number(snapshot.calculation.taxPiasters ?? 0) : undefined;
-  const taxableBasePiasters = isUnified ? Number(snapshot.calculation.taxableBasePiasters ?? 0) : undefined;
-  const workshopSalesKpiPiasters = isUnified ? Number(snapshot.calculation.workshopSalesKpiPiasters ?? 0) : undefined;
+  const shippingCollectedPiasters = isUnified ? Number(snapshot.calculation.shippingCollectedPiasters ?? 0)
+    : isSheet ? Number(snapshot.calculation.price.shippingCollectedPiasters ?? 0) : 0;
+  const shippingActualCostPiasters = isUnified ? Number(snapshot.calculation.shippingActualCostPiasters ?? 0)
+    : isSheet ? Number(snapshot.calculation.price.shippingActualCostPiasters ?? 0) : 0;
+  // Historical sheet pricing taxes its entire net amount.
+  const shippingTaxable = isUnified ? snapshot.calculation.shippingTaxable === true : isSheet;
+  const exactTaxPiasters = isUnified ? Number(snapshot.calculation.taxPiasters ?? 0)
+    : isSheet ? Number(snapshot.calculation.totalPiasters) - Number(snapshot.calculation.netPiasters) : undefined;
+  const taxableBasePiasters = isUnified ? Number(snapshot.calculation.taxableBasePiasters ?? 0)
+    : isSheet ? Number(snapshot.calculation.netPiasters) : undefined;
+  const workshopSalesKpiPiasters = isUnified ? Number(snapshot.calculation.workshopSalesKpiPiasters ?? 0)
+    : isSheet ? Number(snapshot.calculation.netPiasters) - shippingCollectedPiasters : undefined;
 
   const stages = Array.isArray(request?.stageNames) && request.stageNames.length > 0
     ? request.stageNames.filter((s) => DEFAULT_STAGES.includes(s))
@@ -1021,7 +1035,12 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     `customer_approval:${quote.display_number}`]);
 
   // Build exact integer-piaster invoice items (preserve exact totals; append shipping line when charged)
-  const invoiceItems = buildAutoInvoiceItems(items);
+  // Older saved sheet quotes may contain a rounded unit-derived line total.
+  // Use their frozen calculation when converting without changing the original quote.
+  const invoiceScopeItems = isSheet && items.length === 1 ? [{ ...items[0],
+    line_total_piasters: Number(snapshot.calculation.netPiasters) - shippingCollectedPiasters
+  }] : items;
+  const invoiceItems = buildAutoInvoiceItems(invoiceScopeItems);
   if (shippingCollectedPiasters > 0) {
     invoiceItems.push({
       description: 'شحن وتوصيل (مستقل عن خصم المنتجات)',
@@ -1038,7 +1057,7 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     clientId: invoiceClientId,
     items: invoiceItems,
     ...(taxRateBps > 0 ? { taxRateBps } : {}),
-    ...(isUnified ? {
+    ...(isUnified || isSheet ? {
       shippingCollectedPiasters,
       shippingActualCostPiasters,
       shippingTaxable,
@@ -1054,7 +1073,9 @@ export async function approveQuotationAndConvert(tx, actor, request) {
     approvalId
   });
 
-  if (isUnified && String(invoice.totalPiasters) !== String(snapshot.calculation.grandTotalWithTaxPiasters)) {
+  const expectedInvoiceTotal = isUnified ? snapshot.calculation.grandTotalWithTaxPiasters
+    : isSheet ? snapshot.calculation.totalPiasters : null;
+  if (expectedInvoiceTotal !== null && String(invoice.totalPiasters) !== String(expectedInvoiceTotal)) {
     throw new DomainError(
       'QUOTE_INVOICE_TOTAL_MISMATCH',
       409,
@@ -1154,8 +1175,13 @@ export async function listQuotationsOverview(db, principal, { status = '', limit
              'attachments',(SELECT COUNT(*)::int FROM file_links l WHERE l.entity_type='quotation_version'
                AND l.entity_id=v.id AND l.deleted_at IS NULL)) ORDER BY v.version DESC),'[]'::jsonb)
              FROM quote_versions v LEFT JOIN cost_snapshots z ON z.id=v.selected_cost_snapshot_id WHERE v.quotation_id=q.id) AS versions,
-           qi.item_description, qi.quantity, qi.line_total_piasters, qi.items_count,
-           qi.items AS quote_items,
+           qi.item_description, qi.quantity,
+           CASE WHEN cs.input_snapshot ? 'sheetPricing' AND qi.items_count=1
+             THEN (cs.input_snapshot->'calculation'->>'netPiasters')::bigint - COALESCE((cs.input_snapshot->'calculation'->'price'->>'shippingCollectedPiasters')::bigint,0)
+             ELSE qi.line_total_piasters END AS line_total_piasters, qi.items_count,
+           CASE WHEN cs.input_snapshot ? 'sheetPricing' AND qi.items_count=1
+             THEN jsonb_set(qi.items,'{0,lineTotalPiasters}',to_jsonb((cs.input_snapshot->'calculation'->>'netPiasters')::bigint - COALESCE((cs.input_snapshot->'calculation'->'price'->>'shippingCollectedPiasters')::bigint,0)))
+             ELSE qi.items END AS quote_items,
            cs.input_snapshot->'sheetPricing' AS sheet_pricing,
            CASE WHEN cs.input_snapshot ? 'sheetPricing' THEN cs.input_snapshot->'calculation' END AS sheet_calculation,
            cs.input_snapshot->'unifiedPricing' AS unified_pricing,

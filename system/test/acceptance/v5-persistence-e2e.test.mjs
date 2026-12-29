@@ -31,8 +31,9 @@ test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, 
     await pg.exec(mig5Sql);
     await pg.exec(mig5Sql);
 
-    const admin = { userId: meta.adminUserId, role: 'admin', permissionCodes: ['finance.manage', 'users.manage'], operationId: randomUUID() };
-    const ops = { userId: meta.workerUserId, role: 'operations', permissionCodes: ['workshop.production'] };
+    const admin = { userId: meta.adminUserId, role: 'admin', requiredPermission: 'finance.manage', permissionCodes: ['finance.manage', 'users.manage'], operationId: randomUUID() };
+    const employeeId = (await pg.query('SELECT employee_id FROM users WHERE id=$1', [meta.workerUserId])).rows[0].employee_id;
+    const ops = { userId: meta.workerUserId, employeeId, role: 'operations', permissionCodes: ['workshop.production'] };
 
     // 1. D004/005/021 persistent revaluation history
     const matId = randomUUID();
@@ -149,11 +150,13 @@ test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, 
     assert.deepEqual(missing.rows[0], { day_status: 'needs_review', abs_p: 0 });
 
     // 5. D017/028/097 defect case linked to workshop order
+    await pg.query('UPDATE workshop_orders SET responsible_employee_id=$2 WHERE id=$1', [woId, employeeId]);
     const def = await adapter.transaction((tx) => createDefectReviewCase(tx, ops, {
-      workshopOrderId: woId, caseKind: 'post_delivery_complaint', productLabel: 'لافتة أكريليك',
-      affectedQuantity: '2.0000', reason: 'خدش سطحي', companyCostPiasters: 99999
+      workshopOrderId: woId, quoteItemId: qi, caseKind: 'manufacturing_defect', productLabel: 'Synthetic material',
+      affectedQuantity: '1.0000', reason: 'خدش سطحي', companyCostPiasters: 99999
     }));
-    assert.equal(def.status, 'open');
+    assert.equal(def.status, 'applied');
+    assert.equal(def.state, 'open');
     const defCost = (await pg.query('SELECT company_cost_piasters::text AS c FROM workshop_defect_cases WHERE id=$1', [def.id])).rows[0].c;
     assert.equal(defCost, '0'); // ops cannot set financial cost!
 
@@ -168,7 +171,7 @@ test('V5 Migration 004 end-to-end DB persistence: revaluation, shortages, D102, 
     const clientId = (await pg.query('SELECT id FROM clients LIMIT 1')).rows[0].id;
     const invUndeliv = randomUUID();
     const invDeliv = randomUUID();
-    const woDeliv = (await pg.query('SELECT id FROM workshop_orders LIMIT 1 OFFSET 1')).rows[0].id;
+    const woDeliv = (await pg.query('SELECT id FROM workshop_orders WHERE id<>$1 LIMIT 1', [woId])).rows[0].id;
     await pg.query(`INSERT INTO invoices (id, document_number, kind, client_id, status, currency, subtotal_piasters, discount_piasters, tax_piasters, total_piasters, due_date, created_at, created_by)
       VALUES ($1,'INV-D018-U','sales',$3,'issued','EGP',50000,0,0,50000,'2020-01-01',NOW(),$4),
              ($2,'INV-D018-D','sales',$3,'issued','EGP',75000,0,0,75000,'2030-01-01',NOW(),$4)`, [invUndeliv, invDeliv, clientId, meta.adminUserId]);

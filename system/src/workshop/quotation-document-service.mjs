@@ -32,13 +32,14 @@ export async function getQuotationDocument(db, principal, quotationId) {
       c.name AS client_name, qv.id AS quote_version_id, qv.version AS quote_version,
       qv.status AS version_status, qv.valid_until,
       qi.description, qi.quantity::text AS quantity,
-      qi.selling_price_piasters::text AS line_total_piasters
+      qi.selling_price_piasters::text AS line_total_piasters, cs.input_snapshot
     FROM quotations q
     LEFT JOIN clients c ON c.id=q.client_id
     JOIN LATERAL (
-      SELECT id, version, status, valid_until FROM quote_versions
+      SELECT id, version, status, valid_until, selected_cost_snapshot_id FROM quote_versions
       WHERE quotation_id=q.id ORDER BY version DESC LIMIT 1
     ) qv ON TRUE
+    LEFT JOIN cost_snapshots cs ON cs.id=qv.selected_cost_snapshot_id
     LEFT JOIN quote_items qi ON qi.quote_version_id=qv.id
     WHERE q.id=$1
     ORDER BY qi.display_position, qi.id
@@ -52,10 +53,30 @@ export async function getQuotationDocument(db, principal, quotationId) {
   const items = result.rows.filter((row) => row.description !== null).map((row) => ({
     description: row.description, quantity: row.quantity, total: row.line_total_piasters
   }));
+  const snapshot = first.input_snapshot;
+  const calculation = snapshot?.calculation;
+  let shippingPiasters = '0', taxPiasters = '0', totalPiasters = null;
+  if (snapshot?.unifiedPricing && calculation) {
+    shippingPiasters = String(calculation.shippingCollectedPiasters ?? 0);
+    taxPiasters = String(calculation.taxPiasters ?? 0);
+    totalPiasters = String(calculation.grandTotalWithTaxPiasters);
+  } else if (snapshot?.sheetPricing && calculation?.price) {
+    shippingPiasters = String(calculation.price.shippingCollectedPiasters ?? 0);
+    taxPiasters = String(BigInt(calculation.totalPiasters) - BigInt(calculation.netPiasters));
+    totalPiasters = String(calculation.totalPiasters);
+    // Some older sheet quotes stored quantity times a rounded unit price.
+    if (items.length === 1) items[0].total = String(BigInt(calculation.netPiasters) - BigInt(shippingPiasters));
+  }
+  const lineTotal = items.reduce((sum, item) => sum + BigInt(item.total), 0n);
+  const calculatedTotal = lineTotal + BigInt(shippingPiasters) + BigInt(taxPiasters);
+  if (totalPiasters !== null && calculatedTotal !== BigInt(totalPiasters)) {
+    throw new DomainError('QUOTE_DOCUMENT_TOTAL_MISMATCH', 409, 'إجمالي البنود لا يطابق العرض المحفوظ.');
+  }
   return Object.freeze({
     id: first.id, displayNumber: first.display_number, status: first.status,
     version: Number(first.quote_version), clientName: first.client_name,
-    createdAt: first.created_at, validUntil: first.valid_until, items: Object.freeze(items)
+    createdAt: first.created_at, validUntil: first.valid_until, items: Object.freeze(items),
+    shippingPiasters, taxPiasters, totalPiasters: totalPiasters ?? calculatedTotal.toString()
   });
 }
 
@@ -63,7 +84,7 @@ export async function buildQuotationHtml(quote, options = {}) {
   const font = options.fontBase64 ? { toString: () => options.fontBase64 } : await loadArabicFont();
   const fontBase64 = typeof font === 'string' ? font : font.toString('base64');
   const rows = quote.items.map((item) => `<tr><td>${escapeHtml(item.description)}</td><td>${escapeHtml(item.quantity)}</td><td>${escapeHtml(money(item.total))}</td></tr>`).join('');
-  const total = quote.items.reduce((sum, item) => sum + BigInt(item.total), 0n).toString();
+  const total = quote.totalPiasters ?? quote.items.reduce((sum, item) => sum + BigInt(item.total), 0n).toString();
   return wrapArabicDocumentHtml({
     title: `عرض سعر ${quote.displayNumber}`,
     fontBase64,
@@ -74,6 +95,8 @@ export async function buildQuotationHtml(quote, options = {}) {
       ${quote.validUntil ? `<p>صالح حتى: ${escapeHtml(formatArabicDate(quote.validUntil))}</p>` : ''}
       </div></header><table><thead><tr><th>البيان</th><th>الكمية</th><th>الإجمالي</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="3">لا توجد بنود.</td></tr>'}</tbody></table>
+      ${BigInt(quote.shippingPiasters ?? 0) > 0n ? `<p>الشحن: ${escapeHtml(money(quote.shippingPiasters))}</p>` : ''}
+      ${BigInt(quote.taxPiasters ?? 0) > 0n ? `<p>الضريبة: ${escapeHtml(money(quote.taxPiasters))}</p>` : ''}
       <p class="doc-total">الإجمالي: ${escapeHtml(money(total))}</p>
       <p class="footer">عرض سعر للمراجعة والاعتماد؛ لا يُعد فاتورة ولا ينشئ حركة مالية.</p>`
   });
