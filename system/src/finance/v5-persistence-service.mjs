@@ -871,6 +871,18 @@ export async function getV5WorkflowsOverview(db, principal) {
 
   return Object.freeze({
     role: principal.role,
+    shipmentFinance: isAdmin ? await safeQuery(`SELECT s.delivery_id,d.workshop_order_id,w.display_number,s.carrier_name,
+      s.cost_piasters::text AS cost,s.collected_piasters::text AS declared,
+      COALESCE(cs.input_snapshot->'calculation'->>'shippingCollectedPiasters','0') AS billed,
+      (SELECT i.id FROM invoices i JOIN invoice_versions v ON v.invoice_id=i.id WHERE i.kind='sales' AND i.deleted_at IS NULL
+       AND i.status IN ('issued','partially_paid','paid') AND COALESCE(v.snapshot->'linkage'->>'quoteVersionId',v.snapshot->>'quoteVersionId')=q.id::text
+       AND COALESCE(v.snapshot->'linkage'->>'extraCostId',v.snapshot->>'extraCostId','')='' LIMIT 1) AS invoice_id,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',e.id,'kind',e.kind,'amount',e.amount_piasters::text,
+       'parentId',e.parent_id,'caseId',e.case_id,'active',EXISTS(SELECT 1 FROM active_workshop_shipment_events a WHERE a.id=e.id))
+       ORDER BY e.created_at,e.id) FROM workshop_shipment_financial_events e WHERE e.delivery_id=s.delivery_id),'[]'::jsonb) AS events
+      FROM workshop_shipment_details s JOIN deliveries d ON d.id=s.delivery_id JOIN workshop_orders w ON w.id=d.workshop_order_id
+      JOIN quote_versions q ON q.id=w.approved_quote_version_id LEFT JOIN cost_snapshots cs ON cs.id=q.selected_cost_snapshot_id
+      ORDER BY s.recorded_at DESC LIMIT 200`) : [],
     settlementPayments: isAdmin ? await safeQuery(`SELECT p.id,p.client_id,p.amount_piasters::text AS amount,
       r.document_number,COALESCE(jsonb_agg(jsonb_build_object('invoiceId',a.invoice_id,'amount',a.amount_piasters::text))
       FILTER (WHERE a.id IS NOT NULL),'[]'::jsonb) AS allocations FROM payments p

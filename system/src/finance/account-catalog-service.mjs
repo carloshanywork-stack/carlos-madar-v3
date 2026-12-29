@@ -11,7 +11,9 @@ const MAPPINGS = Object.freeze({
   inventory_revaluation_gain:'revenue',inventory_revaluation_loss:'expense',inventory_offcuts:'asset',
   payroll_overpayment_receivable:'asset',payroll_correction_offset:'expense',
   workshop_material_consumption:'expense',payroll_expense:'expense',inventory_disposal_loss:'expense',
-  customer_refunds_payable:'liability',cash_count_gain:'revenue',cash_count_loss:'expense'
+  customer_refunds_payable:'liability',cash_count_gain:'revenue',cash_count_loss:'expense',
+  carrier_shipping_expense:'expense',carrier_payable:'liability',
+  carrier_compensation_receivable:'asset',carrier_compensation_income:'revenue'
 });
 export const ACCOUNT_MAPPING_KEYS = Object.freeze(Object.keys(MAPPINGS));
 const STARTER = Object.freeze([

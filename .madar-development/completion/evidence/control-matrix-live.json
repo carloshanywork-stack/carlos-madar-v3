@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T08:24:53.889Z",
-  "totalDiscovered": 747,
-  "effectObserved": 32,
+  "generatedAt": "2026-12-29T08:45:45.624Z",
+  "totalDiscovered": 757,
+  "effectObserved": 33,
   "failed": 0,
   "blocked": 0,
-  "discoveredOnly": 715,
+  "discoveredOnly": 724,
   "sourceHashes": {
     "app.mjs": "fb4a1a9d72a5054606e1ec3cab4315e398c2c809a6d6a48d10062ca29a810f17",
     "erp-panels.mjs": "2236f2b285fa813a5a19b4d01b3fada9af7f98ae8c43401573a36c704d49126d",
@@ -13,7 +13,7 @@
     "quote-draft-recovery.mjs": "95c6e644473cdfe3b85a508d96e47afba47d803e9fade87700e30858b7cdfd4a",
     "supervisor-map.mjs": "9751a6318e9e03d0c1fc30dc1f680f700d5c1edb64c78d399c8ad47f96e20f0a",
     "v2-screens.mjs": "3c37e1eafe0db37eb88b4b497109193e8c86c1a82692a5286544d1fb62e86ed3",
-    "v5-workflows.mjs": "9ee6282c61e96f8d5f75a3eb0dafeb0c445329d5a4d104c6b8b9eba326624b67"
+    "v5-workflows.mjs": "2d6d3e09a38ac848e576fc337ebc607460904ad75b9e8db868d3476a17b83768"
   },
   "controls": [
     {
@@ -6181,7 +6181,7 @@
       "evidence": null
     },
     {
-      "controlId": "CTRL-960e24971fb921e2",
+      "controlId": "CTRL-31ea7217d3d33ec1",
       "file": "v5-workflows.mjs",
       "line": 145,
       "tag": "button",
@@ -6192,7 +6192,7 @@
       "evidence": null
     },
     {
-      "controlId": "CTRL-ae8e7e15e4bdb6a3",
+      "controlId": "CTRL-960e24971fb921e2",
       "file": "v5-workflows.mjs",
       "line": 146,
       "tag": "button",
@@ -6203,7 +6203,7 @@
       "evidence": null
     },
     {
-      "controlId": "CTRL-778dd27a02c47b87",
+      "controlId": "CTRL-ae8e7e15e4bdb6a3",
       "file": "v5-workflows.mjs",
       "line": 147,
       "tag": "button",
@@ -6214,7 +6214,7 @@
       "evidence": null
     },
     {
-      "controlId": "CTRL-166d58d51a7c8b01",
+      "controlId": "CTRL-778dd27a02c47b87",
       "file": "v5-workflows.mjs",
       "line": 148,
       "tag": "button",
@@ -6225,7 +6225,7 @@
       "evidence": null
     },
     {
-      "controlId": "CTRL-7f8c0e0e1d2bf3ba",
+      "controlId": "CTRL-166d58d51a7c8b01",
       "file": "v5-workflows.mjs",
       "line": 149,
       "tag": "button",
@@ -6236,7 +6236,7 @@
       "evidence": null
     },
     {
-      "controlId": "CTRL-2c8e3a57993b8cd7",
+      "controlId": "CTRL-7f8c0e0e1d2bf3ba",
       "file": "v5-workflows.mjs",
       "line": 150,
       "tag": "button",
@@ -6247,9 +6247,20 @@
       "evidence": null
     },
     {
+      "controlId": "CTRL-2c8e3a57993b8cd7",
+      "file": "v5-workflows.mjs",
+      "line": 151,
+      "tag": "button",
+      "type": "button",
+      "domId": null,
+      "name": null,
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
       "controlId": "CTRL-486d015a444df39e",
       "file": "v5-workflows.mjs",
-      "line": 283,
+      "line": 284,
       "tag": "form",
       "type": "form",
       "domId": "v5-unified-quote-form",
@@ -6260,7 +6271,7 @@
     {
       "controlId": "CTRL-ee209c281dbcaa11",
       "file": "v5-workflows.mjs",
-      "line": 292,
+      "line": 293,
       "tag": "button",
       "type": "button",
       "domId": "v5-restore-local-draft",
@@ -6271,7 +6282,7 @@
     {
       "controlId": "CTRL-5d829081efd114ab",
       "file": "v5-workflows.mjs",
-      "line": 293,
+      "line": 294,
       "tag": "button",
       "type": "button",
       "domId": "v5-discard-local-draft",
@@ -6282,7 +6293,7 @@
     {
       "controlId": "CTRL-3ace651d4adfdec4",
       "file": "v5-workflows.mjs",
-      "line": 299,
+      "line": 300,
       "tag": "button",
       "type": "button",
       "domId": "v5-restore-draft",
@@ -6293,7 +6304,7 @@
     {
       "controlId": "CTRL-239cf72ba969af78",
       "file": "v5-workflows.mjs",
-      "line": 307,
+      "line": 308,
       "tag": "select",
       "type": "select",
       "domId": "v5-quote-client",
@@ -6304,7 +6315,7 @@
     {
       "controlId": "CTRL-cc0bcd63bbcb6e97",
       "file": "v5-workflows.mjs",
-      "line": 308,
+      "line": 309,
       "tag": "button",
       "type": "button",
       "domId": "v5-toggle-quick-client",
@@ -6315,7 +6326,7 @@
     {
       "controlId": "CTRL-843e43de19b22279",
       "file": "v5-workflows.mjs",
-      "line": 311,
+      "line": 312,
       "tag": "input",
       "type": "input",
       "domId": "v5-qc-name",
@@ -6326,7 +6337,7 @@
     {
       "controlId": "CTRL-d7e318d02e473b32",
       "file": "v5-workflows.mjs",
-      "line": 312,
+      "line": 313,
       "tag": "input",
       "type": "input",
       "domId": "v5-qc-phone",
@@ -6337,7 +6348,7 @@
     {
       "controlId": "CTRL-9fd21c0da19226ae",
       "file": "v5-workflows.mjs",
-      "line": 313,
+      "line": 314,
       "tag": "button",
       "type": "button",
       "domId": "v5-qc-save",
@@ -6348,7 +6359,7 @@
     {
       "controlId": "CTRL-0d0757b56bb5a7e1",
       "file": "v5-workflows.mjs",
-      "line": 318,
+      "line": 319,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -6359,7 +6370,7 @@
     {
       "controlId": "CTRL-7561c64203d12df2",
       "file": "v5-workflows.mjs",
-      "line": 321,
+      "line": 322,
       "tag": "button",
       "type": "button",
       "domId": "v5-add-product",
@@ -6370,7 +6381,7 @@
     {
       "controlId": "CTRL-c49442d9bb844bd6",
       "file": "v5-workflows.mjs",
-      "line": 322,
+      "line": 323,
       "tag": "button",
       "type": "button",
       "domId": "v5-autosave-draft",
@@ -6381,7 +6392,7 @@
     {
       "controlId": "CTRL-09fce0205992ba24",
       "file": "v5-workflows.mjs",
-      "line": 323,
+      "line": 324,
       "tag": "button",
       "type": "button",
       "domId": "v5-resolve-draft-conflict",
@@ -6392,7 +6403,7 @@
     {
       "controlId": "CTRL-0b9c2bbe8c2b39bc",
       "file": "v5-workflows.mjs",
-      "line": 324,
+      "line": 325,
       "tag": "button",
       "type": "button",
       "domId": "v5-print-quote",
@@ -6403,7 +6414,7 @@
     {
       "controlId": "CTRL-f1f73f00d6600b0e",
       "file": "v5-workflows.mjs",
-      "line": 330,
+      "line": 331,
       "tag": "button",
       "type": "button",
       "domId": "v5-confirm-draft-rebase",
@@ -6414,7 +6425,7 @@
     {
       "controlId": "CTRL-a2392b49f42fa096",
       "file": "v5-workflows.mjs",
-      "line": 332,
+      "line": 333,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6425,7 +6436,7 @@
     {
       "controlId": "CTRL-90c6e0398c39e341",
       "file": "v5-workflows.mjs",
-      "line": 333,
+      "line": 334,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6436,7 +6447,7 @@
     {
       "controlId": "CTRL-e2296817b0681ec0",
       "file": "v5-workflows.mjs",
-      "line": 334,
+      "line": 335,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6447,7 +6458,7 @@
     {
       "controlId": "CTRL-6ae818885fad36ad",
       "file": "v5-workflows.mjs",
-      "line": 335,
+      "line": 336,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6458,7 +6469,7 @@
     {
       "controlId": "CTRL-bfcfa43b5790a200",
       "file": "v5-workflows.mjs",
-      "line": 336,
+      "line": 337,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6469,7 +6480,7 @@
     {
       "controlId": "CTRL-aa59be6e7b461bab",
       "file": "v5-workflows.mjs",
-      "line": 337,
+      "line": 338,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -6480,7 +6491,7 @@
     {
       "controlId": "CTRL-0a3601cdf7915dc0",
       "file": "v5-workflows.mjs",
-      "line": 340,
+      "line": 341,
       "tag": "button",
       "type": "button",
       "domId": "v5-calc-unified",
@@ -6491,7 +6502,7 @@
     {
       "controlId": "CTRL-f2579b4f7350ad5f",
       "file": "v5-workflows.mjs",
-      "line": 341,
+      "line": 342,
       "tag": "button",
       "type": "submit",
       "domId": "v5-save-unified",
@@ -6502,7 +6513,7 @@
     {
       "controlId": "CTRL-58f508df4f97a293",
       "file": "v5-workflows.mjs",
-      "line": 486,
+      "line": 487,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6513,7 +6524,7 @@
     {
       "controlId": "CTRL-6d0255600041a116",
       "file": "v5-workflows.mjs",
-      "line": 489,
+      "line": 490,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -6524,7 +6535,7 @@
     {
       "controlId": "CTRL-85781f65e07ddd8d",
       "file": "v5-workflows.mjs",
-      "line": 490,
+      "line": 491,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6535,7 +6546,7 @@
     {
       "controlId": "CTRL-3ff8ed085c16230c",
       "file": "v5-workflows.mjs",
-      "line": 491,
+      "line": 492,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6546,7 +6557,7 @@
     {
       "controlId": "CTRL-46f966b932071fa3",
       "file": "v5-workflows.mjs",
-      "line": 492,
+      "line": 493,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6557,7 +6568,7 @@
     {
       "controlId": "CTRL-496ae50c5a5d4ae8",
       "file": "v5-workflows.mjs",
-      "line": 493,
+      "line": 494,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6568,7 +6579,7 @@
     {
       "controlId": "CTRL-395ea825eef85d56",
       "file": "v5-workflows.mjs",
-      "line": 494,
+      "line": 495,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6579,7 +6590,7 @@
     {
       "controlId": "CTRL-455e846997b25761",
       "file": "v5-workflows.mjs",
-      "line": 500,
+      "line": 501,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6590,7 +6601,7 @@
     {
       "controlId": "CTRL-909a2aaad2db5684",
       "file": "v5-workflows.mjs",
-      "line": 501,
+      "line": 502,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6601,7 +6612,7 @@
     {
       "controlId": "CTRL-aeb11fd598a0ec53",
       "file": "v5-workflows.mjs",
-      "line": 502,
+      "line": 503,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6612,7 +6623,7 @@
     {
       "controlId": "CTRL-0f8a75983b5bace4",
       "file": "v5-workflows.mjs",
-      "line": 503,
+      "line": 504,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6623,7 +6634,7 @@
     {
       "controlId": "CTRL-49f5d5abd0a3cd75",
       "file": "v5-workflows.mjs",
-      "line": 504,
+      "line": 505,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6634,7 +6645,7 @@
     {
       "controlId": "CTRL-7adccd9da6ff093e",
       "file": "v5-workflows.mjs",
-      "line": 505,
+      "line": 506,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6645,7 +6656,7 @@
     {
       "controlId": "CTRL-e4c8d108e13a88a2",
       "file": "v5-workflows.mjs",
-      "line": 506,
+      "line": 507,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6656,7 +6667,7 @@
     {
       "controlId": "CTRL-bc630d1945b9aa9c",
       "file": "v5-workflows.mjs",
-      "line": 507,
+      "line": 508,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6667,7 +6678,7 @@
     {
       "controlId": "CTRL-4e3557072558ca43",
       "file": "v5-workflows.mjs",
-      "line": 511,
+      "line": 512,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6678,7 +6689,7 @@
     {
       "controlId": "CTRL-cd02519ef73f0822",
       "file": "v5-workflows.mjs",
-      "line": 803,
+      "line": 804,
       "tag": "form",
       "type": "form",
       "domId": "v5-expense-reassign-form",
@@ -6689,7 +6700,7 @@
     {
       "controlId": "CTRL-b51f97f7464e00c8",
       "file": "v5-workflows.mjs",
-      "line": 805,
+      "line": 806,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6700,7 +6711,7 @@
     {
       "controlId": "CTRL-575509cfe3c5b878",
       "file": "v5-workflows.mjs",
-      "line": 806,
+      "line": 807,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6711,7 +6722,7 @@
     {
       "controlId": "CTRL-aa29c9e3a083d560",
       "file": "v5-workflows.mjs",
-      "line": 807,
+      "line": 808,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -6722,7 +6733,7 @@
     {
       "controlId": "CTRL-1a60ed88461653c4",
       "file": "v5-workflows.mjs",
-      "line": 808,
+      "line": 809,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -6733,7 +6744,7 @@
     {
       "controlId": "CTRL-0790eb3762873a17",
       "file": "v5-workflows.mjs",
-      "line": 810,
+      "line": 811,
       "tag": "form",
       "type": "form",
       "domId": "v5-cost-approval-form",
@@ -6744,7 +6755,7 @@
     {
       "controlId": "CTRL-d4dc1189d198565e",
       "file": "v5-workflows.mjs",
-      "line": 812,
+      "line": 813,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6755,7 +6766,7 @@
     {
       "controlId": "CTRL-ff76684cdcb91734",
       "file": "v5-workflows.mjs",
-      "line": 817,
+      "line": 818,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6766,7 +6777,7 @@
     {
       "controlId": "CTRL-70189245af5a4e49",
       "file": "v5-workflows.mjs",
-      "line": 818,
+      "line": 819,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6777,7 +6788,7 @@
     {
       "controlId": "CTRL-88c800c1f4c5ec39",
       "file": "v5-workflows.mjs",
-      "line": 819,
+      "line": 820,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6788,7 +6799,7 @@
     {
       "controlId": "CTRL-f7a4e4388b918afc",
       "file": "v5-workflows.mjs",
-      "line": 820,
+      "line": 821,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -6799,7 +6810,7 @@
     {
       "controlId": "CTRL-17a20e5d2d1207f8",
       "file": "v5-workflows.mjs",
-      "line": 821,
+      "line": 822,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -6810,7 +6821,7 @@
     {
       "controlId": "CTRL-c3246d066a92e536",
       "file": "v5-workflows.mjs",
-      "line": 823,
+      "line": 824,
       "tag": "form",
       "type": "form",
       "domId": "v5-co-form",
@@ -6819,24 +6830,24 @@
       "evidence": [
         {
           "controlId": "CTRL-c3246d066a92e536",
-          "sourceHash": "9ee6282c61e96f8d5f75a3eb0dafeb0c445329d5a4d104c6b8b9eba326624b67",
+          "sourceHash": "2d6d3e09a38ac848e576fc337ebc607460904ad75b9e8db868d3476a17b83768",
           "role": "operations",
-          "variant": "r12-v5-co-form",
+          "variant": "r12-change",
           "interactionMode": "synthetic-dom",
           "theme": null,
           "viewportWidth": null,
-          "expected": "Create a change and fix its price before customer and owner approval",
-          "actual": "Create a change and fix its price before customer and owner approval",
+          "expected": "Change pricing and dual approval",
+          "actual": "Change pricing and dual approval",
           "state": "EFFECT_VERIFIED",
-          "artifact": "local-r12-workshop-effects.log",
-          "artifactSha256": "5194d3e128daeac5bf760e53d56041ce6b1af2e6054e6c6cde404460b68cce96"
+          "artifact": "local-r13-shipment-finance.log",
+          "artifactSha256": "2321f08e6eedd09c31692daa1113012e90c572f710d60b24555b335cc293b1bf"
         }
       ]
     },
     {
       "controlId": "CTRL-d2583148791aa33f",
       "file": "v5-workflows.mjs",
-      "line": 825,
+      "line": 826,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6847,7 +6858,7 @@
     {
       "controlId": "CTRL-27856508583eefb2",
       "file": "v5-workflows.mjs",
-      "line": 826,
+      "line": 827,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -6858,7 +6869,7 @@
     {
       "controlId": "CTRL-213c6039d69a2d5d",
       "file": "v5-workflows.mjs",
-      "line": 827,
+      "line": 828,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -6869,7 +6880,7 @@
     {
       "controlId": "CTRL-b79111edcd125f59",
       "file": "v5-workflows.mjs",
-      "line": 828,
+      "line": 829,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6880,7 +6891,7 @@
     {
       "controlId": "CTRL-cfead9f6b101375b",
       "file": "v5-workflows.mjs",
-      "line": 829,
+      "line": 830,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -6891,7 +6902,7 @@
     {
       "controlId": "CTRL-564498313d170d50",
       "file": "v5-workflows.mjs",
-      "line": 830,
+      "line": 831,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6902,7 +6913,7 @@
     {
       "controlId": "CTRL-6859432264d80bfe",
       "file": "v5-workflows.mjs",
-      "line": 830,
+      "line": 831,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6913,7 +6924,7 @@
     {
       "controlId": "CTRL-2005b86f400c7907",
       "file": "v5-workflows.mjs",
-      "line": 831,
+      "line": 832,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -6924,7 +6935,7 @@
     {
       "controlId": "CTRL-d2627b8bea5d5a42",
       "file": "v5-workflows.mjs",
-      "line": 840,
+      "line": 841,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6935,7 +6946,7 @@
     {
       "controlId": "CTRL-1eec5f02d8f7fa7b",
       "file": "v5-workflows.mjs",
-      "line": 841,
+      "line": 842,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6946,7 +6957,7 @@
     {
       "controlId": "CTRL-a6b353d8df0bae9d",
       "file": "v5-workflows.mjs",
-      "line": 842,
+      "line": 843,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6957,7 +6968,7 @@
     {
       "controlId": "CTRL-84cf6f3240e66978",
       "file": "v5-workflows.mjs",
-      "line": 842,
+      "line": 843,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6968,7 +6979,7 @@
     {
       "controlId": "CTRL-2456732263668d68",
       "file": "v5-workflows.mjs",
-      "line": 845,
+      "line": 846,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6979,7 +6990,7 @@
     {
       "controlId": "CTRL-691913970d3c5a0e",
       "file": "v5-workflows.mjs",
-      "line": 845,
+      "line": 846,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -6990,7 +7001,7 @@
     {
       "controlId": "CTRL-ab0af2efc8ae5f9f",
       "file": "v5-workflows.mjs",
-      "line": 845,
+      "line": 846,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7001,7 +7012,7 @@
     {
       "controlId": "CTRL-8f3e9c8569c2fda3",
       "file": "v5-workflows.mjs",
-      "line": 848,
+      "line": 849,
       "tag": "form",
       "type": "form",
       "domId": "v5-reassign-form",
@@ -7012,7 +7023,7 @@
     {
       "controlId": "CTRL-d37e27eb63f71399",
       "file": "v5-workflows.mjs",
-      "line": 850,
+      "line": 851,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7023,7 +7034,7 @@
     {
       "controlId": "CTRL-ada42bd8c62c64de",
       "file": "v5-workflows.mjs",
-      "line": 851,
+      "line": 852,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7034,7 +7045,7 @@
     {
       "controlId": "CTRL-f1659263b8e66f4b",
       "file": "v5-workflows.mjs",
-      "line": 852,
+      "line": 853,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7045,7 +7056,7 @@
     {
       "controlId": "CTRL-7759e479c19a05af",
       "file": "v5-workflows.mjs",
-      "line": 853,
+      "line": 854,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -7056,7 +7067,7 @@
     {
       "controlId": "CTRL-ba1e28bac77bb441",
       "file": "v5-workflows.mjs",
-      "line": 854,
+      "line": 855,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -7067,7 +7078,7 @@
     {
       "controlId": "CTRL-2f04604e2c28d4d9",
       "file": "v5-workflows.mjs",
-      "line": 997,
+      "line": 998,
       "tag": "form",
       "type": "form",
       "domId": "v5-reval-form",
@@ -7078,7 +7089,7 @@
     {
       "controlId": "CTRL-99d73682e50b3b4e",
       "file": "v5-workflows.mjs",
-      "line": 999,
+      "line": 1000,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7089,7 +7100,7 @@
     {
       "controlId": "CTRL-e144d00f10887863",
       "file": "v5-workflows.mjs",
-      "line": 1000,
+      "line": 1001,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7100,7 +7111,7 @@
     {
       "controlId": "CTRL-e172a1bab6c052a6",
       "file": "v5-workflows.mjs",
-      "line": 1001,
+      "line": 1002,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7111,7 +7122,7 @@
     {
       "controlId": "CTRL-aeb80e689fa0eafc",
       "file": "v5-workflows.mjs",
-      "line": 1002,
+      "line": 1003,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7122,7 +7133,7 @@
     {
       "controlId": "CTRL-ec5086e724ea2504",
       "file": "v5-workflows.mjs",
-      "line": 1003,
+      "line": 1004,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7133,7 +7144,7 @@
     {
       "controlId": "CTRL-f4f2f289ff91d10e",
       "file": "v5-workflows.mjs",
-      "line": 1004,
+      "line": 1005,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -7144,7 +7155,7 @@
     {
       "controlId": "CTRL-8c950e12acac74ba",
       "file": "v5-workflows.mjs",
-      "line": 1035,
+      "line": 1036,
       "tag": "form",
       "type": "form",
       "domId": "v5-shortage-form",
@@ -7155,7 +7166,7 @@
     {
       "controlId": "CTRL-92a619891d4bbcfa",
       "file": "v5-workflows.mjs",
-      "line": 1037,
+      "line": 1038,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7166,7 +7177,7 @@
     {
       "controlId": "CTRL-a00871a0f23bc305",
       "file": "v5-workflows.mjs",
-      "line": 1038,
+      "line": 1039,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7177,7 +7188,7 @@
     {
       "controlId": "CTRL-400578e79ac4a83c",
       "file": "v5-workflows.mjs",
-      "line": 1039,
+      "line": 1040,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7188,7 +7199,7 @@
     {
       "controlId": "CTRL-1aabeb4de9573f33",
       "file": "v5-workflows.mjs",
-      "line": 1041,
+      "line": 1042,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -7199,7 +7210,7 @@
     {
       "controlId": "CTRL-9df17dd18a45111a",
       "file": "v5-workflows.mjs",
-      "line": 1066,
+      "line": 1067,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7210,7 +7221,7 @@
     {
       "controlId": "CTRL-e17f77fb7d8d2f1c",
       "file": "v5-workflows.mjs",
-      "line": 1088,
+      "line": 1089,
       "tag": "form",
       "type": "form",
       "domId": "settle-form",
@@ -7221,7 +7232,7 @@
     {
       "controlId": "CTRL-85f567b0a593d858",
       "file": "v5-workflows.mjs",
-      "line": 1089,
+      "line": 1090,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7232,7 +7243,7 @@
     {
       "controlId": "CTRL-043cc8a12315736c",
       "file": "v5-workflows.mjs",
-      "line": 1090,
+      "line": 1091,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7243,7 +7254,7 @@
     {
       "controlId": "CTRL-143e5f447d091efd",
       "file": "v5-workflows.mjs",
-      "line": 1091,
+      "line": 1092,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7254,7 +7265,7 @@
     {
       "controlId": "CTRL-3711e67691e40771",
       "file": "v5-workflows.mjs",
-      "line": 1092,
+      "line": 1093,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7265,7 +7276,7 @@
     {
       "controlId": "CTRL-6e96b997a00b01b9",
       "file": "v5-workflows.mjs",
-      "line": 1093,
+      "line": 1094,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7276,7 +7287,7 @@
     {
       "controlId": "CTRL-73f1173b2b9d8d97",
       "file": "v5-workflows.mjs",
-      "line": 1094,
+      "line": 1095,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7287,7 +7298,7 @@
     {
       "controlId": "CTRL-39044a19e6cd7fb7",
       "file": "v5-workflows.mjs",
-      "line": 1095,
+      "line": 1096,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -7298,7 +7309,7 @@
     {
       "controlId": "CTRL-d7554e9330d7150f",
       "file": "v5-workflows.mjs",
-      "line": 1096,
+      "line": 1097,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7309,7 +7320,7 @@
     {
       "controlId": "CTRL-caa44f696f01f1fa",
       "file": "v5-workflows.mjs",
-      "line": 1098,
+      "line": 1099,
       "tag": "form",
       "type": "form",
       "domId": "count-form",
@@ -7320,7 +7331,7 @@
     {
       "controlId": "CTRL-569c8b88344afedc",
       "file": "v5-workflows.mjs",
-      "line": 1099,
+      "line": 1100,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7331,7 +7342,7 @@
     {
       "controlId": "CTRL-5a3e588bd04f3e31",
       "file": "v5-workflows.mjs",
-      "line": 1100,
+      "line": 1101,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -7342,7 +7353,7 @@
     {
       "controlId": "CTRL-9bf330988b4b3a23",
       "file": "v5-workflows.mjs",
-      "line": 1101,
+      "line": 1102,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7353,7 +7364,7 @@
     {
       "controlId": "CTRL-33fb654b7fd28387",
       "file": "v5-workflows.mjs",
-      "line": 1104,
+      "line": 1105,
       "tag": "form",
       "type": "form",
       "domId": null,
@@ -7364,7 +7375,7 @@
     {
       "controlId": "CTRL-2c76144cfdc9c19d",
       "file": "v5-workflows.mjs",
-      "line": 1104,
+      "line": 1105,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -7375,7 +7386,7 @@
     {
       "controlId": "CTRL-44bc0980f496a4bd",
       "file": "v5-workflows.mjs",
-      "line": 1104,
+      "line": 1105,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7386,7 +7397,7 @@
     {
       "controlId": "CTRL-cf7bac87e4652e89",
       "file": "v5-workflows.mjs",
-      "line": 1147,
+      "line": 1148,
       "tag": "form",
       "type": "form",
       "domId": "attendance-policy-form",
@@ -7397,7 +7408,7 @@
     {
       "controlId": "CTRL-87e5905618c28474",
       "file": "v5-workflows.mjs",
-      "line": 1149,
+      "line": 1150,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7408,7 +7419,7 @@
     {
       "controlId": "CTRL-5f6dfadacc8f3323",
       "file": "v5-workflows.mjs",
-      "line": 1150,
+      "line": 1151,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -7419,7 +7430,7 @@
     {
       "controlId": "CTRL-b1939c00886c7baa",
       "file": "v5-workflows.mjs",
-      "line": 1151,
+      "line": 1152,
       "tag": "input",
       "type": "time",
       "domId": null,
@@ -7430,7 +7441,7 @@
     {
       "controlId": "CTRL-50f7f451783562b7",
       "file": "v5-workflows.mjs",
-      "line": 1152,
+      "line": 1153,
       "tag": "input",
       "type": "time",
       "domId": null,
@@ -7441,7 +7452,7 @@
     {
       "controlId": "CTRL-1bc924da1b5a92d0",
       "file": "v5-workflows.mjs",
-      "line": 1153,
+      "line": 1154,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7452,7 +7463,7 @@
     {
       "controlId": "CTRL-d70864d88cef0459",
       "file": "v5-workflows.mjs",
-      "line": 1154,
+      "line": 1155,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -7463,7 +7474,7 @@
     {
       "controlId": "CTRL-3f669a654b9a5f3f",
       "file": "v5-workflows.mjs",
-      "line": 1154,
+      "line": 1155,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7474,7 +7485,7 @@
     {
       "controlId": "CTRL-7f17a4f6733fdefe",
       "file": "v5-workflows.mjs",
-      "line": 1159,
+      "line": 1160,
       "tag": "form",
       "type": "form",
       "domId": "attendance-calendar-form",
@@ -7485,7 +7496,7 @@
     {
       "controlId": "CTRL-ed1a366e5c16d0aa",
       "file": "v5-workflows.mjs",
-      "line": 1161,
+      "line": 1162,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7496,7 +7507,7 @@
     {
       "controlId": "CTRL-00b3d7df45675219",
       "file": "v5-workflows.mjs",
-      "line": 1162,
+      "line": 1163,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7507,7 +7518,7 @@
     {
       "controlId": "CTRL-283045f4fcb4f0e7",
       "file": "v5-workflows.mjs",
-      "line": 1163,
+      "line": 1164,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7518,7 +7529,7 @@
     {
       "controlId": "CTRL-7f6d38f8a9bf25a6",
       "file": "v5-workflows.mjs",
-      "line": 1164,
+      "line": 1165,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -7529,7 +7540,7 @@
     {
       "controlId": "CTRL-2e52310a979400a1",
       "file": "v5-workflows.mjs",
-      "line": 1165,
+      "line": 1166,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -7540,7 +7551,7 @@
     {
       "controlId": "CTRL-696a0cb3eeebd69d",
       "file": "v5-workflows.mjs",
-      "line": 1166,
+      "line": 1167,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -7551,7 +7562,7 @@
     {
       "controlId": "CTRL-4858e0b94798105b",
       "file": "v5-workflows.mjs",
-      "line": 1166,
+      "line": 1167,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7562,7 +7573,7 @@
     {
       "controlId": "CTRL-9a20a852cb8ff128",
       "file": "v5-workflows.mjs",
-      "line": 1169,
+      "line": 1170,
       "tag": "form",
       "type": "form",
       "domId": "attendance-manual-form",
@@ -7573,7 +7584,7 @@
     {
       "controlId": "CTRL-2020e3a5c6bda42f",
       "file": "v5-workflows.mjs",
-      "line": 1171,
+      "line": 1172,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7584,7 +7595,7 @@
     {
       "controlId": "CTRL-f2b2c1565495a324",
       "file": "v5-workflows.mjs",
-      "line": 1172,
+      "line": 1173,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -7595,7 +7606,7 @@
     {
       "controlId": "CTRL-c0105cd3280d8931",
       "file": "v5-workflows.mjs",
-      "line": 1173,
+      "line": 1174,
       "tag": "input",
       "type": "time",
       "domId": null,
@@ -7606,7 +7617,7 @@
     {
       "controlId": "CTRL-feb6ab954f81ff91",
       "file": "v5-workflows.mjs",
-      "line": 1173,
+      "line": 1174,
       "tag": "input",
       "type": "time",
       "domId": null,
@@ -7617,7 +7628,7 @@
     {
       "controlId": "CTRL-63e67795ab9b5ead",
       "file": "v5-workflows.mjs",
-      "line": 1174,
+      "line": 1175,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7628,7 +7639,7 @@
     {
       "controlId": "CTRL-ebd18a09307c95e7",
       "file": "v5-workflows.mjs",
-      "line": 1176,
+      "line": 1177,
       "tag": "form",
       "type": "form",
       "domId": "v5-att-form",
@@ -7639,7 +7650,7 @@
     {
       "controlId": "CTRL-223b8d3433006b19",
       "file": "v5-workflows.mjs",
-      "line": 1178,
+      "line": 1179,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7650,7 +7661,7 @@
     {
       "controlId": "CTRL-1673270371db88d9",
       "file": "v5-workflows.mjs",
-      "line": 1179,
+      "line": 1180,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7661,7 +7672,7 @@
     {
       "controlId": "CTRL-8291ae2a8938a32f",
       "file": "v5-workflows.mjs",
-      "line": 1180,
+      "line": 1181,
       "tag": "input",
       "type": "file",
       "domId": "v5-att-xlsx",
@@ -7672,7 +7683,7 @@
     {
       "controlId": "CTRL-7e5ce9cdda232c04",
       "file": "v5-workflows.mjs",
-      "line": 1182,
+      "line": 1183,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -7683,7 +7694,7 @@
     {
       "controlId": "CTRL-abab0454beff3779",
       "file": "v5-workflows.mjs",
-      "line": 1186,
+      "line": 1187,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7694,7 +7705,7 @@
     {
       "controlId": "CTRL-02c341afdc4f8345",
       "file": "v5-workflows.mjs",
-      "line": 1186,
+      "line": 1187,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7705,7 +7716,7 @@
     {
       "controlId": "CTRL-52d409b191e327a7",
       "file": "v5-workflows.mjs",
-      "line": 1189,
+      "line": 1190,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7716,7 +7727,7 @@
     {
       "controlId": "CTRL-65c58d3fa86e30eb",
       "file": "v5-workflows.mjs",
-      "line": 1190,
+      "line": 1191,
       "tag": "form",
       "type": "form",
       "domId": "attendance-approval-form",
@@ -7727,7 +7738,7 @@
     {
       "controlId": "CTRL-6b46784afd8d2ccc",
       "file": "v5-workflows.mjs",
-      "line": 1191,
+      "line": 1192,
       "tag": "input",
       "type": "hidden",
       "domId": null,
@@ -7738,7 +7749,7 @@
     {
       "controlId": "CTRL-218e82fd4db2e6e8",
       "file": "v5-workflows.mjs",
-      "line": 1192,
+      "line": 1193,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7749,7 +7760,7 @@
     {
       "controlId": "CTRL-10bf201cab4f6b08",
       "file": "v5-workflows.mjs",
-      "line": 1193,
+      "line": 1194,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7760,7 +7771,7 @@
     {
       "controlId": "CTRL-b6ae29dca3d35d59",
       "file": "v5-workflows.mjs",
-      "line": 1194,
+      "line": 1195,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7771,7 +7782,7 @@
     {
       "controlId": "CTRL-7527f7076ff232fd",
       "file": "v5-workflows.mjs",
-      "line": 1195,
+      "line": 1196,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7782,7 +7793,7 @@
     {
       "controlId": "CTRL-439666ed92952c43",
       "file": "v5-workflows.mjs",
-      "line": 1196,
+      "line": 1197,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7793,7 +7804,7 @@
     {
       "controlId": "CTRL-28c532d8a37c0272",
       "file": "v5-workflows.mjs",
-      "line": 1197,
+      "line": 1198,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -7804,7 +7815,7 @@
     {
       "controlId": "CTRL-405d7d10c5d8f217",
       "file": "v5-workflows.mjs",
-      "line": 1197,
+      "line": 1198,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7815,7 +7826,7 @@
     {
       "controlId": "CTRL-4b9e7ae6fca1d41e",
       "file": "v5-workflows.mjs",
-      "line": 1315,
+      "line": 1316,
       "tag": "form",
       "type": "form",
       "domId": "v5-defect-form",
@@ -7824,24 +7835,24 @@
       "evidence": [
         {
           "controlId": "CTRL-4b9e7ae6fca1d41e",
-          "sourceHash": "9ee6282c61e96f8d5f75a3eb0dafeb0c445329d5a4d104c6b8b9eba326624b67",
+          "sourceHash": "2d6d3e09a38ac848e576fc337ebc607460904ad75b9e8db868d3476a17b83768",
           "role": "operations",
-          "variant": "r12-v5-defect-form",
+          "variant": "r12-defect",
           "interactionMode": "synthetic-dom",
           "theme": null,
           "viewportWidth": null,
-          "expected": "Open a linked partial complaint or carrier loss and review its persisted effect",
-          "actual": "Open a linked partial complaint or carrier loss and review its persisted effect",
+          "expected": "Record linked complaint and carrier loss",
+          "actual": "Record linked complaint and carrier loss",
           "state": "EFFECT_VERIFIED",
-          "artifact": "local-r12-workshop-effects.log",
-          "artifactSha256": "5194d3e128daeac5bf760e53d56041ce6b1af2e6054e6c6cde404460b68cce96"
+          "artifact": "local-r13-shipment-finance.log",
+          "artifactSha256": "2321f08e6eedd09c31692daa1113012e90c572f710d60b24555b335cc293b1bf"
         }
       ]
     },
     {
       "controlId": "CTRL-4c7180a10cd58858",
       "file": "v5-workflows.mjs",
-      "line": 1317,
+      "line": 1318,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7852,7 +7863,7 @@
     {
       "controlId": "CTRL-345bc6fc56e296d4",
       "file": "v5-workflows.mjs",
-      "line": 1318,
+      "line": 1319,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7863,7 +7874,7 @@
     {
       "controlId": "CTRL-6ad73d97d6b36589",
       "file": "v5-workflows.mjs",
-      "line": 1319,
+      "line": 1320,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7874,7 +7885,7 @@
     {
       "controlId": "CTRL-9c4bcde1f5c8bffb",
       "file": "v5-workflows.mjs",
-      "line": 1320,
+      "line": 1321,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7885,7 +7896,7 @@
     {
       "controlId": "CTRL-acb00264bf728847",
       "file": "v5-workflows.mjs",
-      "line": 1321,
+      "line": 1322,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -7896,7 +7907,7 @@
     {
       "controlId": "CTRL-7a51e2731068f242",
       "file": "v5-workflows.mjs",
-      "line": 1322,
+      "line": 1323,
       "tag": "input",
       "type": "file",
       "domId": null,
@@ -7907,7 +7918,7 @@
     {
       "controlId": "CTRL-8d40bbcc2e257966",
       "file": "v5-workflows.mjs",
-      "line": 1323,
+      "line": 1324,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -7918,7 +7929,7 @@
     {
       "controlId": "CTRL-00079816792fde6c",
       "file": "v5-workflows.mjs",
-      "line": 1326,
+      "line": 1327,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7929,7 +7940,7 @@
     {
       "controlId": "CTRL-28065e76cdb89a6a",
       "file": "v5-workflows.mjs",
-      "line": 1326,
+      "line": 1327,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7940,7 +7951,7 @@
     {
       "controlId": "CTRL-53e6185724cb123a",
       "file": "v5-workflows.mjs",
-      "line": 1326,
+      "line": 1327,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -7951,7 +7962,7 @@
     {
       "controlId": "CTRL-91220164407c46bd",
       "file": "v5-workflows.mjs",
-      "line": 1326,
+      "line": 1327,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -7962,7 +7973,7 @@
     {
       "controlId": "CTRL-9ee482c32fe2313e",
       "file": "v5-workflows.mjs",
-      "line": 1378,
+      "line": 1379,
       "tag": "form",
       "type": "form",
       "domId": "v5-merge-form",
@@ -7973,7 +7984,7 @@
     {
       "controlId": "CTRL-da9fd0e84d3be015",
       "file": "v5-workflows.mjs",
-      "line": 1380,
+      "line": 1381,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7984,7 +7995,7 @@
     {
       "controlId": "CTRL-4a1f6d9a47d2c864",
       "file": "v5-workflows.mjs",
-      "line": 1381,
+      "line": 1382,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -7995,7 +8006,7 @@
     {
       "controlId": "CTRL-cda02f5a6c243ba9",
       "file": "v5-workflows.mjs",
-      "line": 1382,
+      "line": 1383,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8006,7 +8017,7 @@
     {
       "controlId": "CTRL-166bad1da99ca8d3",
       "file": "v5-workflows.mjs",
-      "line": 1384,
+      "line": 1385,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -8017,7 +8028,7 @@
     {
       "controlId": "CTRL-12f062a9c181c967",
       "file": "v5-workflows.mjs",
-      "line": 1385,
+      "line": 1386,
       "tag": "button",
       "type": "button",
       "domId": "v5-scan-dups",
@@ -8028,7 +8039,7 @@
     {
       "controlId": "CTRL-50a383ad775ee47a",
       "file": "v5-workflows.mjs",
-      "line": 1389,
+      "line": 1390,
       "tag": "form",
       "type": "form",
       "domId": "v5-phone-hist-form",
@@ -8039,7 +8050,7 @@
     {
       "controlId": "CTRL-6c76a2c162b7f9d0",
       "file": "v5-workflows.mjs",
-      "line": 1391,
+      "line": 1392,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8050,7 +8061,7 @@
     {
       "controlId": "CTRL-1699b20fbf99641c",
       "file": "v5-workflows.mjs",
-      "line": 1392,
+      "line": 1393,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -8061,7 +8072,7 @@
     {
       "controlId": "CTRL-befc3c7da06359a1",
       "file": "v5-workflows.mjs",
-      "line": 1441,
+      "line": 1442,
       "tag": "form",
       "type": "form",
       "domId": "pricing-policy-save",
@@ -8072,7 +8083,7 @@
     {
       "controlId": "CTRL-aab99570e320369a",
       "file": "v5-workflows.mjs",
-      "line": 1443,
+      "line": 1444,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8083,7 +8094,7 @@
     {
       "controlId": "CTRL-98288fab4b84701c",
       "file": "v5-workflows.mjs",
-      "line": 1445,
+      "line": 1446,
       "tag": "button",
       "type": "button",
       "domId": "policy-tier-add",
@@ -8094,7 +8105,7 @@
     {
       "controlId": "CTRL-627817def96bbc8f",
       "file": "v5-workflows.mjs",
-      "line": 1446,
+      "line": 1447,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8105,7 +8116,7 @@
     {
       "controlId": "CTRL-fe161275a3fef99b",
       "file": "v5-workflows.mjs",
-      "line": 1447,
+      "line": 1448,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8116,7 +8127,7 @@
     {
       "controlId": "CTRL-2ba76b0ad0ab9c17",
       "file": "v5-workflows.mjs",
-      "line": 1454,
+      "line": 1455,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8127,7 +8138,7 @@
     {
       "controlId": "CTRL-b8652c5d54d546e5",
       "file": "v5-workflows.mjs",
-      "line": 1455,
+      "line": 1456,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8138,7 +8149,7 @@
     {
       "controlId": "CTRL-fa95de04fb002085",
       "file": "v5-workflows.mjs",
-      "line": 1456,
+      "line": 1457,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8149,7 +8160,7 @@
     {
       "controlId": "CTRL-c0cda8c3ecbf98c1",
       "file": "v5-workflows.mjs",
-      "line": 1488,
+      "line": 1489,
       "tag": "button",
       "type": "button",
       "domId": "accounts-init",
@@ -8160,7 +8171,7 @@
     {
       "controlId": "CTRL-7628361e9300290f",
       "file": "v5-workflows.mjs",
-      "line": 1489,
+      "line": 1490,
       "tag": "form",
       "type": "form",
       "domId": "account-save",
@@ -8171,7 +8182,7 @@
     {
       "controlId": "CTRL-b80b60ccf236151f",
       "file": "v5-workflows.mjs",
-      "line": 1490,
+      "line": 1491,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8182,7 +8193,7 @@
     {
       "controlId": "CTRL-402a83ea9442c391",
       "file": "v5-workflows.mjs",
-      "line": 1491,
+      "line": 1492,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8193,7 +8204,7 @@
     {
       "controlId": "CTRL-cde7cca6966c4416",
       "file": "v5-workflows.mjs",
-      "line": 1492,
+      "line": 1493,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8204,7 +8215,7 @@
     {
       "controlId": "CTRL-ee2d98439e084c9c",
       "file": "v5-workflows.mjs",
-      "line": 1493,
+      "line": 1494,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8215,7 +8226,7 @@
     {
       "controlId": "CTRL-fab40ee8f8d40dbe",
       "file": "v5-workflows.mjs",
-      "line": 1495,
+      "line": 1496,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8226,7 +8237,7 @@
     {
       "controlId": "CTRL-c231499fccb7d345",
       "file": "v5-workflows.mjs",
-      "line": 1496,
+      "line": 1497,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8237,7 +8248,7 @@
     {
       "controlId": "CTRL-4d66df5b63bdfb0f",
       "file": "v5-workflows.mjs",
-      "line": 1497,
+      "line": 1498,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -8248,7 +8259,7 @@
     {
       "controlId": "CTRL-970db6786446eb52",
       "file": "v5-workflows.mjs",
-      "line": 1497,
+      "line": 1498,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8259,7 +8270,7 @@
     {
       "controlId": "CTRL-93d72f52d43c4b93",
       "file": "v5-workflows.mjs",
-      "line": 1498,
+      "line": 1499,
       "tag": "form",
       "type": "form",
       "domId": "category-save",
@@ -8270,7 +8281,7 @@
     {
       "controlId": "CTRL-27e2c5b81a1631f9",
       "file": "v5-workflows.mjs",
-      "line": 1499,
+      "line": 1500,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8281,7 +8292,7 @@
     {
       "controlId": "CTRL-fea3720c65c3ee10",
       "file": "v5-workflows.mjs",
-      "line": 1500,
+      "line": 1501,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8292,7 +8303,7 @@
     {
       "controlId": "CTRL-4eda834d23af3a64",
       "file": "v5-workflows.mjs",
-      "line": 1501,
+      "line": 1502,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8303,7 +8314,7 @@
     {
       "controlId": "CTRL-4a965c58c01399b2",
       "file": "v5-workflows.mjs",
-      "line": 1502,
+      "line": 1503,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8314,7 +8325,7 @@
     {
       "controlId": "CTRL-5e0878d5135b271f",
       "file": "v5-workflows.mjs",
-      "line": 1503,
+      "line": 1504,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8325,7 +8336,7 @@
     {
       "controlId": "CTRL-a1f5175740e939d0",
       "file": "v5-workflows.mjs",
-      "line": 1504,
+      "line": 1505,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -8336,7 +8347,7 @@
     {
       "controlId": "CTRL-24ac664b7a9a9779",
       "file": "v5-workflows.mjs",
-      "line": 1504,
+      "line": 1505,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8347,7 +8358,7 @@
     {
       "controlId": "CTRL-e9827a50b04baba4",
       "file": "v5-workflows.mjs",
-      "line": 1505,
+      "line": 1506,
       "tag": "form",
       "type": "form",
       "domId": "mapping-save",
@@ -8358,7 +8369,7 @@
     {
       "controlId": "CTRL-66ddf87c8ee838f9",
       "file": "v5-workflows.mjs",
-      "line": 1506,
+      "line": 1507,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8369,7 +8380,7 @@
     {
       "controlId": "CTRL-467e1fe9baef64cd",
       "file": "v5-workflows.mjs",
-      "line": 1507,
+      "line": 1508,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8380,7 +8391,7 @@
     {
       "controlId": "CTRL-3a58c3c6a48a6921",
       "file": "v5-workflows.mjs",
-      "line": 1508,
+      "line": 1509,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -8391,7 +8402,7 @@
     {
       "controlId": "CTRL-146c95f1f4242b0e",
       "file": "v5-workflows.mjs",
-      "line": 1508,
+      "line": 1509,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8402,7 +8413,7 @@
     {
       "controlId": "CTRL-6bfc6216d0846fe6",
       "file": "v5-workflows.mjs",
-      "line": 1558,
+      "line": 1559,
       "tag": "form",
       "type": "form",
       "domId": "quality-report",
@@ -8413,7 +8424,7 @@
     {
       "controlId": "CTRL-c79e07a2f3610da1",
       "file": "v5-workflows.mjs",
-      "line": 1559,
+      "line": 1560,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8424,7 +8435,7 @@
     {
       "controlId": "CTRL-2c4288068838da65",
       "file": "v5-workflows.mjs",
-      "line": 1560,
+      "line": 1561,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8435,7 +8446,7 @@
     {
       "controlId": "CTRL-29a6295dc430c08d",
       "file": "v5-workflows.mjs",
-      "line": 1561,
+      "line": 1562,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8446,7 +8457,7 @@
     {
       "controlId": "CTRL-8689052a781a2220",
       "file": "v5-workflows.mjs",
-      "line": 1562,
+      "line": 1563,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8457,7 +8468,7 @@
     {
       "controlId": "CTRL-89770e22b9506b28",
       "file": "v5-workflows.mjs",
-      "line": 1563,
+      "line": 1564,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8468,7 +8479,7 @@
     {
       "controlId": "CTRL-594cac870f3db070",
       "file": "v5-workflows.mjs",
-      "line": 1564,
+      "line": 1565,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8479,7 +8490,7 @@
     {
       "controlId": "CTRL-8b9996c90ba8bc9c",
       "file": "v5-workflows.mjs",
-      "line": 1565,
+      "line": 1566,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8490,7 +8501,7 @@
     {
       "controlId": "CTRL-f5255f36ab40d54d",
       "file": "v5-workflows.mjs",
-      "line": 1569,
+      "line": 1570,
       "tag": "form",
       "type": "form",
       "domId": null,
@@ -8501,7 +8512,7 @@
     {
       "controlId": "CTRL-b1a3c29eb9498693",
       "file": "v5-workflows.mjs",
-      "line": 1570,
+      "line": 1571,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8512,7 +8523,7 @@
     {
       "controlId": "CTRL-0b927c9091ff5915",
       "file": "v5-workflows.mjs",
-      "line": 1571,
+      "line": 1572,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8523,7 +8534,7 @@
     {
       "controlId": "CTRL-1aa93c9ca42c7170",
       "file": "v5-workflows.mjs",
-      "line": 1572,
+      "line": 1573,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8534,7 +8545,7 @@
     {
       "controlId": "CTRL-3db4af8b56676a6a",
       "file": "v5-workflows.mjs",
-      "line": 1573,
+      "line": 1574,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8543,9 +8554,123 @@
       "evidence": null
     },
     {
+      "controlId": "CTRL-64a06d342f08a717",
+      "file": "v5-workflows.mjs",
+      "line": 1604,
+      "tag": "form",
+      "type": "form",
+      "domId": "shipment-finance-form",
+      "name": null,
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-64a06d342f08a717",
+          "sourceHash": "2d6d3e09a38ac848e576fc337ebc607460904ad75b9e8db868d3476a17b83768",
+          "role": "admin",
+          "variant": "r13-shipment",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "expected": "Submit receipt links, cost, carrier payment, compensation and reversals with persisted effect",
+          "actual": "Submit receipt links, cost, carrier payment, compensation and reversals with persisted effect",
+          "state": "EFFECT_VERIFIED",
+          "artifact": "local-r13-shipment-finance.log",
+          "artifactSha256": "2321f08e6eedd09c31692daa1113012e90c572f710d60b24555b335cc293b1bf"
+        }
+      ]
+    },
+    {
+      "controlId": "CTRL-c478c626976d180b",
+      "file": "v5-workflows.mjs",
+      "line": 1606,
+      "tag": "select",
+      "type": "select",
+      "domId": null,
+      "name": "shipment",
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-033d18767303f856",
+      "file": "v5-workflows.mjs",
+      "line": 1609,
+      "tag": "select",
+      "type": "select",
+      "domId": null,
+      "name": "kind",
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-1aeda1113573d062",
+      "file": "v5-workflows.mjs",
+      "line": 1610,
+      "tag": "select",
+      "type": "select",
+      "domId": null,
+      "name": "payment",
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-9d2164b0022c0db6",
+      "file": "v5-workflows.mjs",
+      "line": 1611,
+      "tag": "select",
+      "type": "select",
+      "domId": null,
+      "name": "parent",
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-14b072f7ad16f0c6",
+      "file": "v5-workflows.mjs",
+      "line": 1612,
+      "tag": "select",
+      "type": "select",
+      "domId": null,
+      "name": "claim",
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-c76c7b892572e3ae",
+      "file": "v5-workflows.mjs",
+      "line": 1613,
+      "tag": "input",
+      "type": "number",
+      "domId": null,
+      "name": "amount",
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-335cfb32cac01698",
+      "file": "v5-workflows.mjs",
+      "line": 1614,
+      "tag": "input",
+      "type": "input",
+      "domId": null,
+      "name": "reason",
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-e28e0ca6917a5c14",
+      "file": "v5-workflows.mjs",
+      "line": 1615,
+      "tag": "button",
+      "type": "submit",
+      "domId": null,
+      "name": null,
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
       "controlId": "CTRL-c8698b68f263117f",
       "file": "v5-workflows.mjs",
-      "line": 1607,
+      "line": 1664,
       "tag": "form",
       "type": "form",
       "domId": "rec-create",
@@ -8556,7 +8681,7 @@
     {
       "controlId": "CTRL-5f0e644b100c1a79",
       "file": "v5-workflows.mjs",
-      "line": 1608,
+      "line": 1665,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8567,7 +8692,7 @@
     {
       "controlId": "CTRL-a90a0a302676e8ee",
       "file": "v5-workflows.mjs",
-      "line": 1609,
+      "line": 1666,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8578,7 +8703,7 @@
     {
       "controlId": "CTRL-c7d987116115967d",
       "file": "v5-workflows.mjs",
-      "line": 1611,
+      "line": 1668,
       "tag": "input",
       "type": "month",
       "domId": null,
@@ -8589,7 +8714,7 @@
     {
       "controlId": "CTRL-941cd6f02f159706",
       "file": "v5-workflows.mjs",
-      "line": 1612,
+      "line": 1669,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8600,7 +8725,7 @@
     {
       "controlId": "CTRL-16b756c92e24d18d",
       "file": "v5-workflows.mjs",
-      "line": 1613,
+      "line": 1670,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8611,7 +8736,7 @@
     {
       "controlId": "CTRL-4c43a9a4fae673d4",
       "file": "v5-workflows.mjs",
-      "line": 1615,
+      "line": 1672,
       "tag": "form",
       "type": "form",
       "domId": "rec-rate",
@@ -8622,7 +8747,7 @@
     {
       "controlId": "CTRL-d2b4bd7e320f08aa",
       "file": "v5-workflows.mjs",
-      "line": 1616,
+      "line": 1673,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8633,7 +8758,7 @@
     {
       "controlId": "CTRL-2c710fabbceba3b5",
       "file": "v5-workflows.mjs",
-      "line": 1618,
+      "line": 1675,
       "tag": "input",
       "type": "month",
       "domId": null,
@@ -8644,7 +8769,7 @@
     {
       "controlId": "CTRL-1dcf199777ac361e",
       "file": "v5-workflows.mjs",
-      "line": 1619,
+      "line": 1676,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8655,7 +8780,7 @@
     {
       "controlId": "CTRL-44fc3403c7090e52",
       "file": "v5-workflows.mjs",
-      "line": 1620,
+      "line": 1677,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8666,7 +8791,7 @@
     {
       "controlId": "CTRL-390d4a8cb68921a1",
       "file": "v5-workflows.mjs",
-      "line": 1622,
+      "line": 1679,
       "tag": "form",
       "type": "form",
       "domId": "rec-pay",
@@ -8677,7 +8802,7 @@
     {
       "controlId": "CTRL-0ab124c82b6a0473",
       "file": "v5-workflows.mjs",
-      "line": 1623,
+      "line": 1680,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8688,7 +8813,7 @@
     {
       "controlId": "CTRL-e01861469aed6dc8",
       "file": "v5-workflows.mjs",
-      "line": 1626,
+      "line": 1683,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -8699,7 +8824,7 @@
     {
       "controlId": "CTRL-a6140beb6a107ff2",
       "file": "v5-workflows.mjs",
-      "line": 1627,
+      "line": 1684,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -8710,7 +8835,7 @@
     {
       "controlId": "CTRL-2a9c6015a550957d",
       "file": "v5-workflows.mjs",
-      "line": 1628,
+      "line": 1685,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -8721,7 +8846,7 @@
     {
       "controlId": "CTRL-b4d9b6073354c420",
       "file": "v5-workflows.mjs",
-      "line": 1665,
+      "line": 1722,
       "tag": "form",
       "type": "form",
       "domId": "v5-prefs-form",
@@ -8732,7 +8857,7 @@
     {
       "controlId": "CTRL-5bd39a838e09ffb3",
       "file": "v5-workflows.mjs",
-      "line": 1667,
+      "line": 1724,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -8743,7 +8868,7 @@
     {
       "controlId": "CTRL-08f1ede2212dc8ef",
       "file": "v5-workflows.mjs",
-      "line": 1668,
+      "line": 1725,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -8754,7 +8879,7 @@
     {
       "controlId": "CTRL-6667092caa47aaa4",
       "file": "v5-workflows.mjs",
-      "line": 1670,
+      "line": 1727,
       "tag": "button",
       "type": "submit",
       "domId": null,

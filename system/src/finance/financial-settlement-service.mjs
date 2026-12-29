@@ -15,6 +15,10 @@ function amount(v,zero=false) {
   return BigInt(v);
 }
 async function lock(tx,key) { await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',[key]); }
+async function requireUnlinkedShipmentReceipt(tx, column, value) {
+  if ((await tx.query(`SELECT 1 FROM active_workshop_shipment_events WHERE kind='receipt_link' AND ${column}=$1 LIMIT 1`,[value])).rows[0])
+    fail('SHIPMENT_RECEIPT_LINKED','اعكس تخصيص الشحن المرتبط أولًا قبل تعديل التحصيل.');
+}
 async function account(tx,key,type) {
   const r=(await tx.query(`SELECT a.id FROM account_mappings m JOIN accounts a ON a.id=m.account_id
     WHERE m.mapping_key=$1 AND m.approved AND a.active AND a.account_type=$2 FOR SHARE OF m,a`,[key,type])).rows[0];
@@ -84,6 +88,7 @@ export async function reversePayment(tx,a,input) {
   authorize(a,'financial_settlement'); const pid=id(input?.paymentId), reason=why(input?.reason);
   await lock(tx,'madar_v3_financial_settlement');
   const p=await payment(tx,pid);
+  await requireUnlinkedShipmentReceipt(tx,'payment_id',pid);
   if ((await tx.query(`SELECT 1 FROM payment_allocation_adjustments x JOIN financial_settlements s ON s.id=x.settlement_id
     WHERE x.payment_id=$1 AND s.kind='sales_return' LIMIT 1`,[pid])).rows[0])
     fail('PAYMENT_RETURN_REVIEW_REQUIRED','التحصيل مرتبط بمرتجع؛ راجع التسوية المرتبطة أولًا.');
@@ -112,6 +117,7 @@ export async function reallocatePayment(tx,a,input) {
   const n=amount(input?.amountPiasters), reason=why(input?.reason);
   if (from===to) fail('ALLOCATION_INVALID','اختار فاتورتين مختلفتين.',400);
   await lock(tx,'madar_v3_financial_settlement'); const p=await payment(tx,pid);
+  await requireUnlinkedShipmentReceipt(tx,'payment_id',pid);
   const invoices=await lockInvoices(tx,[from,to]);
   if (invoices.length!==2 || invoices.some(i=>i.client_id!==p.client_id || i.kind!=='sales' || !['issued','partially_paid','paid'].includes(i.status)))
     fail('ALLOCATION_INVALID','الفاتورتان لازم يكونوا لنفس العميل ونشطتين.');
@@ -132,6 +138,7 @@ export async function returnSalesInvoice(tx,a,input) {
   if (!total) fail('RETURN_AMOUNT_INVALID','قيمة المرتجع لازم تكون موجبة.',400);
   await lock(tx,'madar_v3_financial_settlement');
   const [inv]=await lockInvoices(tx,[invoiceId]);
+  await requireUnlinkedShipmentReceipt(tx,'invoice_id',invoiceId);
   if (!inv || inv.kind!=='sales' || !['issued','partially_paid','paid'].includes(inv.status))
     fail('SALES_INVOICE_UNAVAILABLE','الفاتورة غير متاحة للمرتجع.');
   const original=(await tx.query("SELECT id FROM journal_entries WHERE source_type='sales_invoice' AND source_id=$1 AND status='posted' LIMIT 1",[invoiceId])).rows[0];

@@ -22,6 +22,10 @@ import { createMemoryFileStores } from '../helpers/memory-file-stores.mjs';
 import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-service.mjs';
 import { mergeClients } from '../../src/maintenance/client-master-service.mjs';
 import { exerciseV5WorkshopUi } from '../helpers/exercise-v5-workshop-ui.mjs';
+import { exerciseShipmentFinanceUi } from '../helpers/exercise-shipment-finance-ui.mjs';
+import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
+import { createManualOffcut } from '../../src/finance/offcut-service.mjs';
+import { cancelWorkshopOrderWithSettlement } from '../../src/workshop/work-order-service.mjs';
 
 const env = {
   MADAR_V3_MODE: 'local-test',
@@ -999,5 +1003,234 @@ test('R12 workshop changes, carrier delivery and partial complaint persist their
       'complaint: linked photo, role denial, repair cost and partial refund reflected on original',
       'cancellation: purchased stock retained, paid amount refunded once, invoice cancelled');
     console.log('R12_EFFECTS '+JSON.stringify(effects));
+  } finally {await f.pg.close();}
+});
+
+test('R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit',async()=>{
+  const f=await setupWorkshopFixture();
+  const query=async(sql,args=[])=>(await f.pg.query(sql,args)).rows;
+  const scalar=async(sql,args=[])=>(await query(sql,args))[0];
+  const send=async(principal,operation,expected='applied')=>{
+    const r=(await f.dispatch(principal,[operation])).results[0];
+    if(expected==='rejected') {assert.ok(r.status===403||r.response?.status==='rejected',JSON.stringify(r));return r;}
+    assert.equal(r.response?.status,expected,JSON.stringify(r));return r.response;
+  };
+  let last, principal=f.adminPrincipal;
+  const submit=async(command,type,id,payload)=>{
+    last=op(command,type,id,JSON.parse(JSON.stringify(payload)));
+    return send(principal,last);
+  };
+  const cash=async()=>BigInt((await scalar("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries WHERE status='posted'")).n);
+  try {
+    const q=randomUUID();
+    await submit('quotation.create','quotation',q,{clientId:f.clientId,displayNumber:'R13-Q',unifiedPricing:{
+      products:[{id:'frame',description:'Synthetic frame',quantity:2,materials:[],serviceCostPiasters:5000}],
+      shippingCollectedPiasters:4000,shippingActualCostPiasters:3000
+    }});
+    await submit('quotation.present','quotation',q,{quotationId:q});
+    const approved=await submit('quotation.approve','quotation',q,{quotationId:q,stageNames:['design'],
+      responsibleEmployeeId:f.workerEmpId,depositExemptionReason:'Synthetic test'});
+    const {workOrderId:id,invoiceId}=approved.details;
+    const item=await scalar('SELECT id FROM quote_items WHERE quote_version_id=(SELECT approved_quote_version_id FROM workshop_orders WHERE id=$1)',[id]);
+    principal=f.workerPrincipal;
+    await submit('workshop.order.accept','workshop_order',id,{workOrderId:id});
+    await submit('workshop.order.start','workshop_order',id,{workOrderId:id});
+    const ui=await exerciseV5WorkshopUi({orders:[{id,items:[{id:item.id,description:'Synthetic frame',quantity:'2'}]}],submitOp:submit,uploadLinkedFile:async()=>({})});
+    await ui.change({workshopOrderId:id,title:'Price reduction',description:'Agreed reduction',quantityDelta:'0',quoteItemId:item.id,priceDeltaEgp:'0',costDeltaEgp:'0'});
+    const change=last.envelope.entityId;
+    principal=f.adminPrincipal;
+    await submit('workshop.change-order.price','workshop_change_order',change,{changeOrderId:change,priceDeltaPiasters:-5000,costDeltaPiasters:0});
+    principal=f.workerPrincipal;await ui.customer(change,'approved');
+    principal=f.adminPrincipal;await ui.approve(change,'approved');
+    const changeOperation=last;await send(f.adminPrincipal,changeOperation);
+    assert.equal((await scalar('SELECT COUNT(*)::int AS n FROM sales_return_notes WHERE invoice_id=$1',[invoiceId])).n,1);
+    const reducedTotal=BigInt((await scalar('SELECT total_piasters::text AS n FROM invoices WHERE id=$1',[invoiceId])).n);
+    principal=f.workerPrincipal;
+    await submit('workshop.production.record','workshop_order',id,{quoteItemId:item.id,kind:'produced',quantity:'2',reason:'Verified output'});
+    await submit('workshop.stage.start','workshop_order',id,{stageName:'design'});
+    await submit('workshop.stage.complete','workshop_order',id,{stageName:'design'});
+    await submit('workshop.order.complete','workshop_order',id,{workOrderId:id});
+    principal=f.adminPrincipal;
+    const photo=await seedWorkshopQualityPhoto(f.pg,id,f.adminPrincipal.userId);
+    await submit('workshop.quality.decide','workshop_order',id,{decision:'approved',photoFileId:photo,reason:'Checked'});
+    const deliveryUi=await createWorkshopUiDriver(async(path,options={})=>{
+      const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body?JSON.parse(options.body):null);
+      if(r.statusCode>=400) throw new Error(JSON.parse(r.body).error.message);return JSON.parse(r.body);
+    },[],null,f.adminPrincipal.userId);
+    const version=(await scalar('SELECT version FROM workshop_orders WHERE id=$1',[id])).version;
+    await deliveryUi.delivery(id,Number(version),[{id:item.id,description:'Synthetic frame',required:'2'}],{
+      deliveredItem0:'2',customerAccepted:'true',shipmentMethod:'carrier',carrierName:'Synthetic carrier',
+      carrierCost:'30',carrierCollected:'40',trackingNumber:'R13'
+    });
+    const delivery=(await scalar('SELECT s.delivery_id FROM workshop_shipment_details s JOIN deliveries d ON d.id=s.delivery_id WHERE d.workshop_order_id=$1',[id])).delivery_id;
+    const day=(await scalar("SELECT to_char(NOW() AT TIME ZONE 'Africa/Cairo','YYYY-MM-DD') AS day")).day;
+    const paymentId=randomUUID();
+    await submit('sales.payment.collect','payment',paymentId,{clientId:f.clientId,receivedDate:day,amountPiasters:10000,
+      allocations:[{invoiceId,amountPiasters:10000}]});
+    const initialCash=await cash();
+    for(const [key,type] of [['carrier_shipping_expense','expense'],['carrier_payable','liability'],
+      ['carrier_compensation_receivable','asset'],['carrier_compensation_income','revenue']]) {
+      const acct=randomUUID();
+      await f.pg.query('INSERT INTO accounts(id,code,name,account_type,active,created_at) VALUES($1,$2,$2,$3,TRUE,NOW())',[acct,key,type]);
+      await f.pg.query('INSERT INTO account_mappings(id,mapping_key,account_id,approved,updated_at) VALUES($1,$2,$3,TRUE,NOW())',[randomUUID(),key,acct]);
+    }
+    const overview=()=>getV5WorkflowsOverview(f.pg,f.adminPrincipal);
+    const uiAction=async(kind,values={})=>{
+      const o=await overview();
+      assert.ok(o.shipmentFinance.some(s=>s.delivery_id===delivery),JSON.stringify(o.shipmentFinance));
+      const msg=await exerciseShipmentFinanceUi(o,async(command,type,entity,payload)=>submit(command,type,entity,payload),
+        {shipment:delivery,kind,reason:'Synthetic verification',...values});
+      assert.equal(msg,'تم حفظ تسوية الشحن.');
+      return last.envelope.operationId;
+    };
+    const link=await uiAction('receipt_link',{payment:paymentId,amount:'40'});
+    const linkOp=last;assert.equal((await send(f.adminPrincipal,linkOp)).duplicate,true);
+    assert.equal(await cash(),initialCash);
+    assert.deepEqual((await getV5WorkflowsOverview(f.pg,f.workerPrincipal)).shipmentFinance,[]);
+    await send(f.workerPrincipal,op('workshop.shipment.finance','workshop_shipment',delivery,{kind:'reversal',parentId:link,reason:'Unauthorized'}),'rejected');
+    const reversePay=op('finance.settlement.reverse','financial_settlement',randomUUID(),{paymentId,reason:'Reverse receipt'});
+    const blocked=(await f.dispatch(f.adminPrincipal,[reversePay])).results[0];
+    assert.equal(blocked.response?.errorCode,'SHIPMENT_RECEIPT_LINKED',JSON.stringify(blocked));
+    for(const operation of [
+      op('finance.settlement.reallocate','financial_settlement',randomUUID(),{paymentId,fromInvoiceId:invoiceId,toInvoiceId:randomUUID(),amountPiasters:100,reason:'Move allocation'}),
+      op('finance.settlement.return','financial_settlement',randomUUID(),{invoiceId,netPiasters:100,taxPiasters:0,reason:'Return sale'}),
+      op('sales.invoice.cancel','invoice',invoiceId,{cancellationDate:day,refundedPiasters:0,reason:'Cancel invoice'})
+    ]) {
+      const result=(await f.dispatch(f.adminPrincipal,[operation])).results[0];
+      assert.equal(result.response?.errorCode,operation.command==='sales.invoice.cancel'?'SALES_RETURN_REVIEW_REQUIRED':'SHIPMENT_RECEIPT_LINKED',JSON.stringify(result));
+    }
+    await f.pg.query("UPDATE account_mappings SET approved=FALSE WHERE mapping_key='carrier_payable'");
+    const failed=(await f.dispatch(f.adminPrincipal,[op('workshop.shipment.finance','workshop_shipment',delivery,{
+      kind:'cost_approve',amountPiasters:3000,reason:'Missing mapping'
+    })])).results[0];
+    assert.equal(failed.response?.errorCode,'FINANCE_ACCOUNT_MAPPING_REQUIRED',JSON.stringify(failed));
+    assert.equal((await scalar("SELECT COUNT(*)::int AS n FROM workshop_shipment_financial_events WHERE delivery_id=$1 AND kind='cost_approve'",[delivery])).n,0);
+    assert.equal(await cash(),initialCash);
+    await f.pg.query("UPDATE account_mappings SET approved=TRUE WHERE mapping_key='carrier_payable'");
+    const cost=await uiAction('cost_approve',{amount:'30'});
+    const finalCost=(shipping)=>op('workshop.cost.decide','workshop_order',id,{
+      workshopOrderId:id,action:'finalized',reason:'Review posted shipping',allocatedOverheadPiasters:0,shippingCostPiasters:shipping
+    });
+    const mismatched=(await f.dispatch(f.adminPrincipal,[finalCost(2000)])).results[0];
+    assert.equal(mismatched.response?.errorCode,'COST_SHIPPING_POSTED_MISMATCH',JSON.stringify(mismatched));
+    await send(f.adminPrincipal,finalCost(3000));
+    const locked=(await f.dispatch(f.adminPrincipal,[op('workshop.shipment.finance','workshop_shipment',delivery,{
+      kind:'reversal',parentId:cost,reason:'Reopen first'
+    })])).results[0];
+    assert.equal(locked.response?.errorCode,'COST_REOPEN_REQUIRED',JSON.stringify(locked));
+    await submit('workshop.cost.decide','workshop_order',id,{workshopOrderId:id,action:'reopened',reason:'Review further costs'});
+    const paid=await uiAction('carrier_payment',{parent:cost,amount:'10'});
+    assert.equal(await cash(),initialCash-1000n);
+    await send(f.adminPrincipal,op('workshop.shipment.finance','workshop_shipment',delivery,{kind:'carrier_payment',parentId:cost,amountPiasters:3000,reason:'Too much'}),'rejected');
+    const paidRemainder=await uiAction('carrier_payment',{parent:cost,amount:'20'});
+    assert.equal(await cash(),initialCash-3000n);
+    await send(f.adminPrincipal,op('workshop.shipment.finance','workshop_shipment',delivery,{kind:'reversal',parentId:cost,reason:'Dependent'}),'rejected');
+    principal=f.workerPrincipal;
+    await ui.defect({workshopOrderId:id,caseKind:'carrier_loss',quoteItemId:item.id,affectedQuantity:'1',reason:'Carrier lost frame'});
+    const claim=last.envelope.entityId;
+    principal=f.adminPrincipal;await ui.decide(claim,'carrier_claim','0');
+    const before=(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:id})).orders[0];
+    const compensation=await uiAction('compensation_approve',{claim,amount:'25'});
+    const after=(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:id})).orders[0];
+    assert.equal(BigInt(after.actualProfitPiasters),BigInt(before.actualProfitPiasters)+2500n);
+    await uiAction('compensation_receive',{parent:compensation,amount:'10'});
+    await uiAction('compensation_receive',{parent:compensation,amount:'15'});
+    assert.equal(await cash(),initialCash-500n);
+    await send(f.adminPrincipal,op('workshop.shipment.finance','workshop_shipment',delivery,{kind:'compensation_receive',parentId:compensation,amountPiasters:1,reason:'Overpayment'}),'rejected');
+    assert.equal((await scalar('SELECT total_piasters::text AS n FROM invoices WHERE id=$1',[invoiceId])).n,String(reducedTotal));
+    assert.equal((await scalar("SELECT COALESCE(SUM(amount_piasters),0)::text AS n FROM active_workshop_shipment_events WHERE delivery_id=$1 AND kind='compensation_receive'",[delivery])).n,'2500');
+    const receipts=(await query("SELECT id FROM active_workshop_shipment_events WHERE delivery_id=$1 AND kind='compensation_receive'",[delivery])).map(r=>r.id);
+    const availableCash=String(await cash());
+    await f.pg.query("INSERT INTO treasury_entries(id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,status) VALUES($1,'out','synthetic',$2,'synthetic',$3,$4,NOW(),'posted')",[randomUUID(),availableCash,randomUUID(),randomUUID()]);
+    const noCash=(await f.dispatch(f.adminPrincipal,[op('workshop.shipment.finance','workshop_shipment',delivery,{
+      kind:'reversal',parentId:receipts[0],reason:'Insufficient treasury'
+    })])).results[0];
+    assert.equal(noCash.response?.errorCode,'TREASURY_INSUFFICIENT',JSON.stringify(noCash));
+    assert.equal((await scalar('SELECT COUNT(*)::int AS n FROM active_workshop_shipment_events WHERE id=$1',[receipts[0]])).n,1);
+    await f.pg.query("INSERT INTO treasury_entries(id,direction,kind,amount_piasters,source_type,source_id,operation_id,occurred_at,status) VALUES($1,'in','synthetic',$2,'synthetic',$3,$4,NOW(),'posted')",[randomUUID(),availableCash,randomUUID(),randomUUID()]);
+    for(const receipt of receipts) await uiAction('reversal',{parent:receipt});
+    await uiAction('reversal',{parent:compensation});
+    await uiAction('reversal',{parent:paid});
+    await uiAction('reversal',{parent:paidRemainder});
+    await uiAction('reversal',{parent:link});
+    await send(f.adminPrincipal,op('workshop.shipment.finance','workshop_shipment',delivery,{kind:'reversal',parentId:link,reason:'Duplicate reversal'}),'rejected');
+    assert.equal(await cash(),initialCash);
+    assert.equal((await scalar('SELECT total_piasters::text AS n FROM invoices WHERE id=$1',[invoiceId])).n,String(reducedTotal));
+    const journals=await query(`SELECT j.id,SUM(l.debit_piasters)::text AS d,SUM(l.credit_piasters)::text AS c FROM journal_entries j
+      JOIN journal_lines l ON l.journal_entry_id=j.id WHERE j.source_type IN ('shipment_finance','shipment_finance_reversal') GROUP BY j.id`);
+    assert.ok(journals.length>=8);for(const j of journals) assert.equal(j.d,j.c);
+    await submit('finance.settlement.reverse','financial_settlement',randomUUID(),{paymentId,reason:'Reverse unlinked receipt'});
+    assert.equal(await cash(),0n);
+    assert.equal((await scalar('SELECT status FROM payments WHERE id=$1',[paymentId])).status,'reversed');
+    console.log('R13_EFFECTS '+JSON.stringify(['negative change credited once after both approvals','receipt linked to cash allocation; reversal protected',
+      'carrier expense and payable separate from partial payments','approved compensation affects profit once; partial receipts and reversals reconcile','roles, duplicates, limits and balanced journals verified']));
+  } finally {await f.pg.close();}
+});
+
+test('R13 cancellation releases a reserved offcut once and rolls back on failure',async()=>{
+  const f=await setupWorkshopFixture(), material=randomUUID(),warehouse=randomUUID(),purchase=randomUUID(),offcut=randomUUID();
+  const query=async(sql,args=[])=>(await f.pg.query(sql,args)).rows;
+  const scalar=async(sql,args=[])=>(await query(sql,args))[0];
+  const send=async(p,operation,expected='applied')=>{
+    const r=(await f.dispatch(p,[operation])).results[0];
+    if(expected==='rejected') {assert.ok(r.status===403||r.response?.status==='rejected',JSON.stringify(r));return r;}
+    assert.equal(r.response?.status,expected,JSON.stringify(r));return r.response;
+  };
+  try {
+    const q=randomUUID();
+    await send(f.adminPrincipal,op('quotation.create','quotation',q,{clientId:f.clientId,displayNumber:'R13-CANCEL',
+      description:'Synthetic cut',quantity:1,unitPricePiasters:10000}));
+    await send(f.adminPrincipal,op('quotation.present','quotation',q,{quotationId:q}));
+    const approved=await send(f.adminPrincipal,op('quotation.approve','quotation',q,{quotationId:q,stageNames:['design'],
+      responsibleEmployeeId:f.workerEmpId,depositExemptionReason:'Synthetic test'}));
+    const {workOrderId:id,invoiceId}=approved.details;
+    await send(f.workerPrincipal,op('workshop.order.accept','workshop_order',id,{workOrderId:id}));
+    const item=await scalar('SELECT id FROM quote_items WHERE quote_version_id=(SELECT approved_quote_version_id FROM workshop_orders WHERE id=$1)',[id]);
+    await f.pg.query("INSERT INTO materials(id,code,name,unit,status,created_at,updated_at) VALUES($1,'R13-M','Synthetic sheet','sheet','active',NOW(),NOW())",[material]);
+    await f.pg.query("INSERT INTO warehouses(id,code,name,kind) VALUES($1,'R13-W','Synthetic offcuts','offcuts')",[warehouse]);
+    for(const key of ['inventory_materials','workshop_materials_unallocated']) {
+      const acct=randomUUID();
+      await f.pg.query('INSERT INTO accounts(id,code,name,account_type,active,created_at) VALUES($1,$2,$2,\'asset\',TRUE,NOW())',[acct,key]);
+      await f.pg.query('INSERT INTO account_mappings(id,mapping_key,account_id,approved,updated_at) VALUES($1,$2,$3,TRUE,NOW())',[randomUUID(),key,acct]);
+    }
+    await f.pg.query(`INSERT INTO item_components(id,quote_item_id,material_id,dimensions,quantity,unit,display_position)
+      VALUES($1,$2,$3,$4::jsonb,1,'sheet',1)`,[randomUUID(),item.id,material,JSON.stringify({sheetWidthMm:100,sheetLengthMm:100,partWidthMm:20,partLengthMm:20,partsPerProduct:1})]);
+    await f.pg.query(`INSERT INTO workshop_material_purchases(id,material_id,quantity,unit,total_piasters,unit_cost_piasters,purchased_at,paid_from,status,operation_id,created_by,created_at)
+      VALUES($1,$2,1,'sheet',100000,100000,NOW(),'treasury','posted',$3,$4,NOW())`,[purchase,material,randomUUID(),f.adminPrincipal.userId]);
+    const actor={...f.adminPrincipal,requiredPermission:'finance.manage',entityType:'offcut',entityId:offcut,operationId:randomUUID()};
+    await createManualOffcut(f.pg,actor,{materialId:material,warehouseId:warehouse,widthMm:'20',lengthMm:'20',
+      bookValuePiasters:'4000',sourcePurchaseId:purchase,sourceQuantity:'0.0400',reason:'Synthetic measured offcut'});
+    const saved=await send(f.adminPrincipal,op('workshop.cut-plan.save','workshop_order',id,{expectedRevision:0,
+      reason:'Reserve before start',sources:[{type:'offcut',offcutId:offcut,expectedVersion:1}]}));
+    assert.ok(saved.details.planId);
+    const state=()=>scalar('SELECT status,version,book_value_piasters::text AS value FROM offcuts WHERE id=$1',[offcut]);
+    const reserved=await state();assert.equal(reserved.status,'reserved');assert.equal(reserved.value,'4000');
+    const invoiceBefore=await scalar('SELECT status,total_piasters::text AS total FROM invoices WHERE id=$1',[invoiceId]);
+    const day=(await scalar("SELECT to_char(NOW() AT TIME ZONE 'Africa/Cairo','YYYY-MM-DD') AS day")).day;
+    const payload={cancellationDate:day,reason:'Customer cancelled before start'};
+    const cancelActor={...f.adminPrincipal,requiredPermission:'finance.manage',entityType:'workshop_order',entityId:id,operationId:randomUUID()};
+    await assert.rejects(()=>f.pg.transaction(async tx=>{
+      await cancelWorkshopOrderWithSettlement(tx,cancelActor,payload);
+      throw new Error('Synthetic failure after release');
+    }),/Synthetic failure/);
+    assert.deepEqual(await state(),reserved);
+    assert.deepEqual(await scalar('SELECT status,total_piasters::text AS total FROM invoices WHERE id=$1',[invoiceId]),invoiceBefore);
+    assert.equal((await scalar('SELECT status FROM workshop_cut_plan_revisions WHERE id=$1',[saved.details.planId])).status,'selected');
+    await send(f.workerPrincipal,op('workshop.order.cancel','workshop_order',id,payload),'rejected');
+    let cancelOperation;
+    const ui=await createWorkshopUiDriver(async(path,options={})=>{
+      if(path==='/api/v3/sync/push') cancelOperation=JSON.parse(options.body).operations[0];
+      const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body?JSON.parse(options.body):null);
+      if(r.statusCode>=400) throw new Error(JSON.parse(r.body).error.message);return JSON.parse(r.body);
+    },[],null,f.adminPrincipal.userId);
+    const version=(await scalar('SELECT version FROM workshop_orders WHERE id=$1',[id])).version;
+    await ui.order('cancel',id,Number(version),payload,{'data-wk-phase':'before'});
+    const released=await state();assert.equal(released.status,'available');assert.equal(released.value,'4000');
+    assert.equal((await send(f.adminPrincipal,cancelOperation)).duplicate,true);
+    await send(f.adminPrincipal,op('workshop.order.cancel','workshop_order',id,payload),'rejected');
+    assert.deepEqual(await state(),released);
+    assert.equal((await scalar("SELECT COUNT(*)::int AS n FROM audit_log WHERE action='inventory.offcut.release' AND entity_id IN (SELECT id FROM offcut_allocations WHERE workshop_order_id=$1)",[id])).n,1);
+    assert.equal((await scalar('SELECT status FROM invoices WHERE id=$1',[invoiceId])).status,'cancelled');
+    console.log('R13_CANCEL_EFFECTS reserved offcut released once; rollback preserves reservation, value and invoice');
   } finally {await f.pg.close();}
 });

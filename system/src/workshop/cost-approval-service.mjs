@@ -50,12 +50,19 @@ export async function decideWorkshopFinalCost(tx, actor, input) {
   }
   const overhead=action==='finalized' ? approvedAmount(input.allocatedOverheadPiasters,row.estimatedOverheadPiasters,'مخصص التشغيل') : BigInt(row.allocatedOverheadPiasters);
   const shipping=action==='finalized' ? approvedAmount(input.shippingCostPiasters,row.estimatedShippingCostPiasters,'تكلفة الشحن') : BigInt(row.shippingCostPiasters);
+  if(action==='finalized') {
+    const posted=(await tx.query(`SELECT COALESCE(SUM(e.amount_piasters),0)::text AS n
+      FROM active_workshop_shipment_events e JOIN deliveries d ON d.id=e.delivery_id
+      WHERE d.workshop_order_id=$1 AND e.kind='cost_approve'`,[orderId])).rows[0].n;
+    if(BigInt(posted)>0n && shipping!==BigInt(posted))
+      throw new DomainError('COST_SHIPPING_POSTED_MISMATCH',409,'تكلفة الشحن مرحلة محاسبيًا. راجع تسويتها قبل اعتماد تكلفة الأمر.');
+  }
   const total=BigInt(row.postedDirectCostPiasters)+overhead+shipping;
   const id = randomUUID();
   await tx.query(`INSERT INTO workshop_cost_approvals
-    (id, workshop_order_id, action, revenue_piasters, cost_piasters, reason, actor_id, operation_id,allocated_overhead_piasters,shipping_cost_piasters)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-  [id, orderId, action, row.quotedRevenuePiasters, total.toString(), reason, actor.userId, actor.operationId,overhead.toString(),shipping.toString()]);
+    (id, workshop_order_id, action, revenue_piasters, cost_piasters, reason, actor_id, operation_id,allocated_overhead_piasters,shipping_cost_piasters,other_income_piasters)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+  [id, orderId, action, row.quotedRevenuePiasters, total.toString(), reason, actor.userId, actor.operationId,overhead.toString(),shipping.toString(),row.approvedCompensationPiasters]);
   await tx.query(`INSERT INTO audit_log (id, actor_id, operation_id, action, entity_type, entity_id, occurred_at, after_data)
     VALUES ($1,$2,$3,'workshop.cost.decision','workshop_order',$4,NOW(),$5::jsonb)`,
   [randomUUID(), actor.userId, actor.operationId, orderId, JSON.stringify({ action, reason, costPiasters: total.toString(),

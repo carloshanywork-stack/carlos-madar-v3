@@ -530,30 +530,44 @@
   },
   {
     "controlId": "CTRL-c3246d066a92e536",
-    "sourceHash": "9ee6282c61e96f8d5f75a3eb0dafeb0c445329d5a4d104c6b8b9eba326624b67",
+    "sourceHash": "2d6d3e09a38ac848e576fc337ebc607460904ad75b9e8db868d3476a17b83768",
     "role": "operations",
-    "variant": "r12-v5-co-form",
+    "variant": "r12-change",
     "interactionMode": "synthetic-dom",
     "theme": null,
     "viewportWidth": null,
-    "expected": "Create a change and fix its price before customer and owner approval",
-    "actual": "Create a change and fix its price before customer and owner approval",
+    "expected": "Change pricing and dual approval",
+    "actual": "Change pricing and dual approval",
     "state": "EFFECT_VERIFIED",
-    "artifact": "local-r12-workshop-effects.log",
-    "artifactSha256": "5194d3e128daeac5bf760e53d56041ce6b1af2e6054e6c6cde404460b68cce96"
+    "artifact": "local-r13-shipment-finance.log",
+    "artifactSha256": "2321f08e6eedd09c31692daa1113012e90c572f710d60b24555b335cc293b1bf"
   },
   {
     "controlId": "CTRL-4b9e7ae6fca1d41e",
-    "sourceHash": "9ee6282c61e96f8d5f75a3eb0dafeb0c445329d5a4d104c6b8b9eba326624b67",
+    "sourceHash": "2d6d3e09a38ac848e576fc337ebc607460904ad75b9e8db868d3476a17b83768",
     "role": "operations",
-    "variant": "r12-v5-defect-form",
+    "variant": "r12-defect",
     "interactionMode": "synthetic-dom",
     "theme": null,
     "viewportWidth": null,
-    "expected": "Open a linked partial complaint or carrier loss and review its persisted effect",
-    "actual": "Open a linked partial complaint or carrier loss and review its persisted effect",
+    "expected": "Record linked complaint and carrier loss",
+    "actual": "Record linked complaint and carrier loss",
     "state": "EFFECT_VERIFIED",
-    "artifact": "local-r12-workshop-effects.log",
-    "artifactSha256": "5194d3e128daeac5bf760e53d56041ce6b1af2e6054e6c6cde404460b68cce96"
+    "artifact": "local-r13-shipment-finance.log",
+    "artifactSha256": "2321f08e6eedd09c31692daa1113012e90c572f710d60b24555b335cc293b1bf"
+  },
+  {
+    "controlId": "CTRL-64a06d342f08a717",
+    "sourceHash": "2d6d3e09a38ac848e576fc337ebc607460904ad75b9e8db868d3476a17b83768",
+    "role": "admin",
+    "variant": "r13-shipment",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "expected": "Submit receipt links, cost, carrier payment, compensation and reversals with persisted effect",
+    "actual": "Submit receipt links, cost, carrier payment, compensation and reversals with persisted effect",
+    "state": "EFFECT_VERIFIED",
+    "artifact": "local-r13-shipment-finance.log",
+    "artifactSha256": "2321f08e6eedd09c31692daa1113012e90c572f710d60b24555b335cc293b1bf"
   }
 ]

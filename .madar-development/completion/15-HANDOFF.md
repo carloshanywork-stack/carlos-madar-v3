@@ -1,5 +1,9 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R13 shipment finance](35-R13-SHIPMENT-FINANCE-REVIEW.md).
+> Continue from the actual main checkout. Preserve untracked handoff files.
+> No server, network, persistent DB, push or deployment is authorized here.
+
 > Latest scoped review: [R12 workshop change and delivery](34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md).
 > Continue with the remaining limitations in that review, especially carrier
 > receipt reconciliation and reserved-offcut cancellation acceptance.

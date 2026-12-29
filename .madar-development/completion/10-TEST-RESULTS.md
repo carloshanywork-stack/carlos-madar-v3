@@ -1,5 +1,8 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> [R13 focused evidence](evidence/local-r13-shipment-finance.log): 3/3
+> offline tests passed, including R12 regression. Synthetic DOM only.
+
 > The results below are historical. See [20-LOCAL-TAKEOVER-STATUS.md](20-LOCAL-TAKEOVER-STATUS.md) and the V5.4 evidence files for the current local runs, exclusions and fixture corrections.
 > [R12 focused results](34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md) include the
 > workshop journey, scheduling regression and source-bound control inventory.

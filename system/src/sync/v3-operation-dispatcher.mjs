@@ -3,6 +3,7 @@ import { decideWorkshopFinalCost } from '../workshop/cost-approval-service.mjs';
 import { savePricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { saveFinanceReportSnapshot } from '../finance/finance-report-service.mjs';
 import { reversePayment, reallocatePayment, returnSalesInvoice, payReturnRefund, recordTreasuryCount, approveTreasuryCount } from '../finance/financial-settlement-service.mjs';
+import { settleWorkshopShipment } from '../finance/workshop-shipment-finance-service.mjs';
 import { requestPostStockValuation, postOffcutValuation } from '../finance/stock-valuation-service.mjs';
 import { createPayrollRecovery } from '../payroll/overpayment-recovery-service.mjs';
 import { reviseAdvanceSchedule } from '../payroll/advance-revision-service.mjs';
@@ -179,6 +180,7 @@ export function getV3OperationRegistry() {
     'sales.invoice.document-revise': { requiredPermission: 'finance.manage', handle: revisePaidSalesInvoice },
     'sales.payment.collect': { requiredPermission: 'finance.manage', handle: collectSalesPayment },
     'finance.settlement.reverse': { requiredPermission: 'finance.manage', handle: reversePayment },
+    'workshop.shipment.finance': { requiredPermission: 'finance.manage', handle: settleWorkshopShipment },
     'finance.settlement.reallocate': { requiredPermission: 'finance.manage', handle: reallocatePayment },
     'finance.settlement.return': { requiredPermission: 'finance.manage', handle: returnSalesInvoice },
     'finance.treasury-count.record': { requiredPermission: 'finance.manage', handle: recordTreasuryCount },

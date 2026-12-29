@@ -39,6 +39,12 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
              WHERE d.workshop_order_id=wo.id ORDER BY d.delivered_at DESC LIMIT 1) AS actual_shipping_piasters,
            (SELECT s.collected_piasters FROM workshop_shipment_details s JOIN deliveries d ON d.id=s.delivery_id
              WHERE d.workshop_order_id=wo.id ORDER BY d.delivered_at DESC LIMIT 1) AS declared_shipping_collected,
+           COALESCE((SELECT SUM(e.amount_piasters) FROM active_workshop_shipment_events e JOIN deliveries d ON d.id=e.delivery_id
+             WHERE d.workshop_order_id=wo.id AND e.kind='compensation_approve'),0) AS compensation_approved,
+           COALESCE((SELECT SUM(e.amount_piasters) FROM active_workshop_shipment_events e JOIN deliveries d ON d.id=e.delivery_id
+             WHERE d.workshop_order_id=wo.id AND e.kind='compensation_receive'),0) AS compensation_received,
+           COALESCE((SELECT SUM(e.amount_piasters) FROM active_workshop_shipment_events e JOIN deliveries d ON d.id=e.delivery_id
+             WHERE d.workshop_order_id=wo.id AND e.kind='carrier_payment'),0) AS carrier_paid,
            COALESCE((
              SELECT SUM(wma.amount_piasters)::bigint
              FROM workshop_material_cost_allocations wma
@@ -67,7 +73,7 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
   const approvals = tables.approvals && ids.length ? (await db.query(`
     SELECT DISTINCT ON (workshop_order_id) workshop_order_id, action,
       revenue_piasters::text AS revenue, cost_piasters::text AS cost,
-      allocated_overhead_piasters::text AS overhead, shipping_cost_piasters::text AS shipping
+      allocated_overhead_piasters::text AS overhead, shipping_cost_piasters::text AS shipping, other_income_piasters::text AS other_income
     FROM workshop_cost_approvals WHERE workshop_order_id=ANY($1::uuid[])
     ORDER BY workshop_order_id, sequence_number DESC
   `, [ids])).rows : [];
@@ -107,13 +113,14 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
     const revenue = BigInt(r.quoted_revenue_piasters ?? 0) + shippingRevenue + BigInt(r.approved_price_delta ?? 0) - BigInt(r.defect_refund_net ?? 0);
     const variance = actual - expected;
     const variancePercent = expected > 0n ? Number(((Number(variance) / Number(expected)) * 100).toFixed(1)) : 0;
-    const actualProfit = revenue - actual;
+    const compensation=BigInt(r.compensation_approved??0);
+    const actualProfit = revenue + compensation - actual;
     const finalized = approval?.action === 'finalized'
       && (approval.overhead!=null || estimatedOverhead===0n) && (approval.shipping!=null || estimatedShipping===0n)
-      && BigInt(approval.revenue) === revenue && BigInt(approval.cost) === actual;
+      && BigInt(approval.revenue) === revenue && BigInt(approval.cost) === actual && BigInt(approval.other_income??0)===compensation;
     const profitLifecycle = evaluateOrderProfitLifecycle({
       estimatedProfitPiasters: (revenue - expected).toString(),
-      actualRevenuePiasters: revenue.toString(),
+      actualRevenuePiasters: (revenue+compensation).toString(),
       actualCostPiasters: actual.toString(),
       costFinalized: finalized
     });
@@ -137,6 +144,8 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
       variancePiasters: variance.toString(),
       variancePercent,
       quotedRevenuePiasters: revenue.toString(),
+      approvedCompensationPiasters:compensation.toString(), receivedCompensationPiasters:String(r.compensation_received??0),
+      carrierPaidPiasters:String(r.carrier_paid??0),
       actualProfitPiasters: actualProfit.toString(),
       estimatedProfitPiasters: profitLifecycle.estimatedProfitPiasters,
       profitVariancePiasters: profitLifecycle.variancePiasters,
@@ -148,8 +157,8 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
   const totals = rows.reduce((acc, row) => ({
     expected: acc.expected + BigInt(row.expectedCostPiasters),
     actual: acc.actual + BigInt(row.actualTotalCostPiasters),
-    revenue: acc.revenue + BigInt(row.quotedRevenuePiasters)
-  }), { expected: 0n, actual: 0n, revenue: 0n });
+    revenue: acc.revenue + BigInt(row.quotedRevenuePiasters), income:acc.income+BigInt(row.approvedCompensationPiasters)
+  }), { expected: 0n, actual: 0n, revenue: 0n, income:0n });
 
   return Object.freeze({
     orders: rows,
@@ -158,7 +167,7 @@ export async function getWorkshopCostComparison(db, principal, { workshopOrderId
       actualTotalCostPiasters: totals.actual.toString(),
       variancePiasters: (totals.actual - totals.expected).toString(),
       quotedRevenuePiasters: totals.revenue.toString(),
-      actualProfitPiasters: (totals.revenue - totals.actual).toString()
+      approvedCompensationPiasters:totals.income.toString(), actualProfitPiasters: (totals.revenue + totals.income - totals.actual).toString()
     }
   });
 }

@@ -6,6 +6,7 @@
 > [R10 client, quotation and delivery review](32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md) supersedes the historical D063–D073 and D014/D092 readiness labels only to the extent of the individual evidence described there.
 > [R11 merge and quotation actions](33-R11-CLIENT-MERGE-QUOTE-ACTIONS-REVIEW.md) records the newer scoped evidence for D063/064, D066–069 and D072/073.
 > [R12 workshop change and delivery](34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md) records the current scoped evidence and remaining limits for D013/016/017/028/094–097.
+> [R13 shipment finance](35-R13-SHIPMENT-FINANCE-REVIEW.md) adds scoped local evidence for D095–097 and negative price changes.
 
 > Generated directly from `.madar-development/MADAR-V3-STANDALONE-PROMPT-V5.md` and actual workspace verification on 2026-12-27.
 > Readiness states are strictly separated: `CODE IMPLEMENTED`, `VERIFIED LOCALLY`, `VERIFIED IN ISOLATED BROWSER`, `VERIFIED ON VERCEL` (PENDING — no local CLI/auth), `VERIFIED ON PHYSICAL DEVICE` (BLOCKED — no device), `OWNER ACCEPTED` (PENDING).
@@ -108,9 +109,9 @@
 | D092 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
 | D093 | 08 | `system/src/finance/v5-persistence-service.mjs; v5-workflows.mjs` | YES (`workshop_production_variances`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D094 | 08 | v5-persistence-service.mjs; v5-workflows.mjs | YES | YES | YES | YES | YES (scoped) | NO | NO | N/A | LOCAL: owner price before customer and owner approval; negative adjustment acceptance pending |
-| D095 | 08 | work-order-service.mjs; saved-cut-plan-service.mjs | YES | YES | YES | YES | PARTIAL | NO | NO | N/A | PARTIAL: purchase before start, refund and stock retained tested; reserved-offcut cancellation test pending |
-| D096 | 08 | work-order-service.mjs; overview-query-service.mjs; app.mjs | YES | YES | YES | YES | PARTIAL | NO | NO | N/A | PARTIAL: carrier details saved; receipt matching and carrier payout pending |
-| D097 | 08 | v5-persistence-service.mjs; v5-workflows.mjs | YES | YES | YES | YES | PARTIAL | NO | NO | N/A | PARTIAL: linked carrier loss and owner decision tested; claim recovery reconciliation pending |
+| D095 | 08 | work-order-service.mjs; saved-cut-plan-service.mjs | YES | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY: reserved offcut release, rollback, role denial and replay tested; R13 |
+| D096 | 08 | workshop-shipment-finance-service.mjs; v5-workflows.mjs | YES | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY: linked cash receipt, separate approved expense/payable and partial payout, reversal and mapping guards; R13 |
+| D097 | 08 | workshop-shipment-finance-service.mjs; v5-workflows.mjs | YES | YES | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY: approved carrier claim, partial/full recovery and reversal affect original profit once; R13 |
 | D098 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (rule) | N/A | N/A | YES | YES (unit rule) | NO | NO | N/A | VERIFIED LOCALLY (unit rule) |
 | D099 | 09 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (unit guard) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
 | D100 | 09 | `system/src/finance/sales-invoice-service.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |

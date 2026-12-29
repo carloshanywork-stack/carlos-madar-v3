@@ -1,5 +1,12 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R13
+
+See [35-R13-SHIPMENT-FINANCE-REVIEW.md](35-R13-SHIPMENT-FINANCE-REVIEW.md).
+The focused offline run passed 3/3. The source-bound synthetic control
+inventory records 33/757 observed effects. Browser visual acceptance remains
+unverified. New carrier account mappings require owner approval before posting.
+
 ## Latest scoped review — R12
 
 See [34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md](34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md).

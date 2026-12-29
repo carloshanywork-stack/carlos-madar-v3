@@ -689,6 +689,8 @@ export async function cancelSalesInvoice(tx, actor, request, {pendingRefundPiast
     FROM invoices WHERE id=$1 AND kind='sales' AND deleted_at IS NULL FOR UPDATE
   `, [invoiceId]);
   const invoice = invoiceResult.rows[0];
+  if ((await tx.query("SELECT 1 FROM active_workshop_shipment_events WHERE kind='receipt_link' AND invoice_id=$1 LIMIT 1",[invoiceId])).rows[0])
+    throw new DomainError('SHIPMENT_RECEIPT_LINKED',409,'اعكس تخصيص الشحن المرتبط قبل إلغاء الفاتورة.');
   if (!invoice || !['issued', 'partially_paid', 'paid'].includes(invoice.status)) {
     throw new DomainError('SALES_INVOICE_UNAVAILABLE', 409, 'الفاتورة غير متاحة للإلغاء أو سبق إلغاؤها.');
   }

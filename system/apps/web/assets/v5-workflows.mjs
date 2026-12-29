@@ -106,7 +106,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
     const key='madar-financial-pending:'+(profile?.userId||profile?.id||'session')+':'+command;
     let pending=pendingFinancialActions.get(key);
     try { if (!pending && globalThis.sessionStorage) pending=JSON.parse(sessionStorage.getItem(key)||'null'); } catch {}
-    const target=type==='refund_obligation'||command==='finance.treasury-count.approve'?entityId:null;
+    const target=type==='refund_obligation'||command==='finance.treasury-count.approve'||command==='workshop.shipment.finance'?entityId:null;
     const fingerprint=JSON.stringify({target,payload});
     if (pending && pending.fingerprint!==fingerprint) throw new Error('فيه تسوية لم يتأكد حفظها. أعد إرسال نفس البيانات أولًا.');
     if (!pending) pending={fingerprint,entityId,operationId:makeUuid(),occurredAt:new Date().toISOString()};
@@ -142,6 +142,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
         ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="material-quality">مراجعة الخامات والبواقي</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="refunds">مستحقات رد الأموال</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="settlements">التسويات وجرد الخزنة</button>' : ''}
+        ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="shipment-finance">تسويات شركات الشحن</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="recurring">المصروفات المتكررة</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="accounts">دليل الحسابات</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="attendance">الحضور وتصحيحات الرواتب</button>' : ''}
@@ -901,7 +902,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
             costForm.shippingCost.value=(Number(row.shippingCostPiasters)/100).toFixed(2);
           }
           preview.textContent = row
-            ? `التكلفة المباشرة ${fmtEgp(row.postedDirectCostPiasters)} · التشغيل ${fmtEgp(row.allocatedOverheadPiasters)} · الشحن ${fmtEgp(row.shippingCostPiasters)} · الربح ${fmtEgp(row.actualProfitPiasters)} · ${row.profitState === 'final' ? 'نهائي' : 'غير نهائي'}`
+            ? `التكلفة المباشرة ${fmtEgp(row.postedDirectCostPiasters)} · التشغيل ${fmtEgp(row.allocatedOverheadPiasters)} · الشحن ${fmtEgp(row.shippingCostPiasters)} · المدفوع للناقل ${fmtEgp(row.carrierPaidPiasters)} · التعويض المعتمد ${fmtEgp(row.approvedCompensationPiasters)} · المحصل منه ${fmtEgp(row.receivedCompensationPiasters)} · الربح ${fmtEgp(row.actualProfitPiasters)} · ${row.profitState === 'final' ? 'نهائي' : 'غير نهائي'}`
             : 'لا توجد بيانات تكلفة.';
         } catch (e) { if (version === requestVersion) preview.textContent = e.message; }
       });
@@ -1595,6 +1596,62 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
     }));
   }
 
+  function renderShipmentFinanceTab() {
+    const shipments=cachedOverview.shipmentFinance||[], payments=cachedOverview.settlementPayments||[];
+    const labels={receipt_link:'تخصيص سند قبض للشحن',cost_approve:'اعتماد تكلفة الناقل',
+      carrier_payment:'سداد للناقل',compensation_approve:'اعتماد تعويض الناقل',
+      compensation_receive:'تحصيل التعويض',reversal:'عكس حركة'};
+    bodyEl.innerHTML=`<form id="shipment-finance-form" class="form-grid">
+      <h3>تسويات شركات الشحن</h3>
+      <label><span>الشحنة</span><select name="shipment" class="input" required><option value="">اختر الشحنة</option>
+      ${shipments.map(s=>`<option value="${esc(s.delivery_id)}">${esc(s.display_number)} · ${esc(s.carrier_name)}</option>`).join('')}</select></label>
+      <p id="shipment-finance-summary" class="muted"></p>
+      <label><span>الإجراء</span><select name="kind" class="input">${Object.entries(labels).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+      <label data-shipment-field="payment"><span>سند القبض المخصص للفاتورة</span><select name="payment" class="input"></select></label>
+      <label data-shipment-field="parent"><span>الحركة الأصلية</span><select name="parent" class="input"></select></label>
+      <label data-shipment-field="claim"><span>مطالبة فقد معتمدة</span><select name="claim" class="input"></select></label>
+      <label data-shipment-field="amount"><span>المبلغ بالجنيه</span><input name="amount" class="input" type="number" min="0.01" step="0.01"></label>
+      <label><span>سبب التسوية</span><input name="reason" class="input" required minlength="3" maxlength="500"></label>
+      <button class="button button-primary" type="submit">تأكيد التسوية</button></form>
+      <div id="shipment-finance-history"></div>`;
+    const f=bodyEl.querySelector('#shipment-finance-form');
+    const update=()=>{
+      const s=shipments.find(x=>x.delivery_id===f.shipment.value), k=f.kind.value, events=s?.events||[];
+      bodyEl.querySelector('#shipment-finance-summary').textContent=s?
+        `الشحن المفوتر ${fmtEgp(s.billed)} · المعلن ${fmtEgp(s.declared)} · تكلفة الناقل ${fmtEgp(s.cost)}`:'';
+      const fields={payment:k==='receipt_link',parent:['carrier_payment','compensation_receive','reversal'].includes(k),
+        claim:k==='compensation_approve',amount:k!=='reversal'};
+      for(const [name,visible] of Object.entries(fields)) {
+        bodyEl.querySelector(`[data-shipment-field="${name}"]`).hidden=!visible;
+        f[name].required=visible;
+      }
+      const options=(list,label)=>'<option value="">اختر</option>'+list.map(x=>`<option value="${esc(x.id)}">${esc(label(x))}</option>`).join('');
+      f.payment.innerHTML=options(payments.filter(p=>p.allocations.some(a=>a.invoiceId===s?.invoice_id)),p=>p.document_number);
+      const parentKind=k==='carrier_payment'?'cost_approve':k==='compensation_receive'?'compensation_approve':null;
+      f.parent.innerHTML=options(events.filter(e=>e.active&&(!parentKind||e.kind===parentKind)),e=>`${labels[e.kind]} · ${fmtEgp(e.amount)} · ${e.id.slice(0,8)}`);
+      f.claim.innerHTML=options((cachedOverview.defectCases||[]).filter(c=>c.workshop_order_id===s?.workshop_order_id&&c.case_kind==='carrier_loss'&&c.decision==='carrier_claim'&&c.status==='decided'),c=>c.reason);
+      if(k==='cost_approve'&&s) f.amount.value=(Number(s.cost)/100).toFixed(2);
+      bodyEl.querySelector('#shipment-finance-history').innerHTML=events.length?
+        `<table class="data-table"><thead><tr><th>الحركة</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>${events.map(e=>
+          `<tr><td>${esc(labels[e.kind])}</td><td>${fmtEgp(e.amount)}</td><td>${e.kind==='reversal'?'عكس موثق':e.active?'سارية':'معكوسة'}</td></tr>`).join('')}</tbody></table>`:'';
+    };
+    f.shipment.addEventListener('change',update);f.kind.addEventListener('change',update);update();
+    f.addEventListener('submit',async ev=>{
+      ev.preventDefault();
+      try {
+        const payload={kind:f.kind.value,reason:f.reason.value.trim()};
+        if(payload.kind!=='reversal') payload.amountPiasters=egpToPiasters(f.amount.value);
+        if(payload.kind==='receipt_link') {
+          payload.paymentId=f.payment.value;payload.invoiceId=shipments.find(s=>s.delivery_id===f.shipment.value)?.invoice_id;
+        }
+        if(['carrier_payment','compensation_receive','reversal'].includes(payload.kind)) payload.parentId=f.parent.value;
+        if(payload.kind==='compensation_approve') payload.caseId=f.claim.value;
+        await financialSubmit('workshop.shipment.finance','workshop_shipment',f.shipment.value,payload);
+        notify('تم حفظ تسوية الشحن.');await loadOverview();renderShipmentFinanceTab();
+      } catch(e) {notify(e.message);}
+    });
+  }
+
   function renderRecurringTab() {
     const rules = cachedOverview.recurringExpenseRules || [];
     const obligations = cachedOverview.recurringExpenseObligations || [];
@@ -1697,6 +1754,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
     if (tab === 'material-quality' && canOps) return renderMaterialQualityTab();
     if (tab === 'refunds' && isAdmin) return renderRefundsTab();
     if (tab === 'settlements' && isAdmin) return renderSettlementsTab();
+    if (tab === 'shipment-finance' && isAdmin) return renderShipmentFinanceTab();
     if (tab === 'recurring' && isAdmin) return renderRecurringTab();
     if (tab === 'accounts' && isAdmin) return renderAccountsTab();
     if (tab === 'attendance' && isAdmin) return renderAttendanceTab();
