@@ -1,0 +1,71 @@
+{
+  "method": "Static literal imports in project files; package internals and computed imports require separate review.",
+  "roots": [
+    "test/acceptance/r20-pricing-guards.test.mjs",
+    "test/workshop/pricing-calculator.test.mjs",
+    "test/workshop/quote-pricing-service.test.mjs",
+    "test/acceptance/r19-offline-guard.test.mjs",
+    "test/acceptance/r19-draft-queue-recovery.test.mjs",
+    "test/web/quote-draft-recovery.test.mjs",
+    "test/sync/local-queue.test.mjs",
+    "test/web/command-center-interaction.test.mjs",
+    "test/web/quotation-pricing-interaction.test.mjs",
+    "test/web/account-mapping-review.test.mjs",
+    "test/web/workshop-issue-interaction.test.mjs",
+    "test/acceptance/control-discovery.test.mjs",
+    "test/web/r19-visual-contract.test.mjs",
+    "test/acceptance/r18-file-transfer-ui.test.mjs"
+  ],
+  "projectModules": 144,
+  "packages": [
+    "@electric-sql/pglite",
+    "jszip",
+    "playwright",
+    "pptxgenjs",
+    "sharp"
+  ],
+  "guardedRuntimeImports": [
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "node:http",
+      "reason": "createServer and isIP imports; listen and connections blocked by guard"
+    },
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "node:net",
+      "reason": "createServer and isIP imports; listen and connections blocked by guard"
+    },
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "../../src/db/local-runtime-database.mjs",
+      "reason": "Explicit server startup path, unused by in-process handlers"
+    },
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "../../src/db/postgres-transaction-adapter.mjs",
+      "reason": "Explicit server startup path, unused by in-process handlers"
+    },
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "../../src/files/windows-dpapi-file-key-provider.mjs",
+      "reason": "Explicit server startup path, unused by in-process handlers"
+    },
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "../../src/files/encrypted-local-file-store.mjs",
+      "reason": "Explicit server startup path, unused by in-process handlers"
+    },
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "../../src/files/encrypted-transfer-staging-store.mjs",
+      "reason": "Explicit server startup path, unused by in-process handlers"
+    },
+    {
+      "file": "apps/api/server.mjs",
+      "spec": "../../src/files/windows-defender-amsi-scanner.mjs",
+      "reason": "Explicit server startup path, unused by in-process handlers"
+    }
+  ],
+  "forbidden": [],
+  "unresolved": []
+}

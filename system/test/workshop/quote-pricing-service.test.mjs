@@ -42,8 +42,8 @@ test('quote pricing saves immutable cost and selling snapshots, replays once, an
   assert.equal(saved.version, 1);
   assert.equal(saved.calculation.actualMaterialCostPiasters, '72000');
   assert.equal(saved.calculation.actualCostPiasters, '72360');
-  assert.equal(saved.calculation.pricingCostPiasters, '90360');
-  assert.equal(saved.calculation.proposedPricePiasters, '271080');
+  assert.equal(saved.calculation.pricingCostPiasters, '86760');
+  assert.equal(saved.calculation.proposedPricePiasters, '260280');
   assert.equal((await saveWorkshopQuotePricing(db, admin, create)).duplicate, true);
   await assert.rejects(saveWorkshopQuotePricing(db, admin, { ...create, description: 'changed' }), { code: 'QUOTE_PRICING_OPERATION_REUSED' });
   await assert.rejects(saveWorkshopQuotePricing(db, admin, { ...create, operationId: randomUUID(), quotationId: saved.quotationId }), { code: 'QUOTE_PRICING_INPUT_INVALID' });
@@ -58,9 +58,11 @@ test('quote pricing saves immutable cost and selling snapshots, replays once, an
   await db.query("UPDATE material_prices SET effective_to=NOW() WHERE material_id=$1 AND price_kind='reference' AND effective_to IS NULL", [ids.material]);
   await db.query("INSERT INTO material_prices (id,material_id,price_kind,price_piasters,unit,effective_from,approved_by,operation_id) VALUES ($1,$2,'reference',150000,'piece',NOW(),$3,$4)", [randomUUID(), ids.material, admin.userId, randomUUID()]);
   const preview = await previewQuoteReferenceChanges(db, admin, saved.quotationId);
-  assert.equal(preview.currentPricingCostPiasters, '90360');
-  assert.equal(preview.latestReferencePricingCostPiasters, '112860');
-  assert.equal(preview.impactPiasters, '22500');
+  assert.equal(preview.currentPricingCostPiasters, '86760');
+  assert.equal(preview.latestReferencePricingCostPiasters, '108360');
+  assert.equal(preview.impactPiasters, '21600');
+  assert.equal(preview.policyVariancePiasters, '0');
+  assert.equal(preview.referenceImpactPiasters, '21600');
   assert.equal(preview.changedMaterials.length, 1);
 
   const revision = await saveWorkshopQuotePricing(db, admin, {
@@ -73,8 +75,8 @@ test('quote pricing saves immutable cost and selling snapshots, replays once, an
     }
   });
   assert.equal(revision.version, 2);
-  assert.equal(revision.calculation.pricingCostPiasters, '112860');
-  assert.equal(revision.calculation.finalPricePiasters, '338580');
+  assert.equal(revision.calculation.pricingCostPiasters, '108360');
+  assert.equal(revision.calculation.finalPricePiasters, '325080');
   assert.equal(revision.referenceChanges[0].oldPricePiasters, '120000');
   assert.equal(revision.referenceChanges[0].newPricePiasters, '150000');
   assert.equal((await db.query('SELECT status FROM quote_versions WHERE id=$1', [saved.versionId])).rows[0].status, 'superseded');
@@ -93,4 +95,24 @@ test('quote pricing and reference previews are restricted to an online admin', a
   const db = await seed(t);
   await assert.rejects(saveWorkshopQuotePricing(db, { ...admin, role: 'rep' }, {}), { code: 'FORBIDDEN' });
   await assert.rejects(previewQuoteReferenceChanges(db, { ...admin, appCode: 'admin-android', online: false }, randomUUID()), { code: 'FORBIDDEN' });
+});
+
+test('R20 legacy quote overrides require a reason and low-margin approval', async (t) => {
+  const db = await seed(t);
+  const request = { operationId: randomUUID(), displayNumber: 'Q-R20-OVERRIDE', clientId: ids.client,
+    description: 'Synthetic override', pricingInput: { ...priceInput(), finalPricePiasters: '80000' } };
+  await assert.rejects(saveWorkshopQuotePricing(db, admin, request), { code: 'PRICE_OVERRIDE_REASON_REQUIRED' });
+  await assert.rejects(saveWorkshopQuotePricing(db, admin, { ...request, priceOverrideReason: 'synthetic reason' }), { code: 'MARGIN_APPROVAL_REQUIRED' });
+  const saved = await saveWorkshopQuotePricing(db, admin, { ...request, priceOverrideReason: 'synthetic reason',
+    lowMarginApproval: { approved: true, reason: 'reviewed margin' } });
+  assert.equal(saved.calculation.finalPricePiasters, '80000');
+  const snapshot = (await db.query('SELECT input_snapshot FROM cost_snapshots WHERE id=$1', [saved.costSnapshotId])).rows[0].input_snapshot;
+  assert.equal(snapshot.priceOverrideReason, 'synthetic reason');
+  assert.equal(snapshot.lowMarginApproval.reason, 'reviewed margin');
+  // Simulate an older stored pricing snapshot without modifying its historical value on preview.
+  await db.query("UPDATE cost_snapshots SET input_snapshot=jsonb_set(input_snapshot,'{calculation,pricingCostPiasters}','\"90000\"'::jsonb) WHERE id=$1", [saved.costSnapshotId]);
+  const preview = await previewQuoteReferenceChanges(db, admin, saved.quotationId);
+  assert.equal(preview.policyVariancePiasters, '-3600');
+  assert.equal(preview.referenceImpactPiasters, '0');
+  assert.equal((await db.query('SELECT input_snapshot FROM cost_snapshots WHERE id=$1', [saved.costSnapshotId])).rows[0].input_snapshot.calculation.pricingCostPiasters, '90000');
 });

@@ -26,13 +26,13 @@ test('pricing separates original material cost from reference price and never do
     actualCosts: { suppliesPiasters: '0', packagingPiasters: '0', transportPiasters: '0', directPiasters: '0' }
   });
   assert.equal(result.materials[0].actualCostPiasters, '72000');
-  assert.equal(result.materials[0].referenceCostPiasters, '90000');
+  assert.equal(result.materials[0].referenceCostPiasters, '86400');
   assert.equal(result.materials[0].usableRemainderPercent, '28');
-  assert.equal(result.pricingCostPiasters, '90000');
+  assert.equal(result.pricingCostPiasters, '86400');
   assert.equal(result.actualCostPiasters, '72000');
-  assert.equal(result.proposedPricePiasters, '270000');
-  assert.equal(result.profitAgainstActualCostPiasters, '198000');
-  assert.equal(result.referenceVariancePiasters, '18000');
+  assert.equal(result.proposedPricePiasters, '259200');
+  assert.equal(result.profitAgainstActualCostPiasters, '187200');
+  assert.equal(result.referenceVariancePiasters, '14400');
 });
 
 test('pricing examples apply one multiplier to total cost and permit an explicit below-cost final price with warnings', () => {
@@ -50,7 +50,7 @@ test('pricing examples apply one multiplier to total cost and permit an explicit
     pricingCosts: { suppliesPiasters: '0', packagingPiasters: '0', transportPiasters: '0', directPiasters: '0' },
     finalPricePiasters: '5000'
   });
-  assert.equal(large.proposedPricePiasters, '40000');
+  assert.equal(large.proposedPricePiasters, '30000');
   assert.equal(large.finalPricePiasters, '5000');
   assert.equal(large.warningBelowPricingCost, true);
   assert.equal(large.warningBelowActualCost, true);

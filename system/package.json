@@ -8,8 +8,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --require ./scripts/offline-test-guard.cjs scripts/run-r19-offline.mjs",
-    "test:offline": "node --require ./scripts/offline-test-guard.cjs scripts/run-r19-offline.mjs",
+    "test": "node --require ./scripts/offline-test-guard.cjs scripts/run-r20-offline.mjs",
+    "test:offline": "node --require ./scripts/offline-test-guard.cjs scripts/run-r20-offline.mjs",
     "test:postgres:local": "node scripts/test-postgres-local.mjs",
     "rehearse:web-ui:local": "node scripts/rehearse-web-ui-local.mjs",
     "rehearse:migration": "node scripts/rehearse-synthetic-migration.mjs",

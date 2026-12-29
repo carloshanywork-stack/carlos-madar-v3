@@ -416,9 +416,13 @@ export function calculateUnifiedQuote(input = {}) {
 
   let marginScaled = 0n;
   if (rounding.roundedPiasters > 0n) {
-    marginScaled = divRoundHalfUp(estimatedProfit * 100n * PERCENT_SCALE, rounding.roundedPiasters);
+    const numerator = estimatedProfit * 100n * PERCENT_SCALE;
+    const denominator = rounding.roundedPiasters;
+    // Round down for display so a sub-threshold margin never appears as 25%.
+    marginScaled = numerator >= 0n ? numerator / denominator : -((-numerator + denominator - 1n) / denominator);
   }
-  const belowMarginThreshold = rounding.roundedPiasters === 0n || marginScaled < MARGIN_THRESHOLD_SCALED;
+  const belowMarginThreshold = rounding.roundedPiasters === 0n
+    || estimatedProfit * 100n * PERCENT_SCALE < rounding.roundedPiasters * MARGIN_THRESHOLD_SCALED;
 
   return Object.freeze({
     policyVersion,
@@ -458,7 +462,7 @@ export function assertLowMarginApproval(quoteResult, actor, approval) {
     throw new DomainError('MARGIN_APPROVAL_FORBIDDEN', 403, 'اعتماد هامش ربح أقل من 25% متاح للأدمن فقط.');
   }
   const reason = typeof approval?.reason === 'string' ? approval.reason.trim() : '';
-  if (approval?.approved !== true || reason.length < 3) {
+  if (approval?.approved !== true || reason.length < 3 || reason.length > 500) {
     throw new DomainError('MARGIN_APPROVAL_REQUIRED', 409, 'الهامش أقل من 25%؛ يلزم اعتماد صريح من الأدمن مع سبب موثق.');
   }
 }

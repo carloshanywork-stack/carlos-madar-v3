@@ -1,5 +1,9 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
+> [R20 individual acceptance review](42-R20-INDIVIDUAL-ACCEPTANCE-REVIEW.md)
+> and its [scoped register](evidence/r20-individual-acceptance.json) supersede
+> historical readiness claims. No full acceptance is inferred from an ID match.
+
 > [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md)
 > records scoped draft recovery, test isolation and synthetic interface evidence.
 > Browser, physical device and full visual acceptance remain open.

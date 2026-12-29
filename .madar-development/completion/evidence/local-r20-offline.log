@@ -1,0 +1,43 @@
+PASS R20 account mapping requires a compatible active account and explicit review
+PASS R20 valuation and account mapping deny missing finance permission before reads
+PASS R20 invoice validation accepts more than one hundred quote lines
+PASS R20 legacy pricing accepts more than one hundred materials
+PASS R20 exact margin threshold cannot be bypassed by display rounding
+PASS R20 quote rejects competing pricing snapshots before any database write
+PASS sheet billing rounds up to five percent and treats over 85 percent as a full sheet
+PASS pricing separates original material cost from reference price and never double counts offcut savings
+PASS pricing examples apply one multiplier to total cost and permit an explicit below-cost final price with warnings
+PASS pricing accepts multiplierOverride as string and rejects numeric multiplierOverride
+PASS quote pricing saves immutable cost and selling snapshots, replays once, and requires explicit reference decisions
+PASS quote pricing and reference previews are restricted to an online admin
+PASS R20 legacy quote overrides require a reason and low-margin approval
+PASS offline guard blocks CJS, named ESM, direct child and worker launch before execution
+PASS D120 real draft save, lost acknowledgement, conflict review and queued replay preserve one effect
+PASS local draft recovery preserves the exact unacknowledged request and isolates users
+PASS all queue recovery paths require the owner session and reject other devices
+PASS local queue writes a safe mutation and its operation atomically and idempotently
+PASS dependent operations wait for applied receipts; receipts remain stored after server acknowledgement
+PASS network retry uses backoff without changing the operation id and expired send leases recover
+PASS financial operations offline remain unnumbered drafts and authority fields never enter the queue
+PASS server receipts must match an in-flight operation and use a known result state
+PASS sync worker times out safely, preserves the operation id, and applies a later receipt
+PASS sync worker applies a saved receipt on the next local pass without resending it
+PASS command center workshop toggle updates visibility, accessibility and remembered state
+PASS command center layout selection activates or resets and refreshes
+PASS command center customization opens with the active device scope and refresh callback
+PASS quote calculation sends linked material and service-only product with monthly basis
+PASS an edit while calculation is pending discards the stale response
+PASS supplier charges and a reasoned price override are submitted independently
+PASS automatic packaging submits actual roll settings and parcel limits
+PASS sheet toggle loads active materials once and add buttons append their rows
+PASS R14 mapping rejection opens the selected account settings for admin only
+PASS material reconciliation button submits the issue id and entered quantities
+PASS timer button opens its own dialog without an unrelated action variable
+PASS production and sheet controls submit the selected order and parsed geometry
+PASS H synthetic photo controls send the chosen decision and retain errors on denial
+PASS H role-dependent workflow template exposes only applicable actions
+PASS H theme toggle handler updates document state and CSS declares RTL, breakpoints and A4 print
+PASS source discovery never claims an interaction and keeps IDs across line changes
+PASS repeated controls receive distinct source identifiers
+PASS R18 actual upload/download handlers recover lost replies and recheck assignment after synthetic restore
+SUMMARY {"tests":42,"failed":0,"passed":42,"cancelled":0,"skipped":0,"todo":0,"topLevel":42,"suites":0}

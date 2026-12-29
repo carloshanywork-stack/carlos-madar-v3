@@ -1,5 +1,12 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R20
+
+See [R20 individual review](42-R20-INDIVIDUAL-ACCEPTANCE-REVIEW.md).
+The register contains 128 decisions, 36 defects, eight scenarios and 16 phases
+with 12A/12B entries. Historical scope remains limited. Local gaps and external
+acceptance are recorded separately. The guarded focused suite passed 42/42.
+
 ## Latest scoped review — R19
 
 See [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md).

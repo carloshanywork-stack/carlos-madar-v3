@@ -88,7 +88,7 @@ function normalizeInvoice(request, { auto = false } = {}) {
   const invoiceDate = validDate(request.invoiceDate, 'invoiceDate');
   const dueDate = request.dueDate === undefined || request.dueDate === null ? null : validDate(request.dueDate, 'dueDate');
   if (dueDate && dueDate < invoiceDate) throw invalid('SALES_DUE_DATE_INVALID', 'dueDate', 'تاريخ الاستحقاق ما ينفعش يسبق تاريخ الفاتورة.');
-  if (!Array.isArray(request.items) || request.items.length < 1 || request.items.length > 100) throw invalid('SALES_ITEMS_INVALID', 'items');
+  if (!Array.isArray(request.items) || request.items.length < 1) throw invalid('SALES_ITEMS_INVALID', 'items');
   const items = request.items.map((item, index) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)
         || Object.keys(item).some((key) => !['description', 'quantity', 'unitPricePiasters'].includes(key))) throw invalid('SALES_ITEMS_INVALID', `items.${index}`);

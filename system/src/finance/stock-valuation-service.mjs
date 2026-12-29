@@ -15,7 +15,7 @@ async function approvedAccount(tx, key, type) {
 // Post only when the owner has approved both mappings. The value ledger remains
 // independent of cash, sales and quantity movements, including while mapping is pending.
 export async function postStockValuation(tx, actor, id) {
-  if (actor?.role !== 'admin' || !actor.userId) throw new DomainError('FORBIDDEN',403,'تسوية التقييم للأدمن فقط.');
+  if (actor?.role !== 'admin' || actor.requiredPermission !== 'finance.manage' || !actor.userId) throw new DomainError('FORBIDDEN',403,'تسوية التقييم للأدمن فقط.');
   const row = (await tx.query('SELECT * FROM stock_valuation_adjustments WHERE id=$1 FOR UPDATE', [id])).rows[0];
   if (!row) throw new DomainError('VALUATION_NOT_FOUND',404,'فرق التقييم غير موجود.');
   if (row.posting_status === 'posted') return { status:'applied', entityVersion:1, duplicate:true };
@@ -43,7 +43,7 @@ export async function requestPostStockValuation(tx, actor) {
 }
 
 export async function postOffcutValuation(tx, actor, id, requireMapping = false) {
-  if (actor?.role !== 'admin' || !actor.userId) throw new DomainError('FORBIDDEN',403,'تسوية التقييم للأدمن فقط.');
+  if (actor?.role !== 'admin' || actor.requiredPermission !== 'finance.manage' || !actor.userId) throw new DomainError('FORBIDDEN',403,'تسوية التقييم للأدمن فقط.');
   const row=(await tx.query('SELECT * FROM inventory_revaluation_history WHERE id=$1 FOR UPDATE',[id])).rows[0];
   if (!row) throw new DomainError('VALUATION_NOT_FOUND',404,'فرق تقييم الباقي غير موجود.');
   if (row.posting_status==='posted') return {status:'applied',entityVersion:1,duplicate:true};

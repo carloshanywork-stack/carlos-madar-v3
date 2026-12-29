@@ -66,6 +66,29 @@ class MemoryQueueRepository {
   }
 }
 
+test('all queue recovery paths require the owner session and reject other devices', async () => {
+  const repository = new MemoryQueueRepository();
+  const id = '60000000-0000-4000-8000-000000000009';
+  const other = { ...session, deviceId: '60000000-0000-4000-8000-000000000099' };
+  await enqueueOperation(repository, session, operation(id), { now: 1000 });
+  const receipt = { operationId: id, entityType: 'visit', entityId: '60000000-0000-4000-8000-000000000003', status: 'applied', entityVersion: 2 };
+  for (const call of [
+    () => listReadyOperations(repository), () => claimOperation(repository, id),
+    () => recoverExpiredSending(repository), () => applyPendingReceipts(repository),
+    () => applyReceivedOutcome(repository, id), () => recordServerReceipt(repository, id, receipt),
+    () => recordNetworkFailure(repository, id, 'NETWORK_ERROR'),
+    () => syncReadyOperations(repository, { connectivity: 'offline', transport: async () => null })
+  ]) await assert.rejects(call, error => error.code === 'QUEUE_SESSION_REQUIRED');
+  assert.deepEqual(await listReadyOperations(repository, { now: 1000, session: other }), []);
+  await claimOperation(repository, id, { now: 1000, session });
+  assert.equal(await recordNetworkFailure(repository, id, 'NETWORK_ERROR', { session: other }), null);
+  await assert.rejects(recordServerReceipt(repository, id, receipt, { session: other }), error => error.code === 'QUEUE_OPERATION_NOT_FOUND');
+  await recordServerReceipt(repository, id, receipt, { session });
+  assert.deepEqual(await applyPendingReceipts(repository, { session: other }), []);
+  assert.equal(repository.state.operations.get(id).status, 'received');
+  assert.equal((await applyPendingReceipts(repository, { session }))[0].status, 'applied');
+});
+
 test('local queue writes a safe mutation and its operation atomically and idempotently', async () => {
   const repository = new MemoryQueueRepository();
   const first = operation('60000000-0000-4000-8000-000000000010');
@@ -101,21 +124,21 @@ test('dependent operations wait for applied receipts; receipts remain stored aft
   const childId = '60000000-0000-4000-8000-000000000021';
   await enqueueOperation(repository, session, operation(parentId), { now: 1000 });
   await enqueueOperation(repository, session, operation(childId, { dependencies: [parentId] }), { now: 1001 });
-  assert.deepEqual((await listReadyOperations(repository, { now: 2000 })).map((item) => item.operationId), [parentId]);
+  assert.deepEqual((await listReadyOperations(repository, { now: 2000, session })).map((item) => item.operationId), [parentId]);
 
-  await claimOperation(repository, parentId, { now: 2000 });
+  await claimOperation(repository, parentId, { now: 2000, session });
   const received = await recordServerReceipt(repository, parentId, {
     operationId: parentId,
     entityType: 'visit',
     entityId: '60000000-0000-4000-8000-000000000003',
     status: 'applied',
     entityVersion: 2
-  }, { now: 2100 });
+  }, { now: 2100, session });
   assert.equal(received.status, 'received');
-  const applied = await applyReceivedOutcome(repository, parentId);
+  const applied = await applyReceivedOutcome(repository, parentId, { session });
   assert.equal(applied.status, 'applied');
   assert.ok(repository.state.operations.has(parentId));
-  assert.equal((await listReadyOperations(repository, { now: 2200 }))[0].operationId, childId);
+  assert.equal((await listReadyOperations(repository, { now: 2200, session }))[0].operationId, childId);
 });
 
 test('network retry uses backoff without changing the operation id and expired send leases recover', async () => {
@@ -123,18 +146,18 @@ test('network retry uses backoff without changing the operation id and expired s
   const id = '60000000-0000-4000-8000-000000000030';
   const original = await enqueueOperation(repository, session, operation(id), { now: 1000 });
   const fingerprint = original.operation.payloadFingerprint;
-  await claimOperation(repository, id, { now: 1000, leaseMs: 1000 });
-  const retried = await recordNetworkFailure(repository, id, 'NETWORK_ERROR', { now: 1000, baseDelayMs: 500, maxDelayMs: 5000 });
+  await claimOperation(repository, id, { now: 1000, leaseMs: 1000, session });
+  const retried = await recordNetworkFailure(repository, id, 'NETWORK_ERROR', { now: 1000, baseDelayMs: 500, maxDelayMs: 5000, session });
   assert.equal(retried.status, 'queued');
   assert.equal(retried.nextAttemptAt, 1500);
   assert.equal(retried.operationId, id);
   assert.equal(retried.payloadFingerprint, fingerprint);
-  assert.equal((await listReadyOperations(repository, { now: 1499 })).length, 0);
-  assert.equal((await listReadyOperations(repository, { now: 1500 }))[0].operationId, id);
+  assert.equal((await listReadyOperations(repository, { now: 1499, session })).length, 0);
+  assert.equal((await listReadyOperations(repository, { now: 1500, session }))[0].operationId, id);
 
-  const secondClaim = await claimOperation(repository, id, { now: 1500, leaseMs: 1000 });
+  const secondClaim = await claimOperation(repository, id, { now: 1500, leaseMs: 1000, session });
   assert.equal(secondClaim.attempts, 2);
-  assert.deepEqual(await recoverExpiredSending(repository, { now: 2500 }), [id]);
+  assert.deepEqual(await recoverExpiredSending(repository, { now: 2500, session }), [id]);
   const recovered = await repository.state.operations.get(id);
   assert.equal(recovered.status, 'queued');
   assert.equal(recovered.lastErrorCode, 'SENDER_LEASE_EXPIRED');
@@ -154,6 +177,8 @@ test('financial operations offline remain unnumbered drafts and authority fields
   assert.equal(draftOnly.status, 'draft_only');
   assert.equal(repository.state.operations.size, 0);
   assert.equal(repository.state.drafts[0].draft.invoiceNumber, null);
+  assert.equal(repository.state.drafts[0].actorId, session.userId);
+  assert.equal(repository.state.drafts[0].deviceId, session.deviceId);
 
   const paymentDraft = await enqueueOperation(repository, session, {
     risk: 'safe',
@@ -198,7 +223,7 @@ test('server receipts must match an in-flight operation and use a known result s
   const repository = new MemoryQueueRepository();
   const id = '60000000-0000-4000-8000-000000000050';
   await enqueueOperation(repository, session, operation(id), { now: 1000 });
-  await assert.rejects(recordServerReceipt(repository, id, { operationId: id, status: 'unknown' }),
+  await assert.rejects(recordServerReceipt(repository, id, { operationId: id, status: 'unknown' }, { session }),
     (error) => error instanceof DomainError && error.code === 'SERVER_RECEIPT_INVALID');
   await assert.rejects(recordServerReceipt(repository, id, {
     operationId: id,
@@ -207,7 +232,7 @@ test('server receipts must match an in-flight operation and use a known result s
     status: 'applied',
     entityVersion: 2,
     privateValue: 'must-not-be-stored'
-  }), (error) => error instanceof DomainError && error.code === 'SERVER_RECEIPT_INVALID');
+  }, { session }), (error) => error instanceof DomainError && error.code === 'SERVER_RECEIPT_INVALID');
   await assert.rejects(recordServerReceipt(repository, id, {
     operationId: id,
     entityType: 'visit',
@@ -215,9 +240,9 @@ test('server receipts must match an in-flight operation and use a known result s
     status: 'applied',
     entityVersion: 2,
     approvalId: id
-  }), (error) => error instanceof DomainError && error.code === 'SERVER_RECEIPT_INVALID');
-  await claimOperation(repository, id, { now: 1000 });
-  await assert.rejects(recordServerReceipt(repository, id, { operationId: '60000000-0000-4000-8000-000000000051', status: 'applied' }),
+  }, { session }), (error) => error instanceof DomainError && error.code === 'SERVER_RECEIPT_INVALID');
+  await claimOperation(repository, id, { now: 1000, session });
+  await assert.rejects(recordServerReceipt(repository, id, { operationId: '60000000-0000-4000-8000-000000000051', status: 'applied' }, { session }),
     (error) => error instanceof DomainError && error.code === 'SERVER_RECEIPT_INVALID');
   assert.equal((await repository.state.operations.get(id)).status, 'sending');
 
@@ -228,12 +253,12 @@ test('server receipts must match an in-flight operation and use a known result s
     status: 'applied',
     entityVersion: 2
   };
-  const received = await recordServerReceipt(repository, id, response, { now: 1100 });
+  const received = await recordServerReceipt(repository, id, response, { now: 1100, session });
   assert.equal(received.status, 'received');
-  assert.equal((await recordServerReceipt(repository, id, response, { now: 1200 })).duplicate, true);
-  await applyReceivedOutcome(repository, id);
-  assert.equal((await recordServerReceipt(repository, id, response, { now: 1300 })).duplicate, true);
-  await assert.rejects(recordServerReceipt(repository, id, { ...response, entityVersion: 3 }),
+  assert.equal((await recordServerReceipt(repository, id, response, { now: 1200, session })).duplicate, true);
+  await applyReceivedOutcome(repository, id, { session });
+  assert.equal((await recordServerReceipt(repository, id, response, { now: 1300, session })).duplicate, true);
+  await assert.rejects(recordServerReceipt(repository, id, { ...response, entityVersion: 3 }, { session }),
     (error) => error instanceof DomainError && error.code === 'SERVER_RECEIPT_REPLAY_MISMATCH');
   assert.equal((await repository.state.operations.get(id)).receipt.entityVersion, 2);
 });
@@ -291,22 +316,22 @@ test('sync worker applies a saved receipt on the next local pass without resendi
   const repository = new MemoryQueueRepository();
   const id = '60000000-0000-4000-8000-000000000061';
   await enqueueOperation(repository, session, operation(id), { now: 1000 });
-  await claimOperation(repository, id, { now: 1000 });
+  await claimOperation(repository, id, { now: 1000, session });
   await recordServerReceipt(repository, id, {
     operationId: id,
     entityType: 'visit',
     entityId: '60000000-0000-4000-8000-000000000003',
     status: 'applied',
     entityVersion: 2
-  }, { now: 1100 });
+  }, { now: 1100, session });
 
   let sends = 0;
   const recovered = await syncReadyOperations(repository, {
-    connectivity: 'offline',
+    connectivity: 'offline', session,
     now: 1200,
     transport: async () => { sends += 1; throw new Error('must not send'); }
   });
   assert.deepEqual(recovered, [{ operationId: id, status: 'applied' }]);
   assert.equal(sends, 0);
-  assert.equal((await applyPendingReceipts(repository)).length, 0);
+  assert.equal((await applyPendingReceipts(repository, { session })).length, 0);
 });

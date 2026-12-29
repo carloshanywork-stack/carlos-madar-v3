@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { calculateWorkshopPrice } from './pricing-calculator.mjs';
+import { assertLowMarginApproval } from './unified-pricing-engine.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ADMIN_APPS = new Set(['web', 'windows', 'admin-android']);
@@ -39,8 +40,10 @@ function validComponentDetail(detail) {
 
 function parseRequest(request) {
   if (!request || typeof request !== 'object' || Array.isArray(request)) throw invalid('request');
-  const allowed = new Set(['operationId', 'quotationId', 'displayNumber', 'clientId', 'description', 'pricingInput', 'componentDetails', 'referenceDecision', 'selectedMaterialIds', 'revisionReason']);
+  const allowed = new Set(['operationId', 'quotationId', 'displayNumber', 'clientId', 'description', 'pricingInput', 'componentDetails', 'referenceDecision', 'selectedMaterialIds', 'revisionReason', 'lowMarginApproval', 'priceOverrideReason']);
   if (Object.keys(request).some((key) => !allowed.has(key))) throw invalid('request', 'فيه بيانات غير معروفة في طلب حفظ نسخة التسعير.');
+  if (request.priceOverrideReason !== undefined && (typeof request.priceOverrideReason !== 'string'
+      || request.priceOverrideReason.trim().length < 3 || request.priceOverrideReason.length > 500)) throw invalid('priceOverrideReason');
   if (!UUID_RE.test(request.operationId ?? '')) throw invalid('operationId');
   if (request.quotationId !== undefined && !UUID_RE.test(request.quotationId)) throw invalid('quotationId');
   if (request.clientId !== undefined && request.clientId !== null && !UUID_RE.test(request.clientId)) throw invalid('clientId');
@@ -57,7 +60,7 @@ function parseRequest(request) {
   if (request.componentDetails?.some((detail) => !validComponentDetail(detail))) throw invalid('componentDetails');
   if (request.quotationId !== undefined && !['keep_current', 'use_latest_all', 'use_latest_selected', 'manual'].includes(request.referenceDecision)) throw invalid('referenceDecision', 'لما تغيّر عرضًا قديمًا لازم تحدد الاحتفاظ أو نطاق تحديث السعر المرجعي.');
   if (request.referenceDecision === 'use_latest_selected' && (!Array.isArray(request.selectedMaterialIds) || request.selectedMaterialIds.length === 0
-      || request.selectedMaterialIds.length > 100 || request.selectedMaterialIds.some((id) => !UUID_RE.test(id))
+      || request.selectedMaterialIds.some((id) => !UUID_RE.test(id))
       || new Set(request.selectedMaterialIds).size !== request.selectedMaterialIds.length)) throw invalid('selectedMaterialIds');
   if (request.referenceDecision !== undefined && request.referenceDecision !== 'use_latest_selected' && request.selectedMaterialIds !== undefined) throw invalid('selectedMaterialIds');
   if (request.quotationId !== undefined && request.referenceDecision !== 'keep_current'
@@ -149,6 +152,9 @@ export async function previewQuoteReferenceChanges(db, principal, quotationId) {
   }
   const latestCalculation = calculateWorkshopPrice(repricedInput);
   const oldCalculation = latest.input_snapshot.calculation;
+  const currentPolicyCalculation = calculateWorkshopPrice(previous);
+  const storedCost = BigInt(oldCalculation?.pricingCostPiasters ?? latest.total_cost_piasters);
+  const currentPolicyCost = BigInt(currentPolicyCalculation.pricingCostPiasters);
   return Object.freeze({
     quotationId: latest.quotation_id,
     displayNumber: latest.display_number,
@@ -156,7 +162,10 @@ export async function previewQuoteReferenceChanges(db, principal, quotationId) {
     currentSnapshotId: latest.snapshot_id,
     currentPricingCostPiasters: String(oldCalculation?.pricingCostPiasters ?? latest.total_cost_piasters),
     latestReferencePricingCostPiasters: latestCalculation.pricingCostPiasters,
-    impactPiasters: (BigInt(latestCalculation.pricingCostPiasters) - BigInt(oldCalculation?.pricingCostPiasters ?? latest.total_cost_piasters)).toString(),
+    impactPiasters: (BigInt(latestCalculation.pricingCostPiasters) - storedCost).toString(),
+    currentPolicyPricingCostPiasters: currentPolicyCost.toString(),
+    policyVariancePiasters: (currentPolicyCost - storedCost).toString(),
+    referenceImpactPiasters: (BigInt(latestCalculation.pricingCostPiasters) - currentPolicyCost).toString(),
     changedMaterials: Object.freeze(changed),
     decisions: Object.freeze(['keep_current', 'use_latest_all', 'use_latest_selected', 'manual'])
   });
@@ -219,6 +228,11 @@ export async function saveWorkshopQuotePricing(db, principal, rawRequest) {
     }
 
     const calculation = calculateWorkshopPrice(applied.pricingInput);
+    if (calculation.finalPricePiasters !== calculation.proposedPricePiasters &&
+        (typeof request.priceOverrideReason !== 'string' || request.priceOverrideReason.trim().length < 3 || request.priceOverrideReason.length > 500))
+      throw new DomainError('PRICE_OVERRIDE_REASON_REQUIRED', 409, 'تعديل السعر يحتاج سببًا موثقًا.');
+    const sale = BigInt(calculation.finalPricePiasters), cost = BigInt(calculation.actualCostPiasters);
+    assertLowMarginApproval({ belowMarginThreshold: sale === 0n || (sale - cost) * 4n < sale }, principal, request.lowMarginApproval);
     const materialIds = applied.pricingInput.materials.map((line) => line.materialId);
     const catalog = await tx.query('SELECT id, unit, status FROM materials WHERE id=ANY($1::uuid[])', [materialIds]);
     const catalogById = new Map(catalog.rows.map((row) => [row.id, row]));
@@ -285,6 +299,8 @@ export async function saveWorkshopQuotePricing(db, principal, rawRequest) {
       calculation,
       referenceDecision: request.referenceDecision ?? 'initial',
       revisionReason: request.revisionReason ?? null,
+      lowMarginApproval: request.lowMarginApproval ?? null,
+      priceOverrideReason: request.priceOverrideReason?.trim() ?? null,
       referenceChanges: applied.referenceChanges,
       sourceReferencePrices: applied.sourceReferencePrices,
       componentDetails: applied.componentDetails,

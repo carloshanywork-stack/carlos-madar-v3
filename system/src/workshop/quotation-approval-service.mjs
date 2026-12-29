@@ -96,6 +96,9 @@ export async function saveQuotationDraft(tx,actor,request) {
 
 async function buildQuotation(tx, actor, request, draft=null) {
   requireFinanceAdmin(actor);
+  if (request?.unifiedPricing !== undefined && request?.sheetPricing !== undefined) {
+    throw new DomainError('QUOTE_PRICING_CONFLICT', 400, 'اختار طريقة تسعير واحدة للعرض وأعد الحساب.');
+  }
   if (request?.clientId !== undefined && request?.clientId !== null && request?.clientId !== '' && !UUID_RE.test(request.clientId)) {
     throw new DomainError('QUOTE_INVALID', 400, 'معرّف العميل غير صالح.');
   }

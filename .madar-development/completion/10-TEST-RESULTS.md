@@ -1,5 +1,8 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> [R20 review](42-R20-INDIVIDUAL-ACCEPTANCE-REVIEW.md) records 42/42 focused
+> guarded tests and 350 syntax checks. See the [log](evidence/local-r20-offline.log).
+
 > [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md)
 > passed 27/27 focused guarded tests, 10/10 R18 recorder checks and 345 syntax
 > checks. The default test command runs the curated offline suite.

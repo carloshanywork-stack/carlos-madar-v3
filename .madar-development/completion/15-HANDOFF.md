@@ -1,5 +1,9 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R20 individual acceptance](42-R20-INDIVIDUAL-ACCEPTANCE-REVIEW.md).
+> Continue on main with the scoped register and guarded R20 runner. Preserve
+> untracked handoff documents. Browser and physical acceptance remain open.
+
 > Latest scoped review: [R19 offline draft and interface review](41-R19-OFFLINE-DRAFT-UI-REVIEW.md).
 > Continue on main. Preserve untracked handoff documents. Use the guarded
 > offline suite. D120 and scenario H still require real browser acceptance.

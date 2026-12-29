@@ -1,5 +1,6 @@
 import { DomainError } from '../core/api-errors.mjs';
 import { estimatePackagingCost } from './packaging-calculator.mjs';
+import { calculateExactSheetUsageV2 } from './owner-policy-v2.mjs';
 
 const MONEY_MAX = 9_223_372_036_854_775_807n;
 const QUANTITY_SCALE = 1_000_000n;
@@ -72,8 +73,9 @@ function normalizeMaterial(line, index) {
   const referenceUnitPrice = money(line.referenceUnitPricePiasters, `materials.${index}.referenceUnitPricePiasters`);
   let use;
   let physical;
-  if (line.billingRule === 'sheet-5-percent') {
-    use = calculateBillableSheetUsage(line.physicalPercent, { reusableRemainder: line.reusableRemainder === true });
+  if (line.billingRule === 'sheet-5-percent' || line.billingRule === 'sheet-exact') {
+    // Accept the historical input name while applying the current owner policy.
+    use = calculateExactSheetUsageV2(line.physicalPercent, { reusableRemainder: line.reusableRemainder === true });
     physical = decimalScaled(use.physicalPercent, 4, `materials.${index}.physicalPercent`);
   } else if (line.billingRule === 'exact') {
     physical = decimalScaled(line.physicalPercent, 4, `materials.${index}.physicalPercent`, { max: 100n * PERCENT_SCALE, positive: true });
@@ -116,7 +118,7 @@ export function calculateWorkshopPrice(input) {
   if (Object.keys(input).some((key) => !allowed.has(key))) {
     throw invalid('request', 'التسعير لا يقبل تكلفة ماكينة أو ساعة تشغيل أو كهرباء.');
   }
-  if (!Array.isArray(input.materials) || input.materials.length > 100) throw invalid('materials');
+  if (!Array.isArray(input.materials)) throw invalid('materials');
   if (!['standard', 'large_or_difficult'].includes(input.complexity)) throw invalid('complexity');
   const materials = input.materials.map(normalizeMaterial);
   const packagingEstimate = input.packagingEstimate === undefined ? null : estimatePackagingCost(input.packagingEstimate);
@@ -134,14 +136,14 @@ export function calculateWorkshopPrice(input) {
   const pricingCost = sum([referenceMaterialCost, ...Object.values(pricingCosts)]);
   const actualCost = sum([actualMaterialCost, ...Object.values(actualCosts)]);
   const multiplier = input.multiplierOverride === undefined
-    ? (input.complexity === 'standard' ? '3' : '4')
+    ? '3'
     : input.multiplierOverride;
   const multiplierScaled = decimalScaled(multiplier, 6, 'multiplierOverride', { max: 1_000_000n * MULTIPLIER_SCALE, positive: true });
   const proposedPrice = divideRounded(pricingCost * multiplierScaled, MULTIPLIER_SCALE);
   if (proposedPrice > MONEY_MAX) throw invalid('multiplierOverride', 'السعر المقترح أكبر من الحد المسموح.');
   const finalPrice = input.finalPricePiasters === undefined ? proposedPrice : money(input.finalPricePiasters, 'finalPricePiasters');
   return Object.freeze({
-    formulaVersion: 'madar-v3-pricing-1',
+    formulaVersion: 'madar-v3-pricing-2',
     materials: Object.freeze(materials),
     pricingMaterialCostPiasters: referenceMaterialCost.toString(),
     actualMaterialCostPiasters: actualMaterialCost.toString(),

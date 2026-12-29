@@ -24,7 +24,11 @@ function validSession(session) {
   return isRecord(session) && UUID_RE.test(session.userId ?? '') && UUID_RE.test(session.deviceId ?? '');
 }
 function ownedBy(operation, session) {
-  return !session || (operation.actorId === session.userId && operation.deviceId === session.deviceId);
+  return validSession(session) && operation.actorId === session.userId && operation.deviceId === session.deviceId;
+}
+
+function requireQueueSession(session) {
+  if (!validSession(session)) throw new DomainError('QUEUE_SESSION_REQUIRED', 401, 'جلسة المستخدم والجهاز مطلوبة لاستكمال الطابور.');
 }
 
 function isRecord(value) {
@@ -145,7 +149,8 @@ export async function enqueueOperation(repository, session, draft, { connectivit
       canonicalJson(draftValue);
       assertNoAuthority(draftValue);
       assertNoOfflineFinalNumber(draftValue);
-      await tx.saveDraft({ id: draftId, draft: draftValue, createdAt: now, state: 'draft_only' });
+      await tx.saveDraft({ id: draftId, actorId: session.userId, deviceId: session.deviceId,
+        draft: draftValue, createdAt: now, state: 'draft_only' });
     });
     return Object.freeze({ status: 'draft_only', draftId });
   }
@@ -235,6 +240,7 @@ export async function enqueueOfflineInvoiceNumber(repository, session, {
 }
 
 export async function listReadyOperations(repository, { now = Date.now(), limit = 25, session = null } = {}) {
+  requireQueueSession(session);
   if (!Number.isSafeInteger(now) || !Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new TypeError('invalid queue selection window');
   const operations = await repository.listOperations();
   const byId = new Map(operations.map((operation) => [operation.operationId, operation]));
@@ -246,6 +252,7 @@ export async function listReadyOperations(repository, { now = Date.now(), limit 
 }
 
 export async function claimOperation(repository, operationId, { now = Date.now(), leaseMs = 60000, session = null } = {}) {
+  requireQueueSession(session);
   if (!UUID_RE.test(operationId ?? '') || !Number.isSafeInteger(now) || !Number.isSafeInteger(leaseMs) || leaseMs < 1000 || leaseMs > 300000) {
     throw new TypeError('invalid operation claim');
   }
@@ -263,14 +270,15 @@ export async function claimOperation(repository, operationId, { now = Date.now()
   });
 }
 
-export async function recordNetworkFailure(repository, operationId, errorCode, { now = Date.now(), baseDelayMs = 1000, maxDelayMs = 3600000 } = {}) {
+export async function recordNetworkFailure(repository, operationId, errorCode, { now = Date.now(), baseDelayMs = 1000, maxDelayMs = 3600000, session = null } = {}) {
+  requireQueueSession(session);
   if (!Number.isSafeInteger(now) || !Number.isSafeInteger(baseDelayMs) || !Number.isSafeInteger(maxDelayMs) || baseDelayMs < 1 || maxDelayMs < baseDelayMs) {
     throw new TypeError('invalid retry schedule');
   }
   const safeCode = typeof errorCode === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(errorCode) ? errorCode : 'NETWORK_ERROR';
   return repository.transaction(async (tx) => {
     const operation = await tx.getOperation(operationId);
-    if (!operation || operation.status !== 'sending') return null;
+    if (!operation || !ownedBy(operation, session) || operation.status !== 'sending') return null;
     const exponent = Math.min(operation.attempts - 1, 30);
     const delay = Math.min(baseDelayMs * (2 ** exponent), maxDelayMs);
     const queued = Object.freeze({ ...operation, status: 'queued', nextAttemptAt: now + delay, sendingAt: null, leaseUntil: null, lastErrorCode: safeCode });
@@ -280,6 +288,7 @@ export async function recordNetworkFailure(repository, operationId, errorCode, {
 }
 
 export async function recoverExpiredSending(repository, { now = Date.now(), session = null } = {}) {
+  requireQueueSession(session);
   if (!Number.isSafeInteger(now)) throw new TypeError('invalid queue recovery clock');
   return repository.transaction(async (tx) => {
     const operations = await tx.listOperations();
@@ -294,7 +303,8 @@ export async function recoverExpiredSending(repository, { now = Date.now(), sess
   });
 }
 
-export async function recordServerReceipt(repository, operationId, response, { now = Date.now() } = {}) {
+export async function recordServerReceipt(repository, operationId, response, { now = Date.now(), session = null } = {}) {
+  requireQueueSession(session);
   if (!Number.isSafeInteger(now) || !UUID_RE.test(operationId ?? '') || !isRecord(response) || response.operationId !== operationId || !FINAL_STATES.has(response.status)
       || Object.keys(response).some((key) => !RECEIPT_FIELDS.has(key))) {
     throw new DomainError('SERVER_RECEIPT_INVALID', 502, 'إيصال الخادم مش مطابق للعملية.');
@@ -310,7 +320,7 @@ export async function recordServerReceipt(repository, operationId, response, { n
   }
   return repository.transaction(async (tx) => {
     const operation = await tx.getOperation(operationId);
-    if (!operation) throw new DomainError('QUEUE_OPERATION_NOT_FOUND', 404, 'العملية المحلية مش موجودة.');
+    if (!operation || !ownedBy(operation, session)) throw new DomainError('QUEUE_OPERATION_NOT_FOUND', 404, 'العملية المحلية مش موجودة.');
     if (response.entityType !== operation.envelope.entityType || response.entityId !== operation.envelope.entityId) {
       throw new DomainError('SERVER_RECEIPT_INVALID', 502, 'إيصال الخادم مش مطابق للعملية.');
     }
@@ -333,10 +343,11 @@ export async function recordServerReceipt(repository, operationId, response, { n
   });
 }
 
-export async function applyReceivedOutcome(repository, operationId) {
+export async function applyReceivedOutcome(repository, operationId, { session = null } = {}) {
+  requireQueueSession(session);
   return repository.transaction(async (tx) => {
     const operation = await tx.getOperation(operationId);
-    if (!operation || operation.status !== 'received' || !FINAL_STATES.has(operation.serverOutcome)) return null;
+    if (!operation || !ownedBy(operation, session) || operation.status !== 'received' || !FINAL_STATES.has(operation.serverOutcome)) return null;
     const applied = Object.freeze({ ...operation, status: operation.serverOutcome });
     await tx.updateOperation(applied);
     return applied;
@@ -344,12 +355,13 @@ export async function applyReceivedOutcome(repository, operationId) {
 }
 
 export async function applyPendingReceipts(repository, { limit = 100, session = null } = {}) {
+  requireQueueSession(session);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) throw new TypeError('invalid receipt recovery limit');
   const operations = await repository.listOperations();
   const results = [];
   for (const operation of operations.filter((item) => ownedBy(item, session) && item.status === 'received').slice(0, limit)) {
     try {
-      const applied = await applyReceivedOutcome(repository, operation.operationId);
+      const applied = await applyReceivedOutcome(repository, operation.operationId, { session });
       if (applied) results.push(Object.freeze({ operationId: applied.operationId, status: applied.status }));
     } catch {
       results.push(Object.freeze({ operationId: operation.operationId, status: 'received', errorCode: 'LOCAL_OUTCOME_RETRY' }));
@@ -402,9 +414,7 @@ export async function syncReadyOperations(repository, {
   if (!Number.isSafeInteger(baseDelayMs) || !Number.isSafeInteger(maxDelayMs) || baseDelayMs < 1 || maxDelayMs < baseDelayMs) {
     throw new TypeError('invalid sync retry schedule');
   }
-  if ((connectivity === 'online' || session !== null) && !validSession(session)) {
-    throw new DomainError('QUEUE_SESSION_REQUIRED', 401, 'جلسة المستخدم والجهاز مطلوبة لاستكمال الطابور.');
-  }
+  requireQueueSession(session);
 
   await recoverExpiredSending(repository, { now, session });
   const receiptResults = await applyPendingReceipts(repository, { session });
@@ -417,12 +427,12 @@ export async function syncReadyOperations(repository, {
     if (!operation) continue;
     try {
       const response = await sendWithTimeout(transport, operation, timeoutMs);
-      await recordServerReceipt(repository, operation.operationId, response, { now });
-      const outcome = await applyReceivedOutcome(repository, operation.operationId);
+      await recordServerReceipt(repository, operation.operationId, response, { now, session });
+      const outcome = await applyReceivedOutcome(repository, operation.operationId, { session });
       results.push(Object.freeze({ operationId: operation.operationId, status: outcome?.status ?? 'received' }));
     } catch (error) {
       const queued = await recordNetworkFailure(repository, operation.operationId, safeTransportErrorCode(error), {
-        now, baseDelayMs, maxDelayMs
+        now, baseDelayMs, maxDelayMs, session
       });
       results.push(Object.freeze({
         operationId: operation.operationId,
