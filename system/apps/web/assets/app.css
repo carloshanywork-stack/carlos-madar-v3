@@ -676,7 +676,10 @@ tbody tr:hover { background: var(--surface-2); }
   .topbar-search input { font-size: 12px; }
 }
 
+.preview-print-document { display: none; }
 @media print {
+  body.preview-printing > :not(.preview-print-document) { display: none !important; }
+  body.preview-printing > .preview-print-document { display: block !important; color: #000; background: #fff; }
   :root { color-scheme: light; --canvas: #fff; --surface: #fff; --ink: #111; --muted: #555; --line: #ddd; }
   .sidebar, .topbar, .topbar-actions, .filter-panel, .pagination, .row-actions, .page-heading .button, .v3-toolbar, .toast, #create-button { display: none !important; }
   .workspace { display: block; }

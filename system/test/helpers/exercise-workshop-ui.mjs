@@ -16,7 +16,7 @@ function section(source, start, end) {
 
 // Runs the shipped click, dialog submit and sync handlers with a small DOM.
 // This provides interaction evidence, not browser layout or accessibility evidence.
-export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequest, userId = 'synthetic') {
+export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequest, userId = 'synthetic', preview = false) {
   const source = await sourcePromise;
   const dialogs = section(source, 'function openSimpleActionDialog(', 'async function renderQuotationsConsole(');
   const sync = section(source, 'async function submitV3SyncOperation(', 'function openSimpleActionDialog(');
@@ -65,7 +65,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
   const context = {
     document, FormData, File, TextEncoder, Blob, crypto: webcrypto, apiRequest, statusFilter: '',rows:[],
     URL: { createObjectURL(blob) { downloadedBlob = blob; return 'blob:synthetic'; }, revokeObjectURL() {} },
-    window: { setTimeout() {}, confirm() { return true; }, open() {} },
+    window: { madarPreviewMode:preview, setTimeout() {}, confirm() { return true; }, open() {} },
     state: { profile: { userId } },
     localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) },
     sessionStorage: { getItem: key=>session.get(key) ?? null, setItem:(key,value)=>session.set(key,value), removeItem:key=>session.delete(key) },
@@ -80,8 +80,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
     const button = new Element('button');
     button.attributes = attributes;
     button.dataset = {};
-    context.content = { querySelectorAll: selector => ['quote-action','quote-present'].includes(kind)
-      ? (selector==='['+Object.keys(attributes)[0]+']'?[button]:[]) : [button] };
+    context.content = { querySelectorAll: selector => selector==='['+Object.keys(attributes)[0]+']'?[button]:[] };
     runInNewContext(kind === 'quote' ? approval : kind === 'quote-action' ? quoteActions : kind === 'quote-present' ? quotePresent : kind === 'stage' ? stages : actions, context);
     const before = body.children.length;
     await button.trigger('click');

@@ -5593,6 +5593,34 @@ async function renderOverviewConsole() {
   }
 }
 
+function printSyntheticSection(section) {
+  if(!window.madarPreviewMode) return;
+  const sheet=document.createElement('section');sheet.className='preview-print-document';
+  sheet.append(section.cloneNode(true));sheet.querySelectorAll('button').forEach(b=>b.remove());
+  document.body.append(sheet);document.body.classList.add('preview-printing');
+  try { window.print(); } finally { document.body.classList.remove('preview-printing');sheet.remove(); }
+}
+// Local document preview. It never creates a PDF or sends a document externally.
+function openSyntheticDocumentPreview(row,kind) {
+  if(!window.madarPreviewMode || !row) return;
+  const esc=escapeHtmlSafe, items=row.items||[], title=kind==='quote'?'عرض سعر':'فاتورة';
+  const body=`<h2>${title} ${esc(row.display_number||row.document_number||'')}</h2><p>العميل ${esc(row.client_name||'')}</p>`+
+    `<table class="data-table"><thead><tr><th>البند</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead><tbody>`+
+    items.map(i=>`<tr><td>${esc(i.description)}</td><td>${esc(i.quantity)}</td><td>${fmtEgp(i.unit_price_piasters)}</td><td>${fmtEgp(i.line_total_piasters??Math.round(Number(i.quantity)*Number(i.unit_price_piasters)))}</td></tr>`).join('')+
+    `</tbody></table><p>الشحن ${fmtEgp(row.shipping_piasters||0)} · الضريبة ${fmtEgp(row.tax_piasters||0)}</p>`+
+    `<p>الإجمالي ${fmtEgp(row.total_piasters??row.line_total_piasters)} </p>`+
+    (kind==='invoice'?`<p>المدفوع ${fmtEgp(row.paid_piasters||0)} · المتبقي ${fmtEgp(row.remaining_piasters||0)}</p>`:'');
+  const backdrop=document.createElement('div');backdrop.className='modal-backdrop';
+  const card=document.createElement('div');card.className='modal-card';card.innerHTML=body;
+  const print=document.createElement('button');print.type='button';print.className='button button-primary';print.textContent='طباعة';
+  const close=document.createElement('button');close.type='button';close.className='button button-quiet';close.textContent='إغلاق';
+  close.addEventListener('click',()=>backdrop.remove());
+  print.addEventListener('click',()=>{
+    const section=document.createElement('section');section.innerHTML=body;printSyntheticSection(section);
+  });
+  card.append(print,close);backdrop.append(card);document.body.append(backdrop);
+}
+
 async function renderInvoicesConsole(statusFilter = '') {
   const content = document.querySelector('.content');
   if (!content) return;
@@ -5643,7 +5671,7 @@ async function renderInvoicesConsole(statusFilter = '') {
                   ${['issued', 'partially_paid'].includes(r.status)
                     ? `<button type="button" class="button button-primary" data-inv-pay="${escapeHtmlSafe(r.id)}" data-inv-client="${escapeHtmlSafe(r.client_id ?? '')}">تحصيل وتوزيع</button>`
                     : ''}
-                  <button type="button" class="button button-quiet" data-inv-pdf="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">PDF</button>
+                  ${window.madarPreviewMode ? `<button type="button" class="button button-quiet" data-preview-invoice="${escapeHtmlSafe(r.id)}">عرض وطباعة الفاتورة</button>` : `<button type="button" class="button button-quiet" data-inv-pdf="${escapeHtmlSafe(r.id)}" data-inv-number="${escapeHtmlSafe(r.document_number)}">PDF</button>`}
                   <details class="action-menu">
                     <summary class="button button-quiet">المزيد ▾</summary>
                     <div class="action-menu-list">
@@ -5667,6 +5695,8 @@ async function renderInvoicesConsole(statusFilter = '') {
         <div id="inv-overdue-report" class="v3-section-gap"></div>
       </section>`;
     document.querySelector('#inv-status-filter')?.addEventListener('change', (e) => renderInvoicesConsole(e.target.value));
+    content.querySelectorAll('[data-preview-invoice]').forEach(button=>button.addEventListener('click',()=>
+      openSyntheticDocumentPreview(rows.find(r=>r.id===button.getAttribute('data-preview-invoice')),'invoice')));
     void applySavedTablePrefs('invoices', content.querySelector('[data-pref-table="invoices"]'));
     content.querySelectorAll('.action-menu').forEach((menu) => {
       menu.addEventListener('toggle', () => {
@@ -5828,7 +5858,7 @@ async function renderInvoicesConsole(statusFilter = '') {
         const totals = st.totals ?? {};
         box.innerHTML =
           '<div class="panel-head"><div><p class="eyebrow">كشف حساب العميل</p><h3>' + escapeHtmlSafe(st.client?.name ?? clientName ?? 'عميل') + '</h3></div>' +
-          '<button type="button" class="button button-primary" id="inv-st-pdf">تحميل PDF</button></div>' +
+          '<button type="button" class="button button-primary" id="inv-st-pdf">' + (window.madarPreviewMode?'طباعة الكشف':'تحميل PDF') + '</button></div>' +
           '<div class="v3-kpi-grid">' +
             '<article class="v3-kpi-card"><span class="v3-kpi-label">إجمالي الفواتير</span><strong class="v3-kpi-value">' + fmtEgp(totals.invoicedPiasters ?? st.totalInvoicedPiasters ?? 0) + '</strong></article>' +
             '<article class="v3-kpi-card"><span class="v3-kpi-label">المحصّل</span><strong class="v3-kpi-value">' + fmtEgp(totals.paidPiasters ?? st.totalPaidPiasters ?? 0) + '</strong></article>' +
@@ -5844,6 +5874,7 @@ async function renderInvoicesConsole(statusFilter = '') {
           ).join('') : '<tr><td colspan="6">لا توجد حركات مسجلة لهذا العميل.</td></tr>') +
           '</tbody></table></div>';
         box.querySelector('#inv-st-pdf')?.addEventListener('click', async () => {
+          if(window.madarPreviewMode) return printSyntheticSection(box);
           await downloadAuthorizedFile('/api/v3/sales/customers/' + encodeURIComponent(clientId) + '/statement/pdf',
             'MADAR-V3-customer-statement-' + clientId + '.pdf', 'تم تجهيز كشف العميل PDF.');
         });
@@ -6304,7 +6335,7 @@ async function renderWorkshopConsole(statusFilter = '') {
     let workshopMaterials = [];
     try {
       const inv = await apiRequest('/api/v3/inventory/overview');
-      assignableEmployees = inv.references?.employees ?? [];
+      assignableEmployees = (inv.references?.employees ?? []).filter(e=>!window.madarPreviewMode || e.departmentName==='الورشة' && e.status==='active');
       workshopMaterials = inv.references?.materials ?? [];
     } catch {}
     const isWorkshopAdmin = state.profile?.role === 'admin' && (state.profile?.permissionCodes ?? []).some((p) => p === 'finance.manage' || p === 'users.manage');
@@ -6369,7 +6400,7 @@ async function renderWorkshopConsole(statusFilter = '') {
                 isWorkshopAdmin && (r.production_excess||[]).length
                   ? `<button type="button" class="button button-quiet" data-wk-action="production-excess" data-wk-id="${escapeHtmlSafe(r.id)}">مراجعة زيادة الإنتاج</button>` : '',
                 ['in_progress','quality_review','ready'].includes(r.status)
-                  ? `<button type="button" class="button button-quiet" data-wk-action="quality-photo" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">إرفاق صورة الجودة</button>` : '',
+                  ? `<button type="button" class="button button-quiet" data-wk-action="quality-photo" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">${window.madarPreviewMode?'إضافة صورة جودة تجريبية':'إرفاق صورة الجودة'}</button>` : '',
                 r.status === 'quality_review' || r.status === 'ready'
                   ? `<button type="button" class="button button-quiet" data-wk-action="quality" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">مراجعة الجودة</button>` : '',
                 `<button type="button" class="button button-quiet" data-wk-action="deadline" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}" data-wk-deadline="${escapeHtmlSafe(r.deliveryDeadline ?? '')}">موعد التسليم</button>`,
@@ -6385,7 +6416,7 @@ async function renderWorkshopConsole(statusFilter = '') {
               const reconciliationActions=isWorkshopAdmin ? (r.material_issues ?? []).filter(i=>i.status==='open').map(i=>
                 `<button type="button" class="button button-quiet" data-wk-action="issue-reconcile" data-wk-id="${escapeHtmlSafe(i.id)}" data-wk-material="${escapeHtmlSafe(i.materialName)}">تسوية ${escapeHtmlSafe(i.materialName)}</button>`).join('') : '';
               const stateActions = ['queued', 'approved'].includes(r.status)
-                ? '<button type="button" class="button button-quiet" data-wk-action="assign" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تعيين عامل</button>' +
+                ? (!window.madarPreviewMode || isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="assign" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">تعيين عامل</button>' : '') +
                   '<button type="button" class="button button-primary" data-wk-action="' + (r.received_at ? 'start' : 'accept') + '" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">' + (r.received_at ? 'بدء التصنيع وصرف الخامات' : 'استلام') + '</button>' +
                   (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="before">إلغاء ورد</button>' : '')
                 : r.status === 'in_progress'
@@ -6394,10 +6425,13 @@ async function renderWorkshopConsole(statusFilter = '') {
                     '<button type="button" class="button button-primary" data-wk-action="complete" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '">إنهاء</button>' +
                     (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
                   : r.status === 'ready'
-                    ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-qty="' + escapeHtmlSafe(r.accepted_scope?.quantity ?? 1) + '">تأكيد التسليم</button>' +
+                    ? (!window.madarPreviewMode || isWorkshopAdmin ? '<button type="button" class="button button-primary" data-wk-action="deliver" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-qty="' + escapeHtmlSafe(r.accepted_scope?.quantity ?? 1) + '">تأكيد التسليم</button>' : '') +
                       (isWorkshopAdmin ? '<button type="button" class="button button-quiet" data-wk-action="cancel" data-wk-id="' + escapeHtmlSafe(r.id) + '" data-wk-ver="' + escapeHtmlSafe(r.version ?? 1) + '" data-wk-phase="after">إلغاء وتسوية</button>' : '')
                     : '—';
-              return `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span>${r.shipment ? `<small>${escapeHtmlSafe(r.shipment.carrierName)} · ${escapeHtmlSafe(r.shipment.trackingNumber || 'بدون تتبع')} · تكلفة ${fmtEgp(r.shipment.costPiasters)} · تحصيل معلن ${fmtEgp(r.shipment.collectedPiasters)}</small>` : ''}</td><td data-col-key="deadline">${deadlineCell}</td><td data-col-key="priority">${priorityCell}</td><td data-col-key="actions"><div class="v3-toolbar">${planActions}${reconciliationActions}${stateActions}</div></td></tr>`;
+              const previewCostAction=window.madarPreviewMode && isWorkshopAdmin && ['ready','delivered'].includes(r.status) && r.previewEstimatedCostPiasters!=null && !r.previewFinalCost
+                ? `<button type="button" class="button button-quiet" data-wk-action="preview-cost" data-wk-id="${escapeHtmlSafe(r.id)}" data-wk-ver="${escapeHtmlSafe(r.version ?? 1)}">اعتماد تكلفة المعاينة</button>` : '';
+              const previewProgress=window.madarPreviewMode ? `<small>${(r.production_items||[]).map(i=>`${escapeHtmlSafe(i.description)} ${escapeHtmlSafe(i.good||0)}/${escapeHtmlSafe(i.required)}`).join(' · ')}</small>` : '';
+              return `<tr><td data-col-key="displayNumber">${escapeHtmlSafe(r.display_number)}</td><td data-col-key="description">${escapeHtmlSafe(r.accepted_scope?.itemDescription ?? '—')}${previewProgress}</td><td data-col-key="quantity">${escapeHtmlSafe(r.accepted_scope?.quantity ?? '—')}</td><td data-col-key="employee">${escapeHtmlSafe(r.employee_name ?? 'غير معين')}</td><td data-col-key="status"><span class="badge">${escapeHtmlSafe(r.status)}</span>${r.shipment ? `<small>${escapeHtmlSafe(r.shipment.carrierName)} · ${escapeHtmlSafe(r.shipment.trackingNumber || 'بدون تتبع')} · تكلفة ${fmtEgp(r.shipment.costPiasters)} · تحصيل معلن ${fmtEgp(r.shipment.collectedPiasters)}</small>` : ''}</td><td data-col-key="deadline">${deadlineCell}</td><td data-col-key="priority">${priorityCell}</td><td data-col-key="actions"><div class="v3-toolbar">${planActions}${reconciliationActions}${stateActions}${previewCostAction}</div></td></tr>`;
             }).join('') : '<tr><td colspan="8">لا توجد أوامر مطابقة.</td></tr>'}
           </tbody>
         </table></div>
@@ -6648,16 +6682,32 @@ async function renderWorkshopConsole(statusFilter = '') {
             {name:'scrap',label:'الهالك بوحدة الخامة',type:'number',value:'0'},
             {name:'returned',label:'المرتجع الكامل بوحدة الخامة',type:'number',value:'0'},
             {name:'offcutIds',label:'معرّفات البواقي المرحلة مفصولة بفاصلة',type:'text',required:false},
+            ...(window.madarPreviewMode ? [
+              {name:'offcutWidth',label:'عرض باقي مستطيل تجريبي بالملم (اختياري)',type:'number',required:false},
+              {name:'offcutLength',label:'طول الباقي بالملم',type:'number',required:false},
+              {name:'offcutX',label:'إحداثي X من أول اللوح بالملم',type:'number',value:'0',required:false},
+              {name:'offcutY',label:'إحداثي Y من أول اللوح بالملم',type:'number',value:'0',required:false}
+            ] : []),
             {name:'reason',label:'سبب التسوية',type:'text'}],onSubmit:async v=>{
               await submitV3SyncOperation('workshop.material-issue.reconcile','workshop_material_issue',id,{
                 consumed:v.consumed,scrap:v.scrap,returned:v.returned,reason:v.reason,
-                offcutIds:String(v.offcutIds || '').split(',').map(s=>s.trim()).filter(Boolean)
+                offcutIds:String(v.offcutIds || '').split(',').map(s=>s.trim()).filter(Boolean),
+                ...(window.madarPreviewMode && (v.offcutWidth || v.offcutLength) ? {previewOffcut:{
+                  width:v.offcutWidth,length:v.offcutLength,x:v.offcutX||0,y:v.offcutY||0}} : {})
               },ver);
               await renderWorkshopConsole(statusFilter);
             }});
           return;
         }
         if (action === 'quality-photo') {
+          if (window.madarPreviewMode) {
+            try {
+              await submitV3SyncOperation('workshop.preview.quality-photo','workshop_order',id,{},ver);
+              showToast('أضيفت صورة صناعية للمعاينة المحلية فقط.');
+              await renderWorkshopConsole(statusFilter);
+            } catch(error) { showToast(error.message,true); }
+            return;
+          }
           openSimpleActionDialog({
             title: 'إرفاق صورة الجودة النهائية', submitLabel: 'رفع الصورة',
             fields: [{ name: 'photo', label: 'صورة الجودة', type: 'file' }],
@@ -6670,6 +6720,17 @@ async function renderWorkshopConsole(statusFilter = '') {
               await renderWorkshopConsole(statusFilter);
             }
           });
+          return;
+        }
+        if (action === 'preview-cost' && window.madarPreviewMode) {
+          openSimpleActionDialog({title:'اعتماد تكلفة المعاينة',submitLabel:'اعتماد التكلفة',
+            note:'أدخل تكلفة التشغيل وباقي المصروفات الفعلية بما فيها تكلفة الشحن. تكلفة الخامات من التسوية المحفوظة.',
+            fields:[{name:'otherCost',label:'التكاليف الأخرى بالجنيه',type:'number'},
+              {name:'reason',label:'سبب اعتماد التكلفة',type:'text'}],onSubmit:async v=>{
+                await submitV3SyncOperation('workshop.preview.cost-approve','workshop_order',id,
+                  {otherCostPiasters:Math.round(Number(v.otherCost)*100),reason:v.reason},ver);
+                await renderWorkshopConsole(statusFilter);
+              }});
           return;
         }
         if (action === 'quality') {
@@ -6699,11 +6760,17 @@ async function renderWorkshopConsole(statusFilter = '') {
           });
           const qualityForm=document.querySelector('.modal-card form');
           if (qualityForm && photos.length) {
-            const view=document.createElement('button'); view.type='button'; view.className='button button-quiet'; view.textContent='تنزيل الصورة المختارة للمراجعة';
+            const view=document.createElement('button'); view.type='button'; view.className='button button-quiet'; view.textContent=window.madarPreviewMode?'عرض الصورة الصناعية':'تنزيل الصورة المختارة للمراجعة';
             view.addEventListener('click',async()=>{
               const selected=photos.find(f=>f.fileId===qualityForm.querySelector('[name="photoFileId"]').value);
               if (!selected) { showToast('اختر الصورة أولًا.',true); return; }
-              try { await downloadLinkedFile(selected,'workshop_order',id); } catch (error) { showToast(error.message,true); }
+              try {
+                if(window.madarPreviewMode) {
+                  const image=document.createElement('img');image.alt='صورة جودة صناعية';
+                  image.src=window.madarPreviewQualityImage(selected.fileId,id);image.style.maxWidth='100%';
+                  qualityForm.append(image);
+                } else await downloadLinkedFile(selected,'workshop_order',id);
+              } catch (error) { showToast(error.message,true); }
             });
             qualityForm.append(view);
           }
@@ -7523,14 +7590,14 @@ async function renderQuotationsConsole(statusFilter = '') {
                 '<td data-col-key="status"><span class="badge' + (r.status === 'rejected' ? ' is-danger' : r.status === 'draft' ? ' is-warning' : '') + '">' + escapeHtmlSafe(statusLabel) + '</span>' + (r.rejection_reason ? '<div class="muted">' + escapeHtmlSafe(r.rejection_reason) + '</div>' : '') + (r.status === 'draft' && r.policy_change ? '<div class="muted">تغير التسعير من ' + fmtEgp(r.policy_change.oldTotalPiasters) + ' إلى ' + fmtEgp(r.policy_change.newTotalPiasters) + '</div>' : '') + (r.status === 'draft' && r.material_price_change ? '<div class="muted">تغير سعر الخامة · إجمالي العرض من ' + fmtEgp(r.material_price_change.oldTotalPiasters) + ' إلى ' + fmtEgp(r.material_price_change.newTotalPiasters) + '</div>' : '') + '</td>' +
                 '<td data-col-key="workOrder">' + escapeHtmlSafe(r.work_order_number ?? '—') + '</td>' +
                 '<td data-col-key="document">' + (r.status === 'draft'
-                  ? '<button type="button" class="button button-quiet" data-qt-present="' + escapeHtmlSafe(r.id) + '"' + (r.client_id ? '' : ' disabled title="اختر العميل أولًا"') + '>تقديم + PDF</button>'
+                  ? '<button type="button" class="button button-quiet" data-qt-present="' + escapeHtmlSafe(r.id) + '"' + (r.client_id ? '' : ' disabled title="اختر العميل أولًا"') + '>' + (window.madarPreviewMode?'تقديم العرض':'تقديم + PDF') + '</button>'
                   : (['presented', 'approved', 'converted'].includes(r.status)
-                    ? '<button type="button" class="button button-quiet" data-qt-pdf="' + escapeHtmlSafe(r.id) + '">PDF العرض</button>'
+                    ? (window.madarPreviewMode ? '<button type="button" class="button button-quiet" data-preview-quote="'+escapeHtmlSafe(r.id)+'">عرض وطباعة العرض</button>' : '<button type="button" class="button button-quiet" data-qt-pdf="' + escapeHtmlSafe(r.id) + '">PDF العرض</button>')
                     : '—')) + '</td>' +
                 '<td data-col-key="invoice">' + (r.invoice_id
                   ? escapeHtmlSafe(r.invoice_number ?? '—') +
-                    ' <button type="button" class="button button-quiet" data-qt-invoice-pdf="' + escapeHtmlSafe(r.invoice_id) + '" data-qt-number="' + escapeHtmlSafe(r.invoice_number ?? '') + '">PDF</button>' +
-                    ' <button type="button" class="button button-quiet" data-qt-resend="' + escapeHtmlSafe(r.invoice_id) + '" data-qt-number="' + escapeHtmlSafe(r.invoice_number ?? '') + '">إعادة إرسال</button>'
+                    (window.madarPreviewMode ? '' : ' <button type="button" class="button button-quiet" data-qt-invoice-pdf="' + escapeHtmlSafe(r.invoice_id) + '" data-qt-number="' + escapeHtmlSafe(r.invoice_number ?? '') + '">PDF</button>' +
+                    ' <button type="button" class="button button-quiet" data-qt-resend="' + escapeHtmlSafe(r.invoice_id) + '" data-qt-number="' + escapeHtmlSafe(r.invoice_number ?? '') + '">إعادة إرسال</button>')
                   : '—') + '</td>' +
                 '<td data-col-key="actions">' +
                   '<div class="v3-toolbar">' +
@@ -8316,6 +8383,8 @@ async function renderQuotationsConsole(statusFilter = '') {
         });
       });
     });
+    content.querySelectorAll('[data-preview-quote]').forEach(btn=>btn.addEventListener('click',()=>
+      openSyntheticDocumentPreview(rows.find(r=>r.id===btn.getAttribute('data-preview-quote')),'quote')));
     content.querySelectorAll('[data-qt-pdf]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (window.madarPreviewMode) return showToast('إنشاء PDF غير متاح في المعاينة المعزولة.', true);

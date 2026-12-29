@@ -1,0 +1,27 @@
+{
+  "mode": "R19 guarded synthetic DOM handlers and in-memory preview router",
+  "file": "test/acceptance/r24-preview-workshop.test.mjs",
+  "counts": {
+    "PASS": 3,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "cases": [
+    {
+      "name": "R24 shipped quote and workshop handlers complete a multi-product preview journey",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R24 rejects invalid stock, overlap, unauthorized actions and duplicate effects atomically",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R24 local document preview prints the same amounts without external transport",
+      "outcome": "PASS"
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "No visual browser, real file upload, external transport, printing or deployment verified."
+  ]
+}

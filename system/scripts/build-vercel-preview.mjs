@@ -35,6 +35,7 @@ const webAssets = [
   'assets/v5-workflows.mjs',
   'assets/quote-draft-recovery.mjs',
   'assets/preview-contracts.mjs',
+  'assets/preview-workshop.mjs',
   'assets/preview-mode.css',
   'assets/favicon.svg'
 ];

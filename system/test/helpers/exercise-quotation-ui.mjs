@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 // Exercise the shipped calculation and submit handlers against an injected API.
 // This is a DOM event harness, not browser rendering or visual acceptance.
-export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation,draft=null,clientBranchId=null,estimateApproved=true,expectFailure=false,referencePrice='1000',actualPrice='1000',scenarioR15=false}) {
+export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation,draft=null,clientBranchId=null,estimateApproved=true,expectFailure=false,referencePrice='1000',actualPrice='1000',scenarioR15=false,sheetDimensions=null,secondPrice=null}) {
   const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
   const clickStart=source.indexOf("form.querySelector('#qt-sheet-calculate').addEventListener");
   const clickEnd=source.indexOf('const updateTotal =',clickStart);
@@ -42,8 +42,8 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
   }));
   const materials=[['a','500','500'],['b','250','500']].map(([key,w,l])=>select({
     '[data-sheet-product]':field(key),'[data-sheet-material]':field(key==='a' ? materialId : secondMaterialId),'[data-sheet-owned]':field('',false),
-    ...Object.fromEntries(Object.entries({sheetWidthMm:'1000',sheetLengthMm:'1000',partWidthMm:w,partLengthMm:l,
-      partsPerProduct:'1',marginMm:'0',kerfMm:'0',reference:referencePrice,actual:actualPrice})
+    ...Object.fromEntries(Object.entries({sheetWidthMm:String(sheetDimensions?.[0]||1000),sheetLengthMm:String(sheetDimensions?.[1]||1000),partWidthMm:w,partLengthMm:l,
+      partsPerProduct:'1',marginMm:'0',kerfMm:'0',reference:key==='b'&&secondPrice?secondPrice:referencePrice,actual:key==='b'&&secondPrice?secondPrice:actualPrice})
       .map(([key,value])=>['[data-sheet-field="'+key+'"]',field(value)]))
   }));
   const backdrop={removed:false,remove(){this.removed=true;}};

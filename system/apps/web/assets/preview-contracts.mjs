@@ -1,3 +1,4 @@
+import { PREVIEW_WORKSHOP_COMMANDS, applyPreviewWorkshop } from './preview-workshop.mjs';
 // Browser-local synthetic contracts. No transport, filesystem or real account access.
 export function createPreviewContracts({ getState, commit, uuid, now, calculateUnifiedQuote, calculateSheetQuote, mappingPolicy }) {
   const fail = (code, message, status = 409, extra = {}) => { throw Object.assign(new Error(message), { code, status, ...extra }); };
@@ -121,13 +122,14 @@ export function createPreviewContracts({ getState, commit, uuid, now, calculateU
         String(q.low_margin_approval.reason || '').trim().length >= 3))
       fail('MARGIN_APPROVAL_REQUIRED', 'اعتمد هامش الربح المنخفض مع السبب قبل تقديم العرض.');
   };
-  const commands = new Set(['quotation.create','quotation.draft.save','quotation.present','quotation.client.change',
+  const commands = new Set([...PREVIEW_WORKSHOP_COMMANDS,'quotation.create','quotation.draft.save','quotation.present','quotation.client.change',
     'quotation.reject','quotation.revise','quotation.clone','quotation.approve','sales.payment.collect',
     'workshop.delivery.confirm','workshop.shipment.finance','finance.catalog.save','finance.catalog.initialize',
     'directory.client.archive','inventory.material.archive','payroll.employee.archive']);
   function execute(db, op, profile) {
     const { command: cmd, envelope: env, payload: p = {} } = op;
     if (!commands.has(cmd)) unsupported();
+    if (PREVIEW_WORKSHOP_COMMANDS.has(cmd)) return applyPreviewWorkshop({db,cmd,env,p,profile,uuid,now,fail,reason,checkVersion});
     admin(profile);
     const entityId = env.entityId;
     const quote = () => {
@@ -249,9 +251,15 @@ export function createPreviewContracts({ getState, commit, uuid, now, calculateU
       const doc = nextNumber(db.invoices, 'document_number', 'INV-P-');
       const items = structuredClone(source.items || [{ description: source.item_description, quantity: source.quantity,
         unit_price_piasters: Math.round(total / Number(source.quantity || 1)) }]);
-      const production = items.map(i => ({ id: uuid(), description: i.description, required: i.quantity, quantity: i.quantity }));
+      const production = items.map(i => ({ id: uuid(), description: i.description, required: i.quantity, quantity: i.quantity, good:0 }));
+      const previewProducts=(source.unified_pricing?.products||[]).map((product,index)=>({
+        itemId:production[index]?.id,materials:(product.materials||[]).map((m,mi)=>({ ...structuredClone(m),
+          grid:structuredClone(source.unified_calculation?.products?.[index]?.grids?.find(g=>g.materialIndex===mi)?.grid || null) }))
+      }));
       db.workshopOrders.unshift({ id: woId, display_number: woNum, status: 'queued', version: 1, employee_id: null,
-        invoice_id: invId, quotation_id: q.id, production_items: production,
+        invoice_id: invId, quotation_id: q.id, production_items: production, previewProducts,
+        previewEstimatedCostPiasters:source.unified_calculation?.estimatedCostPiasters ?? null,
+        previewEstimatedMaterialPiasters:(source.unified_calculation?.products||[]).reduce((s,x)=>s+Number(x.materialActualPiasters||0),0),
         accepted_scope: { itemDescription: source.item_description, quantity: items.reduce((s,i) => s + Number(i.quantity), 0), stageNames: ['design','cut','assembly','finishing','packaging'] } });
       db.invoices.unshift({ id: invId, client_id: c.id, client_name: c.name, quotation_id: q.id, work_order_id: woId,
         source: 'workshop_quote', document_number: doc, status: deposit === total ? 'paid' : deposit ? 'partially_paid' : 'issued',
@@ -498,6 +506,7 @@ export function createPreviewContracts({ getState, commit, uuid, now, calculateU
           'workshop.shipment.finance':'workshop_shipment', 'finance.catalog.save':'account_catalog',
           'finance.catalog.initialize':'account_catalog', 'directory.client.archive':'client',
           'inventory.material.archive':'material', 'payroll.employee.archive':'employee' };
+        for (const command of PREVIEW_WORKSHOP_COMMANDS) types[command]=command==='workshop.material-issue.reconcile'?'workshop_material_issue':'workshop_order';
         const expectedType = types[op.command] || (op.command.startsWith('quotation.') ? types.quotation : null);
         if (expectedType && env.entityType !== expectedType) fail('SYNC_ENVELOPE_INVALID', 'نوع السجل لا يطابق العملية.', 400);
         const current = getState();

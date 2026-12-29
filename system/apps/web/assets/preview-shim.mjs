@@ -325,9 +325,10 @@ function sanitizeWorkshopOrderForRole(order, role) {
   const scope = order.accepted_scope || {};
   return {
     id: order.id, display_number: order.display_number, status: order.status, version: order.version,
-    employee_id: order.employee_id, employee_name: order.employee_name,
+    employee_id: order.employee_id, employee_name: order.employee_name, received_at:order.received_at,
+    manufacturing_started_at:order.manufacturing_started_at, previewStages:order.previewStages,
     production_items: (order.production_items || []).map(i => ({
-      id: i.id, description: i.description, required: i.required, quantity: i.quantity
+      id: i.id, description: i.description, required: i.required, quantity: i.quantity, good:i.good||0
     })),
     accepted_scope: {
       itemDescription: scope.itemDescription,
@@ -343,6 +344,14 @@ const contracts = createPreviewContracts({
   uuid, now: nowIso, calculateUnifiedQuote, calculateSheetQuote, mappingPolicy: ACCOUNT_MAPPING_POLICY
 });
 window.madarPreviewMode = true;
+// The image is generated locally for the preview and never represents a real uploaded file.
+window.madarPreviewQualityImage = (fileId,orderId) => {
+  const profile=getActiveProfile(),order=db.workshopOrders.find(o=>o.id===orderId);
+  const file=(db.previewQualityEvidence||[]).find(f=>f.id===fileId && f.orderId===orderId && f.synthetic);
+  if(!file || !order || !(profile.role==='admin'||profile.role==='operations' && order.employee_id===profile.employeeId))
+    throw new Error('صورة المعاينة غير متاحة لهذا الدور.');
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="220" viewBox="0 0 480 220"><rect width="480" height="220" fill="#e5eaf0"/><rect x="80" y="40" width="320" height="110" rx="3" fill="#b6d4de" stroke="#31586b" stroke-width="5"/><rect x="100" y="60" width="280" height="70" fill="#e5eaf0" stroke="#31586b" stroke-width="2"/><text x="240" y="190" text-anchor="middle" font-size="18" fill="#31586b">SYNTHETIC QUALITY SAMPLE</text></svg>');
+};
 window.madarPreviewCheck = (command, payload = {}) => {
   if (!contracts.supports(command) || (command === 'quotation.clone' && payload.priceMode === 'current' &&
       !db.quotations.find(q=>q.id===payload.sourceQuotationId)?.unified_pricing?.products) ||
@@ -366,7 +375,7 @@ async function route(url, method = 'GET', rawBody = null) {
   }
   const operationsReads = new Set(['/api/v3/health','/api/v3/setup/status','/api/v3/auth/me',
     '/api/v3/dashboard/overview','/api/v3/dashboard/layouts','/api/v3/v5/overview','/api/v3/search',
-    '/api/v3/workshop/orders/admin','/api/v3/inventory/overview','/api/v3/inventory/offcuts',
+    '/api/v3/workshop/orders/admin','/api/v3/inventory/overview','/api/v3/inventory/offcuts','/api/v3/files/links',
     '/api/v3/v2-screens/technician','/api/v3/v2-screens/notifications']);
   const repReads = new Set(['/api/v3/health','/api/v3/setup/status','/api/v3/auth/me',
     '/api/v3/dashboard/overview','/api/v3/dashboard/layouts','/api/v3/v5/overview','/api/v3/search',
@@ -708,6 +717,16 @@ async function route(url, method = 'GET', rawBody = null) {
     if (denied) return denied;
     return json({ invoices: db.invoices });
   }
+  const statementMatch=/^\/api\/v3\/sales\/customers\/([^/]+)\/statement$/.exec(path);
+  if(statementMatch && method==='GET') {
+    const denied=requireAdminRole(profile);if(denied)return denied;
+    const client=db.clients.find(c=>c.id===decodeURIComponent(statementMatch[1]));
+    if(!client)return errJson('NOT_FOUND','العميل غير موجود.',404);
+    const invoices=db.invoices.filter(i=>i.client_id===client.id && !['cancelled','reversed'].includes(i.status));
+    const sum=key=>invoices.reduce((s,i)=>s+Number(i[key]||0),0);
+    return json({client,invoices,totals:{invoicedPiasters:sum('total_piasters'),paidPiasters:sum('paid_piasters'),
+      refundedPiasters:0,remainingPiasters:sum('remaining_piasters')}});
+  }
   if (path === '/api/v3/sales/overdue') {
     const denied = requireAdminRole(profile);
     if (denied) return denied;
@@ -732,7 +751,13 @@ async function route(url, method = 'GET', rawBody = null) {
       treasury: { inflowPiasters: fin.treasuryInPiasters, outflowPiasters: fin.treasuryOutPiasters, netMovementPiasters: fin.treasuryNetPiasters },
       receivables: { invoicedPiasters: fin.invoiceTotalPiasters, allocatedPiasters: fin.invoicePaidPiasters, remainingPiasters: fin.receivablesPiasters, customerCreditPiasters: 0 },
       costCenters: [{ name: 'الورشة والتصنيع', revenuePiasters: fin.invoiceTotalPiasters, expensePiasters: fin.treasuryOutPiasters, allocatedAdminPiasters: 50000, profitBeforeAdminPiasters: fin.invoiceTotalPiasters - fin.treasuryOutPiasters, profitAfterAdminPiasters: fin.invoiceTotalPiasters - fin.treasuryOutPiasters - 50000, profitMarginPercent: 85, profitMarginAfterAdminPercent: 78 }],
-      orderProfitability: [{ displayNumber: 'WO-2026-101', status: 'in_progress', revenuePiasters: 1000000, directCostPiasters: 350000, directProfitPiasters: 650000, profitMarginPercent: 65 }]
+      orderProfitability: [ ...db.workshopOrders.filter(o=>o.previewFinalCost).map(o=>{
+        const inv=db.invoices.find(i=>i.id===o.invoice_id),revenue=Number(inv?.total_piasters||0)-Number(inv?.tax_piasters||0);
+        const cost=Number(o.previewFinalCost.piasters),profit=revenue-cost;
+        return {displayNumber:o.display_number,status:o.status,revenuePiasters:revenue,directCostPiasters:cost,
+          directProfitPiasters:profit,profitMarginPercent:revenue?Number((profit/revenue*100).toFixed(2)):0,
+          estimatedCostPiasters:o.previewFinalCost.estimatedPiasters};
+      }),{ displayNumber: 'WO-2026-101', status: 'in_progress', revenuePiasters: 1000000, directCostPiasters: 350000, directProfitPiasters: 650000, profitMarginPercent: 65 }]
     });
   }
 
@@ -770,7 +795,7 @@ async function route(url, method = 'GET', rawBody = null) {
       custodySettlements: [],
       offcuts: admin ? db.offcuts : db.offcuts.map(({ id, materialId, width, length, remainingArea, quality, status }) => ({ id, materialId, width, length, remainingArea, quality, status })),
       offcutCutConfirmations: [],
-      recentStockMovements: [],
+      recentStockMovements: admin ? (db.previewStockMovements||[]) : [],
       recentCustodyMovements: [],
       references: { truncated: {}, materials: safeMaterials, warehouses: db.warehouses,
         employees: admin ? db.employees : [], maintenanceOrders: [],
@@ -860,7 +885,16 @@ async function route(url, method = 'GET', rawBody = null) {
       achievement: { month: db.meta.month, configured: true, salesTargetPiasters: '150000000', billedSalesPiasters: kpi.netWorkshopSalesPiasters, collectedCashPiasters: String(fin.invoicePaidPiasters), salesAchievementPercent: kpi.achievementPercent, collectionAchievementPercent: Number(((fin.invoicePaidPiasters / 150000000) * 100).toFixed(2)), fixedExpenseBudgetPiasters: '50000000', actualExpensesPiasters: String(fin.treasuryOutPiasters), expenseUsagePercent: Number(((fin.treasuryOutPiasters / 50000000) * 100).toFixed(2)), notes: 'بيانات معاينة صناعية' }
     });
   }
-  if (path === '/api/v3/erp/workshop/cost-comparison') return json({ orders: [] });
+  if (path === '/api/v3/erp/workshop/cost-comparison') {
+    const denied=requireAdminRole(profile);if(denied)return denied;
+    return json({orders:db.workshopOrders.filter(o=>o.previewFinalCost).map(o=>({id:o.id,displayNumber:o.display_number,...o.previewFinalCost}))});
+  }
+  if (path === '/api/v3/files/links') {
+    const order=db.workshopOrders.find(o=>o.id===q.get('entityId'));
+    if(q.get('entityType')!=='workshop_order'||!order||!(profile.role==='admin'||profile.role==='operations'&&order.employee_id===profile.employeeId))
+      return errJson('FORBIDDEN','الملفات غير متاحة لهذا الدور.',403);
+    return json({links:(db.previewQualityEvidence||[]).filter(f=>f.orderId===order.id)});
+  }
   if (path === '/api/v3/erp/workshop/job-templates') return json({ templates: [] });
   if (path === '/api/v3/erp/inventory/stock-counts') return json({ counts: [] });
   if (path === '/api/v3/erp/inventory/custody') return json({ accounts: [] });
