@@ -1,5 +1,11 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R15
+
+See [37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md).
+Two guarded offline journeys passed, including the exact multi-product example.
+Browser visual and print layout acceptance remain pending.
+
 ## Latest scoped review — R14
 
 See [36-R14-ACCOUNT-MAPPING-REVIEW.md](36-R14-ACCOUNT-MAPPING-REVIEW.md).

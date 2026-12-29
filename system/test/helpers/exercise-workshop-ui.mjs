@@ -103,6 +103,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
 
   return {
     quote: (id, values) => clickAndSubmit('quote', { 'data-qt-approve': id }, values),
+    quoteExpectFailure:(id,values)=>clickAndSubmit('quote',{'data-qt-approve':id},values,true),
     quoteWithVersions: (id,versions,values) => {
       context.rows=[{id,versions}];
       return clickAndSubmit('quote',{'data-qt-approve':id},values);

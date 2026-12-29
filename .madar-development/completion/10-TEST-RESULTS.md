@@ -1,5 +1,8 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> [R15 offline journey](evidence/local-r15-workshop-journey.log): 2/2 passed.
+> See [R15 review](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md) for scope and limits.
+
 > [R14 focused evidence](evidence/local-r14-account-mapping.log): 5/5 offline
 > tests passed. Guarded inventory and receipt regression passed 5/5, and
 > sales/settlement/payroll regression passed 16/16. See

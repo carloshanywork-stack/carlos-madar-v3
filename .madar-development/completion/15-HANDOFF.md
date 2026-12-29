@@ -1,5 +1,8 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R15 multi-product journey](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md).
+> Visual browser and print layout acceptance remain pending.
+
 > Latest scoped review: [R14 account mapping](36-R14-ACCOUNT-MAPPING-REVIEW.md).
 > Real account approval and visual browser acceptance remain outstanding.
 

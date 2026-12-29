@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 // Exercise the shipped calculation and submit handlers against an injected API.
 // This is a DOM event harness, not browser rendering or visual acceptance.
-export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation,draft=null,clientBranchId=null,estimateApproved=true,expectFailure=false,referencePrice='1000',actualPrice='1000'}) {
+export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation,draft=null,clientBranchId=null,estimateApproved=true,expectFailure=false,referencePrice='1000',actualPrice='1000',scenarioR15=false}) {
   const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
   const clickStart=source.indexOf("form.querySelector('#qt-sheet-calculate').addEventListener");
   const clickEnd=source.indexOf('const updateTotal =',clickStart);
@@ -28,16 +28,16 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
     '#qt-estimate-approval':field('',estimateApproved),'#qt-estimate-reason':field(estimateApproved?'Synthetic owner estimate approval':''),
     '[data-role="err"]':error
   }),addEventListener:(name,fn)=>{events[name]=fn;}};
-  const products=[['a','Frame'],['b','Panel']].map(([key,description])=>({
+    const products=[['a','Frame'],['b','Panel']].map(([key,description])=>({
     dataset:{productKey:key},...select({
       '[data-field="desc"]':field(description),'[data-field="qty"]':field('2'),
       '[data-field="price"]':field(''),'[data-field="discount-kind"]':field('amount'),
-      '[data-field="discount-value"]':field('1'),'[data-field="multiplier"]':field(''),
+      '[data-field="discount-value"]':field(scenarioR15?'0':'1'),'[data-field="multiplier"]':field(''),
       '[data-field="service-cost"]':field('0'),
       '[data-field="pack-lengthMm"]':field('200'),'[data-field="pack-widthMm"]':field('100'),
       '[data-field="pack-heightMm"]':field('20'),
       '[data-field="external-cost"]':field(''),'[data-field="external-charge"]':field(''),
-      '[data-field="sale-override"]':field(''),'[data-field="sale-reason"]':field('')
+      '[data-field="sale-override"]':field(scenarioR15?(key==='a'?'6000':'4000'):''),'[data-field="sale-reason"]':field(scenarioR15?'Synthetic agreed price':'')
     })
   }));
   const materials=[['a','500','500'],['b','250','500']].map(([key,w,l])=>select({
@@ -50,11 +50,15 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
   const roll={dataset:{packRoll:'bubble'},...select({'[data-roll-enabled]':field('',true),
     ...Object.fromEntries(Object.entries({price:'100',usableLengthMm:'10000',usableWidthMm:'300',overlapMm:'0',
       layers:'1',seamAllowanceMm:'0',endCoverageMm:'0'}).map(([key,value])=>['[data-roll-field="'+key+'"]',field(value)]))})};
-  const panel={hidden:false,...select({'#qt-auto-packaging':field('',true),
+  const panel={hidden:false,...select({'#qt-auto-packaging':field('',!scenarioR15),
     '[data-parcel-max="lengthMm"]':field('300'),'[data-parcel-max="widthMm"]':field('150'),
-    '[data-parcel-max="heightMm"]':field('60'),'[data-sheet-cost="overheadPiasters"]':field('')}),
-    querySelectorAll:selector=>selector==='[data-pack-roll]' ? [roll] : []};
+    '[data-parcel-max="heightMm"]':field('60'),'[data-sheet-cost="overheadPiasters"]':field(scenarioR15?'0':''),
+    '[data-sheet-cost="packagingPiasters"]':field('0')}),
+    querySelectorAll:selector=>selector==='[data-pack-roll]' ? [roll] : selector==='[data-sheet-cost]'&&scenarioR15 ?
+      [{dataset:{sheetCost:'shippingCollectedPiasters'},value:'300'},{dataset:{sheetCost:'shippingActualCostPiasters'},value:'200'},
+       {dataset:{sheetCost:'overheadPiasters'},value:'0'}] : []};
   class FormData { get(key) { return {clientId,clientBranchId,displayNumber:'Q-UI-INTEGRATION',validUntil:''}[key]; } }
+  if(scenarioR15) {form.querySelector('#qt-discount-value').value='0';}
   const context={draft,form,itemsHost:{querySelectorAll:()=>products},sheetRows:{querySelectorAll:()=>materials},
     sheetPanel:panel,sheetResult:{},
     sheetRevision:0,appliedSheetPricing:null,appliedSheetUnitPrice:null,appliedSheetTotals:null,

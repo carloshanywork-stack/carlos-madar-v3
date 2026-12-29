@@ -24,6 +24,7 @@ import { mergeClients } from '../../src/maintenance/client-master-service.mjs';
 import { exerciseV5WorkshopUi } from '../helpers/exercise-v5-workshop-ui.mjs';
 import { exerciseShipmentFinanceUi } from '../helpers/exercise-shipment-finance-ui.mjs';
 import { exerciseAccountMappingUi } from '../helpers/exercise-account-mapping-ui.mjs';
+import { allocateCostFromUi, decideCostFromUi } from '../helpers/exercise-workshop-cost-ui.mjs';
 import { getOperationReceipt } from '../../src/sync/operation-receipt-service.mjs';
 import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
 import { createManualOffcut } from '../../src/finance/offcut-service.mjs';
@@ -463,7 +464,7 @@ test('R10 client quote UI: phone history, merge, branch selection and version at
   } finally {await f.pg.close();}
 });
 
-test('Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost', async () => {
+async function runOfflineWorkshopJourney(scenarioR15=false) {
   const f = await setupWorkshopFixture();
   const date = (await f.pg.query("SELECT (NOW() AT TIME ZONE 'Africa/Cairo')::date::text AS day")).rows[0].day;
   let uiToken = f.adminToken;
@@ -582,7 +583,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     await run(f.adminPrincipal,'workshop.material-purchase.create','workshop_material_purchase',secondPurchaseId,{
       materialId:secondMaterialId,quantity:'2',unit:'sheet',totalPiasters:'200000',purchaseDate:date,paidFrom:'treasury',reason:'Synthetic MDF purchase'
     });
-    await exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,
+    await exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,scenarioR15,
       apiRequest:async (path,options)=>{
         const response=await callApi(f.handler,'POST',path,f.adminToken,JSON.parse(options.body));
         assert.equal(response.statusCode,200,response.body);
@@ -600,11 +601,21 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       JOIN cost_snapshots s ON s.id=qv.selected_cost_snapshot_id WHERE q.id=$1`,[quoteId])).rows[0];
     const beforePrice=await quoteSnapshot();
     const initialCalculation=beforePrice.input_snapshot.calculation;
+    if(scenarioR15) observed('quote-calculate-save','admin','Two products and materials saved with reviewed price overrides');
     assert.equal(initialCalculation.products.length,2);
-    assert.ok(BigInt(initialCalculation.products[0].packagingPiasters)>0n);
-    assert.ok(BigInt(initialCalculation.products[0].overheadPiasters)>0n);
-    assert.ok(BigInt(initialCalculation.products[0].lineDiscountPiasters)>0n);
-    assert.ok(BigInt(initialCalculation.quoteDiscountPiasters)>0n);
+    if(scenarioR15) {
+      assert.equal(initialCalculation.workshopSalesKpiPiasters,'1000000');
+      assert.equal(initialCalculation.shippingCollectedPiasters,'30000');
+      assert.equal(initialCalculation.shippingActualCostPiasters,'20000');
+      assert.equal(initialCalculation.shippingTaxable,false);
+      assert.equal(initialCalculation.taxPiasters,'140000');
+      assert.equal(initialCalculation.grandTotalWithTaxPiasters,'1170000');
+    } else {
+      assert.ok(BigInt(initialCalculation.products[0].packagingPiasters)>0n);
+      assert.ok(BigInt(initialCalculation.products[0].overheadPiasters)>0n);
+      assert.ok(BigInt(initialCalculation.products[0].lineDiscountPiasters)>0n);
+      assert.ok(BigInt(initialCalculation.quoteDiscountPiasters)>0n);
+    }
     assert.ok(BigInt(initialCalculation.taxPiasters)>0n);
     await run(f.adminPrincipal,'inventory.reference-price.set','material_price',randomUUID(),{
       materialId,unit:'sheet',pricePiasters:120000,reason:'Updated reference'
@@ -612,12 +623,13 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const afterPrice=await quoteSnapshot();
     assert.notEqual(afterPrice.selected_cost_snapshot_id,beforePrice.selected_cost_snapshot_id);
     assert.equal(afterPrice.input_snapshot.unifiedPricing.products[0].materials[0].referenceUnitPricePiasters,'120000');
-    assert.notEqual(afterPrice.input_snapshot.calculation.netSaleBeforeTaxPiasters,beforePrice.input_snapshot.calculation.netSaleBeforeTaxPiasters);
+    if(!scenarioR15) assert.notEqual(afterPrice.input_snapshot.calculation.netSaleBeforeTaxPiasters,beforePrice.input_snapshot.calculation.netSaleBeforeTaxPiasters);
     const listed=await callApi(f.handler,'GET','/api/v3/sales/quotations',f.adminToken);
     assert.equal(listed.statusCode,200,listed.body);
     const listedQuote=JSON.parse(listed.body).quotations.find(q=>q.id===quoteId);
     assert.equal(listedQuote.material_price_change.newTotalPiasters,afterPrice.input_snapshot.calculation.netSaleBeforeTaxPiasters);
-    await run(f.adminPrincipal,'quotation.present','quotation',quoteId,{quotationId:quoteId});
+    if(scenarioR15) await ui.quoteAction('present',{id:quoteId});
+    else await run(f.adminPrincipal,'quotation.present','quotation',quoteId,{quotationId:quoteId});
     await run(f.adminPrincipal,'inventory.reference-price.set','material_price',randomUUID(),{
       materialId,unit:'sheet',pricePiasters:130000,reason:'Second reference update'
     });
@@ -629,16 +641,28 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal(notice[0].payload.pricePreserved,true);
     const cashBefore=(await f.pg.query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries")).rows[0].n;
     const tooMuch=String((BigInt(afterPrice.input_snapshot.calculation.grandTotalWithTaxPiasters)/100n)+1000n);
-    const refused=(await f.dispatch(f.adminPrincipal,[op('quotation.approve','quotation',quoteId,{quotationId:quoteId,depositEgp:tooMuch})])).results[0];
-    assert.equal(refused.response?.status,'rejected',JSON.stringify(refused));
+    if(scenarioR15) {
+      await ui.quoteExpectFailure(quoteId,{depositEgp:tooMuch,depositExemptionReason:''});
+      assert.equal(lastUiResponse.status,'rejected');
+    } else {
+      const refused=(await f.dispatch(f.adminPrincipal,[op('quotation.approve','quotation',quoteId,{quotationId:quoteId,depositEgp:tooMuch})])).results[0];
+      assert.equal(refused.response?.status,'rejected',JSON.stringify(refused));
+    }
     assert.equal((await f.pg.query('SELECT COUNT(*)::int AS n FROM workshop_orders w JOIN quote_versions v ON v.id=w.approved_quote_version_id WHERE v.quotation_id=$1',[quoteId])).rows[0].n,0);
     assert.equal((await f.pg.query('SELECT status FROM quotations WHERE id=$1',[quoteId])).rows[0].status,'presented');
     assert.equal((await f.pg.query("SELECT COUNT(*)::int AS n FROM invoices")).rows[0].n,0);
     assert.equal((await f.pg.query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries")).rows[0].n,cashBefore);
-    await ui.quote(quoteId, { depositEgp: '100', depositExemptionReason: '' });
+    const depositPiasters=scenarioR15?300000:10000;
+    await ui.quote(quoteId, { depositEgp: scenarioR15?'3000':'100', depositExemptionReason: '' });
     const converted = lastUiResponse.details;
     const orderId = converted.workOrderId, invoiceId = converted.invoiceId;
     assert.ok(orderId && invoiceId);
+    if(scenarioR15) {
+      const deposit=(await f.pg.query(`SELECT i.total_piasters::text AS total,
+        COALESCE((SELECT SUM(a.amount_piasters) FROM payment_allocations a WHERE a.invoice_id=i.id),0)::text AS paid
+        FROM invoices i WHERE i.id=$1`,[invoiceId])).rows[0];
+      assert.equal(deposit.total,'1170000');assert.equal(deposit.paid,'300000');
+    }
     observed('quote-approve','admin','Converted quotation to order and invoice with deposit');
     const deniedFinance=await callApi(f.handler,'GET','/api/v3/sales/invoices',f.workerToken);
     assert.equal(deniedFinance.statusCode,403);
@@ -673,9 +697,10 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
           sourcePurchaseId:purchase,sourceQuantity:'0.1',workshopOrderId:orderId,reason:'Reusable acrylic remainder'
         });
       }
-      await run(f.adminPrincipal,'workshop.material-cost.allocate','workshop_material_cost_allocation',randomUUID(),{
-        purchaseId:purchase,workshopOrderId:orderId,quantity:(planned-remainder).toFixed(4),allocationDate:date,reason:'Synthetic actual consumption and loss'
-      });
+      const allocation={purchaseId:purchase,workshopOrderId:orderId,quantity:(planned-remainder).toFixed(4),allocationDate:date,reason:'Synthetic actual consumption and loss'};
+      if(scenarioR15) await allocateCostFromUi((command,type,payload)=>run(f.adminPrincipal,command,type,randomUUID(),JSON.parse(JSON.stringify(payload))),purchase,
+        {workshopOrderId:orderId,quantity:allocation.quantity,allocationDate:date,costCenterId:'',reason:allocation.reason});
+      else await run(f.adminPrincipal,'workshop.material-cost.allocate','workshop_material_cost_allocation',randomUUID(),allocation);
       await ui.order('issue-reconcile', issue.id, 1, {
         consumed:(planned-remainder-scrap).toFixed(4),scrap:String(scrap),returned:'0',offcutIds:hasRemainder ? offcutId : '',reason:'Synthetic reconciliation'
       });
@@ -762,7 +787,8 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     observed('deliver','admin','Partial delivery rejected; one full delivery, replay deduplicated and worker denied');
     const invoice = (await f.pg.query("SELECT total_piasters::text AS total,tax_piasters::text AS tax,status FROM invoices WHERE id=$1",[invoiceId])).rows[0];
     assert.equal(invoice.status,'partially_paid');
-    const remaining = Number(invoice.total)-10000;
+    const remaining = Number(invoice.total)-depositPiasters;
+    if(scenarioR15) {assert.equal(Number(invoice.total),1170000);assert.equal(remaining,870000);}
     const fresh=await callApi(f.handler,'GET','/api/v3/sales/overdue',f.adminToken);
     assert.equal(JSON.parse(fresh.body).invoices.some(row=>row.id===invoiceId),false);
     // Advance the synthetic delivery date to exercise aging without waiting.
@@ -778,7 +804,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal(aging.remainingPiasters,remaining);
     await ui.collect(clientId,'Synthetic journey customer',invoiceId,date,(remaining+100)/100,false,true);
     assert.equal(lastUiResponse.status,'rejected');
-    assert.equal(Number((await f.pg.query('SELECT COALESCE(SUM(amount_piasters),0) AS n FROM payment_allocations WHERE invoice_id=$1',[invoiceId])).rows[0].n),10000);
+    assert.equal(Number((await f.pg.query('SELECT COALESCE(SUM(amount_piasters),0) AS n FROM payment_allocations WHERE invoice_id=$1',[invoiceId])).rows[0].n),depositPiasters);
     await ui.collect(clientId, 'Synthetic journey customer', invoiceId, date, remaining / 100, true);
     assert.equal(lastUiResponse.status, 'applied');
     assert.equal(lastUiResponse.duplicate,true);
@@ -794,21 +820,29 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     const document=await callApi(f.handler,'GET','/api/v3/sales/invoices/'+invoiceId+'/document',f.adminToken);
     assert.equal(document.statusCode,200,document.body);
     assert.equal(JSON.parse(document.body).totalPiasters,Number(invoice.total));
+    if(scenarioR15) for(const path of ['/api/v3/sales/quotations/'+quoteId+'/pdf','/api/v3/sales/invoices/'+invoiceId+'/pdf','/api/v3/sales/customers/'+clientId+'/statement/pdf']) {
+      const pdf=await callApi(f.handler,'GET',path,f.adminToken);
+      assert.equal(pdf.statusCode,200,pdf.body.slice(0,200));assert.equal(pdf.rawBody.subarray(0,4).toString(),'%PDF');
+    }
+    if(scenarioR15) observed('print-documents','admin','Quotation, invoice and customer statement PDF endpoints returned PDF');
     const comparison=async()=>(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:orderId})).orders[0];
     const provisional=await comparison();
     assert.equal(provisional.profitState,'provisional');
-    assert.ok(BigInt(provisional.estimatedOverheadPiasters)>0n);
+    if(!scenarioR15) assert.ok(BigInt(provisional.estimatedOverheadPiasters)>0n);
     const missing=(await f.dispatch(f.adminPrincipal,[op('workshop.cost.decide','workshop_order',orderId,{
       workshopOrderId:orderId,action:'finalized',reason:'Missing allocation'
     })])).results[0];
     assert.equal(missing.response?.status,'rejected');
-    await run(f.adminPrincipal,'workshop.cost.decide','workshop_order',orderId,{
+    if(scenarioR15) await decideCostFromUi((command,type,id,payload)=>run(f.adminPrincipal,command,type,id,JSON.parse(JSON.stringify(payload))),
+      {workshopOrderId:orderId,action:'finalized',reason:'Synthetic final review',allocatedOverhead:'123.45',shippingCost:'200'});
+    else await run(f.adminPrincipal,'workshop.cost.decide','workshop_order',orderId,{
       workshopOrderId:orderId,action:'finalized',reason:'Synthetic final review',allocatedOverheadPiasters:12345,shippingCostPiasters:0
     });
     const final=await comparison();
+    if(scenarioR15) observed('cost-finalize','admin','Cost review form saved final overhead and shipping cost');
     assert.equal(final.profitState,'final');
     assert.equal(final.allocatedOverheadPiasters,'12345');
-    assert.equal(BigInt(final.actualTotalCostPiasters),BigInt(final.postedDirectCostPiasters)+12345n);
+    assert.equal(BigInt(final.actualTotalCostPiasters),BigInt(final.postedDirectCostPiasters)+12345n+(scenarioR15?20000n:0n));
     assert.equal(BigInt(final.actualProfitPiasters),BigInt(invoice.total)-BigInt(invoice.tax)-BigInt(final.actualTotalCostPiasters));
     const totals = (await f.pg.query(`SELECT
       (SELECT status FROM invoices WHERE id=$1) AS invoice_status,
@@ -833,6 +867,7 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
     assert.equal(finance.status,'ok',finance.error ?? '');
     const issuedKpi=(await f.pg.query(`SELECT snapshot->>'workshopSalesKpiPiasters' AS value
       FROM invoice_versions WHERE invoice_id=$1 ORDER BY version DESC LIMIT 1`,[invoiceId])).rows[0].value;
+    if(scenarioR15) {assert.equal(issuedKpi,'1000000');observed('command-center','admin','Issued product KPI excludes shipping and tax');}
     assert.equal(finance.data.workshopTargetKpi.netWorkshopSalesPiasters,issuedKpi);
     const previous=await callApi(f.handler,'GET','/api/v3/dashboard/command-center?month=2026-11',f.adminToken);
     assert.equal(JSON.parse(previous.body).sources.finance.data.workshopTargetKpi.netWorkshopSalesPiasters,'0');
@@ -850,9 +885,12 @@ test('Offline workshop journey: mixed materials, deposit, issue reconciliation, 
       workshopOrderId:orderId,action:'reopened',reason:'Review allocation'
     });
     assert.equal((await smart()).overheadBasisSource,'monthly-budget-estimate');
+    if(scenarioR15) console.log('R15_EFFECTS '+JSON.stringify({products:10000,shipping:300,shippingCost:200,tax:1400,total:11700,deposit:3000,finalCollection:8700,kpi:10000,observed:effects}));
     console.log('R1_EFFECTS '+JSON.stringify(effects));
   } finally { await f.pg.close(); }
-});
+}
+test('Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost',()=>runOfflineWorkshopJourney());
+test('R15 multi-product UI journey: shipping, tax, deposit, collection and KPI',()=>runOfflineWorkshopJourney(true));
 
 test('R12 workshop changes, carrier delivery and partial complaint persist their separate effects',async()=>{
   const f=await setupWorkshopFixture();
