@@ -3,6 +3,7 @@ import { getPricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { DomainError } from '../core/api-errors.mjs';
 import { revalueStoredOffcuts } from './inventory-revaluation-service.mjs';
 import { ACCOUNT_MAPPING_KEYS } from './account-catalog-service.mjs';
+import { ACCOUNT_MAPPING_POLICY } from './account-mapping-policy.mjs';
 import { getAttendancePolicy } from '../payroll/attendance-approval-service.mjs';
 import { evaluateAttendanceDay, reconcileAttendanceImport } from '../payroll/attendance-service.mjs';
 import { assertActiveFileLink } from '../files/file-link-service.mjs';
@@ -897,7 +898,9 @@ export async function getV5WorkflowsOverview(db, principal) {
     accountCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_type,parent_id,active,is_fixed_expense FROM accounts ORDER BY code') : [],
     expenseCatalog: isAdmin ? await safeQuery('SELECT id,code,name,account_id,active,is_fixed FROM expense_categories ORDER BY code') : [],
     accountMappings: isAdmin ? await safeQuery('SELECT mapping_key,account_id,approved FROM account_mappings ORDER BY mapping_key').then(rows =>
-      [...rows, ...ACCOUNT_MAPPING_KEYS.filter(key => !rows.some(row => row.mapping_key === key)).map(key => ({mapping_key:key,account_id:null,approved:false}))]) : [],
+      [...rows, ...ACCOUNT_MAPPING_KEYS.filter(key => !rows.some(row => row.mapping_key === key)).map(key => ({mapping_key:key,account_id:null,approved:false}))]
+        .filter(row=>Object.hasOwn(ACCOUNT_MAPPING_POLICY,row.mapping_key))
+        .map(row=>({...row,label:ACCOUNT_MAPPING_POLICY[row.mapping_key].label,requiredType:ACCOUNT_MAPPING_POLICY[row.mapping_key].type}))) : [],
     attendancePolicies: isAdmin ? await safeQuery('SELECT scope_key,employee_id,work_date::text AS work_date,shift_start,shift_end,grace_minutes,rest_day FROM attendance_policies ORDER BY scope_key') : [],
     attendanceCalendar: isAdmin ? await safeQuery('SELECT scope_key,employee_id,rule_kind,work_date::text AS work_date,weekday,active,reason FROM attendance_calendar_rules ORDER BY scope_key') : [],
     materialQualityReviews: canOps ? await safeQuery(`SELECT id,purchase_id,offcut_id,quantity::text AS quantity,

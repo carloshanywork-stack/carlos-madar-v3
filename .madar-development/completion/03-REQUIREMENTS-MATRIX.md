@@ -7,6 +7,7 @@
 > [R11 merge and quotation actions](33-R11-CLIENT-MERGE-QUOTE-ACTIONS-REVIEW.md) records the newer scoped evidence for D063/064, D066–069 and D072/073.
 > [R12 workshop change and delivery](34-R12-WORKSHOP-CHANGE-DELIVERY-REVIEW.md) records the current scoped evidence and remaining limits for D013/016/017/028/094–097.
 > [R13 shipment finance](35-R13-SHIPMENT-FINANCE-REVIEW.md) adds scoped local evidence for D095–097 and negative price changes.
+> [R14 account mapping](36-R14-ACCOUNT-MAPPING-REVIEW.md) adds scoped local evidence for D008 and D057. Browser and owner acceptance remain pending.
 
 > Generated directly from `.madar-development/MADAR-V3-STANDALONE-PROMPT-V5.md` and actual workspace verification on 2026-12-27.
 > Readiness states are strictly separated: `CODE IMPLEMENTED`, `VERIFIED LOCALLY`, `VERIFIED IN ISOLATED BROWSER`, `VERIFIED ON VERCEL` (PENDING — no local CLI/auth), `VERIFIED ON PHYSICAL DEVICE` (BLOCKED — no device), `OWNER ACCEPTED` (PENDING).
@@ -22,7 +23,7 @@
 | D005 | 04 | `system/src/finance/inventory-valuation.mjs; v5-persistence-service.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D006 | 12A | `system/src/payroll/attendance-service.mjs; v5-persistence-service.mjs; v5-workflows.mjs` | YES (`payroll_adjustments`) | YES (sync op) | YES | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (DB + API + UI wired) |
 | D007 | 09 | `system/src/finance/open-period.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D008 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D008 | 09 | `system/src/finance/account-catalog-service.mjs; account-mapping-policy.mjs; v5-workflows.mjs` | YES | YES | YES | YES | PARTIAL | NO | NO | N/A | R14 starter catalog and reviewed mapping verified in synthetic DOM; owner and browser pending |
 | D009 | 02 | `system/src/auth/sessions.mjs` | YES | PARTIAL | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
 | D010 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D011 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | YES | YES | YES | YES | NO | N/A | VERIFIED IN ISOLATED BROWSER |
@@ -71,7 +72,7 @@
 | D054 | 08 | `system/src/workshop/work-order-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D055 | 09 | `system/src/finance/open-period.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D056 | 02 | `system/src/` | PARTIAL | PENDING | PENDING | YES | YES | NO | NO | N/A | VERIFIED LOCALLY (UI/full E2E pending) |
-| D057 | 09 | `system/src/finance/treasury-service.mjs; sales-invoice-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
+| D057 | 09 | `system/src/finance/account-mapping-policy.mjs; account-catalog-service.mjs; operation-engine.mjs; app.mjs` | YES | YES | YES | YES | PARTIAL | NO | NO | N/A | R14 carrier, valuation and payroll retries verified locally; other posting paths and real mappings remain subject to review |
 | D058 | 06 | `system/src/workshop/unified-pricing-engine.mjs; sheet-quote-pricing.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |
 | D059 | 08 | `system/src/core/v54-policy-enforcement.mjs` | YES (guard) | N/A | N/A | YES | YES (RBAC unit) | NO | NO | N/A | VERIFIED LOCALLY (unit guard) |
 | D060 | 11 | `system/src/dashboard/command-center-service.mjs` | PARTIAL | PENDING | PENDING | YES | PARTIAL | NO | NO | N/A | PARTIAL / NEEDS END-TO-END |

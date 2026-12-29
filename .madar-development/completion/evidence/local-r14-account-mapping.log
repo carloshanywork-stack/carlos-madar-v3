@@ -1,0 +1,46 @@
+R13_EFFECTS ["negative change credited once after both approvals","receipt linked to cash allocation; reversal protected","carrier expense and payable separate from partial payments","approved compensation affects profit once; partial receipts and reversals reconcile","roles, duplicates, limits and balanced journals verified"]
+✔ R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit (5687.1873ms)
+R14_STOCK_EFFECTS missing and wrong mappings blocked; gain and loss posted once without changing cash or prior lines
+✔ R14 stock valuation mapping review preserves history and posts each adjustment once (3231.8181ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9934.9461
+
+
+R14_PAYROLL_EFFECTS missing mapping rejected; reviewed UI approval and new retry posted once
+✔ R14 payroll mapping review blocks posting then allows one new approval (4377.8889ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4809.4477
+
+
+✔ R14 mapping rejection opens the selected account settings for admin only (13.7975ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 156.6021
+
+
+✔ Starter accounts remain unapproved until reviewed and categories require an expense account (4008.8157ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4421.1069

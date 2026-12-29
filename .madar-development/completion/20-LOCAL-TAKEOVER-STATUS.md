@@ -1,5 +1,13 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R14
+
+See [36-R14-ACCOUNT-MAPPING-REVIEW.md](36-R14-ACCOUNT-MAPPING-REVIEW.md).
+The focused offline run passed 5/5, inventory/receipt regression 5/5 and
+sales/settlement/payroll regression 16/16. The synthetic control inventory
+records 34/759 observed effects.
+Real account approval and visual browser acceptance remain outstanding.
+
 ## Latest scoped review — R13
 
 See [35-R13-SHIPMENT-FINANCE-REVIEW.md](35-R13-SHIPMENT-FINANCE-REVIEW.md).

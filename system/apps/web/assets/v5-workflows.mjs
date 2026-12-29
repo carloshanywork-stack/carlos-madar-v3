@@ -98,7 +98,7 @@ export function attachGlobalSearchResults(form, input, { apiRequest, onSelectRes
   });
 }
 
-export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, uploadLinkedFile, profile, onNotify, initialTab = null, quotationId = null }) {
+export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, uploadLinkedFile, profile, onNotify, initialTab = null, initialMappingKey = null, quotationId = null }) {
   if (!container) return;
   const isAdmin = profile?.role === 'admin';
   const canOps = isAdmin || profile?.role === 'operations';
@@ -163,6 +163,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
     catalogs: { materials: [], clients: [], employees: [], workshopOrders: [] }
   };
   let activeTab = initialTab || (isAdmin ? 'pricing' : 'changes');
+  let selectedMapping=initialMappingKey;
   let autosaveTimer = null;
 
   const getCatalogs = () => cachedOverview.catalogs || { materials: [], clients: [], employees: [], workshopOrders: [] };
@@ -1504,9 +1505,13 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
       <label><span>تصنيف المصروف لكل الفترات</span><select name="fixedClass" class="input"><option value="">حسب الحساب / غير مصنف</option><option value="fixed">ثابت</option><option value="variable">متغير</option></select></label>
       <label><input name="active" type="checkbox" checked> نشط</label><button class="button button-primary">حفظ البند</button></form>
       <form id="mapping-save" class="form-grid"><h3>اعتماد ربط الحسابات</h3>
-      <label><span>نوع الحركة</span><select name="mappingKey" class="input" required><option value="">اختر</option>${mappings.map((m) => `<option value="${esc(m.mapping_key)}">${esc(m.mapping_key)} · ${m.approved ? 'معتمد' : 'للمراجعة'}</option>`).join('')}</select></label>
-      <label><span>الحساب</span><select name="accountId" class="input" required>${accountOptions((a) => a.active)}</select></label>
-      <label><input name="approved" type="checkbox"> اعتماد الربط</label><button class="button button-primary">حفظ الربط</button></form>`;
+      <label><span>نوع الحركة</span><select name="mappingKey" class="input" required><option value="">اختر</option>${mappings.map((m) => `<option value="${esc(m.mapping_key)}">${esc(m.label)} · ${m.approved ? 'معتمد' : 'للمراجعة'}</option>`).join('')}</select></label>
+      <p id="mapping-current" class="muted"></p>
+      <label><span>الحساب النشط من النوع المطلوب</span><select name="accountId" class="input" required><option value="">اختر الحساب</option></select></label>
+      <label><input name="reviewed" type="checkbox"> راجعت الحساب ونوعه والربط الحالي</label>
+      <label><input name="approved" type="checkbox"> اعتماد الربط للترحيل</label>
+      <label><span>سبب التغيير أو الاعتماد</span><input name="reason" class="input" maxlength="500"></label>
+      <button class="button button-primary">حفظ الربط</button></form>`;
     const bind = (selector, handler) => bodyEl.querySelector(selector).addEventListener('submit', async (event) => {
       event.preventDefault();
       try {
@@ -1529,10 +1534,19 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
       cf.active.checked = c?.active ?? true; cf.code.readOnly = Boolean(c);
       cf.fixedClass.value = c?.is_fixed == null ? '' : c.is_fixed ? 'fixed' : 'variable';
     });
-    mf.mappingKey.addEventListener('change', () => {
+    const updateMapping=() => {
       const m = mappings.find((x) => x.mapping_key === mf.mappingKey.value);
-      mf.accountId.value = m?.account_id || ''; mf.approved.checked = m?.approved ?? false;
-    });
+      mf.accountId.innerHTML=accountOptions(a=>a.active&&a.account_type===m?.requiredType);
+      mf.accountId.value=m?.account_id||'';
+      mf.reviewed.checked=false;mf.approved.checked=false;mf.reason.value='';
+      const current=accounts.find(a=>a.id===m?.account_id);
+      bodyEl.querySelector('#mapping-current').textContent=m?
+        `النوع المطلوب: ${m.requiredType==='asset'?'أصول':m.requiredType==='liability'?'التزامات':m.requiredType==='revenue'?'إيرادات':'مصروفات'} · الربط الحالي: ${current?current.code+' · '+current.name:'غير محدد'} · ${m.approved?'معتمد':'غير معتمد'}`:'';
+    };
+    mf.mappingKey.addEventListener('change',updateMapping);
+    mf.accountId.addEventListener('change',()=>{mf.reviewed.checked=false;mf.approved.checked=false;});
+    if(selectedMapping && mappings.some(m=>m.mapping_key===selectedMapping)) mf.mappingKey.value=selectedMapping;
+    selectedMapping=null;updateMapping();
     bind('#account-save', (f) => ({id:f.accountId.value,payload:{kind:'account',id:f.accountId.value || undefined,
       code:f.code.value,name:f.entryName.value,accountType:f.accountType.value,parentId:f.parentId.value || null,active:f.active.checked,
       isFixedExpense:f.accountType.value!=='expense' || f.fixedClass.value==='' ? null : f.fixedClass.value==='fixed'}}));
@@ -1540,7 +1554,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
       code:f.code.value,name:f.entryName.value,accountId:f.accountId.value,active:f.active.checked,
       isFixed:f.fixedClass.value === '' ? null : f.fixedClass.value === 'fixed'}}));
     bind('#mapping-save', (f) => ({id:f.accountId.value,payload:{kind:'mapping',mappingKey:f.mappingKey.value,
-      accountId:f.accountId.value,approved:f.approved.checked}}));
+      accountId:f.accountId.value,approved:f.approved.checked,reviewed:f.reviewed.checked,reason:f.reason.value.trim()}}));
     bodyEl.querySelector('#accounts-init').addEventListener('click', async () => {
       try {
         await submitOp('finance.catalog.initialize','account_catalog',makeUuid(),{});

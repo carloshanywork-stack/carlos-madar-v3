@@ -1,9 +1,10 @@
 import { DomainError } from '../core/api-errors.mjs';
+import { ACCOUNT_MAPPING_POLICY } from '../finance/account-mapping-policy.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const RESULT_STATES = new Set(['applied', 'pending_admin', 'conflict', 'rejected']);
 
-function projectReceipt(row) {
+function projectReceipt(row,principal) {
   const response = row.response;
   if (!response || typeof response !== 'object' || Array.isArray(response)
       || !UUID_RE.test(response.operationId ?? '')
@@ -34,6 +35,9 @@ function projectReceipt(row) {
   if (typeof response.errorCode === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(response.errorCode)) {
     result.errorCode = response.errorCode;
   }
+  if(principal.role==='admin' && response.errorCode==='FINANCE_ACCOUNT_MAPPING_REQUIRED' &&
+    typeof response.mappingKey==='string' && Object.hasOwn(ACCOUNT_MAPPING_POLICY,response.mappingKey))
+    {result.mappingKey=response.mappingKey;result.mappingLabel=ACCOUNT_MAPPING_POLICY[response.mappingKey].label;}
 
   return Object.freeze({
     operationId: row.operation_id,
@@ -67,5 +71,5 @@ export async function getOperationReceipt(db, principal, operationId) {
   if (row.operation_state !== row.result_state) {
     throw new DomainError('OPERATION_RECEIPT_UNAVAILABLE', 503, 'إيصال العملية غير مكتمل. حاول تاني بعد شوية.', { retryable: true });
   }
-  return projectReceipt(row);
+  return projectReceipt(row,principal);
 }

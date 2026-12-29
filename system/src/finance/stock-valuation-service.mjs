@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
+import { accountMappingRequired } from './account-mapping-policy.mjs';
 
 export async function lockMaterialValuation(tx, materialId) {
   await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`madar_v3_material_valuation:${materialId}`]);
@@ -21,7 +22,8 @@ export async function postStockValuation(tx, actor, id) {
   const delta = BigInt(row.delta_piasters);
   const inventory = await approvedAccount(tx,'inventory_materials','asset');
   const offset = await approvedAccount(tx,delta > 0n ? 'inventory_revaluation_gain' : 'inventory_revaluation_loss',delta > 0n ? 'revenue' : 'expense');
-  if (!inventory || !offset) return { status:'pending_mapping', entityVersion:1 };
+  if (!inventory || !offset) return { status:'pending_mapping', entityVersion:1,
+    mappingKey:!inventory?'inventory_materials':delta>0n?'inventory_revaluation_gain':'inventory_revaluation_loss' };
   const period = await ensureOpenAccountingPeriod(tx, new Date(row.valued_at).toISOString().slice(0,10), actor.userId);
   const journal = randomUUID(), amount = (delta < 0n ? -delta : delta).toString();
   await tx.query(`INSERT INTO journal_entries (id,period_id,source_type,source_id,event_id,status,occurred_at,posted_at,posted_by,description)
@@ -36,7 +38,7 @@ export async function postStockValuation(tx, actor, id) {
 
 export async function requestPostStockValuation(tx, actor) {
   const result = await postStockValuation(tx, actor, actor.entityId);
-  if (result.status === 'pending_mapping') throw new DomainError('FINANCE_ACCOUNT_MAPPING_REQUIRED',409,'اربط حسابات فروق التقييم واعتمدها أولًا.');
+  if (result.status === 'pending_mapping') throw accountMappingRequired(result.mappingKey);
   return result;
 }
 
@@ -49,8 +51,9 @@ export async function postOffcutValuation(tx, actor, id, requireMapping = false)
   const asset=await approvedAccount(tx,'inventory_offcuts','asset');
   const offset=await approvedAccount(tx,delta>0n?'inventory_revaluation_gain':'inventory_revaluation_loss',delta>0n?'revenue':'expense');
   if (!asset || !offset) {
-    if (requireMapping) throw new DomainError('FINANCE_ACCOUNT_MAPPING_REQUIRED',409,'اربط حسابات البواقي وفروق التقييم واعتمدها أولًا.');
-    return {status:'pending_mapping'};
+    const mappingKey=!asset?'inventory_offcuts':delta>0n?'inventory_revaluation_gain':'inventory_revaluation_loss';
+    if (requireMapping) throw accountMappingRequired(mappingKey);
+    return {status:'pending_mapping',mappingKey};
   }
   const period=await ensureOpenAccountingPeriod(tx,new Date(row.revalued_at).toISOString().slice(0,10),actor.userId);
   const journal=randomUUID(), amount=(delta<0n?-delta:delta).toString();

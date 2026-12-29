@@ -1,5 +1,5 @@
 R12_EFFECTS ["change: price fixed before customer and owner approval, linked invoice and scope, replay deduplicated","carrier: saved cost and collection declaration, no cash posting","complaint: linked photo, role denial, repair cost and partial refund reflected on original","cancellation: purchased stock retained, paid amount refunded once, invoice cancelled"]
-✔ R12 workshop changes, carrier delivery and partial complaint persist their separate effects (5007.8408ms)
+✔ R12 workshop changes, carrier delivery and partial complaint persist their separate effects (5404.7518ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -7,4 +7,4 @@ R12_EFFECTS ["change: price fixed before customer and owner approval, linked inv
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6338.5654
+ℹ duration_ms 6734.1574

@@ -1,3 +1,4 @@
+import { accountMappingRequired } from '../finance/account-mapping-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { reviseAdvanceSchedule } from './advance-revision-service.mjs';
@@ -66,7 +67,7 @@ export async function decideEmployeeExit(tx,actor,input) {
       WHERE m.mapping_key IN ('treasury_cash','employee_advances') AND m.approved AND a.active AND a.account_type='asset'
       FOR SHARE OF m,a`)).rows;
     const cash=accounts.find(a=>a.mapping_key==='treasury_cash')?.id, advance=accounts.find(a=>a.mapping_key==='employee_advances')?.id;
-    if (!cash || !advance) throw new DomainError('FINANCE_ACCOUNT_MAPPING_REQUIRED',409,'اربط حساب الخزنة والسلف المعتمدين أولًا.');
+    if (!cash || !advance) throw accountMappingRequired(!cash?'treasury_cash':'employee_advances');
     const receiptDate=(await tx.query("SELECT to_char(NOW() AT TIME ZONE 'Africa/Cairo','YYYY-MM-DD') AS date")).rows[0].date;
     const period=await ensureOpenAccountingPeriod(tx,receiptDate,actor.userId), journal=randomUUID();
     await tx.query(`INSERT INTO journal_entries (id,period_id,source_type,source_id,event_id,status,occurred_at,posted_at,posted_by,description)

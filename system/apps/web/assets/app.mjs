@@ -944,12 +944,15 @@ function renderActiveSectionSafely() {
         prefs: 'تخصيص أعمدة الجداول'
       };
       const initTab = state.v5InitialTab || null;
+      const initialMappingKey = state.v5MappingKey || null;
       state.v5InitialTab = null;
+      state.v5MappingKey = null;
       updateBreadcrumb(['إدارة التسعير والعمليات', tabNames[initTab] || 'لوحة العمليات']);
       return renderV5WorkflowsPanel(content, {
         apiRequest,
         uploadLinkedFile,
         initialTab: initTab,
+        initialMappingKey,
         submitOp: async (...args) => {
           const out = await submitV3SyncOperation(...args);
           if (args[0] === 'ui.table-pref.save') state.tablePrefsCache = null;
@@ -3008,7 +3011,7 @@ function renderInventoryTab() {
       button.textContent = `ترحيل فرق ${row.materialCode} · ${row.warehouseCode}`;
       button.addEventListener('click', async () => {
         button.disabled = true;
-        try { await submitV3SyncOperation(row.kind === 'offcut' ? 'inventory.offcut-valuation.post' : 'inventory.valuation.post', 'stock_valuation', row.id, {}); await loadInventoryOverview(); }
+        try { await submitV3SyncOperation(row.kind === 'offcut' ? 'inventory.offcut-valuation.post' : 'inventory.valuation.post', 'stock_valuation', row.id, {}, null, null, button); await loadInventoryOverview(); }
         catch (error) { showToast(error.message || 'تعذر ترحيل فرق التقييم.'); button.disabled = false; }
       }); host.append(button);
     }
@@ -3956,6 +3959,8 @@ async function pushOperation(command, entityType, payload, operationContext) {
   });
   const response = result.results?.[0]?.response;
   if (!response || response.status !== 'applied') {
+    if(response?.errorCode==='FINANCE_ACCOUNT_MAPPING_REQUIRED' && response.mappingKey)
+      showAccountMappingReview(response.mappingKey,response.mappingLabel);
     const error = new Error(response?.errorCode ? `تعذر حفظ العملية: ${response.errorCode}` : 'تعذر حفظ العملية.');
     error.operationRejected = true;
     throw error;
@@ -7178,7 +7183,25 @@ async function renderHealthCenterConsole() {
 }
 
 
-async function submitV3SyncOperation(command, entityType, entityId, payload, baseVersion = null, retryEnvelope = null) {
+function showAccountMappingReview(mappingKey,mappingLabel,anchor=null) {
+  if(state.profile?.role!=='admin'||typeof mappingKey!=='string'||!/^[a-z][a-z0-9_]{1,63}$/.test(mappingKey)) return;
+  const active=document.activeElement, modal=active?.closest('.modal-card');
+  const host=anchor?.parentElement||modal||active?.closest('form')?.parentElement||document.querySelector('#main-content');
+  if(!host) return;
+  host.querySelector('[data-account-mapping-review]')?.remove();
+  const banner=document.createElement('div');banner.dataset.accountMappingReview='true';banner.className='status-banner';
+  banner.setAttribute('role','alert');
+  const message=document.createElement('span');message.textContent='الحركة لم تُرحّل. راجع ربط '+(typeof mappingLabel==='string'?mappingLabel.slice(0,120):'الحساب المطلوب')+' من دليل الحسابات ثم أعد المحاولة. ';
+  const link=document.createElement('button');link.type='button';link.className='button button-quiet';link.textContent='فتح ربط الحساب المطلوب';
+  link.addEventListener('click',()=>{
+    state.v5InitialTab='accounts';state.v5MappingKey=mappingKey;
+    modal?.closest('.modal-backdrop')?.remove();
+    void openResolvedSection('v5-workflows');
+  });
+  banner.append(message,link);if(anchor) anchor.before(banner);else host.prepend(banner);
+}
+
+async function submitV3SyncOperation(command, entityType, entityId, payload, baseVersion = null, retryEnvelope = null, reviewAnchor = null) {
   const result = await apiRequest('/api/v3/sync/push', {
     method: 'POST',
     body: JSON.stringify({
@@ -7203,6 +7226,10 @@ async function submitV3SyncOperation(command, entityType, entityId, payload, bas
   const response = first.response;
   if (!response || response.status === 'rejected' || response.status === 'conflict' || response.error || (response.status && response.status !== 'applied')) {
     const error = new Error(response?.error?.message || response?.message || response?.errorCode || 'لم تُقبل العملية من الخادم.');
+    if(response?.errorCode==='FINANCE_ACCOUNT_MAPPING_REQUIRED' && response.mappingKey) {
+      error.mappingKey=response.mappingKey;
+      showAccountMappingReview(response.mappingKey,response.mappingLabel,reviewAnchor);
+    }
     error.definitiveRejection = response?.status === 'rejected' || response?.status === 'conflict';
     throw error;
   }

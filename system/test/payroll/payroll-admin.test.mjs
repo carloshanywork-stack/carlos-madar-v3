@@ -6,6 +6,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { randomUUID } from 'node:crypto';
 import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import { exercisePayrollRecoveryUi } from '../helpers/exercise-payroll-recovery-ui.mjs';
+import { exerciseAccountMappingUi } from '../helpers/exercise-account-mapping-ui.mjs';
+import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
 import { exerciseAttendanceApprovalUi } from '../helpers/exercise-attendance-approval-ui.mjs';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
@@ -65,6 +67,43 @@ async function withSyntheticPayroll(callback) {
     await callback({pg,target,send});
   } finally { await pg.close(); }
 }
+
+test('R14 payroll mapping review blocks posting then allows one new approval',async()=>{
+  await withSyntheticPayroll(async({pg,target,send})=>{
+    const run=randomUUID();
+    assert.equal((await send('payroll.run.prepare','payroll_run',run,{month:'2026-12'})).status,'applied');
+    const acct=(await pg.query("SELECT account_id FROM account_mappings WHERE mapping_key='payroll_expense'")).rows[0].account_id;
+    await pg.query("UPDATE account_mappings SET approved=FALSE WHERE mapping_key='payroll_expense'");
+    const snapshot=async()=>({
+      journals:(await pg.query('SELECT COUNT(*)::int AS n FROM journal_entries')).rows[0].n,
+      cash:(await pg.query("SELECT COALESCE(SUM(CASE WHEN direction='in' THEN amount_piasters ELSE -amount_piasters END),0)::text AS n FROM treasury_entries WHERE status='posted'")).rows[0].n,
+      run:(await pg.query('SELECT status FROM payroll_runs WHERE id=$1',[run])).rows[0].status
+    });
+    const before=await snapshot(), failedId=randomUUID();
+    const failed=await send('payroll.run.approve','payroll_run',run,{payrollRunId:run},failedId);
+    assert.equal(failed.errorCode,'FINANCE_ACCOUNT_MAPPING_REQUIRED');
+    assert.equal(failed.mappingKey,'payroll_expense');assert.equal(failed.mappingLabel,'مصروف الرواتب');
+    assert.deepEqual(await snapshot(),before);
+    const overview=await getV5WorkflowsOverview(pg,target.principal);
+    const submit=async(command,type,id,payload)=>{
+      const r=await send(command,type,id,payload);
+      if(r.status!=='applied') throw new Error(r.errorCode);return r;
+    };
+    const noReview=await exerciseAccountMappingUi(overview,submit,{key:'payroll_expense',accountId:acct,reviewed:false});
+    assert.equal(noReview,'ACCOUNT_MAPPING_REVIEW_REQUIRED');
+    assert.deepEqual(await snapshot(),before);
+    assert.equal(await exerciseAccountMappingUi(overview,submit,{key:'payroll_expense',accountId:acct}),'تم حفظ دليل الحسابات.');
+    assert.equal((await send('payroll.run.approve','payroll_run',run,{payrollRunId:run},failedId)).errorCode,'FINANCE_ACCOUNT_MAPPING_REQUIRED');
+    const retryId=randomUUID();
+    for(let i=0;i<2;i++) assert.equal((await send('payroll.run.approve','payroll_run',run,{payrollRunId:run},retryId)).status,'applied');
+    assert.equal((await pg.query("SELECT COUNT(*)::int AS n FROM journal_entries WHERE source_type='payroll_run' AND source_id=$1",[run])).rows[0].n,1);
+    const audit=(await pg.query("SELECT after_data FROM audit_log WHERE action='finance.catalog.update' AND after_data->>'mappingKey'='payroll_expense'")).rows;
+    assert.equal(audit.length,1);assert.equal(audit[0].after_data.reviewed,true);
+    const restricted=await getV5WorkflowsOverview(pg,{...target.principal,role:'operations'});
+    assert.deepEqual(restricted.accountMappings,[]);assert.deepEqual(restricted.accountCatalog,[]);
+    console.log('R14_PAYROLL_EFFECTS missing mapping rejected; reviewed UI approval and new retry posted once');
+  });
+});
 
 test('zero net is approved once without a cash voucher, including concurrent attempts',async()=>{
   await withSyntheticPayroll(async({pg,target,send})=>{

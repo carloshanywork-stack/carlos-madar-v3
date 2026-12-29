@@ -162,9 +162,9 @@ test('Starter accounts remain unapproved until reviewed and categories require a
     const mapping = (await w.db.query("SELECT account_id,approved FROM account_mappings WHERE mapping_key='inventory_disposal_loss'")).rows[0];
     assert.equal(mapping.approved,false);
     await w.db.transaction((tx) => saveAccountCatalogEntry(tx,{...actor,operationId:randomUUID()},
-      {kind:'mapping',mappingKey:'inventory_disposal_loss',accountId:mapping.account_id,approved:true}));
+      {kind:'mapping',mappingKey:'inventory_disposal_loss',accountId:mapping.account_id,approved:true,reviewed:true,reason:'Reviewed synthetic account'}));
     await assert.rejects(() => w.db.transaction((tx) => saveAccountCatalogEntry(tx,{...actor,operationId:randomUUID()},
-      {kind:'mapping',mappingKey:'treasury_cash',accountId:mapping.account_id,approved:true})), e => e.code === 'ACCOUNT_TYPE_MISMATCH');
+      {kind:'mapping',mappingKey:'treasury_cash',accountId:mapping.account_id,approved:true,reviewed:true,reason:'Reviewed synthetic account'})), e => e.code === 'ACCOUNT_TYPE_MISMATCH');
     const category = randomUUID();
     await w.db.transaction((tx) => saveAccountCatalogEntry(tx,{...actor,entityId:category,operationId:randomUUID()},
       {kind:'category',code:'RENT',name:'إيجار',accountId:mapping.account_id,active:true,isFixed:true}));

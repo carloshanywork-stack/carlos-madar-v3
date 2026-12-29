@@ -1,3 +1,4 @@
+import { accountMappingRequired } from '../finance/account-mapping-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
@@ -361,7 +362,7 @@ async function approvedAccount(tx, mappingKey, expectedType) {
   `, [mappingKey]);
   const account = result.rows[0];
   if (!account || account.account_type !== expectedType) {
-    throw new DomainError('FINANCE_ACCOUNT_MAPPING_REQUIRED', 409, 'تعيين حساب محاسبي معتمد مطلوب قبل اعتماد كشف الأجر.');
+    throw accountMappingRequired(mappingKey);
   }
   return account.id;
 }

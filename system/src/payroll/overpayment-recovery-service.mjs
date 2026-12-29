@@ -1,3 +1,4 @@
+import { accountMappingRequired } from '../finance/account-mapping-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
@@ -8,7 +9,7 @@ function fail(code, message) { throw new DomainError(code,409,message); }
 async function account(tx,key,type) {
   const row=(await tx.query(`SELECT a.id FROM account_mappings m JOIN accounts a ON a.id=m.account_id
     WHERE m.mapping_key=$1 AND m.approved AND a.active AND a.account_type=$2 FOR SHARE OF m,a`,[key,type])).rows[0];
-  if (!row) fail('FINANCE_ACCOUNT_MAPPING_REQUIRED','اربط الحساب المحاسبي المعتمد لتسوية الراتب أولًا.');
+  if (!row) throw accountMappingRequired(key);
   return row.id;
 }
 async function journal(tx,actor,period,source,id,debit,credit,amount,date) {

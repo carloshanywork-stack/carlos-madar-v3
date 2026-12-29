@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { ACCOUNT_MAPPING_POLICY } from '../finance/account-mapping-policy.mjs';
 
 const APPS = new Set(['web', 'windows', 'rep-android', 'admin-android']);
 const ROLES = new Set(['admin', 'operations', 'rep']);
@@ -122,7 +123,9 @@ async function priorResult(db, principal, envelope, payloadHash) {
       || prior.receipt_result_state !== prior.operation_state || prior.operation_state !== prior.response.status) {
     throw new DomainError('OPERATION_RECEIPT_MISSING', 503, 'إيصال العملية لسه مش جاهز. حاول تاني بنفس المعرّف.', { retryable: true });
   }
-  return Object.freeze({ ...prior.response, duplicate: true });
+  const response={...prior.response,duplicate:true};
+  if(principal.role!=='admin') {delete response.mappingKey;delete response.mappingLabel;}
+  return Object.freeze(response);
 }
 
 export async function assertServerPrincipal(db, principal) {
@@ -239,7 +242,10 @@ export async function applyOperation(db, principal, envelope, payload, requiredP
       const errorCode = typeof error.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(error.code)
         ? error.code
         : 'BUSINESS_RULE_REJECTED';
-      handlerResult = { status: 'rejected', errorCode };
+      const mappingKey=error.details?.mappingKey;
+      handlerResult = { status: 'rejected', errorCode,
+        ...(principal.role==='admin' && errorCode==='FINANCE_ACCOUNT_MAPPING_REQUIRED' &&
+          typeof mappingKey==='string' && Object.hasOwn(ACCOUNT_MAPPING_POLICY,mappingKey) ? {mappingKey} : {}) };
     }
 
     let response;
@@ -271,7 +277,10 @@ export async function applyOperation(db, principal, envelope, payload, requiredP
         JSON.stringify(handlerResult.currentValue), JSON.stringify(handlerResult.proposedValue)]);
       response = responseFor(envelope, 'conflict', { conflictId, currentVersion: handlerResult.currentVersion });
     } else {
-      response = responseFor(envelope, 'rejected', { errorCode: handlerResult.errorCode });
+      response = responseFor(envelope, 'rejected', { errorCode: handlerResult.errorCode,
+        ...(principal.role==='admin' && handlerResult.errorCode==='FINANCE_ACCOUNT_MAPPING_REQUIRED' &&
+          typeof handlerResult.mappingKey==='string' && Object.hasOwn(ACCOUNT_MAPPING_POLICY,handlerResult.mappingKey) ? {mappingKey:handlerResult.mappingKey,
+          mappingLabel:ACCOUNT_MAPPING_POLICY[handlerResult.mappingKey].label} : {}) });
     }
 
     await tx.query('UPDATE sync_operations SET state=$2, result=$3::jsonb WHERE operation_id=$1', [envelope.operationId, response.status, JSON.stringify(response)]);

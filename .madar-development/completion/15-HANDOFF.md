@@ -1,5 +1,8 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R14 account mapping](36-R14-ACCOUNT-MAPPING-REVIEW.md).
+> Real account approval and visual browser acceptance remain outstanding.
+
 > Latest scoped review: [R13 shipment finance](35-R13-SHIPMENT-FINANCE-REVIEW.md).
 > Continue from the actual main checkout. Preserve untracked handoff files.
 > No server, network, persistent DB, push or deployment is authorized here.

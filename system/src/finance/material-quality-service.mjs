@@ -1,3 +1,4 @@
+import { accountMappingRequired } from './account-mapping-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
@@ -121,7 +122,7 @@ export async function decideMaterialQuality(db, actor, input) {
       const getAccount = async (key, type) => {
         const a = (await tx.query(`SELECT a.id FROM account_mappings m JOIN accounts a ON a.id=m.account_id
           WHERE m.mapping_key=$1 AND m.approved=TRUE AND a.active=TRUE AND a.account_type=$2 FOR SHARE OF m,a`, [key,type])).rows[0];
-        if (!a) throw new DomainError('FINANCE_ACCOUNT_MAPPING_REQUIRED',409,'راجع تعيين الحسابات قبل اعتماد الهالك.');
+        if (!a) throw accountMappingRequired(key);
         return a.id;
       };
       const debit = await getAccount('inventory_disposal_loss','expense');

@@ -23,6 +23,8 @@ import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-se
 import { mergeClients } from '../../src/maintenance/client-master-service.mjs';
 import { exerciseV5WorkshopUi } from '../helpers/exercise-v5-workshop-ui.mjs';
 import { exerciseShipmentFinanceUi } from '../helpers/exercise-shipment-finance-ui.mjs';
+import { exerciseAccountMappingUi } from '../helpers/exercise-account-mapping-ui.mjs';
+import { getOperationReceipt } from '../../src/sync/operation-receipt-service.mjs';
 import { getV5WorkflowsOverview } from '../../src/finance/v5-persistence-service.mjs';
 import { createManualOffcut } from '../../src/finance/offcut-service.mjs';
 import { cancelWorkshopOrderWithSettlement } from '../../src/workshop/work-order-service.mjs';
@@ -1068,13 +1070,20 @@ test('R13 shipment receipt, carrier settlement and compensation preserve cash, d
     await submit('sales.payment.collect','payment',paymentId,{clientId:f.clientId,receivedDate:day,amountPiasters:10000,
       allocations:[{invoiceId,amountPiasters:10000}]});
     const initialCash=await cash();
+    const overview=()=>getV5WorkflowsOverview(f.pg,f.adminPrincipal);
+    const missingCarrier=(await f.dispatch(f.adminPrincipal,[op('workshop.shipment.finance','workshop_shipment',delivery,{
+      kind:'cost_approve',amountPiasters:3000,reason:'Missing carrier mapping'
+    })])).results[0].response;
+    assert.equal(missingCarrier.errorCode,'FINANCE_ACCOUNT_MAPPING_REQUIRED');
+    assert.equal(missingCarrier.mappingKey,'carrier_shipping_expense');
+    assert.equal(missingCarrier.mappingLabel,'مصروف شركة الشحن');
     for(const [key,type] of [['carrier_shipping_expense','expense'],['carrier_payable','liability'],
       ['carrier_compensation_receivable','asset'],['carrier_compensation_income','revenue']]) {
       const acct=randomUUID();
       await f.pg.query('INSERT INTO accounts(id,code,name,account_type,active,created_at) VALUES($1,$2,$2,$3,TRUE,NOW())',[acct,key,type]);
-      await f.pg.query('INSERT INTO account_mappings(id,mapping_key,account_id,approved,updated_at) VALUES($1,$2,$3,TRUE,NOW())',[randomUUID(),key,acct]);
+      const msg=await exerciseAccountMappingUi(await overview(),submit,{key,accountId:acct});
+      assert.equal(msg,'تم حفظ دليل الحسابات.');
     }
-    const overview=()=>getV5WorkflowsOverview(f.pg,f.adminPrincipal);
     const uiAction=async(kind,values={})=>{
       const o=await overview();
       assert.ok(o.shipmentFinance.some(s=>s.delivery_id===delivery),JSON.stringify(o.shipmentFinance));
@@ -1232,5 +1241,70 @@ test('R13 cancellation releases a reserved offcut once and rolls back on failure
     assert.equal((await scalar("SELECT COUNT(*)::int AS n FROM audit_log WHERE action='inventory.offcut.release' AND entity_id IN (SELECT id FROM offcut_allocations WHERE workshop_order_id=$1)",[id])).n,1);
     assert.equal((await scalar('SELECT status FROM invoices WHERE id=$1',[invoiceId])).status,'cancelled');
     console.log('R13_CANCEL_EFFECTS reserved offcut released once; rollback preserves reservation, value and invoice');
+  } finally {await f.pg.close();}
+});
+
+test('R14 stock valuation mapping review preserves history and posts each adjustment once',async()=>{
+  const f=await setupWorkshopFixture(),material=randomUUID(),warehouse=randomUUID(),gainId=randomUUID(),lossId=randomUUID(),inventoryId=randomUUID(),inactive=randomUUID();
+  const query=async(sql,args=[])=>(await f.pg.query(sql,args)).rows;
+  const scalar=async(sql,args=[])=>(await query(sql,args))[0];
+  const send=async(command,type,id,payload,operationId=randomUUID(),principal=f.adminPrincipal)=>{
+    const r=(await f.dispatch(principal,[op(command,type,id,payload,operationId)])).results[0];
+    return r.response??r;
+  };
+  const submit=async(command,type,id,payload)=>{
+    const r=await send(command,type,id,payload);
+    if(r.status!=='applied') throw new Error(JSON.stringify(r));return r;
+  };
+  try {
+    await f.pg.query("INSERT INTO materials(id,code,name,unit,status,created_at,updated_at) VALUES($1,'R14-M','Synthetic stock','piece','active',NOW(),NOW())",[material]);
+    await f.pg.query("INSERT INTO warehouses(id,code,name,kind) VALUES($1,'R14-W','Synthetic warehouse','maintenance_stock')",[warehouse]);
+    for(const [acct,key,type,active] of [[inventoryId,'R14-I','asset',true],[gainId,'R14-G','revenue',true],
+      [lossId,'R14-L','expense',true],[inactive,'R14-X','expense',false]]) {
+      await f.pg.query('INSERT INTO accounts(id,code,name,account_type,active,created_at) VALUES($1,$2,$2,$3,$4,NOW())',[acct,key,type,active]);
+    }
+    const overview=()=>getV5WorkflowsOverview(f.pg,f.adminPrincipal);
+    const map=async(key,accountId)=>assert.equal(await exerciseAccountMappingUi(await overview(),submit,{key,accountId}),'تم حفظ دليل الحسابات.');
+    await map('inventory_materials',inventoryId);
+    const add=async(id,previous,next)=>f.pg.query(`INSERT INTO stock_valuation_adjustments
+      (id,material_id,warehouse_id,source_id,operation_id,quantity,unit_price_piasters,previous_piasters,new_piasters,
+       delta_piasters,valued_at,actor_id,posting_status) VALUES($1,$2,$3,$4,$5,2,1000,$6,$7,$8,NOW(),$9,'pending_mapping')`,
+      [id,material,warehouse,randomUUID(),randomUUID(),previous,next,next-previous,f.adminPrincipal.userId]);
+    const plus=randomUUID(),minus=randomUUID();await add(plus,2000,2800);await add(minus,2800,2400);
+    const snapshot=async()=>({
+      journals:await query("SELECT id,source_id FROM journal_entries ORDER BY id"),
+      lines:await query("SELECT journal_entry_id,account_id,debit_piasters::text AS d,credit_piasters::text AS c FROM journal_lines ORDER BY id"),
+      cash:await query("SELECT id,amount_piasters::text AS n FROM treasury_entries ORDER BY id"),
+      stock:await query("SELECT id,posting_status,journal_id FROM stock_valuation_adjustments ORDER BY id")
+    });
+    const before=await snapshot(),failedId=randomUUID();
+    const failed=await send('inventory.valuation.post','stock_valuation',plus,{},failedId);
+    assert.equal(failed.mappingKey,'inventory_revaluation_gain');assert.deepEqual(await snapshot(),before);
+    const receipt=await getOperationReceipt(f.pg,f.adminPrincipal,failedId);
+    assert.equal(receipt.result.mappingKey,'inventory_revaluation_gain');
+    const restrictedReceipt=await getOperationReceipt(f.pg,{...f.adminPrincipal,role:'operations'},failedId);
+    assert.equal(restrictedReceipt.result.mappingKey,undefined);assert.equal(restrictedReceipt.result.mappingLabel,undefined);
+    for(const wrong of [inventoryId,inactive]) {
+      const r=await send('finance.catalog.save','account_catalog',wrong,{kind:'mapping',mappingKey:'inventory_revaluation_loss',
+        accountId:wrong,approved:true,reviewed:true,reason:'Synthetic mismatch'});
+      assert.equal(r.errorCode,'ACCOUNT_TYPE_MISMATCH');
+    }
+    const denied=await send('finance.catalog.save','account_catalog',gainId,{kind:'mapping',mappingKey:'inventory_revaluation_gain',
+      accountId:gainId,approved:true,reviewed:true,reason:'Unauthorized'},randomUUID(),f.workerPrincipal);
+    assert.equal(denied.status,403);
+    await map('inventory_revaluation_gain',gainId);
+    const retry=randomUUID();
+    for(let i=0;i<2;i++) assert.equal((await send('inventory.valuation.post','stock_valuation',plus,{},retry)).status,'applied');
+    const posted=await snapshot(),oldLines=posted.lines;
+    const missing=await send('inventory.valuation.post','stock_valuation',minus,{});
+    assert.equal(missing.mappingKey,'inventory_revaluation_loss');assert.deepEqual(await snapshot(),posted);
+    await map('inventory_revaluation_loss',lossId);
+    const retryMinus=randomUUID();
+    for(let i=0;i<2;i++) assert.equal((await send('inventory.valuation.post','stock_valuation',minus,{},retryMinus)).status,'applied');
+    const after=await snapshot();
+    assert.equal(after.journals.filter(j=>j.source_id===plus||j.source_id===minus).length,2);
+    assert.ok(oldLines.every(l=>after.lines.some(n=>JSON.stringify(n)===JSON.stringify(l))));
+    assert.deepEqual(after.cash,before.cash);
+    console.log('R14_STOCK_EFFECTS missing and wrong mappings blocked; gain and loss posted once without changing cash or prior lines');
   } finally {await f.pg.close();}
 });

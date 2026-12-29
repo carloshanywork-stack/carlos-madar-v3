@@ -1,3 +1,4 @@
+import { accountMappingRequired } from '../finance/account-mapping-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from '../finance/open-period.mjs';
@@ -217,7 +218,7 @@ async function mappedAccount(tx, key, type) {
     WHERE m.mapping_key=$1 AND m.approved=TRUE AND a.active=TRUE FOR SHARE OF m, a
   `, [key]);
   if (!result.rows[0] || result.rows[0].account_type !== type) {
-    throw new DomainError('FINANCE_ACCOUNT_MAPPING_REQUIRED', 409, 'تعيين حساب محاسبي معتمد مطلوب قبل الحركة.');
+    throw accountMappingRequired(key);
   }
   return result.rows[0].id;
 }

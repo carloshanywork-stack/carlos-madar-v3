@@ -1,3 +1,4 @@
+import { accountMappingRequired } from './account-mapping-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
@@ -9,7 +10,7 @@ const amount=v=>{if(!Number.isSafeInteger(v)||v<=0) fail('SHIPMENT_AMOUNT','ال
 async function mapping(tx,key,type) {
   const r=(await tx.query(`SELECT a.id FROM account_mappings m JOIN accounts a ON a.id=m.account_id
     WHERE m.mapping_key=$1 AND m.approved AND a.active AND a.account_type=$2 FOR SHARE OF m,a`,[key,type])).rows[0];
-  if(!r) fail('FINANCE_ACCOUNT_MAPPING_REQUIRED','اعتمد تعيين الحساب المحاسبي قبل التسوية.');
+  if(!r) throw accountMappingRequired(key);
   return r.id;
 }
 async function period(tx,a) {

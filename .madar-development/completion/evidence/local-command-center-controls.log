@@ -1,6 +1,6 @@
-✔ command center workshop toggle updates visibility, accessibility and remembered state (3.5378ms)
-✔ command center layout selection activates or resets and refreshes (2.1383ms)
-✔ command center customization opens with the active device scope and refresh callback (1.0535ms)
+✔ command center workshop toggle updates visibility, accessibility and remembered state (3.5554ms)
+✔ command center layout selection activates or resets and refreshes (1.9344ms)
+✔ command center customization opens with the active device scope and refresh callback (0.9974ms)
 ℹ tests 3
 ℹ suites 0
 ℹ pass 3
@@ -8,4 +8,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 139.6777
+ℹ duration_ms 149.8094

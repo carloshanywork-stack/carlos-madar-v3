@@ -1,4 +1,4 @@
-✔ sheet toggle loads active materials once and add buttons append their rows (3.2235ms)
+✔ sheet toggle loads active materials once and add buttons append their rows (3.9913ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -6,4 +6,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 134.3355
+ℹ duration_ms 178.5038

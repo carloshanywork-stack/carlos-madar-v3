@@ -1,4 +1,4 @@
-✔ R10 client quote UI: phone history, merge, branch selection and version attachment isolation (6731.5671ms)
+✔ R10 client quote UI: phone history, merge, branch selection and version attachment isolation (5937.3461ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -6,4 +6,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 8183.5728
+ℹ duration_ms 7317.6548

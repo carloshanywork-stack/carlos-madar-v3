@@ -1,20 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
+import { ACCOUNT_MAPPING_POLICY } from './account-mapping-policy.mjs';
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TYPES = new Set(['asset','liability','equity','revenue','expense']);
-const MAPPINGS = Object.freeze({
-  treasury_cash:'asset',primary_bank:'asset',accounts_receivable:'asset',inventory_materials:'asset',
-  workshop_materials_unallocated:'asset',employee_advances:'asset',employee_custody_advances:'asset',
-  sales_tax_payable:'liability',payroll_payable:'liability',main_account_transfer_clearing:'liability',
-  sales_revenue:'revenue',operating_revenue:'revenue',inventory_disposal_gain:'revenue',
-  inventory_revaluation_gain:'revenue',inventory_revaluation_loss:'expense',inventory_offcuts:'asset',
-  payroll_overpayment_receivable:'asset',payroll_correction_offset:'expense',
-  workshop_material_consumption:'expense',payroll_expense:'expense',inventory_disposal_loss:'expense',
-  customer_refunds_payable:'liability',cash_count_gain:'revenue',cash_count_loss:'expense',
-  carrier_shipping_expense:'expense',carrier_payable:'liability',
-  carrier_compensation_receivable:'asset',carrier_compensation_income:'revenue'
-});
+const MAPPINGS = Object.freeze(Object.fromEntries(Object.entries(ACCOUNT_MAPPING_POLICY).map(([key,v])=>[key,v.type])));
 export const ACCOUNT_MAPPING_KEYS = Object.freeze(Object.keys(MAPPINGS));
 const STARTER = Object.freeze([
   ['100','الخزنة الرئيسية','treasury_cash'],['101','البنك','primary_bank'],
@@ -96,13 +86,19 @@ export async function saveAccountCatalogEntry(tx,actor,input) {
   }
   const key = input.mappingKey, accountId = id(input.accountId);
   if (!Object.hasOwn(MAPPINGS,key) || typeof input.approved !== 'boolean') invalid();
+  const reason=String(input.reason??'').trim();
+  if(input.approved && (input.reviewed!==true || reason.length<3 || reason.length>500))
+    throw new DomainError('ACCOUNT_MAPPING_REVIEW_REQUIRED',409,'راجع الحساب المقترح وسجل سبب اعتماد الربط.');
   const account = (await tx.query('SELECT id FROM accounts WHERE id=$1 AND account_type=$2 AND active=TRUE FOR SHARE',[accountId,MAPPINGS[key]])).rows[0];
   if (!account) throw new DomainError('ACCOUNT_TYPE_MISMATCH',409,'الحساب غير نشط أو نوعه غير مناسب للربط.');
+  await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',['madar_v3_account_mapping:'+key]);
   const old = (await tx.query('SELECT * FROM account_mappings WHERE mapping_key=$1 FOR UPDATE',[key])).rows[0] ?? null;
+  if(old?.approved && (input.reviewed!==true || reason.length<3 || reason.length>500))
+    throw new DomainError('ACCOUNT_MAPPING_REVIEW_REQUIRED',409,'راجع الربط المعتمد وسجل سبب تغييره.');
   await tx.query(`INSERT INTO account_mappings (id,mapping_key,account_id,approved,updated_by,updated_at) VALUES ($1,$2,$3,$4,$5,NOW())
     ON CONFLICT (mapping_key) DO UPDATE SET account_id=EXCLUDED.account_id,approved=EXCLUDED.approved,updated_by=EXCLUDED.updated_by,updated_at=NOW()`,
   [old?.id ?? randomUUID(),key,accountId,input.approved,actor.userId]);
-  await audit(tx,actor,'account_mapping',accountId,old,{mappingKey:key,accountId,approved:input.approved});
+  await audit(tx,actor,'account_mapping',accountId,old,{mappingKey:key,accountId,approved:input.approved,reviewed:input.reviewed===true,reason});
   return {status:'applied',entityVersion:1};
 }
 export async function initializeAccountCatalog(tx,actor) {

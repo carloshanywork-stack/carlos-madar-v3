@@ -1,3 +1,4 @@
+import { accountMappingRequired } from './account-mapping-policy.mjs';
 import { randomUUID } from 'node:crypto';
 import { DomainError } from '../core/api-errors.mjs';
 import { ensureOpenAccountingPeriod } from './open-period.mjs';
@@ -89,7 +90,7 @@ async function openPeriod(tx, dateValue) {
 async function mappedAccount(tx, key, type) {
   const result = await tx.query(`SELECT a.id FROM account_mappings m JOIN accounts a ON a.id=m.account_id
     WHERE m.mapping_key=$1 AND m.approved=TRUE AND a.active=TRUE AND a.account_type=$2 FOR SHARE OF m,a`, [key, type]);
-  if (!result.rows[0]) throw new DomainError('FINANCE_ACCOUNT_MAPPING_REQUIRED', 409, 'تعيين الحساب المحاسبي غير متاح أو غير معتمد.');
+  if (!result.rows[0]) throw accountMappingRequired(key);
   return result.rows[0].id;
 }
 
