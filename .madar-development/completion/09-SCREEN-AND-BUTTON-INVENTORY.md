@@ -1,5 +1,9 @@
 # MADAR V3 — Exhaustive Screen & Control Inventory (Dynamic Live Scan)
 
+> R23 preview-only observations are recorded separately in
+> [r23-preview-effect-inventory.json](evidence/r23-preview-effect-inventory.json).
+> They do not increase the real-browser control acceptance count.
+
 > Historical source counts below are superseded for this work by [control-matrix-live.json](evidence/control-matrix-live.json). Its 615 source discoveries include only five observed effects, each limited to the recorded role, theme and viewport. Dynamic controls need further discovery and interaction tests.
 
 *Scanned directly from live `system/apps/web/assets/*.mjs` on 2026-12-27 (NOT historical counts).*

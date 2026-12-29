@@ -2,6 +2,10 @@
 
 ## Current handoff — R22
 
+> [R23 preview compatibility](46-R23-PREVIEW-COMPATIBILITY.md) adds a
+> separate synthetic preview effect inventory and its limits. The main
+> application acceptance statuses remain as recorded in R22.
+
 Start with [00-START-HERE.md](00-START-HERE.md) and
 [44-R22-LOCAL-ACCEPTANCE.md](44-R22-LOCAL-ACCEPTANCE.md). The authoritative
 local requirements are [02-OWNER-DECISIONS.md](02-OWNER-DECISIONS.md) and

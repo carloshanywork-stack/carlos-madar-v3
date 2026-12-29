@@ -1,0 +1,59 @@
+{
+  "mode": "R19 guarded in-process synthetic router and contracts",
+  "file": "test/acceptance/r23-preview-contracts.test.mjs",
+  "counts": {
+    "PASS": 11,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "cases": [
+    {
+      "name": "R23 blocks native transport, unsupported writes and role leaks before changes",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 merge requires confirmation, preserves linked records and rejects collisions atomically",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 previous quote version needs acknowledgement and keeps its original price",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 old and current copies retain distinct prices and reject missing material prices",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 sheet quote uses the shared rounded total and rejects stale inputs",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 unified quote, deposit, final collection and monthly KPI reconcile after reload",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 draft and archive preserve references and reject active stock and missing exit",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 delivery and carrier settlements require approved mappings and never duplicate cash",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 quote totals and shipment receipt allocation preserve tax and cash separately",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 storage failure rolls back and unavailable files never render fake PDFs",
+      "outcome": "PASS"
+    },
+    {
+      "name": "R23 static preview copy graph includes each browser module and no native fetch fallback",
+      "outcome": "PASS"
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "No browser rendering, real upload, PDF, external service, database or network verification."
+  ]
+}

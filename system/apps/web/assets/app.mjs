@@ -238,6 +238,7 @@ async function authorizedFetch(path, options = {}) {
 }
 
 async function downloadInvoicePdf(invoiceId, documentNumber, version) {
+  if (window.madarPreviewMode) throw new Error('إنشاء PDF غير متاح في المعاينة المعزولة.');
   const versionQuery = Number.isSafeInteger(version) && version > 0 ? `?version=${version}` : '';
   const response = await authorizedFetch(`/api/v3/sales/invoices/${encodeURIComponent(invoiceId)}/pdf${versionQuery}`);
   if (!response.ok) {
@@ -367,6 +368,7 @@ async function uploadInvoiceAttachment(file, invoiceId) {
 }
 
 async function uploadLinkedFile(file, entityType, entityId, role) {
+  if (window.madarPreviewMode) throw new Error('رفع الملفات غير متاح في المعاينة المعزولة. لم يُرسل أي ملف.');
   if (!(file instanceof File) || file.size > 50 * 1024 * 1024) throw new Error('حجم الملف يتجاوز الحد المحلي 50 ميجابايت.');
   if (!globalThis.crypto?.subtle) throw new Error('حساب بصمة الملف غير متاح في هذا المتصفح.');
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -480,6 +482,7 @@ async function openInvoiceFilesDialog(invoiceId, documentNumber) {
 }
 
 async function resendInvoiceManually(invoiceId, documentNumber) {
+  if (window.madarPreviewMode) throw new Error('إرسال الفاتورة غير متاح في المعاينة المعزولة. لم يُرسل أي شيء.');
   const result = await apiRequest(`/api/v3/sales/invoices/${encodeURIComponent(invoiceId)}/resend`, { method: 'POST' });
   showToast(`تم تسجيل إعادة إرسال الفاتورة ${documentNumber || result.documentNumber || ''} (إرسال يدوي محلي).`);
   return result;
@@ -7238,6 +7241,7 @@ function showAccountMappingReview(mappingKey,mappingLabel,anchor=null) {
 }
 
 async function submitV3SyncOperation(command, entityType, entityId, payload, baseVersion = null, retryEnvelope = null, reviewAnchor = null) {
+  window.madarPreviewCheck?.(command, payload);
   const result = await apiRequest('/api/v3/sync/push', {
     method: 'POST',
     body: JSON.stringify({
@@ -8171,8 +8175,8 @@ async function renderQuotationsConsole(statusFilter = '') {
         const quote = rows.find((r) => r.id === qId);
         const present = async (lowMarginApproval = null) => {
           await submitV3SyncOperation('quotation.present', 'quotation', qId, { quotationId: qId, ...(lowMarginApproval ? {lowMarginApproval} : {}) });
-          window.open(`/api/v3/sales/quotations/${encodeURIComponent(qId)}/pdf`, '_blank', 'noopener');
-          showToast('تم تقديم العرض. PDF للعرض والمراجعة فقط، دون إنشاء فاتورة أو حركة مالية.');
+          if (!window.madarPreviewMode) window.open(`/api/v3/sales/quotations/${encodeURIComponent(qId)}/pdf`, '_blank', 'noopener');
+          showToast(window.madarPreviewMode ? 'تم تقديم العرض التجريبي. إنشاء PDF غير متاح في المعاينة.' : 'تم تقديم العرض. PDF للعرض والمراجعة فقط، دون إنشاء فاتورة أو حركة مالية.');
           await renderQuotationsConsole(statusFilter);
         };
         if (quote?.unified_calculation?.ownerApprovalRequired && !quote?.low_margin_approval?.approved) {
@@ -8292,7 +8296,7 @@ async function renderQuotationsConsole(statusFilter = '') {
             const payload = { quotationId: qId, depositAmountPiasters };
             if(values.quoteVersionId) {
               payload.quoteVersionId=values.quoteVersionId;
-              if(values.quoteVersionId!==latest?.id) {
+              if(values.quoteVersionId!==latest?.id || quote?.status!=='presented') {
                 if(!window.confirm('العميل وافق على نسخة سابقة. هل تعتمد السعر المتفق عليه بعد مراجعة فروق السعر والتكلفة؟'))
                   throw new Error('لم يتم اعتماد النسخة السابقة.');
                 payload.acknowledgePreviousVersion=true;
@@ -8313,9 +8317,10 @@ async function renderQuotationsConsole(statusFilter = '') {
       });
     });
     content.querySelectorAll('[data-qt-pdf]').forEach((btn) => {
-      btn.addEventListener('click', () => window.open(
-        `/api/v3/sales/quotations/${encodeURIComponent(btn.getAttribute('data-qt-pdf'))}/pdf`, '_blank', 'noopener'
-      ));
+      btn.addEventListener('click', () => {
+        if (window.madarPreviewMode) return showToast('إنشاء PDF غير متاح في المعاينة المعزولة.', true);
+        window.open(`/api/v3/sales/quotations/${encodeURIComponent(btn.getAttribute('data-qt-pdf'))}/pdf`, '_blank', 'noopener');
+      });
     });
     content.querySelectorAll('[data-qt-invoice-pdf]').forEach((btn) => {
       btn.addEventListener('click', async () => {

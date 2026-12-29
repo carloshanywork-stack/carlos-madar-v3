@@ -1424,9 +1424,10 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
       ev.preventDefault();
       const f = ev.currentTarget;
       try {
+        if (!window.confirm('تأكد من دمج العميلين ونقل روابط السجلات إلى العميل الأساسي. هل تعتمد الدمج؟')) return;
         await apiRequest(`/api/v3/clients/${encodeURIComponent(f.targetClientId.value)}/merge`, {
           method: 'POST',
-          body: JSON.stringify({ sourceClientId: f.sourceClientId.value, reason: f.reason.value.trim() })
+          body: JSON.stringify({ sourceClientId: f.sourceClientId.value, reason: f.reason.value.trim(), confirmed:true })
         });
         notify('تم دمج العميلين مع الحفاظ على كامل السجل والمستندات.');
         await loadOverview(); renderMergeTab();

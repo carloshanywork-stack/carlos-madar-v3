@@ -1,0 +1,40 @@
+{
+  "scope": "Synthetic in-process preview router and contracts, not real browser control acceptance",
+  "test": "system/test/acceptance/r23-preview-contracts.test.mjs",
+  "results": "r23-preview-results.json",
+  "effects": [
+    {
+      "path": "quotation.create / draft.save / present / approve",
+      "evidence": ["unified quote, deposit, final collection and monthly KPI reconcile after reload", "sheet quote uses the shared rounded total and rejects stale inputs"],
+      "observed": "Authoritative pricing, tax and shipping separated, invoice and deposit linked, stale inputs rejected"
+    },
+    {
+      "path": "quotation.client.change / revise / clone / approve previous",
+      "evidence": ["previous quote version needs acknowledgement and keeps its original price", "old and current copies retain distinct prices and reject missing material prices"],
+      "observed": "Historical price preserved, current synthetic prices recalculated, prior version requires acknowledgement"
+    },
+    {
+      "path": "directory.client.archive / inventory.material.archive / payroll.employee.archive",
+      "evidence": ["draft and archive preserve references and reject active stock and missing exit"],
+      "observed": "Client history retained and new use rejected, active stock and missing exit block archive",
+      "open": "Employee exit and material settlement are not exercised as completed preview workflows"
+    },
+    {
+      "path": "client merge",
+      "evidence": ["merge requires confirmation, preserves linked records and rejects collisions atomically"],
+      "observed": "Confirmation, transferred references, source history and conflict rollback"
+    },
+    {
+      "path": "workshop.delivery.confirm / workshop.shipment.finance / finance.catalog.save",
+      "evidence": ["delivery and carrier settlements require approved mappings and never duplicate cash", "quote totals and shipment receipt allocation preserve tax and cash separately"],
+      "observed": "Synthetic quality evidence, full delivery, mapping checks, payment bounds, replay and reversal; receipt linking adds no cash",
+      "open": "No real file verification, production completion, or external accounting"
+    },
+    {
+      "path": "dashboard and role-scoped reads / transport",
+      "evidence": ["blocks native transport, unsupported writes and role leaks before changes", "unified quote, deposit, final collection and monthly KPI reconcile after reload", "storage failure rolls back and unavailable files never render fake PDFs"],
+      "observed": "Role denial, assigned directory projection, KPI excluding tax and shipping, no external fetch fallback, storage failure rejection",
+      "open": "No visual browser, device, real network or deployment acceptance"
+    }
+  ]
+}
