@@ -1,9 +1,9 @@
 R12_EFFECTS ["change: price fixed before customer and owner approval, linked invoice and scope, replay deduplicated","carrier: saved cost and collection declaration, no cash posting","complaint: linked photo, role denial, repair cost and partial refund reflected on original","cancellation: purchased stock retained, paid amount refunded once, invoice cancelled"]
-✔ R12 workshop changes, carrier delivery and partial complaint persist their separate effects (5628.986ms)
+✔ R12 workshop changes, carrier delivery and partial complaint persist their separate effects (6118.9283ms)
 R13_EFFECTS ["negative change credited once after both approvals","receipt linked to cash allocation; reversal protected","carrier expense and payable separate from partial payments","approved compensation affects profit once; partial receipts and reversals reconcile","roles, duplicates, limits and balanced journals verified"]
-✔ R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit (4412.8336ms)
+✔ R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit (4272.207ms)
 R13_CANCEL_EFFECTS reserved offcut released once; rollback preserves reservation, value and invoice
-✔ R13 cancellation releases a reserved offcut once and rolls back on failure (3228.8895ms)
+✔ R13 cancellation releases a reserved offcut once and rolls back on failure (3525.7703ms)
 ℹ tests 3
 ℹ suites 0
 ℹ pass 3
@@ -11,4 +11,4 @@ R13_CANCEL_EFFECTS reserved offcut released once; rollback preserves reservation
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 14380.8604
+ℹ duration_ms 14992.4371

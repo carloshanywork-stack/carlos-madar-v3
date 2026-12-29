@@ -1,6 +1,6 @@
-✔ latest purchase revalues remaining stock without rewriting prior issues or reference prices (4458.1189ms)
-✔ cash custody accounts remain independent and rejected or repeated advances do not move money (3021.5642ms)
-✔ cash and material custody keeps treasury, inventory, and consumed cost separate across months (3016.1172ms)
+✔ latest purchase revalues remaining stock without rewriting prior issues or reference prices (4921.293ms)
+✔ cash custody accounts remain independent and rejected or repeated advances do not move money (3347.9211ms)
+✔ cash and material custody keeps treasury, inventory, and consumed cost separate across months (3229.8851ms)
 ℹ tests 3
 ℹ suites 0
 ℹ pass 3
@@ -8,10 +8,10 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 10897.9204
+ℹ duration_ms 11960.1179
 
 
-✔ custody settlement drafts review partial cash/material returns and post once without closing the account (3484.0163ms)
+✔ custody settlement drafts review partial cash/material returns and post once without closing the account (4446.4771ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -19,10 +19,10 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 3859.8063
+ℹ duration_ms 4850.6503
 
 
-✔ financial settlements preserve balances, reject unauthorized and roll back interrupted posting (4476.5966ms)
+✔ financial settlements preserve balances, reject unauthorized and roll back interrupted posting (4616.2769ms)
 ℹ tests 1
 ℹ suites 0
 ℹ pass 1
@@ -30,14 +30,14 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 4870.5985
+ℹ duration_ms 5020.0642
 
 
 R14_PAYROLL_EFFECTS missing mapping rejected; reviewed UI approval and new retry posted once
-✔ R14 payroll mapping review blocks posting then allows one new approval (4251.2215ms)
-✔ zero net is approved once without a cash voucher, including concurrent attempts (3154.7583ms)
-✔ attendance calendar, leave, permission, missing records and approved overtime affect payroll (3119.188ms)
-✔ payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports (8270.3485ms)
+✔ R14 payroll mapping review blocks posting then allows one new approval (4082.922ms)
+✔ zero net is approved once without a cash voucher, including concurrent attempts (3632.9144ms)
+✔ attendance calendar, leave, permission, missing records and approved overtime affect payroll (3003.1407ms)
+✔ payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports (7938.4727ms)
 ℹ tests 4
 ℹ suites 0
 ℹ pass 4
@@ -45,18 +45,18 @@ R14_PAYROLL_EFFECTS missing mapping rejected; reviewed UI approval and new retry
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 19268.8642
+ℹ duration_ms 19090.6873
 
 
 R15_EFFECTS {"products":10000,"shipping":300,"shippingCost":200,"tax":1400,"total":11700,"deposit":3000,"finalCollection":8700,"kpi":10000,"observed":[{"key":"quote-calculate-save","role":"admin","actual":"Two products and materials saved with reviewed price overrides"},{"key":"quote-approve","role":"admin","actual":"Converted quotation to order and invoice with deposit"},{"key":"assign","role":"admin","actual":"Assigned selected employee in workshop order"},{"key":"accept","role":"operations","actual":"Receipt timestamp persisted"},{"key":"start","role":"operations","actual":"Manufacturing started and material issues created"},{"key":"issue-reconcile","role":"admin","actual":"Both material issues reconciled against posted costs"},{"key":"stage","role":"operations","actual":"Five stage completions persisted"},{"key":"complete","role":"operations","actual":"Order entered quality review"},{"key":"quality-photo","role":"admin","actual":"One linked quality image after interrupted upload and link retries"},{"key":"quality","role":"operations","actual":"One quality approval by operations; replay deduplicated"},{"key":"deliver","role":"admin","actual":"Partial delivery rejected; one full delivery, replay deduplicated and worker denied"},{"key":"collect","role":"admin","actual":"Overpayment rejected; lost receipt response retried with identical envelope; worker denied"},{"key":"print-documents","role":"admin","actual":"Quotation, invoice and customer statement PDF endpoints returned PDF"},{"key":"cost-finalize","role":"admin","actual":"Cost review form saved final overhead and shipping cost"},{"key":"command-center","role":"admin","actual":"Issued product KPI excludes shipping and tax"}]}
 R1_EFFECTS [{"key":"quote-calculate-save","role":"admin","actual":"Two products and materials saved with reviewed price overrides"},{"key":"quote-approve","role":"admin","actual":"Converted quotation to order and invoice with deposit"},{"key":"assign","role":"admin","actual":"Assigned selected employee in workshop order"},{"key":"accept","role":"operations","actual":"Receipt timestamp persisted"},{"key":"start","role":"operations","actual":"Manufacturing started and material issues created"},{"key":"issue-reconcile","role":"admin","actual":"Both material issues reconciled against posted costs"},{"key":"stage","role":"operations","actual":"Five stage completions persisted"},{"key":"complete","role":"operations","actual":"Order entered quality review"},{"key":"quality-photo","role":"admin","actual":"One linked quality image after interrupted upload and link retries"},{"key":"quality","role":"operations","actual":"One quality approval by operations; replay deduplicated"},{"key":"deliver","role":"admin","actual":"Partial delivery rejected; one full delivery, replay deduplicated and worker denied"},{"key":"collect","role":"admin","actual":"Overpayment rejected; lost receipt response retried with identical envelope; worker denied"},{"key":"print-documents","role":"admin","actual":"Quotation, invoice and customer statement PDF endpoints returned PDF"},{"key":"cost-finalize","role":"admin","actual":"Cost review form saved final overhead and shipping cost"},{"key":"command-center","role":"admin","actual":"Issued product KPI excludes shipping and tax"}]
-✔ R15 multi-product UI journey: shipping, tax, deposit, collection and KPI (7877.4385ms)
+✔ R15 multi-product UI journey: shipping, tax, deposit, collection and KPI (9805.5794ms)
 R13_EFFECTS ["negative change credited once after both approvals","receipt linked to cash allocation; reversal protected","carrier expense and payable separate from partial payments","approved compensation affects profit once; partial receipts and reversals reconcile","roles, duplicates, limits and balanced journals verified"]
-✔ R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit (4275.7863ms)
+✔ R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit (4565.9359ms)
 R13_CANCEL_EFFECTS reserved offcut released once; rollback preserves reservation, value and invoice
-✔ R13 cancellation releases a reserved offcut once and rolls back on failure (3215.6142ms)
+✔ R13 cancellation releases a reserved offcut once and rolls back on failure (3870.7347ms)
 R14_STOCK_EFFECTS missing and wrong mappings blocked; gain and loss posted once without changing cash or prior lines
-✔ R14 stock valuation mapping review preserves history and posts each adjustment once (3132.116ms)
+✔ R14 stock valuation mapping review preserves history and posts each adjustment once (3342.6452ms)
 ℹ tests 4
 ℹ suites 0
 ℹ pass 4
@@ -64,4 +64,4 @@ R14_STOCK_EFFECTS missing and wrong mappings blocked; gain and loss posted once 
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 20526.068
+ℹ duration_ms 22693.62

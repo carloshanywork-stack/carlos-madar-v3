@@ -1,0 +1,22 @@
+✔ maintenance cycle API authenticates and strictly validates cycle creation and area publication requests (19.1302ms)
+✔ cycle integrations enforce maintenance.manage before deriving trusted service actor permissions (3.198ms)
+✔ maintenance report API authenticates, creates idempotent drafts, lists versions and reads one version (24.664ms)
+✔ resolveEffectiveRule applies most specific scope and rejects equal-priority ties (1.5275ms)
+✔ command center layouts persist per user and device without cross-account leakage (4104.3567ms)
+✔ non-admin operations role is denied command center and sees only workshop counters in overview (2994.9599ms)
+✔ command center reconciles invoice creation, partial collection, and cancellation (2861.8402ms)
+✔ maintenance cycles and area publication are CIB-only, idempotent, and month-aware (4749.8426ms)
+✔ duty GPS opens and closes once, accepts delayed points only inside duty, and deduplicates device events (3639.2576ms)
+✔ GPS playback is admin-only, distinguishes gaps from stops, and reports straight-line distance as an estimate (2555.3106ms)
+✔ Maintenance catalog seeds 7 categories / 5 action types, enforces countable quantity + justification, and audits changes (3592.7783ms)
+✔ Image rotation persists on file_links, Sharp rotates in memory, and CIB PPTX renders Machine Index without internal notes (2649.5209ms)
+✔ Supervisor Radar enforces admin-only access, Card 05 tenant isolation, overdue attendance, and 8-metric route analysis (3193.5971ms)
+✔ Location correction updates site atomically, approve-all fails atomically on reshoot (409), and Excel exports valid xlsx (2471.2329ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36640.537

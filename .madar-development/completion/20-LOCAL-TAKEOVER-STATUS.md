@@ -1,5 +1,11 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R17
+
+See [39-R17-FIELD-MAINTENANCE-REVIEW.md](39-R17-FIELD-MAINTENANCE-REVIEW.md).
+The guarded run passed 14 tests. The source-bound inventory records
+48/763 controls with observed effects. SCENARIO F and FIX-026 remain partial.
+
 ## Latest scoped review — R16
 
 See [38-R16-FINANCIAL-INTERACTION-REVIEW.md](38-R16-FINANCIAL-INTERACTION-REVIEW.md).

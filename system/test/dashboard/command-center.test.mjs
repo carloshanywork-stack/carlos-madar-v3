@@ -19,6 +19,7 @@ import {
 } from '../../src/dashboard/command-center-service.mjs';
 import { getDashboardOverview } from '../../src/dashboard/overview-query-service.mjs';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const schemaFiles = [
@@ -51,6 +52,7 @@ async function createSeededDb() {
   for (const file of schemaFiles) {
     await pg.exec(await readFile(resolve(root, 'db/design', file), 'utf8'));
   }
+  await applyPendingSqlMigrations(pg);
   const db = wrapPglite(pg);
   await seedSystemAuthorization(db);
 
@@ -186,6 +188,7 @@ test('command center reconciles invoice creation, partial collection, and cancel
 
     // Before collection: cash=0, receivables=15,000 EGP, overdue=1 (10,000 EGP)
     const before = await getCommandCenterSummary(db, admin);
+    assert.equal(before.sources.finance.status, 'ok', before.sources.finance.error);
     assert.equal(before.sources.finance.data.invoiceTotalPiasters, 1500000);
     assert.equal(before.sources.finance.data.invoicePaidPiasters, 0);
     assert.equal(before.sources.finance.data.receivablesPiasters, 1500000);

@@ -1,5 +1,5 @@
-✔ R11 quotation actions: provisional draft, rejection, price modes and prior acceptance (5742.8683ms)
-✔ R11 client merge: conflict details, rollback, preserved documents and retry (3788.5714ms)
+✔ R11 quotation actions: provisional draft, rejection, price modes and prior acceptance (5974.8252ms)
+✔ R11 client merge: conflict details, rollback, preserved documents and retry (6454.8223ms)
 ℹ tests 2
 ℹ suites 0
 ℹ pass 2
@@ -7,4 +7,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 10653.1267
+ℹ duration_ms 13555.6323

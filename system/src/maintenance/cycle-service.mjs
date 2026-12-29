@@ -137,7 +137,7 @@ export async function listMonthlyMaintenanceCycles(db, principal, limit = 50) {
 export async function listMaintenanceCycleReferences(db, principal) {
   requireMaintenanceManager(principal);
   requireAdapter(db);
-  const [clients, areas, representatives] = await Promise.all([
+  const [clients, areas, representatives, machines] = await Promise.all([
     db.query(`SELECT id AS "clientId", name AS "clientName" FROM clients
       WHERE client_code='CIB' AND status='active' AND deleted_at IS NULL ORDER BY name,id`),
     db.query(`SELECT a.id AS "areaId",a.client_id AS "clientId",a.name AS "areaName"
@@ -152,12 +152,21 @@ export async function listMaintenanceCycleReferences(db, principal) {
       JOIN roles r ON r.id=ur.role_id AND r.code='rep'
       JOIN app_access aa ON aa.user_id=u.id AND aa.app_code='rep-android' AND aa.enabled=TRUE
       WHERE e.status='active' AND e.deleted_at IS NULL
-      ORDER BY e.full_name,e.id`)
+      ORDER BY e.full_name,e.id`),
+    db.query(`SELECT m.id AS "machineId", m.code AS "machineCode", m.client_id AS "clientId",
+      s.area_id AS "areaId", m.effective_month AS "effectiveMonth"
+      FROM machines m JOIN sites s ON s.id=m.site_id
+      JOIN areas a ON a.id=s.area_id AND a.client_id=m.client_id
+      JOIN clients c ON c.id=m.client_id
+      WHERE c.client_code='CIB' AND c.status='active' AND c.deleted_at IS NULL
+        AND a.status='active' AND a.deleted_at IS NULL AND m.status='active' AND m.deleted_at IS NULL
+      ORDER BY m.code,m.id`)
   ]);
   return Object.freeze({
     clients: Object.freeze(clients.rows.map((row) => Object.freeze(row))),
     areas: Object.freeze(areas.rows.map((row) => Object.freeze(row))),
-    representatives: Object.freeze(representatives.rows.map((row) => Object.freeze(row)))
+    representatives: Object.freeze(representatives.rows.map((row) => Object.freeze(row))),
+    machines: Object.freeze(machines.rows.map((row) => Object.freeze(row)))
   });
 }
 
@@ -172,6 +181,11 @@ export async function publishMaintenanceArea(db, actor, request) {
     throw new DomainError('MAINTENANCE_NOTE_INVALID', 400, 'ملاحظة التكليف لازم تكون نصًا واضحًا وبحد أقصى 2000 حرف.');
   }
   const normalizedNote = note.trim();
+  const selected = request?.machineIds;
+  if (selected !== undefined && (!Array.isArray(selected) || !selected.length
+      || selected.some((id) => !UUID_RE.test(id ?? '')) || new Set(selected).size !== selected.length)) {
+    throw new DomainError('MAINTENANCE_MACHINES_INVALID', 400, 'اختار ماكينات صالحة بدون تكرار.');
+  }
 
   return db.transaction(async (tx) => {
     await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['madar_v3_maintenance_publish:' + cycleId]);
@@ -264,6 +278,11 @@ export async function publishMaintenanceArea(db, actor, request) {
       ORDER BY m.id
       FOR UPDATE OF m
     `, [areaId, cycle.client_id, cycle.month]);
+    const eligibleIds = new Set(machines.rows.map((machine) => machine.id));
+    if (selected && selected.some((id) => !eligibleIds.has(id))) {
+      throw new DomainError('MAINTENANCE_MACHINE_NOT_ELIGIBLE', 409, 'ماكينة مختارة خارج المنطقة أو غير نشطة في شهر الدورة.');
+    }
+    const selectedIds = selected ? new Set(selected) : eligibleIds;
     const cycleCards = await tx.query(`
       SELECT mc.machine_id, mc.order_id
       FROM maintenance_cards mc
@@ -274,7 +293,7 @@ export async function publishMaintenanceArea(db, actor, request) {
     const existingMachineIds = new Set(cycleCards.rows.map((row) => row.machine_id));
     let createdCount = 0;
     let reusedCount = 0;
-    for (const machine of machines.rows) {
+    for (const machine of machines.rows.filter((item) => selectedIds.has(item.id))) {
       if (existingMachineIds.has(machine.id)) {
         reusedCount += 1;
         continue;
@@ -310,7 +329,7 @@ export async function publishMaintenanceArea(db, actor, request) {
       repEmployeeId,
       createdCount,
       reusedCount,
-      machineCount: machines.rows.length,
+      machineCount: selectedIds.size,
       entityVersion: currentOrder.rows[0].version
     });
   });
@@ -514,6 +533,11 @@ export async function reopenMaintenanceCard(db, actor, request) {
     const order = await tx.query('SELECT id, status FROM maintenance_orders WHERE id=$1 AND deleted_at IS NULL FOR UPDATE', [card.order_id]);
     if (!order.rows[0]) throw new DomainError('MAINTENANCE_ORDER_NOT_FOUND', 404, 'طلب الصيانة مش موجود.');
     if (card.status === 'cancelled') throw new DomainError('MAINTENANCE_CARD_CANCELLED', 409, 'الكارت الملغي لا يمكن إعادة فتحه.');
+    if (!['completed','visited','deferred'].includes(card.status)) {
+      throw new DomainError('MAINTENANCE_CARD_NOT_REOPENABLE', 409, 'الكارت لسه مفتوح أو لم ينتهِ؛ راجع حالته قبل إعادة الفتح.');
+    }
+    const active = await tx.query("SELECT 1 FROM visits WHERE card_id=$1 AND ended_at IS NULL AND outcome='in_progress' LIMIT 1", [cardId]);
+    if (active.rows.length) throw new DomainError('VISIT_ALREADY_ACTIVE', 409, 'فيه زيارة مفتوحة للكارت.');
     const cardUpdate = await tx.query(`
       UPDATE maintenance_cards SET status='assigned', permit_required=FALSE, updated_at=NOW(), version=version+1
       WHERE id=$1 RETURNING version

@@ -61,7 +61,7 @@
   },
   {
     "controlId": "CTRL-db54f8a08fbc3290",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -70,11 +70,11 @@
     "actual": "In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-5a09b493ab1aca22",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -83,11 +83,11 @@
     "actual": "Toggle the material panel and load active sheets once",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "c771d36f5e56edbf7a04dd029e9617a92a9025bac658ed80d72ca0a7241005d7"
+    "artifactSha256": "70a43f94295a423a1f828078a889f9872fbc3a7ae2de4417cf557864d37c94b0"
   },
   {
     "controlId": "CTRL-b92edd8c3c094a7e",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -96,11 +96,11 @@
     "actual": "Append a material row and invalidate the calculation",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "c771d36f5e56edbf7a04dd029e9617a92a9025bac658ed80d72ca0a7241005d7"
+    "artifactSha256": "70a43f94295a423a1f828078a889f9872fbc3a7ae2de4417cf557864d37c94b0"
   },
   {
     "controlId": "CTRL-8f86dfc0afb943cc",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -109,11 +109,11 @@
     "actual": "Append a product row with quantity one",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quote-controls.log",
-    "artifactSha256": "c771d36f5e56edbf7a04dd029e9617a92a9025bac658ed80d72ca0a7241005d7"
+    "artifactSha256": "70a43f94295a423a1f828078a889f9872fbc3a7ae2de4417cf557864d37c94b0"
   },
   {
     "controlId": "CTRL-482869bc53468227",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -122,11 +122,11 @@
     "actual": "Toggle workshop visibility, aria-expanded and session state",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-command-center-controls.log",
-    "artifactSha256": "9c127e1dcf466a2f5995e21494945e37e01e37a4d8ee220b85d171c01376b2c2"
+    "artifactSha256": "30c029d14b2b9d5cbcc8c7a3c3152f2ba302bafe87554bd7d9bb92fe6ac983b9"
   },
   {
     "controlId": "CTRL-4844dd538210f112",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -135,11 +135,11 @@
     "actual": "Request layout activation or reset and refresh the dashboard",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-command-center-controls.log",
-    "artifactSha256": "9c127e1dcf466a2f5995e21494945e37e01e37a4d8ee220b85d171c01376b2c2"
+    "artifactSha256": "30c029d14b2b9d5cbcc8c7a3c3152f2ba302bafe87554bd7d9bb92fe6ac983b9"
   },
   {
     "controlId": "CTRL-ebc6e5e4947eab41",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "interactionMode": "synthetic-dom",
     "theme": null,
@@ -148,11 +148,11 @@
     "actual": "Open customization with device scope and refresh callback",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-command-center-controls.log",
-    "artifactSha256": "9c127e1dcf466a2f5995e21494945e37e01e37a4d8ee220b85d171c01376b2c2"
+    "artifactSha256": "30c029d14b2b9d5cbcc8c7a3c3152f2ba302bafe87554bd7d9bb92fe6ac983b9"
   },
   {
     "controlId": "CTRL-792ac9176ef76166",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "quote-approve",
     "interactionMode": "synthetic-dom",
@@ -162,11 +162,11 @@
     "actual": "Converted quotation to order and invoice with deposit",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-f0fa3db10551db1e",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "assign",
     "interactionMode": "synthetic-dom",
@@ -176,11 +176,11 @@
     "actual": "Assigned selected employee in workshop order",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-0016ae721106e573",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "operations",
     "variant": "accept",
     "interactionMode": "synthetic-dom",
@@ -190,11 +190,11 @@
     "actual": "Receipt timestamp persisted",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-0016ae721106e573",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "operations",
     "variant": "start",
     "interactionMode": "synthetic-dom",
@@ -204,11 +204,11 @@
     "actual": "Manufacturing started and material issues created",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-601d0614d2019638",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "issue-reconcile",
     "interactionMode": "synthetic-dom",
@@ -218,11 +218,11 @@
     "actual": "Both material issues reconciled against posted costs",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-3be65b0eeddbf194",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "operations",
     "variant": "stage",
     "interactionMode": "synthetic-dom",
@@ -232,11 +232,11 @@
     "actual": "Five stage completions persisted",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-1f8f7d2a94c4939a",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "operations",
     "variant": "complete",
     "interactionMode": "synthetic-dom",
@@ -246,11 +246,11 @@
     "actual": "Order entered quality review",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-6470bc748167e60a",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "quality-photo",
     "interactionMode": "synthetic-dom",
@@ -260,11 +260,11 @@
     "actual": "One linked quality image after interrupted upload and link retries",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-0aec7648a0867de4",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "operations",
     "variant": "quality",
     "interactionMode": "synthetic-dom",
@@ -274,11 +274,11 @@
     "actual": "One quality approval by operations; replay deduplicated",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-976a7e0248cff255",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "deliver",
     "interactionMode": "synthetic-dom",
@@ -288,11 +288,11 @@
     "actual": "Partial delivery rejected; one full delivery, replay deduplicated and worker denied",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-edfc525fe3f6fb54",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "collect",
     "interactionMode": "synthetic-dom",
@@ -302,11 +302,11 @@
     "actual": "Overpayment rejected; lost receipt response retried with identical envelope; worker denied",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-quotation-ui-journey.log",
-    "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+    "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
   },
   {
     "controlId": "CTRL-792ac9176ef76166",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "quote-approve-previous",
     "interactionMode": "synthetic-dom",
@@ -316,11 +316,11 @@
     "actual": "Production dialog confirmed the old version; dispatcher persisted the selected version, cost comparison and one order",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r9-client-quote.log",
-    "artifactSha256": "3fe3c6f0314fb57fcdefb237811ac1f14eff64e4b2e0b8334ab7a2ba80f7f591"
+    "artifactSha256": "674accecd02a3157ad90f0ed3515672a12c7e5f97c9440df3d417757ad1b874e"
   },
   {
     "controlId": "CTRL-589d20e1c5123259",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-cp-phone-history",
     "interactionMode": "synthetic-dom",
@@ -330,11 +330,11 @@
     "actual": "Open phone and merge history",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-7e98dc0604fa1802",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-cp-primary-phone",
     "interactionMode": "synthetic-dom",
@@ -344,11 +344,11 @@
     "actual": "Change primary phone and retain history",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-8cfe9ed4be2b9668",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-cp-merge",
     "interactionMode": "synthetic-dom",
@@ -358,11 +358,11 @@
     "actual": "Confirm merge and preserve branch and phone",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-12dd19a2f60a6c1a",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-data-qt-edit-client",
     "interactionMode": "synthetic-dom",
@@ -372,11 +372,11 @@
     "actual": "Change draft customer and branch",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-ee34caf176d8eba8",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-data-qt-edit-draft",
     "interactionMode": "synthetic-dom",
@@ -386,11 +386,11 @@
     "actual": "Open draft and save recalculated multi-product pricing",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-8e76010ba2e4598d",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-data-qt-versions",
     "interactionMode": "synthetic-dom",
@@ -400,11 +400,11 @@
     "actual": "Open version-specific attachments",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-14682afa1715d174",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-data-upload-btn",
     "interactionMode": "synthetic-dom",
@@ -414,11 +414,11 @@
     "actual": "Upload and link draft attachment",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-45b6782eee98ac5a",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-data-detach",
     "interactionMode": "synthetic-dom",
@@ -428,11 +428,11 @@
     "actual": "Detach draft attachment without affecting presented version",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-e20ba4ec47c91965",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r10-data-file=\"",
     "interactionMode": "synthetic-dom",
@@ -442,11 +442,11 @@
     "actual": "Download original and draft version attachments",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r10-client-quote-ui.log",
-    "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+    "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
   },
   {
     "controlId": "CTRL-8cfe9ed4be2b9668",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r11-cp-merge",
     "interactionMode": "synthetic-dom",
@@ -456,11 +456,11 @@
     "actual": "Show conflict details and preserve both clients; retry after review",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r11-client-quote.log",
-    "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+    "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
   },
   {
     "controlId": "CTRL-8bf8eabcc18a75ba",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r11-data-qt-present=\"",
     "interactionMode": "synthetic-dom",
@@ -470,11 +470,11 @@
     "actual": "Reject presentation without a client and present after assignment",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r11-client-quote.log",
-    "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+    "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
   },
   {
     "controlId": "CTRL-db220eb78c767a2e",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r11-data-qt-reject=\"",
     "interactionMode": "synthetic-dom",
@@ -484,11 +484,11 @@
     "actual": "Preserve rejected quotation and reason",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r11-client-quote.log",
-    "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+    "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
   },
   {
     "controlId": "CTRL-d28ecb96efda9bec",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r11-data-qt-revise=\"",
     "interactionMode": "synthetic-dom",
@@ -498,11 +498,11 @@
     "actual": "Create a new draft revision",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r11-client-quote.log",
-    "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+    "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
   },
   {
     "controlId": "CTRL-86913d6bbd8d3169",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r11-data-qt-clone=\"",
     "interactionMode": "synthetic-dom",
@@ -512,11 +512,11 @@
     "actual": "Clone at historical or current prices and reject missing current prices",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r11-client-quote.log",
-    "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+    "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
   },
   {
     "controlId": "CTRL-792ac9176ef76166",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r11-data-qt-approve=\"",
     "interactionMode": "synthetic-dom",
@@ -526,7 +526,7 @@
     "actual": "Confirm earlier version explicitly and create one order",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r11-client-quote.log",
-    "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+    "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
   },
   {
     "controlId": "CTRL-c3246d066a92e536",
@@ -540,7 +540,7 @@
     "actual": "Change pricing and dual approval",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r13-shipment-finance.log",
-    "artifactSha256": "c8814ee2b165af0e160f39e500096ab5948314dd6a3ed29ca53e8b0d0363beac"
+    "artifactSha256": "e9b3c9d275f7e8ae70049139d7c74b106115e489086bf2ce65543f19845592dd"
   },
   {
     "controlId": "CTRL-4b9e7ae6fca1d41e",
@@ -554,7 +554,7 @@
     "actual": "Record linked complaint and carrier loss",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r13-shipment-finance.log",
-    "artifactSha256": "c8814ee2b165af0e160f39e500096ab5948314dd6a3ed29ca53e8b0d0363beac"
+    "artifactSha256": "e9b3c9d275f7e8ae70049139d7c74b106115e489086bf2ce65543f19845592dd"
   },
   {
     "controlId": "CTRL-64a06d342f08a717",
@@ -568,7 +568,7 @@
     "actual": "Submit receipt links, cost, carrier payment, compensation and reversals with persisted effect",
     "state": "EFFECT_VERIFIED",
     "artifact": "local-r13-shipment-finance.log",
-    "artifactSha256": "c8814ee2b165af0e160f39e500096ab5948314dd6a3ed29ca53e8b0d0363beac"
+    "artifactSha256": "e9b3c9d275f7e8ae70049139d7c74b106115e489086bf2ce65543f19845592dd"
   },
   {
     "controlId": "CTRL-e9827a50b04baba4",
@@ -582,7 +582,7 @@
     "expected": "Review and approve a compatible active account",
     "actual": "Production form filters account types, requires review and saves an audited mapping; posting retries once",
     "artifact": "local-r14-account-mapping.log",
-    "artifactSha256": "199a1c3c7cca31ba074c269462ff9d3cdb0fab85c2a32fb6dce6f9a0675b93d0"
+    "artifactSha256": "efe748e9a216d8ef4edc4307a749c5bb6daecb0da6cd1ae22b780cea900b0662"
   },
   {
     "controlId": "CTRL-e17f77fb7d8d2f1c",
@@ -596,7 +596,7 @@
     "expected": "Receipt reversal, reallocation and return update balances once",
     "actual": "Receipt reversal, reallocation and return update balances once",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-caa44f696f01f1fa",
@@ -610,7 +610,7 @@
     "expected": "Count saved once after a lost response",
     "actual": "Count saved once after a lost response",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-9df17dd18a45111a",
@@ -624,7 +624,7 @@
     "expected": "Refund payout rejects insufficient cash and posts once after funding",
     "actual": "Refund payout rejects insufficient cash and posts once after funding",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-65c58d3fa86e30eb",
@@ -638,7 +638,7 @@
     "expected": "Reviewed attendance affects payroll proposals",
     "actual": "Reviewed attendance affects payroll proposals",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-0790eb3762873a17",
@@ -652,7 +652,7 @@
     "expected": "Final cost review persists overhead and shipping",
     "actual": "Final cost review persists overhead and shipping",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-e9827a50b04baba4",
@@ -666,7 +666,7 @@
     "expected": "Reviewed mapping enables a single valuation or payroll posting",
     "actual": "Reviewed mapping enables a single valuation or payroll posting",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-64a06d342f08a717",
@@ -680,11 +680,11 @@
     "expected": "Carrier receipt, payment and compensation reconcile",
     "actual": "Carrier receipt, payment and compensation reconcile",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-955d09bd91e854d3",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r16-data-line-pay",
     "interactionMode": "synthetic-dom",
@@ -694,11 +694,11 @@
     "expected": "Full payroll payout changes treasury once; partial and insufficient cash are rejected",
     "actual": "Full payroll payout changes treasury once; partial and insufficient cash are rejected",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
   },
   {
     "controlId": "CTRL-5c60b79f40eb287c",
-    "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "role": "admin",
     "variant": "r16-data-line-recovery",
     "interactionMode": "synthetic-dom",
@@ -708,6 +708,104 @@
     "expected": "Cash return and future deduction retain original payroll and deduplicate",
     "actual": "Cash return and future deduction retain original payroll and deduplicate",
     "artifact": "local-r16-financial-interactions.log",
-    "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+    "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
+  },
+  {
+    "controlId": "CTRL-7bcf7cfc1e9c899a",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+    "role": "admin",
+    "variant": "r17-cycle-create",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "state": "EFFECT_VERIFIED",
+    "expected": "Create a CIB cycle and read it through the in-process API",
+    "actual": "Create a CIB cycle and read it through the in-process API",
+    "artifact": "local-r17-field-maintenance.log",
+    "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+  },
+  {
+    "controlId": "CTRL-5c185109bb8111d2",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+    "role": "admin",
+    "variant": "r17-data-cycle-area=",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "state": "EFFECT_VERIFIED",
+    "expected": "Changing area populates eligible machines for the cycle",
+    "actual": "Changing area populates eligible machines for the cycle",
+    "artifact": "local-r17-field-maintenance.log",
+    "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+  },
+  {
+    "controlId": "CTRL-75d7b981075698b4",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+    "role": "admin",
+    "variant": "r17-data-cycle-machines=",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "state": "EFFECT_VERIFIED",
+    "expected": "Selected machines are published and verified in memory",
+    "actual": "Selected machines are published and verified in memory",
+    "artifact": "local-r17-field-maintenance.log",
+    "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+  },
+  {
+    "controlId": "CTRL-88791319d79a7fe5",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+    "role": "admin",
+    "variant": "r17-data-cycle-publish=",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "state": "EFFECT_VERIFIED",
+    "expected": "Lost publication response retries the same order without duplicate cards",
+    "actual": "Lost publication response retries the same order without duplicate cards",
+    "artifact": "local-r17-field-maintenance.log",
+    "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+  },
+  {
+    "controlId": "CTRL-17877d9aaf79bde4",
+    "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+    "role": "admin",
+    "variant": "r17-cycles-reopen-card",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "state": "EFFECT_VERIFIED",
+    "expected": "Reopen through the dialog and sync handler; execution KPI changes after reread",
+    "actual": "Reopen through the dialog and sync handler; execution KPI changes after reread",
+    "artifact": "local-r17-field-maintenance.log",
+    "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+  },
+  {
+    "controlId": "CTRL-c4cbb3cc053244f2",
+    "sourceHash": "960bffd24889236a891c45d9850425e5c53f8e9f8d366c9476bd8f82bcab4bc3",
+    "role": "admin",
+    "variant": "r17-sup-photo-approve",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "state": "EFFECT_VERIFIED",
+    "expected": "Photo approval is audited independently from visit approval",
+    "actual": "Photo approval is audited independently from visit approval",
+    "artifact": "local-r17-field-maintenance.log",
+    "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+  },
+  {
+    "controlId": "CTRL-e6929abb8ef5821e",
+    "sourceHash": "960bffd24889236a891c45d9850425e5c53f8e9f8d366c9476bd8f82bcab4bc3",
+    "role": "admin",
+    "variant": "r17-sup-photo-reshoot",
+    "interactionMode": "synthetic-dom",
+    "theme": null,
+    "viewportWidth": null,
+    "state": "EFFECT_VERIFIED",
+    "expected": "Reshoot is audited and blocks report selection until approved",
+    "actual": "Reshoot is audited and blocks report selection until approved",
+    "artifact": "local-r17-field-maintenance.log",
+    "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
   }
 ]

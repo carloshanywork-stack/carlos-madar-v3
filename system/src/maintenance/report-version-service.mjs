@@ -224,8 +224,13 @@ async function resolvePhoto(tx, selection, cardIds, visitIds) {
     FROM file_links l
     JOIN files f ON f.id=l.file_id
     JOIN file_locations fl ON fl.file_id=f.id AND fl.status='verified' AND fl.verified_sha256=f.sha256
+    LEFT JOIN LATERAL (
+      SELECT after_data->>'decision' AS decision FROM audit_log
+      WHERE entity_type='file_link' AND entity_id=l.id AND action='maintenance.photo.reviewed'
+      ORDER BY occurred_at DESC,id DESC LIMIT 1
+    ) pr ON TRUE
     WHERE l.file_id=$1 AND l.entity_type=$2 AND l.entity_id=$3 AND l.deleted_at IS NULL
-      AND l.role IN ('before','after') AND f.scan_state='accepted'
+      AND l.role IN ('before','after') AND f.scan_state='accepted' AND pr.decision IS DISTINCT FROM 'reshoot'
     ORDER BY l.created_at, l.id LIMIT 1
   `, [selection.fileId, selection.sourceType, selection.sourceId]);
   const row = file.rows[0];

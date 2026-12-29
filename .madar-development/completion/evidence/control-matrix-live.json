@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-29T09:39:33.695Z",
-  "totalDiscovered": 759,
-  "effectObserved": 41,
+  "generatedAt": "2026-12-29T10:01:56.874Z",
+  "totalDiscovered": 763,
+  "effectObserved": 48,
   "failed": 0,
   "blocked": 0,
-  "discoveredOnly": 718,
+  "discoveredOnly": 715,
   "sourceHashes": {
-    "app.mjs": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+    "app.mjs": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
     "erp-panels.mjs": "2236f2b285fa813a5a19b4d01b3fada9af7f98ae8c43401573a36c704d49126d",
     "gps-track-presentation.mjs": "3e04f8db23b8da83c4f657aa456c89eea98fc4edd64696d2c927df10fabe7df6",
     "navigation.mjs": "e1d9e4a9f8b8f15cc253ef05f08c90c91b63d40fbeb14ec5a59b310306c4e1a2",
     "quote-draft-recovery.mjs": "95c6e644473cdfe3b85a508d96e47afba47d803e9fade87700e30858b7cdfd4a",
     "supervisor-map.mjs": "9751a6318e9e03d0c1fc30dc1f680f700d5c1edb64c78d399c8ad47f96e20f0a",
-    "v2-screens.mjs": "3c37e1eafe0db37eb88b4b497109193e8c86c1a82692a5286544d1fb62e86ed3",
+    "v2-screens.mjs": "960bffd24889236a891c45d9850425e5c53f8e9f8d366c9476bd8f82bcab4bc3",
     "v5-workflows.mjs": "6fd8affd1786343c43eca3ecab3da04892a8548fa90a56f31deb5081f809b310"
   },
   "controls": [
@@ -525,7 +525,7 @@
     {
       "controlId": "CTRL-271612971e538666",
       "file": "app.mjs",
-      "line": 4086,
+      "line": 4094,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -536,18 +536,33 @@
     {
       "controlId": "CTRL-5c185109bb8111d2",
       "file": "app.mjs",
-      "line": 4089,
+      "line": 4097,
       "tag": "select",
       "type": "select",
       "domId": null,
       "name": null,
-      "verificationState": "DISCOVERED",
-      "evidence": null
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-5c185109bb8111d2",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+          "role": "admin",
+          "variant": "r17-data-cycle-area=",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "state": "EFFECT_VERIFIED",
+          "expected": "Changing area populates eligible machines for the cycle",
+          "actual": "Changing area populates eligible machines for the cycle",
+          "artifact": "local-r17-field-maintenance.log",
+          "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+        }
+      ]
     },
     {
       "controlId": "CTRL-2fca5307a7d0c11c",
       "file": "app.mjs",
-      "line": 4090,
+      "line": 4098,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -556,9 +571,35 @@
       "evidence": null
     },
     {
+      "controlId": "CTRL-75d7b981075698b4",
+      "file": "app.mjs",
+      "line": 4099,
+      "tag": "select",
+      "type": "select",
+      "domId": null,
+      "name": null,
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-75d7b981075698b4",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+          "role": "admin",
+          "variant": "r17-data-cycle-machines=",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "state": "EFFECT_VERIFIED",
+          "expected": "Selected machines are published and verified in memory",
+          "actual": "Selected machines are published and verified in memory",
+          "artifact": "local-r17-field-maintenance.log",
+          "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+        }
+      ]
+    },
+    {
       "controlId": "CTRL-d44894c46cfa8236",
       "file": "app.mjs",
-      "line": 4091,
+      "line": 4100,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -569,29 +610,59 @@
     {
       "controlId": "CTRL-88791319d79a7fe5",
       "file": "app.mjs",
-      "line": 4092,
+      "line": 4101,
       "tag": "button",
       "type": "button",
       "domId": null,
       "name": null,
-      "verificationState": "DISCOVERED",
-      "evidence": null
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-88791319d79a7fe5",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+          "role": "admin",
+          "variant": "r17-data-cycle-publish=",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "state": "EFFECT_VERIFIED",
+          "expected": "Lost publication response retries the same order without duplicate cards",
+          "actual": "Lost publication response retries the same order without duplicate cards",
+          "artifact": "local-r17-field-maintenance.log",
+          "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+        }
+      ]
     },
     {
       "controlId": "CTRL-17877d9aaf79bde4",
       "file": "app.mjs",
-      "line": 4100,
+      "line": 4109,
       "tag": "button",
       "type": "button",
       "domId": "cycles-reopen-card",
       "name": null,
-      "verificationState": "DISCOVERED",
-      "evidence": null
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-17877d9aaf79bde4",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+          "role": "admin",
+          "variant": "r17-cycles-reopen-card",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "state": "EFFECT_VERIFIED",
+          "expected": "Reopen through the dialog and sync handler; execution KPI changes after reread",
+          "actual": "Reopen through the dialog and sync handler; execution KPI changes after reread",
+          "artifact": "local-r17-field-maintenance.log",
+          "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+        }
+      ]
     },
     {
       "controlId": "CTRL-cb2e07c87c1478bd",
       "file": "app.mjs",
-      "line": 4101,
+      "line": 4110,
       "tag": "button",
       "type": "button",
       "domId": "cycles-refresh",
@@ -602,7 +673,7 @@
     {
       "controlId": "CTRL-21cb603ba00a09ba",
       "file": "app.mjs",
-      "line": 4104,
+      "line": 4113,
       "tag": "select",
       "type": "select",
       "domId": "cycle-client",
@@ -613,7 +684,7 @@
     {
       "controlId": "CTRL-1882734279003214",
       "file": "app.mjs",
-      "line": 4105,
+      "line": 4114,
       "tag": "input",
       "type": "month",
       "domId": "cycle-month",
@@ -624,18 +695,33 @@
     {
       "controlId": "CTRL-7bcf7cfc1e9c899a",
       "file": "app.mjs",
-      "line": 4106,
+      "line": 4115,
       "tag": "button",
       "type": "button",
       "domId": "cycle-create",
       "name": null,
-      "verificationState": "DISCOVERED",
-      "evidence": null
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-7bcf7cfc1e9c899a",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
+          "role": "admin",
+          "variant": "r17-cycle-create",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "state": "EFFECT_VERIFIED",
+          "expected": "Create a CIB cycle and read it through the in-process API",
+          "actual": "Create a CIB cycle and read it through the in-process API",
+          "artifact": "local-r17-field-maintenance.log",
+          "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+        }
+      ]
     },
     {
       "controlId": "CTRL-e943348852a10b39",
       "file": "app.mjs",
-      "line": 4117,
+      "line": 4126,
       "tag": "input",
       "type": "text",
       "domId": "trip-order-id",
@@ -646,7 +732,7 @@
     {
       "controlId": "CTRL-d9065234e7456df5",
       "file": "app.mjs",
-      "line": 4118,
+      "line": 4127,
       "tag": "input",
       "type": "file",
       "domId": "trip-zip-file",
@@ -657,7 +743,7 @@
     {
       "controlId": "CTRL-a38751c67a041d97",
       "file": "app.mjs",
-      "line": 4119,
+      "line": 4128,
       "tag": "button",
       "type": "button",
       "domId": "trip-zip-upload",
@@ -668,7 +754,7 @@
     {
       "controlId": "CTRL-4fe64f96ad936239",
       "file": "app.mjs",
-      "line": 4120,
+      "line": 4129,
       "tag": "button",
       "type": "button",
       "domId": "trip-folders-load",
@@ -679,7 +765,7 @@
     {
       "controlId": "CTRL-09aefb50b64731ab",
       "file": "app.mjs",
-      "line": 4129,
+      "line": 4138,
       "tag": "select",
       "type": "select",
       "domId": "analysis-client",
@@ -690,7 +776,7 @@
     {
       "controlId": "CTRL-7aa8058a5c7b14a8",
       "file": "app.mjs",
-      "line": 4133,
+      "line": 4142,
       "tag": "input",
       "type": "text",
       "domId": "analysis-month",
@@ -701,7 +787,7 @@
     {
       "controlId": "CTRL-8dde8a5171d5444b",
       "file": "app.mjs",
-      "line": 4134,
+      "line": 4143,
       "tag": "button",
       "type": "button",
       "domId": "analysis-load",
@@ -712,7 +798,7 @@
     {
       "controlId": "CTRL-23e057a87420cdf5",
       "file": "app.mjs",
-      "line": 4135,
+      "line": 4144,
       "tag": "button",
       "type": "button",
       "domId": "analysis-export",
@@ -723,7 +809,7 @@
     {
       "controlId": "CTRL-400254c65fc78a6c",
       "file": "app.mjs",
-      "line": 4498,
+      "line": 4527,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -734,7 +820,7 @@
     {
       "controlId": "CTRL-0b403e9f87edd35c",
       "file": "app.mjs",
-      "line": 4568,
+      "line": 4597,
       "tag": "select",
       "type": "select",
       "domId": "machine-import-client",
@@ -745,7 +831,7 @@
     {
       "controlId": "CTRL-77ad75b3728b558e",
       "file": "app.mjs",
-      "line": 4571,
+      "line": 4600,
       "tag": "input",
       "type": "file",
       "domId": "machine-import-file",
@@ -756,7 +842,7 @@
     {
       "controlId": "CTRL-3f5f1962da1e1ed7",
       "file": "app.mjs",
-      "line": 4572,
+      "line": 4601,
       "tag": "select",
       "type": "select",
       "domId": "machine-import-format",
@@ -767,7 +853,7 @@
     {
       "controlId": "CTRL-f485defc6a147c10",
       "file": "app.mjs",
-      "line": 4575,
+      "line": 4604,
       "tag": "input",
       "type": "checkbox",
       "domId": "machine-import-deactivate",
@@ -778,7 +864,7 @@
     {
       "controlId": "CTRL-58c372dc0e093d22",
       "file": "app.mjs",
-      "line": 4576,
+      "line": 4605,
       "tag": "button",
       "type": "button",
       "domId": "machine-import-preview",
@@ -789,7 +875,7 @@
     {
       "controlId": "CTRL-742b2ed709a48626",
       "file": "app.mjs",
-      "line": 4577,
+      "line": 4606,
       "tag": "button",
       "type": "button",
       "domId": "machine-import-apply",
@@ -800,7 +886,7 @@
     {
       "controlId": "CTRL-4d53bd11762190b7",
       "file": "app.mjs",
-      "line": 4785,
+      "line": 4814,
       "tag": "form",
       "type": "form",
       "domId": "quick-client-form",
@@ -811,7 +897,7 @@
     {
       "controlId": "CTRL-6d2b9860cea08ca8",
       "file": "app.mjs",
-      "line": 4787,
+      "line": 4816,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -822,7 +908,7 @@
     {
       "controlId": "CTRL-3441b2a053d9934a",
       "file": "app.mjs",
-      "line": 4788,
+      "line": 4817,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -833,7 +919,7 @@
     {
       "controlId": "CTRL-2637d8756bd81116",
       "file": "app.mjs",
-      "line": 4789,
+      "line": 4818,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -844,7 +930,7 @@
     {
       "controlId": "CTRL-b6eb723a772563c5",
       "file": "app.mjs",
-      "line": 4790,
+      "line": 4819,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -855,7 +941,7 @@
     {
       "controlId": "CTRL-71b3a0be9e5c9bd9",
       "file": "app.mjs",
-      "line": 4793,
+      "line": 4822,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -866,7 +952,7 @@
     {
       "controlId": "CTRL-14eb104a81f132b7",
       "file": "app.mjs",
-      "line": 4794,
+      "line": 4823,
       "tag": "button",
       "type": "button",
       "domId": "quick-client-cancel",
@@ -877,7 +963,7 @@
     {
       "controlId": "CTRL-589d20e1c5123259",
       "file": "app.mjs",
-      "line": 4846,
+      "line": 4875,
       "tag": "button",
       "type": "button",
       "domId": "cp-phone-history",
@@ -886,7 +972,7 @@
       "evidence": [
         {
           "controlId": "CTRL-589d20e1c5123259",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-cp-phone-history",
           "interactionMode": "synthetic-dom",
@@ -896,14 +982,14 @@
           "actual": "Open phone and merge history",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-7e98dc0604fa1802",
       "file": "app.mjs",
-      "line": 4848,
+      "line": 4877,
       "tag": "form",
       "type": "form",
       "domId": "cp-primary-phone",
@@ -912,7 +998,7 @@
       "evidence": [
         {
           "controlId": "CTRL-7e98dc0604fa1802",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-cp-primary-phone",
           "interactionMode": "synthetic-dom",
@@ -922,14 +1008,14 @@
           "actual": "Change primary phone and retain history",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-ac766c59308ec7e2",
       "file": "app.mjs",
-      "line": 4849,
+      "line": 4878,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -940,7 +1026,7 @@
     {
       "controlId": "CTRL-5544f30c1f636a19",
       "file": "app.mjs",
-      "line": 4850,
+      "line": 4879,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -951,7 +1037,7 @@
     {
       "controlId": "CTRL-272d97e24aaa056d",
       "file": "app.mjs",
-      "line": 4851,
+      "line": 4880,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -962,7 +1048,7 @@
     {
       "controlId": "CTRL-8d2c46b4c50b46f5",
       "file": "app.mjs",
-      "line": 4857,
+      "line": 4886,
       "tag": "form",
       "type": "form",
       "domId": "cp-add-phone",
@@ -973,7 +1059,7 @@
     {
       "controlId": "CTRL-4b1c78580d498408",
       "file": "app.mjs",
-      "line": 4858,
+      "line": 4887,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -984,7 +1070,7 @@
     {
       "controlId": "CTRL-c6c2848e2819e97e",
       "file": "app.mjs",
-      "line": 4859,
+      "line": 4888,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -995,7 +1081,7 @@
     {
       "controlId": "CTRL-02826dbb46b904d9",
       "file": "app.mjs",
-      "line": 4860,
+      "line": 4889,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -1006,7 +1092,7 @@
     {
       "controlId": "CTRL-c9aa529478b398be",
       "file": "app.mjs",
-      "line": 4862,
+      "line": 4891,
       "tag": "form",
       "type": "form",
       "domId": "cp-add-branch",
@@ -1017,7 +1103,7 @@
     {
       "controlId": "CTRL-ee3a6f094353768c",
       "file": "app.mjs",
-      "line": 4863,
+      "line": 4892,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -1028,7 +1114,7 @@
     {
       "controlId": "CTRL-cb0047fee338b8a8",
       "file": "app.mjs",
-      "line": 4864,
+      "line": 4893,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -1039,7 +1125,7 @@
     {
       "controlId": "CTRL-58e5773176bcf728",
       "file": "app.mjs",
-      "line": 4865,
+      "line": 4894,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -1050,7 +1136,7 @@
     {
       "controlId": "CTRL-8cfe9ed4be2b9668",
       "file": "app.mjs",
-      "line": 4867,
+      "line": 4896,
       "tag": "form",
       "type": "form",
       "domId": "cp-merge",
@@ -1059,7 +1145,7 @@
       "evidence": [
         {
           "controlId": "CTRL-8cfe9ed4be2b9668",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-cp-merge",
           "interactionMode": "synthetic-dom",
@@ -1069,11 +1155,11 @@
           "actual": "Confirm merge and preserve branch and phone",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         },
         {
           "controlId": "CTRL-8cfe9ed4be2b9668",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r11-cp-merge",
           "interactionMode": "synthetic-dom",
@@ -1083,14 +1169,14 @@
           "actual": "Show conflict details and preserve both clients; retry after review",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r11-client-quote.log",
-          "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+          "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
         }
       ]
     },
     {
       "controlId": "CTRL-5cbfd2874b322b55",
       "file": "app.mjs",
-      "line": 4868,
+      "line": 4897,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -1101,7 +1187,7 @@
     {
       "controlId": "CTRL-c0a455ab73634f9d",
       "file": "app.mjs",
-      "line": 4869,
+      "line": 4898,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -1112,7 +1198,7 @@
     {
       "controlId": "CTRL-b3683ce00eee884d",
       "file": "app.mjs",
-      "line": 4870,
+      "line": 4899,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -1123,7 +1209,7 @@
     {
       "controlId": "CTRL-c031566aa22a528d",
       "file": "app.mjs",
-      "line": 4871,
+      "line": 4900,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -1134,7 +1220,7 @@
     {
       "controlId": "CTRL-8b2cd5251cf26e15",
       "file": "app.mjs",
-      "line": 4874,
+      "line": 4903,
       "tag": "button",
       "type": "button",
       "domId": "cp-close",
@@ -1145,7 +1231,7 @@
     {
       "controlId": "CTRL-55260c1df3829e2c",
       "file": "app.mjs",
-      "line": 4937,
+      "line": 4966,
       "tag": "button",
       "type": "button",
       "domId": "cp-close",
@@ -1156,7 +1242,7 @@
     {
       "controlId": "CTRL-ca1e06ecb37b6b3a",
       "file": "app.mjs",
-      "line": 5074,
+      "line": 5103,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -1167,7 +1253,7 @@
     {
       "controlId": "CTRL-a0ad8cc1662fc759",
       "file": "app.mjs",
-      "line": 5080,
+      "line": 5109,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -1178,7 +1264,7 @@
     {
       "controlId": "CTRL-e1ab5508e152ba52",
       "file": "app.mjs",
-      "line": 5085,
+      "line": 5114,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -1189,7 +1275,7 @@
     {
       "controlId": "CTRL-edfc525fe3f6fb54",
       "file": "app.mjs",
-      "line": 5088,
+      "line": 5117,
       "tag": "button",
       "type": "submit",
       "domId": "sales-payment-allocation-submit",
@@ -1198,7 +1284,7 @@
       "evidence": [
         {
           "controlId": "CTRL-edfc525fe3f6fb54",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "collect",
           "interactionMode": "synthetic-dom",
@@ -1208,14 +1294,14 @@
           "actual": "Overpayment rejected; lost receipt response retried with identical envelope; worker denied",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-00929e46750deca8",
       "file": "app.mjs",
-      "line": 5089,
+      "line": 5118,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1226,7 +1312,7 @@
     {
       "controlId": "CTRL-8e9816e0f681934d",
       "file": "app.mjs",
-      "line": 5202,
+      "line": 5231,
       "tag": "input",
       "type": "text",
       "domId": "cc-layout-name",
@@ -1237,7 +1323,7 @@
     {
       "controlId": "CTRL-667d63ae9d153f17",
       "file": "app.mjs",
-      "line": 5206,
+      "line": 5235,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -1248,7 +1334,7 @@
     {
       "controlId": "CTRL-0c401515f463db39",
       "file": "app.mjs",
-      "line": 5208,
+      "line": 5237,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -1259,7 +1345,7 @@
     {
       "controlId": "CTRL-d0b2480a71840a8d",
       "file": "app.mjs",
-      "line": 5213,
+      "line": 5242,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1270,7 +1356,7 @@
     {
       "controlId": "CTRL-dca9cc8a38bad707",
       "file": "app.mjs",
-      "line": 5214,
+      "line": 5243,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1281,7 +1367,7 @@
     {
       "controlId": "CTRL-0417bbe52d58bbfa",
       "file": "app.mjs",
-      "line": 5219,
+      "line": 5248,
       "tag": "button",
       "type": "button",
       "domId": "cc-layout-save-new",
@@ -1292,7 +1378,7 @@
     {
       "controlId": "CTRL-92e9be878c3293b2",
       "file": "app.mjs",
-      "line": 5220,
+      "line": 5249,
       "tag": "button",
       "type": "button",
       "domId": "cc-layout-update",
@@ -1303,7 +1389,7 @@
     {
       "controlId": "CTRL-87504053ad4f7e6f",
       "file": "app.mjs",
-      "line": 5221,
+      "line": 5250,
       "tag": "button",
       "type": "button",
       "domId": "cc-layout-dup",
@@ -1314,7 +1400,7 @@
     {
       "controlId": "CTRL-d5c88ec67492c68d",
       "file": "app.mjs",
-      "line": 5222,
+      "line": 5251,
       "tag": "button",
       "type": "button",
       "domId": "cc-layout-del",
@@ -1325,7 +1411,7 @@
     {
       "controlId": "CTRL-a97d302d62d0f72a",
       "file": "app.mjs",
-      "line": 5223,
+      "line": 5252,
       "tag": "button",
       "type": "button",
       "domId": "cc-layout-reset",
@@ -1336,7 +1422,7 @@
     {
       "controlId": "CTRL-3bf835e7ce6d2cd5",
       "file": "app.mjs",
-      "line": 5224,
+      "line": 5253,
       "tag": "button",
       "type": "button",
       "domId": "cc-layout-close",
@@ -1347,7 +1433,7 @@
     {
       "controlId": "CTRL-f40d24a946bc52a7",
       "file": "app.mjs",
-      "line": 5229,
+      "line": 5258,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1358,7 +1444,7 @@
     {
       "controlId": "CTRL-511e11849d54f600",
       "file": "app.mjs",
-      "line": 5367,
+      "line": 5396,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1369,7 +1455,7 @@
     {
       "controlId": "CTRL-f4a7f1c3908460ef",
       "file": "app.mjs",
-      "line": 5372,
+      "line": 5401,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1380,7 +1466,7 @@
     {
       "controlId": "CTRL-4e39cc4e38d6c8eb",
       "file": "app.mjs",
-      "line": 5377,
+      "line": 5406,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1391,7 +1477,7 @@
     {
       "controlId": "CTRL-8452a3633296c14f",
       "file": "app.mjs",
-      "line": 5382,
+      "line": 5411,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1402,7 +1488,7 @@
     {
       "controlId": "CTRL-27a8d25f42cee871",
       "file": "app.mjs",
-      "line": 5388,
+      "line": 5417,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1413,7 +1499,7 @@
     {
       "controlId": "CTRL-fc9abbe0ee56d9cc",
       "file": "app.mjs",
-      "line": 5400,
+      "line": 5429,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1424,7 +1510,7 @@
     {
       "controlId": "CTRL-69e2a90414641249",
       "file": "app.mjs",
-      "line": 5418,
+      "line": 5447,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1435,7 +1521,7 @@
     {
       "controlId": "CTRL-acdfbbcabd2439b4",
       "file": "app.mjs",
-      "line": 5419,
+      "line": 5448,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1446,7 +1532,7 @@
     {
       "controlId": "CTRL-07b66e1f5407869f",
       "file": "app.mjs",
-      "line": 5420,
+      "line": 5449,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1457,7 +1543,7 @@
     {
       "controlId": "CTRL-482869bc53468227",
       "file": "app.mjs",
-      "line": 5443,
+      "line": 5472,
       "tag": "button",
       "type": "button",
       "domId": "cc-workshop-toggle",
@@ -1466,7 +1552,7 @@
       "evidence": [
         {
           "controlId": "CTRL-482869bc53468227",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "interactionMode": "synthetic-dom",
           "theme": null,
@@ -1475,14 +1561,14 @@
           "actual": "Toggle workshop visibility, aria-expanded and session state",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-command-center-controls.log",
-          "artifactSha256": "9c127e1dcf466a2f5995e21494945e37e01e37a4d8ee220b85d171c01376b2c2"
+          "artifactSha256": "30c029d14b2b9d5cbcc8c7a3c3152f2ba302bafe87554bd7d9bb92fe6ac983b9"
         }
       ]
     },
     {
       "controlId": "CTRL-6e756c0f9427e52e",
       "file": "app.mjs",
-      "line": 5444,
+      "line": 5473,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1493,7 +1579,7 @@
     {
       "controlId": "CTRL-bd83660d552b87f8",
       "file": "app.mjs",
-      "line": 5450,
+      "line": 5479,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1504,7 +1590,7 @@
     {
       "controlId": "CTRL-55b7f2f52d6df4ae",
       "file": "app.mjs",
-      "line": 5451,
+      "line": 5480,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1515,7 +1601,7 @@
     {
       "controlId": "CTRL-32e6afdb1fc195ad",
       "file": "app.mjs",
-      "line": 5452,
+      "line": 5481,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1526,7 +1612,7 @@
     {
       "controlId": "CTRL-d44a776c3626a542",
       "file": "app.mjs",
-      "line": 5453,
+      "line": 5482,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1537,7 +1623,7 @@
     {
       "controlId": "CTRL-faaf1720250ce3ff",
       "file": "app.mjs",
-      "line": 5462,
+      "line": 5491,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1548,7 +1634,7 @@
     {
       "controlId": "CTRL-f408062664bcd655",
       "file": "app.mjs",
-      "line": 5466,
+      "line": 5495,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1559,7 +1645,7 @@
     {
       "controlId": "CTRL-dc3c4be9cced13cc",
       "file": "app.mjs",
-      "line": 5467,
+      "line": 5496,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1570,7 +1656,7 @@
     {
       "controlId": "CTRL-036b30a5ea397cdd",
       "file": "app.mjs",
-      "line": 5468,
+      "line": 5497,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1581,7 +1667,7 @@
     {
       "controlId": "CTRL-fb34d1f82aad8f3d",
       "file": "app.mjs",
-      "line": 5469,
+      "line": 5498,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1592,7 +1678,7 @@
     {
       "controlId": "CTRL-c40028878b018de6",
       "file": "app.mjs",
-      "line": 5470,
+      "line": 5499,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1603,7 +1689,18 @@
     {
       "controlId": "CTRL-0c8728c7139a4cc6",
       "file": "app.mjs",
-      "line": 5471,
+      "line": 5500,
+      "tag": "button",
+      "type": "button",
+      "domId": null,
+      "name": null,
+      "verificationState": "DISCOVERED",
+      "evidence": null
+    },
+    {
+      "controlId": "CTRL-b7b9c397ac5caf39",
+      "file": "app.mjs",
+      "line": 5501,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1614,7 +1711,7 @@
     {
       "controlId": "CTRL-4844dd538210f112",
       "file": "app.mjs",
-      "line": 5490,
+      "line": 5520,
       "tag": "select",
       "type": "select",
       "domId": "cc-layout-select",
@@ -1623,7 +1720,7 @@
       "evidence": [
         {
           "controlId": "CTRL-4844dd538210f112",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "interactionMode": "synthetic-dom",
           "theme": null,
@@ -1632,14 +1729,14 @@
           "actual": "Request layout activation or reset and refresh the dashboard",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-command-center-controls.log",
-          "artifactSha256": "9c127e1dcf466a2f5995e21494945e37e01e37a4d8ee220b85d171c01376b2c2"
+          "artifactSha256": "30c029d14b2b9d5cbcc8c7a3c3152f2ba302bafe87554bd7d9bb92fe6ac983b9"
         }
       ]
     },
     {
       "controlId": "CTRL-ebc6e5e4947eab41",
       "file": "app.mjs",
-      "line": 5494,
+      "line": 5524,
       "tag": "button",
       "type": "button",
       "domId": "cc-layout-customize",
@@ -1648,7 +1745,7 @@
       "evidence": [
         {
           "controlId": "CTRL-ebc6e5e4947eab41",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "interactionMode": "synthetic-dom",
           "theme": null,
@@ -1657,14 +1754,14 @@
           "actual": "Open customization with device scope and refresh callback",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-command-center-controls.log",
-          "artifactSha256": "9c127e1dcf466a2f5995e21494945e37e01e37a4d8ee220b85d171c01376b2c2"
+          "artifactSha256": "30c029d14b2b9d5cbcc8c7a3c3152f2ba302bafe87554bd7d9bb92fe6ac983b9"
         }
       ]
     },
     {
       "controlId": "CTRL-9e679ead6a06efb3",
       "file": "app.mjs",
-      "line": 5495,
+      "line": 5525,
       "tag": "button",
       "type": "button",
       "domId": "overview-refresh",
@@ -1675,7 +1772,7 @@
     {
       "controlId": "CTRL-2af6d0da021a3d20",
       "file": "app.mjs",
-      "line": 5552,
+      "line": 5582,
       "tag": "button",
       "type": "button",
       "domId": "overview-retry",
@@ -1686,7 +1783,7 @@
     {
       "controlId": "CTRL-e0ed10296483b32d",
       "file": "app.mjs",
-      "line": 5575,
+      "line": 5605,
       "tag": "select",
       "type": "select",
       "domId": "inv-status-filter",
@@ -1697,7 +1794,7 @@
     {
       "controlId": "CTRL-1aa23ade545255e4",
       "file": "app.mjs",
-      "line": 5583,
+      "line": 5613,
       "tag": "button",
       "type": "button",
       "domId": "inv-new",
@@ -1708,7 +1805,7 @@
     {
       "controlId": "CTRL-b216613971d8be3c",
       "file": "app.mjs",
-      "line": 5584,
+      "line": 5614,
       "tag": "button",
       "type": "button",
       "domId": "inv-overdue",
@@ -1719,7 +1816,7 @@
     {
       "controlId": "CTRL-5550bfd4afba13ba",
       "file": "app.mjs",
-      "line": 5585,
+      "line": 5615,
       "tag": "button",
       "type": "button",
       "domId": "inv-client-statement",
@@ -1730,7 +1827,7 @@
     {
       "controlId": "CTRL-e07b5acce007ad53",
       "file": "app.mjs",
-      "line": 5586,
+      "line": 5616,
       "tag": "button",
       "type": "button",
       "domId": "inv-number-ranges",
@@ -1741,7 +1838,7 @@
     {
       "controlId": "CTRL-4f52f16fd930e03c",
       "file": "app.mjs",
-      "line": 5587,
+      "line": 5617,
       "tag": "button",
       "type": "button",
       "domId": "inv-print",
@@ -1752,7 +1849,7 @@
     {
       "controlId": "CTRL-016ebe3c45da74d2",
       "file": "app.mjs",
-      "line": 5605,
+      "line": 5635,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1763,7 +1860,7 @@
     {
       "controlId": "CTRL-31598d322d1f5d95",
       "file": "app.mjs",
-      "line": 5607,
+      "line": 5637,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1774,7 +1871,7 @@
     {
       "controlId": "CTRL-5c6f2f94ed6724e6",
       "file": "app.mjs",
-      "line": 5611,
+      "line": 5641,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1785,7 +1882,7 @@
     {
       "controlId": "CTRL-77a65540ca9c0ce8",
       "file": "app.mjs",
-      "line": 5612,
+      "line": 5642,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1796,7 +1893,7 @@
     {
       "controlId": "CTRL-97b4c77bdab1198e",
       "file": "app.mjs",
-      "line": 5613,
+      "line": 5643,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1807,7 +1904,7 @@
     {
       "controlId": "CTRL-477b4ef1f12811a5",
       "file": "app.mjs",
-      "line": 5614,
+      "line": 5644,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1818,7 +1915,7 @@
     {
       "controlId": "CTRL-bd52563183ed761a",
       "file": "app.mjs",
-      "line": 5616,
+      "line": 5646,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1829,7 +1926,7 @@
     {
       "controlId": "CTRL-b1fda2afcd510b37",
       "file": "app.mjs",
-      "line": 5619,
+      "line": 5649,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1840,7 +1937,7 @@
     {
       "controlId": "CTRL-26861ed15b39532f",
       "file": "app.mjs",
-      "line": 5619,
+      "line": 5649,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1851,7 +1948,7 @@
     {
       "controlId": "CTRL-a8344a1da9fd41aa",
       "file": "app.mjs",
-      "line": 5746,
+      "line": 5776,
       "tag": "button",
       "type": "button",
       "domId": "inv-generate-overdue-reminders",
@@ -1862,7 +1959,7 @@
     {
       "controlId": "CTRL-ca0937beb7ffce33",
       "file": "app.mjs",
-      "line": 5751,
+      "line": 5781,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1873,7 +1970,7 @@
     {
       "controlId": "CTRL-57901d99b75f3282",
       "file": "app.mjs",
-      "line": 5792,
+      "line": 5822,
       "tag": "button",
       "type": "button",
       "domId": "inv-st-pdf",
@@ -1884,7 +1981,7 @@
     {
       "controlId": "CTRL-1f173f1ebcfe6953",
       "file": "app.mjs",
-      "line": 5873,
+      "line": 5903,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -1895,7 +1992,7 @@
     {
       "controlId": "CTRL-eded4d185c5c412b",
       "file": "app.mjs",
-      "line": 5874,
+      "line": 5904,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -1906,7 +2003,7 @@
     {
       "controlId": "CTRL-9c3aade0b6a6961c",
       "file": "app.mjs",
-      "line": 5875,
+      "line": 5905,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -1917,7 +2014,7 @@
     {
       "controlId": "CTRL-bc8c25f7a7581477",
       "file": "app.mjs",
-      "line": 5878,
+      "line": 5908,
       "tag": "button",
       "type": "button",
       "domId": "inv-add-item",
@@ -1928,7 +2025,7 @@
     {
       "controlId": "CTRL-04feea85ecfcd89e",
       "file": "app.mjs",
-      "line": 5880,
+      "line": 5910,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -1939,7 +2036,7 @@
     {
       "controlId": "CTRL-878287dc5dc9617a",
       "file": "app.mjs",
-      "line": 5881,
+      "line": 5911,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -1950,7 +2047,7 @@
     {
       "controlId": "CTRL-f547b50ce48657dc",
       "file": "app.mjs",
-      "line": 5882,
+      "line": 5912,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -1961,7 +2058,7 @@
     {
       "controlId": "CTRL-d0c4d3518feea4ec",
       "file": "app.mjs",
-      "line": 5886,
+      "line": 5916,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -1972,7 +2069,7 @@
     {
       "controlId": "CTRL-4137ac20a39c0937",
       "file": "app.mjs",
-      "line": 5887,
+      "line": 5917,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -1983,7 +2080,7 @@
     {
       "controlId": "CTRL-2b49bd835708083c",
       "file": "app.mjs",
-      "line": 5915,
+      "line": 5945,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -1994,7 +2091,7 @@
     {
       "controlId": "CTRL-e1dc353913eb98f3",
       "file": "app.mjs",
-      "line": 5916,
+      "line": 5946,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2005,7 +2102,7 @@
     {
       "controlId": "CTRL-7f52f2d577802646",
       "file": "app.mjs",
-      "line": 5917,
+      "line": 5947,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2016,7 +2113,7 @@
     {
       "controlId": "CTRL-55497a001e57c262",
       "file": "app.mjs",
-      "line": 5918,
+      "line": 5948,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2027,7 +2124,7 @@
     {
       "controlId": "CTRL-ae446bc0109e6c10",
       "file": "app.mjs",
-      "line": 6048,
+      "line": 6078,
       "tag": "button",
       "type": "button",
       "domId": "tr-refund-obligations",
@@ -2038,7 +2135,7 @@
     {
       "controlId": "CTRL-78c670ba30af1c6b",
       "file": "app.mjs",
-      "line": 6049,
+      "line": 6079,
       "tag": "button",
       "type": "button",
       "domId": "tr-new-receipt",
@@ -2049,7 +2146,7 @@
     {
       "controlId": "CTRL-52ee3e886e6e4f71",
       "file": "app.mjs",
-      "line": 6050,
+      "line": 6080,
       "tag": "button",
       "type": "button",
       "domId": "tr-new-expense",
@@ -2060,7 +2157,7 @@
     {
       "controlId": "CTRL-a2b384ebc4f5afb2",
       "file": "app.mjs",
-      "line": 6051,
+      "line": 6081,
       "tag": "button",
       "type": "button",
       "domId": "tr-transfer",
@@ -2071,7 +2168,7 @@
     {
       "controlId": "CTRL-1df969f01eeab7b2",
       "file": "app.mjs",
-      "line": 6052,
+      "line": 6082,
       "tag": "button",
       "type": "button",
       "domId": "tr-cib-revenue",
@@ -2082,7 +2179,7 @@
     {
       "controlId": "CTRL-4c988b4fa51be114",
       "file": "app.mjs",
-      "line": 6053,
+      "line": 6083,
       "tag": "button",
       "type": "button",
       "domId": "tr-profitability",
@@ -2093,7 +2190,7 @@
     {
       "controlId": "CTRL-f51b2f98bc598535",
       "file": "app.mjs",
-      "line": 6054,
+      "line": 6084,
       "tag": "button",
       "type": "button",
       "domId": "tr-refresh",
@@ -2104,7 +2201,7 @@
     {
       "controlId": "CTRL-bf10e774640aaf71",
       "file": "app.mjs",
-      "line": 6095,
+      "line": 6125,
       "tag": "button",
       "type": "button",
       "domId": "finance-save-snapshot",
@@ -2115,7 +2212,7 @@
     {
       "controlId": "CTRL-f0fedf35295c3f88",
       "file": "app.mjs",
-      "line": 6095,
+      "line": 6125,
       "tag": "button",
       "type": "button",
       "domId": "finance-history",
@@ -2126,7 +2223,7 @@
     {
       "controlId": "CTRL-4f0b784dee481fa1",
       "file": "app.mjs",
-      "line": 6286,
+      "line": 6316,
       "tag": "select",
       "type": "select",
       "domId": "wk-status-filter",
@@ -2137,7 +2234,7 @@
     {
       "controlId": "CTRL-2672855a22a614a5",
       "file": "app.mjs",
-      "line": 6293,
+      "line": 6323,
       "tag": "button",
       "type": "button",
       "domId": "wk-cut-plan",
@@ -2148,7 +2245,7 @@
     {
       "controlId": "CTRL-c8b2ae1c4b16e2f7",
       "file": "app.mjs",
-      "line": 6294,
+      "line": 6324,
       "tag": "button",
       "type": "button",
       "domId": "wk-open-changes",
@@ -2159,7 +2256,7 @@
     {
       "controlId": "CTRL-e8f6f98d47ce4a51",
       "file": "app.mjs",
-      "line": 6295,
+      "line": 6325,
       "tag": "button",
       "type": "button",
       "domId": "wk-open-defects",
@@ -2170,7 +2267,7 @@
     {
       "controlId": "CTRL-83eed3038e2db6be",
       "file": "app.mjs",
-      "line": 6296,
+      "line": 6326,
       "tag": "button",
       "type": "button",
       "domId": "wk-new-extra-cost",
@@ -2181,7 +2278,7 @@
     {
       "controlId": "CTRL-9b9fa483809328eb",
       "file": "app.mjs",
-      "line": 6319,
+      "line": 6349,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2192,7 +2289,7 @@
     {
       "controlId": "CTRL-db48dadaa8884044",
       "file": "app.mjs",
-      "line": 6321,
+      "line": 6351,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2203,7 +2300,7 @@
     {
       "controlId": "CTRL-fbfe92bc2e68f98a",
       "file": "app.mjs",
-      "line": 6323,
+      "line": 6353,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2214,7 +2311,7 @@
     {
       "controlId": "CTRL-332f8b1b57ee4c3e",
       "file": "app.mjs",
-      "line": 6325,
+      "line": 6355,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2225,7 +2322,7 @@
     {
       "controlId": "CTRL-51e9c9bbb441b8dd",
       "file": "app.mjs",
-      "line": 6327,
+      "line": 6357,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2236,7 +2333,7 @@
     {
       "controlId": "CTRL-6ab6917498e1c3a5",
       "file": "app.mjs",
-      "line": 6329,
+      "line": 6359,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2247,7 +2344,7 @@
     {
       "controlId": "CTRL-e584d91f6f2f6a3a",
       "file": "app.mjs",
-      "line": 6331,
+      "line": 6361,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2258,7 +2355,7 @@
     {
       "controlId": "CTRL-6470bc748167e60a",
       "file": "app.mjs",
-      "line": 6333,
+      "line": 6363,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2267,7 +2364,7 @@
       "evidence": [
         {
           "controlId": "CTRL-6470bc748167e60a",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "quality-photo",
           "interactionMode": "synthetic-dom",
@@ -2277,14 +2374,14 @@
           "actual": "One linked quality image after interrupted upload and link retries",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-0aec7648a0867de4",
       "file": "app.mjs",
-      "line": 6335,
+      "line": 6365,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2293,7 +2390,7 @@
       "evidence": [
         {
           "controlId": "CTRL-0aec7648a0867de4",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "operations",
           "variant": "quality",
           "interactionMode": "synthetic-dom",
@@ -2303,14 +2400,14 @@
           "actual": "One quality approval by operations; replay deduplicated",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-f3a695afc2ea4d5f",
       "file": "app.mjs",
-      "line": 6336,
+      "line": 6366,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2321,7 +2418,7 @@
     {
       "controlId": "CTRL-7898236526aa14d6",
       "file": "app.mjs",
-      "line": 6337,
+      "line": 6367,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2332,7 +2429,7 @@
     {
       "controlId": "CTRL-dd5963687472f737",
       "file": "app.mjs",
-      "line": 6339,
+      "line": 6369,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2343,7 +2440,7 @@
     {
       "controlId": "CTRL-bb2299e2476ee3a8",
       "file": "app.mjs",
-      "line": 6342,
+      "line": 6372,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2354,7 +2451,7 @@
     {
       "controlId": "CTRL-424f1de2c50d7c07",
       "file": "app.mjs",
-      "line": 6343,
+      "line": 6373,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2365,7 +2462,7 @@
     {
       "controlId": "CTRL-601d0614d2019638",
       "file": "app.mjs",
-      "line": 6347,
+      "line": 6377,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2374,7 +2471,7 @@
       "evidence": [
         {
           "controlId": "CTRL-601d0614d2019638",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "issue-reconcile",
           "interactionMode": "synthetic-dom",
@@ -2384,14 +2481,14 @@
           "actual": "Both material issues reconciled against posted costs",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-f0fa3db10551db1e",
       "file": "app.mjs",
-      "line": 6349,
+      "line": 6379,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2400,7 +2497,7 @@
       "evidence": [
         {
           "controlId": "CTRL-f0fa3db10551db1e",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "assign",
           "interactionMode": "synthetic-dom",
@@ -2410,14 +2507,14 @@
           "actual": "Assigned selected employee in workshop order",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-0016ae721106e573",
       "file": "app.mjs",
-      "line": 6350,
+      "line": 6380,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2426,7 +2523,7 @@
       "evidence": [
         {
           "controlId": "CTRL-0016ae721106e573",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "operations",
           "variant": "accept",
           "interactionMode": "synthetic-dom",
@@ -2436,11 +2533,11 @@
           "actual": "Receipt timestamp persisted",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         },
         {
           "controlId": "CTRL-0016ae721106e573",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "operations",
           "variant": "start",
           "interactionMode": "synthetic-dom",
@@ -2450,14 +2547,14 @@
           "actual": "Manufacturing started and material issues created",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-c902daa0965d5aa0",
       "file": "app.mjs",
-      "line": 6351,
+      "line": 6381,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2468,7 +2565,7 @@
     {
       "controlId": "CTRL-bbaaf547cb9bab98",
       "file": "app.mjs",
-      "line": 6353,
+      "line": 6383,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2479,7 +2576,7 @@
     {
       "controlId": "CTRL-3be65b0eeddbf194",
       "file": "app.mjs",
-      "line": 6354,
+      "line": 6384,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2488,7 +2585,7 @@
       "evidence": [
         {
           "controlId": "CTRL-3be65b0eeddbf194",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "operations",
           "variant": "stage",
           "interactionMode": "synthetic-dom",
@@ -2498,14 +2595,14 @@
           "actual": "Five stage completions persisted",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-1f8f7d2a94c4939a",
       "file": "app.mjs",
-      "line": 6355,
+      "line": 6385,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2514,7 +2611,7 @@
       "evidence": [
         {
           "controlId": "CTRL-1f8f7d2a94c4939a",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "operations",
           "variant": "complete",
           "interactionMode": "synthetic-dom",
@@ -2524,14 +2621,14 @@
           "actual": "Order entered quality review",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-cf3f3107842f24e7",
       "file": "app.mjs",
-      "line": 6356,
+      "line": 6386,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2542,7 +2639,7 @@
     {
       "controlId": "CTRL-976a7e0248cff255",
       "file": "app.mjs",
-      "line": 6358,
+      "line": 6388,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2551,7 +2648,7 @@
       "evidence": [
         {
           "controlId": "CTRL-976a7e0248cff255",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "deliver",
           "interactionMode": "synthetic-dom",
@@ -2561,14 +2658,14 @@
           "actual": "Partial delivery rejected; one full delivery, replay deduplicated and worker denied",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-f7f154ba4b55b0d5",
       "file": "app.mjs",
-      "line": 6359,
+      "line": 6389,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2579,7 +2676,7 @@
     {
       "controlId": "CTRL-753e16b9dfb738f1",
       "file": "app.mjs",
-      "line": 6376,
+      "line": 6406,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2590,7 +2687,7 @@
     {
       "controlId": "CTRL-8d276b4ba6f17dee",
       "file": "app.mjs",
-      "line": 6378,
+      "line": 6408,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2601,7 +2698,7 @@
     {
       "controlId": "CTRL-e67d70cad93e6dcc",
       "file": "app.mjs",
-      "line": 6379,
+      "line": 6409,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2612,7 +2709,7 @@
     {
       "controlId": "CTRL-a2fd02afb2216730",
       "file": "app.mjs",
-      "line": 6419,
+      "line": 6449,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -2623,7 +2720,7 @@
     {
       "controlId": "CTRL-1eabffdc7fb36801",
       "file": "app.mjs",
-      "line": 6420,
+      "line": 6450,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2634,7 +2731,7 @@
     {
       "controlId": "CTRL-83faa2ca2c45522c",
       "file": "app.mjs",
-      "line": 6421,
+      "line": 6451,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2645,7 +2742,7 @@
     {
       "controlId": "CTRL-d753b227194b7966",
       "file": "app.mjs",
-      "line": 6422,
+      "line": 6452,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2656,7 +2753,7 @@
     {
       "controlId": "CTRL-450861505a5fd7a8",
       "file": "app.mjs",
-      "line": 6424,
+      "line": 6454,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2667,7 +2764,7 @@
     {
       "controlId": "CTRL-519f4860799e996b",
       "file": "app.mjs",
-      "line": 6427,
+      "line": 6457,
       "tag": "form",
       "type": "form",
       "domId": "wk-cut-form",
@@ -2678,7 +2775,7 @@
     {
       "controlId": "CTRL-c093ba0e48820e06",
       "file": "app.mjs",
-      "line": 6429,
+      "line": 6459,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -2689,7 +2786,7 @@
     {
       "controlId": "CTRL-968ff3fc2c3348e1",
       "file": "app.mjs",
-      "line": 6430,
+      "line": 6460,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2700,7 +2797,7 @@
     {
       "controlId": "CTRL-27b56e187ba79552",
       "file": "app.mjs",
-      "line": 6431,
+      "line": 6461,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2711,7 +2808,7 @@
     {
       "controlId": "CTRL-db7b53338ba91b89",
       "file": "app.mjs",
-      "line": 6432,
+      "line": 6462,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2722,7 +2819,7 @@
     {
       "controlId": "CTRL-575495d7f48628c5",
       "file": "app.mjs",
-      "line": 6433,
+      "line": 6463,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2733,7 +2830,7 @@
     {
       "controlId": "CTRL-b6b79221edffe9c8",
       "file": "app.mjs",
-      "line": 6435,
+      "line": 6465,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2744,7 +2841,7 @@
     {
       "controlId": "CTRL-af60587eee02b51a",
       "file": "app.mjs",
-      "line": 6438,
+      "line": 6468,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -2755,7 +2852,7 @@
     {
       "controlId": "CTRL-3b9aaf9fba8ae2ae",
       "file": "app.mjs",
-      "line": 6439,
+      "line": 6469,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2766,7 +2863,7 @@
     {
       "controlId": "CTRL-2d44296ff4b8de99",
       "file": "app.mjs",
-      "line": 6908,
+      "line": 6938,
       "tag": "button",
       "type": "button",
       "domId": "hc-refresh",
@@ -2777,7 +2874,7 @@
     {
       "controlId": "CTRL-56b657adfa017893",
       "file": "app.mjs",
-      "line": 6933,
+      "line": 6963,
       "tag": "button",
       "type": "button",
       "domId": "hc-emergency-reconcile",
@@ -2788,7 +2885,7 @@
     {
       "controlId": "CTRL-f7e8a0387d9ba979",
       "file": "app.mjs",
-      "line": 6945,
+      "line": 6975,
       "tag": "button",
       "type": "button",
       "domId": "hc-file-integrity",
@@ -2799,7 +2896,7 @@
     {
       "controlId": "CTRL-e2e044b0711e82cb",
       "file": "app.mjs",
-      "line": 6946,
+      "line": 6976,
       "tag": "button",
       "type": "button",
       "domId": "hc-deleted-links",
@@ -2810,7 +2907,7 @@
     {
       "controlId": "CTRL-15de6e6a3960135a",
       "file": "app.mjs",
-      "line": 6953,
+      "line": 6983,
       "tag": "button",
       "type": "button",
       "domId": "unlinked-files-preview",
@@ -2821,7 +2918,7 @@
     {
       "controlId": "CTRL-ec7aa438e62031a3",
       "file": "app.mjs",
-      "line": 6959,
+      "line": 6989,
       "tag": "button",
       "type": "button",
       "domId": "orphan-blobs-preview",
@@ -2832,7 +2929,7 @@
     {
       "controlId": "CTRL-8fb09d9627186e12",
       "file": "app.mjs",
-      "line": 6965,
+      "line": 6995,
       "tag": "button",
       "type": "button",
       "domId": "quarantine-blobs-refresh",
@@ -2843,7 +2940,7 @@
     {
       "controlId": "CTRL-0cf2782c14b4e3e0",
       "file": "app.mjs",
-      "line": 6970,
+      "line": 7000,
       "tag": "button",
       "type": "button",
       "domId": "file-review-refresh",
@@ -2854,7 +2951,7 @@
     {
       "controlId": "CTRL-7ae74c09159f50e7",
       "file": "app.mjs",
-      "line": 7063,
+      "line": 7093,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2865,7 +2962,7 @@
     {
       "controlId": "CTRL-2e4fb9a873fe0ee7",
       "file": "app.mjs",
-      "line": 7103,
+      "line": 7133,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2876,7 +2973,7 @@
     {
       "controlId": "CTRL-21480249cdd584c1",
       "file": "app.mjs",
-      "line": 7148,
+      "line": 7178,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -2887,7 +2984,7 @@
     {
       "controlId": "CTRL-e1e974e02d3c3b67",
       "file": "app.mjs",
-      "line": 7256,
+      "line": 7286,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -2898,7 +2995,7 @@
     {
       "controlId": "CTRL-48476365300348f2",
       "file": "app.mjs",
-      "line": 7258,
+      "line": 7288,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2909,7 +3006,7 @@
     {
       "controlId": "CTRL-a9bdfe934b5d6001",
       "file": "app.mjs",
-      "line": 7264,
+      "line": 7294,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -2920,7 +3017,7 @@
     {
       "controlId": "CTRL-875d01aa9559fbbc",
       "file": "app.mjs",
-      "line": 7265,
+      "line": 7295,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -2931,7 +3028,7 @@
     {
       "controlId": "CTRL-5103952d0dfe8514",
       "file": "app.mjs",
-      "line": 7266,
+      "line": 7296,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2942,7 +3039,7 @@
     {
       "controlId": "CTRL-632d4481cbfce7f5",
       "file": "app.mjs",
-      "line": 7267,
+      "line": 7297,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -2953,7 +3050,7 @@
     {
       "controlId": "CTRL-07433111ee10d001",
       "file": "app.mjs",
-      "line": 7269,
+      "line": 7299,
       "tag": "form",
       "type": "form",
       "domId": null,
@@ -2964,7 +3061,7 @@
     {
       "controlId": "CTRL-75e030f9cda67123",
       "file": "app.mjs",
-      "line": 7270,
+      "line": 7300,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -2975,7 +3072,7 @@
     {
       "controlId": "CTRL-50d46d08756f75b6",
       "file": "app.mjs",
-      "line": 7271,
+      "line": 7301,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -2986,7 +3083,7 @@
     {
       "controlId": "CTRL-ede33005fb8f9eaf",
       "file": "app.mjs",
-      "line": 7272,
+      "line": 7302,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -2997,7 +3094,7 @@
     {
       "controlId": "CTRL-c57bcecc7fa42758",
       "file": "app.mjs",
-      "line": 7272,
+      "line": 7302,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3008,7 +3105,7 @@
     {
       "controlId": "CTRL-2a7d69be547ed744",
       "file": "app.mjs",
-      "line": 7302,
+      "line": 7332,
       "tag": "form",
       "type": "form",
       "domId": null,
@@ -3019,7 +3116,7 @@
     {
       "controlId": "CTRL-793ff5349571e050",
       "file": "app.mjs",
-      "line": 7303,
+      "line": 7333,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -3030,7 +3127,7 @@
     {
       "controlId": "CTRL-8243cc56a132b351",
       "file": "app.mjs",
-      "line": 7305,
+      "line": 7335,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3041,7 +3138,7 @@
     {
       "controlId": "CTRL-3e29af55526a2186",
       "file": "app.mjs",
-      "line": 7322,
+      "line": 7352,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3052,7 +3149,7 @@
     {
       "controlId": "CTRL-7a2d7909fe3e21ba",
       "file": "app.mjs",
-      "line": 7323,
+      "line": 7353,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3063,7 +3160,7 @@
     {
       "controlId": "CTRL-5f481116570a972d",
       "file": "app.mjs",
-      "line": 7325,
+      "line": 7355,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3074,7 +3171,7 @@
     {
       "controlId": "CTRL-2a3201152dbd44c9",
       "file": "app.mjs",
-      "line": 7326,
+      "line": 7356,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -3085,7 +3182,7 @@
     {
       "controlId": "CTRL-ef9790efac4a13ed",
       "file": "app.mjs",
-      "line": 7326,
+      "line": 7356,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -3096,7 +3193,7 @@
     {
       "controlId": "CTRL-67371212dce8b5f8",
       "file": "app.mjs",
-      "line": 7336,
+      "line": 7366,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3107,7 +3204,7 @@
     {
       "controlId": "CTRL-e8ab263c0cc0c300",
       "file": "app.mjs",
-      "line": 7337,
+      "line": 7367,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -3118,7 +3215,7 @@
     {
       "controlId": "CTRL-8ef1c0cf1a8a6bc7",
       "file": "app.mjs",
-      "line": 7338,
+      "line": 7368,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -3129,7 +3226,7 @@
     {
       "controlId": "CTRL-de6bbccd91e94587",
       "file": "app.mjs",
-      "line": 7338,
+      "line": 7368,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -3140,7 +3237,7 @@
     {
       "controlId": "CTRL-a44dcb8915d71ed1",
       "file": "app.mjs",
-      "line": 7355,
+      "line": 7385,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -3151,7 +3248,7 @@
     {
       "controlId": "CTRL-97bb6a2af1214f9e",
       "file": "app.mjs",
-      "line": 7356,
+      "line": 7386,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -3162,7 +3259,7 @@
     {
       "controlId": "CTRL-7a0b972502ec1a7a",
       "file": "app.mjs",
-      "line": 7357,
+      "line": 7387,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -3173,7 +3270,7 @@
     {
       "controlId": "CTRL-dddf772506e5974e",
       "file": "app.mjs",
-      "line": 7357,
+      "line": 7387,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -3184,7 +3281,7 @@
     {
       "controlId": "CTRL-4c0975a5c3b9f322",
       "file": "app.mjs",
-      "line": 7384,
+      "line": 7414,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -3195,7 +3292,7 @@
     {
       "controlId": "CTRL-0164c45932af918f",
       "file": "app.mjs",
-      "line": 7389,
+      "line": 7419,
       "tag": "input",
       "type": "",
       "domId": null,
@@ -3206,7 +3303,7 @@
     {
       "controlId": "CTRL-49f6d25b98725af7",
       "file": "app.mjs",
-      "line": 7397,
+      "line": 7427,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -3217,7 +3314,7 @@
     {
       "controlId": "CTRL-577ff03ca4a40ceb",
       "file": "app.mjs",
-      "line": 7398,
+      "line": 7428,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3228,7 +3325,7 @@
     {
       "controlId": "CTRL-9672a78dfe2d018c",
       "file": "app.mjs",
-      "line": 7444,
+      "line": 7474,
       "tag": "select",
       "type": "select",
       "domId": "qt-status-filter",
@@ -3239,7 +3336,7 @@
     {
       "controlId": "CTRL-4371726f4520d5d4",
       "file": "app.mjs",
-      "line": 7452,
+      "line": 7482,
       "tag": "button",
       "type": "button",
       "domId": "qt-owner-v2-calc",
@@ -3250,7 +3347,7 @@
     {
       "controlId": "CTRL-4bbb0006fd8bacc0",
       "file": "app.mjs",
-      "line": 7453,
+      "line": 7483,
       "tag": "button",
       "type": "button",
       "domId": "qt-pricing-calc",
@@ -3261,7 +3358,7 @@
     {
       "controlId": "CTRL-a8bce1a39c0d0dd1",
       "file": "app.mjs",
-      "line": 7454,
+      "line": 7484,
       "tag": "button",
       "type": "button",
       "domId": "qt-packaging-calc",
@@ -3272,7 +3369,7 @@
     {
       "controlId": "CTRL-555643801b204813",
       "file": "app.mjs",
-      "line": 7455,
+      "line": 7485,
       "tag": "button",
       "type": "button",
       "domId": "qt-open-multi",
@@ -3283,7 +3380,7 @@
     {
       "controlId": "CTRL-0bfedda5a6cd1722",
       "file": "app.mjs",
-      "line": 7456,
+      "line": 7486,
       "tag": "button",
       "type": "button",
       "domId": "qt-new",
@@ -3294,7 +3391,7 @@
     {
       "controlId": "CTRL-12dd19a2f60a6c1a",
       "file": "app.mjs",
-      "line": 7468,
+      "line": 7498,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3303,7 +3400,7 @@
       "evidence": [
         {
           "controlId": "CTRL-12dd19a2f60a6c1a",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-data-qt-edit-client",
           "interactionMode": "synthetic-dom",
@@ -3313,14 +3410,14 @@
           "actual": "Change draft customer and branch",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-ee34caf176d8eba8",
       "file": "app.mjs",
-      "line": 7469,
+      "line": 7499,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3329,7 +3426,7 @@
       "evidence": [
         {
           "controlId": "CTRL-ee34caf176d8eba8",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-data-qt-edit-draft",
           "interactionMode": "synthetic-dom",
@@ -3339,14 +3436,14 @@
           "actual": "Open draft and save recalculated multi-product pricing",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-db220eb78c767a2e",
       "file": "app.mjs",
-      "line": 7470,
+      "line": 7500,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3355,7 +3452,7 @@
       "evidence": [
         {
           "controlId": "CTRL-db220eb78c767a2e",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r11-data-qt-reject=\"",
           "interactionMode": "synthetic-dom",
@@ -3365,14 +3462,14 @@
           "actual": "Preserve rejected quotation and reason",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r11-client-quote.log",
-          "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+          "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
         }
       ]
     },
     {
       "controlId": "CTRL-d28ecb96efda9bec",
       "file": "app.mjs",
-      "line": 7471,
+      "line": 7501,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3381,7 +3478,7 @@
       "evidence": [
         {
           "controlId": "CTRL-d28ecb96efda9bec",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r11-data-qt-revise=\"",
           "interactionMode": "synthetic-dom",
@@ -3391,14 +3488,14 @@
           "actual": "Create a new draft revision",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r11-client-quote.log",
-          "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+          "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
         }
       ]
     },
     {
       "controlId": "CTRL-86913d6bbd8d3169",
       "file": "app.mjs",
-      "line": 7472,
+      "line": 7502,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3407,7 +3504,7 @@
       "evidence": [
         {
           "controlId": "CTRL-86913d6bbd8d3169",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r11-data-qt-clone=\"",
           "interactionMode": "synthetic-dom",
@@ -3417,14 +3514,14 @@
           "actual": "Clone at historical or current prices and reject missing current prices",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r11-client-quote.log",
-          "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+          "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
         }
       ]
     },
     {
       "controlId": "CTRL-792ac9176ef76166",
       "file": "app.mjs",
-      "line": 7474,
+      "line": 7504,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3433,7 +3530,7 @@
       "evidence": [
         {
           "controlId": "CTRL-792ac9176ef76166",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "quote-approve",
           "interactionMode": "synthetic-dom",
@@ -3443,11 +3540,11 @@
           "actual": "Converted quotation to order and invoice with deposit",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         },
         {
           "controlId": "CTRL-792ac9176ef76166",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "quote-approve-previous",
           "interactionMode": "synthetic-dom",
@@ -3457,11 +3554,11 @@
           "actual": "Production dialog confirmed the old version; dispatcher persisted the selected version, cost comparison and one order",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r9-client-quote.log",
-          "artifactSha256": "3fe3c6f0314fb57fcdefb237811ac1f14eff64e4b2e0b8334ab7a2ba80f7f591"
+          "artifactSha256": "674accecd02a3157ad90f0ed3515672a12c7e5f97c9440df3d417757ad1b874e"
         },
         {
           "controlId": "CTRL-792ac9176ef76166",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r11-data-qt-approve=\"",
           "interactionMode": "synthetic-dom",
@@ -3471,14 +3568,14 @@
           "actual": "Confirm earlier version explicitly and create one order",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r11-client-quote.log",
-          "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+          "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
         }
       ]
     },
     {
       "controlId": "CTRL-8bf8eabcc18a75ba",
       "file": "app.mjs",
-      "line": 7486,
+      "line": 7516,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3487,7 +3584,7 @@
       "evidence": [
         {
           "controlId": "CTRL-8bf8eabcc18a75ba",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r11-data-qt-present=\"",
           "interactionMode": "synthetic-dom",
@@ -3497,14 +3594,14 @@
           "actual": "Reject presentation without a client and present after assignment",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r11-client-quote.log",
-          "artifactSha256": "cb5ef6441c4d3782e35e9534a7defac5f25a7e2da8b799bb8b71f43574a142fe"
+          "artifactSha256": "de8e7bcc48971744e2338aa9eaa7bdffeba4293d9272970a9651302bb406414e"
         }
       ]
     },
     {
       "controlId": "CTRL-fa99d1d4d37b39e7",
       "file": "app.mjs",
-      "line": 7488,
+      "line": 7518,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3515,7 +3612,7 @@
     {
       "controlId": "CTRL-aaa638a605be54ba",
       "file": "app.mjs",
-      "line": 7492,
+      "line": 7522,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3526,7 +3623,7 @@
     {
       "controlId": "CTRL-689d23b39c64aa7b",
       "file": "app.mjs",
-      "line": 7493,
+      "line": 7523,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3537,7 +3634,7 @@
     {
       "controlId": "CTRL-8e76010ba2e4598d",
       "file": "app.mjs",
-      "line": 7499,
+      "line": 7529,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3546,7 +3643,7 @@
       "evidence": [
         {
           "controlId": "CTRL-8e76010ba2e4598d",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-data-qt-versions",
           "interactionMode": "synthetic-dom",
@@ -3556,14 +3653,14 @@
           "actual": "Open version-specific attachments",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-3c22a19da960308a",
       "file": "app.mjs",
-      "line": 7500,
+      "line": 7530,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3574,7 +3671,7 @@
     {
       "controlId": "CTRL-544b579841273375",
       "file": "app.mjs",
-      "line": 7501,
+      "line": 7531,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3585,7 +3682,7 @@
     {
       "controlId": "CTRL-94fa44ab11a7f4aa",
       "file": "app.mjs",
-      "line": 7513,
+      "line": 7543,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -3596,7 +3693,7 @@
     {
       "controlId": "CTRL-31b44986f79b8aec",
       "file": "app.mjs",
-      "line": 7515,
+      "line": 7545,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3607,7 +3704,7 @@
     {
       "controlId": "CTRL-e20ba4ec47c91965",
       "file": "app.mjs",
-      "line": 7524,
+      "line": 7554,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3616,7 +3713,7 @@
       "evidence": [
         {
           "controlId": "CTRL-e20ba4ec47c91965",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-data-file=\"",
           "interactionMode": "synthetic-dom",
@@ -3626,14 +3723,14 @@
           "actual": "Download original and draft version attachments",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-45b6782eee98ac5a",
       "file": "app.mjs",
-      "line": 7525,
+      "line": 7555,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3642,7 +3739,7 @@
       "evidence": [
         {
           "controlId": "CTRL-45b6782eee98ac5a",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-data-detach",
           "interactionMode": "synthetic-dom",
@@ -3652,14 +3749,14 @@
           "actual": "Detach draft attachment without affecting presented version",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-817bd2dda14b7747",
       "file": "app.mjs",
-      "line": 7526,
+      "line": 7556,
       "tag": "input",
       "type": "file",
       "domId": null,
@@ -3670,7 +3767,7 @@
     {
       "controlId": "CTRL-14682afa1715d174",
       "file": "app.mjs",
-      "line": 7526,
+      "line": 7556,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3679,7 +3776,7 @@
       "evidence": [
         {
           "controlId": "CTRL-14682afa1715d174",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r10-data-upload-btn",
           "interactionMode": "synthetic-dom",
@@ -3689,14 +3786,14 @@
           "actual": "Upload and link draft attachment",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r10-client-quote-ui.log",
-          "artifactSha256": "67a78ac9b7d6e69b9d6d2500cc279a17e3c22b45ba8a666a68adad41f31b3b4c"
+          "artifactSha256": "b0de968bd0eb2a58d6711817923cac8a01fdde9927ed8e78cbfe995d740ce8a5"
         }
       ]
     },
     {
       "controlId": "CTRL-b9e8156349a96d69",
       "file": "app.mjs",
-      "line": 7570,
+      "line": 7600,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -3707,7 +3804,7 @@
     {
       "controlId": "CTRL-eda343c1c71de5c8",
       "file": "app.mjs",
-      "line": 7584,
+      "line": 7614,
       "tag": "form",
       "type": "form",
       "domId": "v2-calc-form",
@@ -3718,7 +3815,7 @@
     {
       "controlId": "CTRL-a4147cd33af98d5f",
       "file": "app.mjs",
-      "line": 7586,
+      "line": 7616,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3729,7 +3826,7 @@
     {
       "controlId": "CTRL-97bf9299cf1e4aa7",
       "file": "app.mjs",
-      "line": 7587,
+      "line": 7617,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3740,7 +3837,7 @@
     {
       "controlId": "CTRL-ab9f3e980c95be89",
       "file": "app.mjs",
-      "line": 7588,
+      "line": 7618,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3751,7 +3848,7 @@
     {
       "controlId": "CTRL-bb24587bdc7afba6",
       "file": "app.mjs",
-      "line": 7589,
+      "line": 7619,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3762,7 +3859,7 @@
     {
       "controlId": "CTRL-0667410b5dfa7fa1",
       "file": "app.mjs",
-      "line": 7590,
+      "line": 7620,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3773,7 +3870,7 @@
     {
       "controlId": "CTRL-06073c24fb560caa",
       "file": "app.mjs",
-      "line": 7591,
+      "line": 7621,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3784,7 +3881,7 @@
     {
       "controlId": "CTRL-b1f68f165b5133f9",
       "file": "app.mjs",
-      "line": 7592,
+      "line": 7622,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3795,7 +3892,7 @@
     {
       "controlId": "CTRL-11b6e692bb4cb6f4",
       "file": "app.mjs",
-      "line": 7593,
+      "line": 7623,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3806,7 +3903,7 @@
     {
       "controlId": "CTRL-4e8c54a67c4fb059",
       "file": "app.mjs",
-      "line": 7594,
+      "line": 7624,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3817,7 +3914,7 @@
     {
       "controlId": "CTRL-4a938ffe87ff044d",
       "file": "app.mjs",
-      "line": 7595,
+      "line": 7625,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3828,7 +3925,7 @@
     {
       "controlId": "CTRL-42c36c67c45c6c7b",
       "file": "app.mjs",
-      "line": 7596,
+      "line": 7626,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3839,7 +3936,7 @@
     {
       "controlId": "CTRL-a2c5d214e4cb6ad4",
       "file": "app.mjs",
-      "line": 7597,
+      "line": 7627,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -3850,7 +3947,7 @@
     {
       "controlId": "CTRL-ae11e0d95eba8ee6",
       "file": "app.mjs",
-      "line": 7598,
+      "line": 7628,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -3861,7 +3958,7 @@
     {
       "controlId": "CTRL-712d58d883c955ba",
       "file": "app.mjs",
-      "line": 7600,
+      "line": 7630,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -3872,7 +3969,7 @@
     {
       "controlId": "CTRL-c1f5a36a0211573f",
       "file": "app.mjs",
-      "line": 7601,
+      "line": 7631,
       "tag": "button",
       "type": "button",
       "domId": "v2-calc-close",
@@ -3883,7 +3980,7 @@
     {
       "controlId": "CTRL-fd8e04dfe246ce88",
       "file": "app.mjs",
-      "line": 7644,
+      "line": 7674,
       "tag": "button",
       "type": "button",
       "domId": "v2-calc-apply-quote",
@@ -3894,7 +3991,7 @@
     {
       "controlId": "CTRL-37d20a9f60cddd58",
       "file": "app.mjs",
-      "line": 7739,
+      "line": 7769,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -3905,7 +4002,7 @@
     {
       "controlId": "CTRL-74dee04ab1368a23",
       "file": "app.mjs",
-      "line": 7740,
+      "line": 7770,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -3916,7 +4013,7 @@
     {
       "controlId": "CTRL-1df4602ad633a0df",
       "file": "app.mjs",
-      "line": 7741,
+      "line": 7771,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -3927,7 +4024,7 @@
     {
       "controlId": "CTRL-deec8277e148f546",
       "file": "app.mjs",
-      "line": 7742,
+      "line": 7772,
       "tag": "input",
       "type": "date",
       "domId": null,
@@ -3938,7 +4035,7 @@
     {
       "controlId": "CTRL-8f86dfc0afb943cc",
       "file": "app.mjs",
-      "line": 7746,
+      "line": 7776,
       "tag": "button",
       "type": "button",
       "domId": "qt-add-item",
@@ -3947,7 +4044,7 @@
       "evidence": [
         {
           "controlId": "CTRL-8f86dfc0afb943cc",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "interactionMode": "synthetic-dom",
           "theme": null,
@@ -3956,14 +4053,14 @@
           "actual": "Append a product row with quantity one",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quote-controls.log",
-          "artifactSha256": "c771d36f5e56edbf7a04dd029e9617a92a9025bac658ed80d72ca0a7241005d7"
+          "artifactSha256": "70a43f94295a423a1f828078a889f9872fbc3a7ae2de4417cf557864d37c94b0"
         }
       ]
     },
     {
       "controlId": "CTRL-5a09b493ab1aca22",
       "file": "app.mjs",
-      "line": 7747,
+      "line": 7777,
       "tag": "button",
       "type": "button",
       "domId": "qt-sheet-toggle",
@@ -3972,7 +4069,7 @@
       "evidence": [
         {
           "controlId": "CTRL-5a09b493ab1aca22",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "interactionMode": "synthetic-dom",
           "theme": null,
@@ -3981,14 +4078,14 @@
           "actual": "Toggle the material panel and load active sheets once",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quote-controls.log",
-          "artifactSha256": "c771d36f5e56edbf7a04dd029e9617a92a9025bac658ed80d72ca0a7241005d7"
+          "artifactSha256": "70a43f94295a423a1f828078a889f9872fbc3a7ae2de4417cf557864d37c94b0"
         }
       ]
     },
     {
       "controlId": "CTRL-7847a3db98c56b98",
       "file": "app.mjs",
-      "line": 7752,
+      "line": 7782,
       "tag": "input",
       "type": "checkbox",
       "domId": "qt-share-sheets",
@@ -3999,7 +4096,7 @@
     {
       "controlId": "CTRL-b92edd8c3c094a7e",
       "file": "app.mjs",
-      "line": 7754,
+      "line": 7784,
       "tag": "button",
       "type": "button",
       "domId": "qt-sheet-add",
@@ -4008,7 +4105,7 @@
       "evidence": [
         {
           "controlId": "CTRL-b92edd8c3c094a7e",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "interactionMode": "synthetic-dom",
           "theme": null,
@@ -4017,14 +4114,14 @@
           "actual": "Append a material row and invalidate the calculation",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quote-controls.log",
-          "artifactSha256": "c771d36f5e56edbf7a04dd029e9617a92a9025bac658ed80d72ca0a7241005d7"
+          "artifactSha256": "70a43f94295a423a1f828078a889f9872fbc3a7ae2de4417cf557864d37c94b0"
         }
       ]
     },
     {
       "controlId": "CTRL-672f240b63c47936",
       "file": "app.mjs",
-      "line": 7756,
+      "line": 7786,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4035,7 +4132,7 @@
     {
       "controlId": "CTRL-707d0b13af82e833",
       "file": "app.mjs",
-      "line": 7757,
+      "line": 7787,
       "tag": "input",
       "type": "number",
       "domId": "qt-monthly-cost",
@@ -4046,7 +4143,7 @@
     {
       "controlId": "CTRL-10a31a2e94c57e43",
       "file": "app.mjs",
-      "line": 7758,
+      "line": 7788,
       "tag": "input",
       "type": "number",
       "domId": "qt-monthly-target",
@@ -4057,7 +4154,7 @@
     {
       "controlId": "CTRL-283c1658af462c71",
       "file": "app.mjs",
-      "line": 7759,
+      "line": 7789,
       "tag": "input",
       "type": "number",
       "domId": "qt-monthly-profit",
@@ -4068,7 +4165,7 @@
     {
       "controlId": "CTRL-4e9caf6e4bcff5e0",
       "file": "app.mjs",
-      "line": 7760,
+      "line": 7790,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4079,7 +4176,7 @@
     {
       "controlId": "CTRL-24a98e45f6afb782",
       "file": "app.mjs",
-      "line": 7761,
+      "line": 7791,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4090,7 +4187,7 @@
     {
       "controlId": "CTRL-4282f1f3acb8e5fb",
       "file": "app.mjs",
-      "line": 7762,
+      "line": 7792,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4101,7 +4198,7 @@
     {
       "controlId": "CTRL-f06e1f247b60210e",
       "file": "app.mjs",
-      "line": 7763,
+      "line": 7793,
       "tag": "select",
       "type": "select",
       "domId": "qt-discount-kind",
@@ -4112,7 +4209,7 @@
     {
       "controlId": "CTRL-07fdf1a6b6202ec1",
       "file": "app.mjs",
-      "line": 7764,
+      "line": 7794,
       "tag": "input",
       "type": "number",
       "domId": "qt-discount-value",
@@ -4123,7 +4220,7 @@
     {
       "controlId": "CTRL-e5832d1d15db3476",
       "file": "app.mjs",
-      "line": 7765,
+      "line": 7795,
       "tag": "input",
       "type": "number",
       "domId": "qt-sheet-mult",
@@ -4134,7 +4231,7 @@
     {
       "controlId": "CTRL-29d199961673aa23",
       "file": "app.mjs",
-      "line": 7766,
+      "line": 7796,
       "tag": "input",
       "type": "number",
       "domId": "qt-sheet-tax",
@@ -4145,7 +4242,7 @@
     {
       "controlId": "CTRL-f0349db7878d272a",
       "file": "app.mjs",
-      "line": 7767,
+      "line": 7797,
       "tag": "input",
       "type": "checkbox",
       "domId": "qt-sheet-overhead-pass",
@@ -4156,7 +4253,7 @@
     {
       "controlId": "CTRL-5bef6e6c904b5b5e",
       "file": "app.mjs",
-      "line": 7768,
+      "line": 7798,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -4167,7 +4264,7 @@
     {
       "controlId": "CTRL-3c990590eb9143d0",
       "file": "app.mjs",
-      "line": 7769,
+      "line": 7799,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -4178,7 +4275,7 @@
     {
       "controlId": "CTRL-b55d1caa8f7beb31",
       "file": "app.mjs",
-      "line": 7770,
+      "line": 7800,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -4189,7 +4286,7 @@
     {
       "controlId": "CTRL-3540fd9b1a7d8d3b",
       "file": "app.mjs",
-      "line": 7772,
+      "line": 7802,
       "tag": "input",
       "type": "checkbox",
       "domId": "qt-auto-packaging",
@@ -4200,7 +4297,7 @@
     {
       "controlId": "CTRL-3bdfbe31f6381822",
       "file": "app.mjs",
-      "line": 7775,
+      "line": 7805,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4211,7 +4308,7 @@
     {
       "controlId": "CTRL-1748a0864f1a2c68",
       "file": "app.mjs",
-      "line": 7777,
+      "line": 7807,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -4222,7 +4319,7 @@
     {
       "controlId": "CTRL-4c53cc9f4a0a9dec",
       "file": "app.mjs",
-      "line": 7780,
+      "line": 7810,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4233,7 +4330,7 @@
     {
       "controlId": "CTRL-c49917cf1becd846",
       "file": "app.mjs",
-      "line": 7783,
+      "line": 7813,
       "tag": "input",
       "type": "checkbox",
       "domId": "qt-margin-approval",
@@ -4244,7 +4341,7 @@
     {
       "controlId": "CTRL-a294a57a0e593ce8",
       "file": "app.mjs",
-      "line": 7784,
+      "line": 7814,
       "tag": "input",
       "type": "text",
       "domId": "qt-margin-reason",
@@ -4255,7 +4352,7 @@
     {
       "controlId": "CTRL-187f323c49d71eae",
       "file": "app.mjs",
-      "line": 7785,
+      "line": 7815,
       "tag": "input",
       "type": "checkbox",
       "domId": "qt-estimate-approval",
@@ -4266,7 +4363,7 @@
     {
       "controlId": "CTRL-4f7587d10dab8dcf",
       "file": "app.mjs",
-      "line": 7786,
+      "line": 7816,
       "tag": "input",
       "type": "text",
       "domId": "qt-estimate-reason",
@@ -4277,7 +4374,7 @@
     {
       "controlId": "CTRL-db54f8a08fbc3290",
       "file": "app.mjs",
-      "line": 7787,
+      "line": 7817,
       "tag": "button",
       "type": "button",
       "domId": "qt-sheet-calculate",
@@ -4286,7 +4383,7 @@
       "evidence": [
         {
           "controlId": "CTRL-db54f8a08fbc3290",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "interactionMode": "synthetic-dom",
           "theme": null,
@@ -4295,14 +4392,14 @@
           "actual": "In-process API calculated the quote; production submit handler persisted it and the offline workshop journey completed",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-quotation-ui-journey.log",
-          "artifactSha256": "f8abfbce12d3eb0d07e350a974466246bd79464f2b59199eb44a1e3826d67be9"
+          "artifactSha256": "adb189104f6de0c8a579e3aa20db4f1046e2bc07645ca9771664d4b0fbc96ef4"
         }
       ]
     },
     {
       "controlId": "CTRL-06ad6a929c3320d9",
       "file": "app.mjs",
-      "line": 7793,
+      "line": 7823,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -4313,7 +4410,7 @@
     {
       "controlId": "CTRL-733ffc4ee3a4692d",
       "file": "app.mjs",
-      "line": 7794,
+      "line": 7824,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4324,7 +4421,7 @@
     {
       "controlId": "CTRL-f7bfa66640c727f7",
       "file": "app.mjs",
-      "line": 7820,
+      "line": 7850,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -4335,7 +4432,7 @@
     {
       "controlId": "CTRL-5d1219647ea821c1",
       "file": "app.mjs",
-      "line": 7821,
+      "line": 7851,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -4346,7 +4443,7 @@
     {
       "controlId": "CTRL-e738a9114749e2b8",
       "file": "app.mjs",
-      "line": 7823,
+      "line": 7853,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -4357,7 +4454,7 @@
     {
       "controlId": "CTRL-156a22931e32e796",
       "file": "app.mjs",
-      "line": 7827,
+      "line": 7857,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4368,7 +4465,7 @@
     {
       "controlId": "CTRL-cc8e235dda5fecbc",
       "file": "app.mjs",
-      "line": 7829,
+      "line": 7859,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4379,7 +4476,7 @@
     {
       "controlId": "CTRL-26bab0d329348002",
       "file": "app.mjs",
-      "line": 8031,
+      "line": 8061,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -4390,7 +4487,7 @@
     {
       "controlId": "CTRL-2955d76b426d5099",
       "file": "app.mjs",
-      "line": 8032,
+      "line": 8062,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4401,7 +4498,7 @@
     {
       "controlId": "CTRL-d2ee91170f424181",
       "file": "app.mjs",
-      "line": 8033,
+      "line": 8063,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4412,7 +4509,7 @@
     {
       "controlId": "CTRL-f4b4f1cd1688bc93",
       "file": "app.mjs",
-      "line": 8034,
+      "line": 8064,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4423,7 +4520,7 @@
     {
       "controlId": "CTRL-95cd71535b1e7be8",
       "file": "app.mjs",
-      "line": 8036,
+      "line": 8066,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4434,7 +4531,7 @@
     {
       "controlId": "CTRL-1b88f58a3747bddb",
       "file": "app.mjs",
-      "line": 8037,
+      "line": 8067,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4445,7 +4542,7 @@
     {
       "controlId": "CTRL-88fbc3dcd78b9255",
       "file": "app.mjs",
-      "line": 8038,
+      "line": 8068,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4456,7 +4553,7 @@
     {
       "controlId": "CTRL-d88891ec96becde5",
       "file": "app.mjs",
-      "line": 8039,
+      "line": 8069,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4467,7 +4564,7 @@
     {
       "controlId": "CTRL-2b9dd33fa1093c5c",
       "file": "app.mjs",
-      "line": 8040,
+      "line": 8070,
       "tag": "input",
       "type": "input",
       "domId": null,
@@ -4478,7 +4575,7 @@
     {
       "controlId": "CTRL-bdc836e3b1001458",
       "file": "app.mjs",
-      "line": 8042,
+      "line": 8072,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4489,7 +4586,7 @@
     {
       "controlId": "CTRL-6323ad8e11039294",
       "file": "app.mjs",
-      "line": 8043,
+      "line": 8073,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -4500,7 +4597,7 @@
     {
       "controlId": "CTRL-e564680b0c17b4cb",
       "file": "app.mjs",
-      "line": 8044,
+      "line": 8074,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4511,7 +4608,7 @@
     {
       "controlId": "CTRL-8c14dcd62b65e5f8",
       "file": "app.mjs",
-      "line": 8045,
+      "line": 8075,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -4522,7 +4619,7 @@
     {
       "controlId": "CTRL-9c4cfefe34398ed9",
       "file": "app.mjs",
-      "line": 8333,
+      "line": 8363,
       "tag": "button",
       "type": "button",
       "domId": "pay-new-run",
@@ -4533,7 +4630,7 @@
     {
       "controlId": "CTRL-b556ad0d01e5e365",
       "file": "app.mjs",
-      "line": 8334,
+      "line": 8364,
       "tag": "button",
       "type": "button",
       "domId": "pay-new-adv",
@@ -4544,7 +4641,7 @@
     {
       "controlId": "CTRL-1fd626b2007852b2",
       "file": "app.mjs",
-      "line": 8335,
+      "line": 8365,
       "tag": "button",
       "type": "button",
       "domId": "pay-new-salary",
@@ -4555,7 +4652,7 @@
     {
       "controlId": "CTRL-3b50d95812a5a2f9",
       "file": "app.mjs",
-      "line": 8336,
+      "line": 8366,
       "tag": "button",
       "type": "button",
       "domId": "pay-new-adjustment",
@@ -4566,7 +4663,7 @@
     {
       "controlId": "CTRL-7ee82dc99e1d4fb6",
       "file": "app.mjs",
-      "line": 8337,
+      "line": 8367,
       "tag": "button",
       "type": "button",
       "domId": "pay-cost-centers",
@@ -4577,7 +4674,7 @@
     {
       "controlId": "CTRL-5bad8bd80c9e0a5f",
       "file": "app.mjs",
-      "line": 8338,
+      "line": 8368,
       "tag": "button",
       "type": "button",
       "domId": "pay-refresh",
@@ -4588,7 +4685,7 @@
     {
       "controlId": "CTRL-6e4f3224828f8198",
       "file": "app.mjs",
-      "line": 8353,
+      "line": 8383,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4599,7 +4696,7 @@
     {
       "controlId": "CTRL-4de3a342cd47ea20",
       "file": "app.mjs",
-      "line": 8355,
+      "line": 8385,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4610,7 +4707,7 @@
     {
       "controlId": "CTRL-66e4b8b1154fd058",
       "file": "app.mjs",
-      "line": 8356,
+      "line": 8386,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4621,7 +4718,7 @@
     {
       "controlId": "CTRL-b28a5eacc8ae8009",
       "file": "app.mjs",
-      "line": 8357,
+      "line": 8387,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4632,7 +4729,7 @@
     {
       "controlId": "CTRL-6abb0f61e6d0599f",
       "file": "app.mjs",
-      "line": 8368,
+      "line": 8398,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4643,7 +4740,7 @@
     {
       "controlId": "CTRL-689ce73164f07bd1",
       "file": "app.mjs",
-      "line": 8369,
+      "line": 8399,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4654,7 +4751,7 @@
     {
       "controlId": "CTRL-b5289787f44c5cc5",
       "file": "app.mjs",
-      "line": 8376,
+      "line": 8406,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4665,7 +4762,7 @@
     {
       "controlId": "CTRL-abfe42f701bf45f6",
       "file": "app.mjs",
-      "line": 8387,
+      "line": 8417,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4676,7 +4773,7 @@
     {
       "controlId": "CTRL-59a920832fe3b50f",
       "file": "app.mjs",
-      "line": 8388,
+      "line": 8418,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4687,7 +4784,7 @@
     {
       "controlId": "CTRL-318d2b024bf3b825",
       "file": "app.mjs",
-      "line": 8389,
+      "line": 8419,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4698,7 +4795,7 @@
     {
       "controlId": "CTRL-de615a1ddcccc6f9",
       "file": "app.mjs",
-      "line": 8390,
+      "line": 8420,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4709,7 +4806,7 @@
     {
       "controlId": "CTRL-eed39ddf20c1e669",
       "file": "app.mjs",
-      "line": 8584,
+      "line": 8614,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4720,7 +4817,7 @@
     {
       "controlId": "CTRL-4dc85a1094532286",
       "file": "app.mjs",
-      "line": 8585,
+      "line": 8615,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4731,7 +4828,7 @@
     {
       "controlId": "CTRL-955d09bd91e854d3",
       "file": "app.mjs",
-      "line": 8604,
+      "line": 8634,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4740,7 +4837,7 @@
       "evidence": [
         {
           "controlId": "CTRL-955d09bd91e854d3",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r16-data-line-pay",
           "interactionMode": "synthetic-dom",
@@ -4750,14 +4847,14 @@
           "expected": "Full payroll payout changes treasury once; partial and insufficient cash are rejected",
           "actual": "Full payroll payout changes treasury once; partial and insufficient cash are rejected",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
     {
       "controlId": "CTRL-02f7a0a05a1b284c",
       "file": "app.mjs",
-      "line": 8606,
+      "line": 8636,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4768,7 +4865,7 @@
     {
       "controlId": "CTRL-5c60b79f40eb287c",
       "file": "app.mjs",
-      "line": 8607,
+      "line": 8637,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4777,7 +4874,7 @@
       "evidence": [
         {
           "controlId": "CTRL-5c60b79f40eb287c",
-          "sourceHash": "f40855d7048edd1362f8d776963eb3a0e12c8817d622bdc6fd18dc8057acf64d",
+          "sourceHash": "b3c25952a43ce2a6c2718f263852117a5d973706e0cec7d8501a884416fa668b",
           "role": "admin",
           "variant": "r16-data-line-recovery",
           "interactionMode": "synthetic-dom",
@@ -4787,14 +4884,14 @@
           "expected": "Cash return and future deduction retain original payroll and deduplicate",
           "actual": "Cash return and future deduction retain original payroll and deduplicate",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
     {
       "controlId": "CTRL-e757d82615541de0",
       "file": "app.mjs",
-      "line": 8608,
+      "line": 8638,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4805,7 +4902,7 @@
     {
       "controlId": "CTRL-53849f7bba46496e",
       "file": "app.mjs",
-      "line": 8609,
+      "line": 8639,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4816,7 +4913,7 @@
     {
       "controlId": "CTRL-cdba2d03d1aa6523",
       "file": "app.mjs",
-      "line": 8761,
+      "line": 8791,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4827,7 +4924,7 @@
     {
       "controlId": "CTRL-e9d0c2ddbecfce5c",
       "file": "app.mjs",
-      "line": 8762,
+      "line": 8792,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4838,7 +4935,7 @@
     {
       "controlId": "CTRL-a344ca72a23fab5f",
       "file": "app.mjs",
-      "line": 8806,
+      "line": 8836,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -4849,7 +4946,7 @@
     {
       "controlId": "CTRL-5fb4c5a1be38ef49",
       "file": "app.mjs",
-      "line": 8807,
+      "line": 8837,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5300,7 +5397,7 @@
     {
       "controlId": "CTRL-cdfccd4279708cfb",
       "file": "v2-screens.mjs",
-      "line": 333,
+      "line": 334,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5309,9 +5406,61 @@
       "evidence": null
     },
     {
+      "controlId": "CTRL-c4cbb3cc053244f2",
+      "file": "v2-screens.mjs",
+      "line": 339,
+      "tag": "button",
+      "type": "button",
+      "domId": null,
+      "name": null,
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-c4cbb3cc053244f2",
+          "sourceHash": "960bffd24889236a891c45d9850425e5c53f8e9f8d366c9476bd8f82bcab4bc3",
+          "role": "admin",
+          "variant": "r17-sup-photo-approve",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "state": "EFFECT_VERIFIED",
+          "expected": "Photo approval is audited independently from visit approval",
+          "actual": "Photo approval is audited independently from visit approval",
+          "artifact": "local-r17-field-maintenance.log",
+          "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+        }
+      ]
+    },
+    {
+      "controlId": "CTRL-e6929abb8ef5821e",
+      "file": "v2-screens.mjs",
+      "line": 340,
+      "tag": "button",
+      "type": "button",
+      "domId": null,
+      "name": null,
+      "verificationState": "EFFECT_OBSERVED",
+      "evidence": [
+        {
+          "controlId": "CTRL-e6929abb8ef5821e",
+          "sourceHash": "960bffd24889236a891c45d9850425e5c53f8e9f8d366c9476bd8f82bcab4bc3",
+          "role": "admin",
+          "variant": "r17-sup-photo-reshoot",
+          "interactionMode": "synthetic-dom",
+          "theme": null,
+          "viewportWidth": null,
+          "state": "EFFECT_VERIFIED",
+          "expected": "Reshoot is audited and blocks report selection until approved",
+          "actual": "Reshoot is audited and blocks report selection until approved",
+          "artifact": "local-r17-field-maintenance.log",
+          "artifactSha256": "0affb8761ca65ed12ad792b79e6a7237b14cc9388514ac3fe924a6585342f08d"
+        }
+      ]
+    },
+    {
       "controlId": "CTRL-a7ff2acd62193111",
       "file": "v2-screens.mjs",
-      "line": 342,
+      "line": 347,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -5322,7 +5471,7 @@
     {
       "controlId": "CTRL-01492d3c2435e5e3",
       "file": "v2-screens.mjs",
-      "line": 343,
+      "line": 348,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5333,7 +5482,7 @@
     {
       "controlId": "CTRL-4015bc8717332f53",
       "file": "v2-screens.mjs",
-      "line": 344,
+      "line": 349,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5344,7 +5493,7 @@
     {
       "controlId": "CTRL-4480413ee385abd9",
       "file": "v2-screens.mjs",
-      "line": 358,
+      "line": 363,
       "tag": "input",
       "type": "checkbox",
       "domId": "sup-qa-select-all",
@@ -5355,7 +5504,7 @@
     {
       "controlId": "CTRL-75aa4993904177de",
       "file": "v2-screens.mjs",
-      "line": 359,
+      "line": 364,
       "tag": "button",
       "type": "button",
       "domId": "sup-qa-approve-all",
@@ -5366,7 +5515,7 @@
     {
       "controlId": "CTRL-82386ded01df0398",
       "file": "v2-screens.mjs",
-      "line": 504,
+      "line": 523,
       "tag": "input",
       "type": "text",
       "domId": "gl-month",
@@ -5377,7 +5526,7 @@
     {
       "controlId": "CTRL-03370f78f1d2d141",
       "file": "v2-screens.mjs",
-      "line": 505,
+      "line": 524,
       "tag": "button",
       "type": "button",
       "domId": "gl-refresh",
@@ -5388,7 +5537,7 @@
     {
       "controlId": "CTRL-526f88fc26e5623a",
       "file": "v2-screens.mjs",
-      "line": 544,
+      "line": 563,
       "tag": "button",
       "type": "button",
       "domId": "pur-refresh",
@@ -5399,7 +5548,7 @@
     {
       "controlId": "CTRL-aebe93c0b5d72be6",
       "file": "v2-screens.mjs",
-      "line": 586,
+      "line": 605,
       "tag": "input",
       "type": "text",
       "domId": "att-month",
@@ -5410,7 +5559,7 @@
     {
       "controlId": "CTRL-d19426762216d098",
       "file": "v2-screens.mjs",
-      "line": 587,
+      "line": 606,
       "tag": "button",
       "type": "button",
       "domId": "att-refresh",
@@ -5421,7 +5570,7 @@
     {
       "controlId": "CTRL-212ca2d06d5f1f94",
       "file": "v2-screens.mjs",
-      "line": 625,
+      "line": 644,
       "tag": "button",
       "type": "button",
       "domId": "tech-refresh",
@@ -5432,7 +5581,7 @@
     {
       "controlId": "CTRL-23c221d0cb64521a",
       "file": "v2-screens.mjs",
-      "line": 658,
+      "line": 677,
       "tag": "button",
       "type": "button",
       "domId": "pr-refresh",
@@ -5443,7 +5592,7 @@
     {
       "controlId": "CTRL-e8723b64525e541b",
       "file": "v2-screens.mjs",
-      "line": 673,
+      "line": 692,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5454,7 +5603,7 @@
     {
       "controlId": "CTRL-37fb2937173dca8f",
       "file": "v2-screens.mjs",
-      "line": 674,
+      "line": 693,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5465,7 +5614,7 @@
     {
       "controlId": "CTRL-89b6e9aef106a142",
       "file": "v2-screens.mjs",
-      "line": 675,
+      "line": 694,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5476,7 +5625,7 @@
     {
       "controlId": "CTRL-dd1ede9066206e82",
       "file": "v2-screens.mjs",
-      "line": 684,
+      "line": 703,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5487,7 +5636,7 @@
     {
       "controlId": "CTRL-c3492e48ab77dd36",
       "file": "v2-screens.mjs",
-      "line": 685,
+      "line": 704,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5498,7 +5647,7 @@
     {
       "controlId": "CTRL-e9422027eecd7c42",
       "file": "v2-screens.mjs",
-      "line": 716,
+      "line": 735,
       "tag": "button",
       "type": "button",
       "domId": "ae-refresh",
@@ -5509,7 +5658,7 @@
     {
       "controlId": "CTRL-003e72992af09ecd",
       "file": "v2-screens.mjs",
-      "line": 730,
+      "line": 749,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5520,7 +5669,7 @@
     {
       "controlId": "CTRL-8340feceb9b04f92",
       "file": "v2-screens.mjs",
-      "line": 772,
+      "line": 791,
       "tag": "button",
       "type": "button",
       "domId": "not-refresh",
@@ -5531,7 +5680,7 @@
     {
       "controlId": "CTRL-69412670ff677bec",
       "file": "v2-screens.mjs",
-      "line": 787,
+      "line": 806,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5542,7 +5691,7 @@
     {
       "controlId": "CTRL-986cd668df8d4e27",
       "file": "v2-screens.mjs",
-      "line": 811,
+      "line": 830,
       "tag": "form",
       "type": "form",
       "domId": "settings-form",
@@ -5553,7 +5702,7 @@
     {
       "controlId": "CTRL-fc70669472950c4f",
       "file": "v2-screens.mjs",
-      "line": 812,
+      "line": 831,
       "tag": "input",
       "type": "text",
       "domId": "set-scope",
@@ -5564,7 +5713,7 @@
     {
       "controlId": "CTRL-9387a81e4e8746ee",
       "file": "v2-screens.mjs",
-      "line": 813,
+      "line": 832,
       "tag": "input",
       "type": "text",
       "domId": "set-key",
@@ -5575,7 +5724,7 @@
     {
       "controlId": "CTRL-6c48ef9cce93acbb",
       "file": "v2-screens.mjs",
-      "line": 814,
+      "line": 833,
       "tag": "input",
       "type": "text",
       "domId": "set-val",
@@ -5586,7 +5735,7 @@
     {
       "controlId": "CTRL-cb2953d0548d5ae6",
       "file": "v2-screens.mjs",
-      "line": 815,
+      "line": 834,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -5597,7 +5746,7 @@
     {
       "controlId": "CTRL-63d00701449f7182",
       "file": "v2-screens.mjs",
-      "line": 823,
+      "line": 842,
       "tag": "form",
       "type": "form",
       "domId": "rule-form",
@@ -5608,7 +5757,7 @@
     {
       "controlId": "CTRL-a390f1d2f99bf59c",
       "file": "v2-screens.mjs",
-      "line": 824,
+      "line": 843,
       "tag": "input",
       "type": "text",
       "domId": "rule-key",
@@ -5619,7 +5768,7 @@
     {
       "controlId": "CTRL-93c28f7f5c5563f6",
       "file": "v2-screens.mjs",
-      "line": 825,
+      "line": 844,
       "tag": "select",
       "type": "select",
       "domId": "rule-scope",
@@ -5630,7 +5779,7 @@
     {
       "controlId": "CTRL-2ab87a3b5bb97204",
       "file": "v2-screens.mjs",
-      "line": 832,
+      "line": 851,
       "tag": "input",
       "type": "text",
       "domId": "rule-ref",
@@ -5641,7 +5790,7 @@
     {
       "controlId": "CTRL-8de6b7fcec70fa86",
       "file": "v2-screens.mjs",
-      "line": 833,
+      "line": 852,
       "tag": "input",
       "type": "number",
       "domId": "rule-priority",
@@ -5652,7 +5801,7 @@
     {
       "controlId": "CTRL-29f136f707de53e5",
       "file": "v2-screens.mjs",
-      "line": 834,
+      "line": 853,
       "tag": "input",
       "type": "text",
       "domId": "rule-label",
@@ -5663,7 +5812,7 @@
     {
       "controlId": "CTRL-83e18353e2e95db5",
       "file": "v2-screens.mjs",
-      "line": 835,
+      "line": 854,
       "tag": "input",
       "type": "text",
       "domId": "rule-value",
@@ -5674,7 +5823,7 @@
     {
       "controlId": "CTRL-c4af34552a130518",
       "file": "v2-screens.mjs",
-      "line": 836,
+      "line": 855,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -5685,7 +5834,7 @@
     {
       "controlId": "CTRL-67b5cd6453829c2c",
       "file": "v2-screens.mjs",
-      "line": 923,
+      "line": 942,
       "tag": "button",
       "type": "button",
       "domId": "ct-refresh",
@@ -5696,7 +5845,7 @@
     {
       "controlId": "CTRL-c3fb78a6894abd01",
       "file": "v2-screens.mjs",
-      "line": 961,
+      "line": 980,
       "tag": "button",
       "type": "button",
       "domId": "mod-save-order",
@@ -5707,7 +5856,7 @@
     {
       "controlId": "CTRL-96ef69a9aa203536",
       "file": "v2-screens.mjs",
-      "line": 984,
+      "line": 1003,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -5718,7 +5867,7 @@
     {
       "controlId": "CTRL-3884797acbb4ddb4",
       "file": "v2-screens.mjs",
-      "line": 989,
+      "line": 1008,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -5729,7 +5878,7 @@
     {
       "controlId": "CTRL-6299f56c799ee510",
       "file": "v2-screens.mjs",
-      "line": 995,
+      "line": 1014,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5740,7 +5889,7 @@
     {
       "controlId": "CTRL-bdb7caea9170c5db",
       "file": "v2-screens.mjs",
-      "line": 996,
+      "line": 1015,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5751,7 +5900,7 @@
     {
       "controlId": "CTRL-748b09cdb8372b16",
       "file": "v2-screens.mjs",
-      "line": 1067,
+      "line": 1086,
       "tag": "form",
       "type": "form",
       "domId": null,
@@ -5762,7 +5911,7 @@
     {
       "controlId": "CTRL-4d42fbe8caf534bc",
       "file": "v2-screens.mjs",
-      "line": 1068,
+      "line": 1087,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -5773,7 +5922,7 @@
     {
       "controlId": "CTRL-ce194dfe22981218",
       "file": "v2-screens.mjs",
-      "line": 1072,
+      "line": 1091,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -5784,7 +5933,7 @@
     {
       "controlId": "CTRL-12600bc6fa798392",
       "file": "v2-screens.mjs",
-      "line": 1076,
+      "line": 1095,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -5795,7 +5944,7 @@
     {
       "controlId": "CTRL-903b4d1163266d00",
       "file": "v2-screens.mjs",
-      "line": 1077,
+      "line": 1096,
       "tag": "input",
       "type": "number",
       "domId": null,
@@ -5806,7 +5955,7 @@
     {
       "controlId": "CTRL-83583e8fcfe0278b",
       "file": "v2-screens.mjs",
-      "line": 1078,
+      "line": 1097,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -5817,7 +5966,7 @@
     {
       "controlId": "CTRL-7c1e451036fe33ee",
       "file": "v2-screens.mjs",
-      "line": 1079,
+      "line": 1098,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -5828,7 +5977,7 @@
     {
       "controlId": "CTRL-039d0882ab708d4b",
       "file": "v2-screens.mjs",
-      "line": 1080,
+      "line": 1099,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -5839,7 +5988,7 @@
     {
       "controlId": "CTRL-749ff0f24a0321ad",
       "file": "v2-screens.mjs",
-      "line": 1173,
+      "line": 1192,
       "tag": "button",
       "type": "button",
       "domId": "mc-refresh",
@@ -5850,7 +5999,7 @@
     {
       "controlId": "CTRL-d569eca6e84caff2",
       "file": "v2-screens.mjs",
-      "line": 1176,
+      "line": 1195,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5861,7 +6010,7 @@
     {
       "controlId": "CTRL-74ad3e2f7501c849",
       "file": "v2-screens.mjs",
-      "line": 1177,
+      "line": 1196,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5872,7 +6021,7 @@
     {
       "controlId": "CTRL-e7109e662b0a3681",
       "file": "v2-screens.mjs",
-      "line": 1178,
+      "line": 1197,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5883,7 +6032,7 @@
     {
       "controlId": "CTRL-be8c48fbcf082ef2",
       "file": "v2-screens.mjs",
-      "line": 1194,
+      "line": 1213,
       "tag": "form",
       "type": "form",
       "domId": "mc-reason-form",
@@ -5894,7 +6043,7 @@
     {
       "controlId": "CTRL-c733999585c87fd9",
       "file": "v2-screens.mjs",
-      "line": 1196,
+      "line": 1215,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -5905,7 +6054,7 @@
     {
       "controlId": "CTRL-15ea74336d0d9c95",
       "file": "v2-screens.mjs",
-      "line": 1201,
+      "line": 1220,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -5916,7 +6065,7 @@
     {
       "controlId": "CTRL-e82028ba05e77630",
       "file": "v2-screens.mjs",
-      "line": 1204,
+      "line": 1223,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -5927,7 +6076,7 @@
     {
       "controlId": "CTRL-b3afe02e0bd0334d",
       "file": "v2-screens.mjs",
-      "line": 1207,
+      "line": 1226,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -5938,7 +6087,7 @@
     {
       "controlId": "CTRL-c9baaef632782017",
       "file": "v2-screens.mjs",
-      "line": 1216,
+      "line": 1235,
       "tag": "select",
       "type": "select",
       "domId": null,
@@ -5949,7 +6098,7 @@
     {
       "controlId": "CTRL-cd7efc3128fc597b",
       "file": "v2-screens.mjs",
-      "line": 1222,
+      "line": 1241,
       "tag": "input",
       "type": "checkbox",
       "domId": null,
@@ -5960,7 +6109,7 @@
     {
       "controlId": "CTRL-4e4cbfa0e1264566",
       "file": "v2-screens.mjs",
-      "line": 1223,
+      "line": 1242,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -5971,7 +6120,7 @@
     {
       "controlId": "CTRL-0199d38d6309d140",
       "file": "v2-screens.mjs",
-      "line": 1230,
+      "line": 1249,
       "tag": "select",
       "type": "select",
       "domId": "mc-status-filter",
@@ -5982,7 +6131,7 @@
     {
       "controlId": "CTRL-f016d562eadac0ce",
       "file": "v2-screens.mjs",
-      "line": 1244,
+      "line": 1263,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -5993,7 +6142,7 @@
     {
       "controlId": "CTRL-f4f713376b8d9c9b",
       "file": "v2-screens.mjs",
-      "line": 1291,
+      "line": 1310,
       "tag": "form",
       "type": "form",
       "domId": "mc-cat-form",
@@ -6004,7 +6153,7 @@
     {
       "controlId": "CTRL-763ba35e90cf0ae5",
       "file": "v2-screens.mjs",
-      "line": 1292,
+      "line": 1311,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -6015,7 +6164,7 @@
     {
       "controlId": "CTRL-6354718de450d8d9",
       "file": "v2-screens.mjs",
-      "line": 1293,
+      "line": 1312,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -6026,7 +6175,7 @@
     {
       "controlId": "CTRL-d8677c4716f7f61c",
       "file": "v2-screens.mjs",
-      "line": 1294,
+      "line": 1313,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -6037,7 +6186,7 @@
     {
       "controlId": "CTRL-9b99c8af5782b463",
       "file": "v2-screens.mjs",
-      "line": 1301,
+      "line": 1320,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6048,7 +6197,7 @@
     {
       "controlId": "CTRL-c18151eae8dbcf35",
       "file": "v2-screens.mjs",
-      "line": 1320,
+      "line": 1339,
       "tag": "form",
       "type": "form",
       "domId": "mc-act-form",
@@ -6059,7 +6208,7 @@
     {
       "controlId": "CTRL-a3e38b56098b1558",
       "file": "v2-screens.mjs",
-      "line": 1321,
+      "line": 1340,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -6070,7 +6219,7 @@
     {
       "controlId": "CTRL-19b086fc952523ce",
       "file": "v2-screens.mjs",
-      "line": 1322,
+      "line": 1341,
       "tag": "input",
       "type": "text",
       "domId": null,
@@ -6081,7 +6230,7 @@
     {
       "controlId": "CTRL-e24c788192a678c9",
       "file": "v2-screens.mjs",
-      "line": 1323,
+      "line": 1342,
       "tag": "button",
       "type": "submit",
       "domId": null,
@@ -6092,7 +6241,7 @@
     {
       "controlId": "CTRL-fd0289255b6f383a",
       "file": "v2-screens.mjs",
-      "line": 1330,
+      "line": 1349,
       "tag": "button",
       "type": "button",
       "domId": null,
@@ -6793,7 +6942,7 @@
           "expected": "Final cost review persists overhead and shipping",
           "actual": "Final cost review persists overhead and shipping",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
@@ -6885,7 +7034,7 @@
           "actual": "Change pricing and dual approval",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r13-shipment-finance.log",
-          "artifactSha256": "c8814ee2b165af0e160f39e500096ab5948314dd6a3ed29ca53e8b0d0363beac"
+          "artifactSha256": "e9b3c9d275f7e8ae70049139d7c74b106115e489086bf2ce65543f19845592dd"
         }
       ]
     },
@@ -7274,7 +7423,7 @@
           "expected": "Refund payout rejects insufficient cash and posts once after funding",
           "actual": "Refund payout rejects insufficient cash and posts once after funding",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
@@ -7300,7 +7449,7 @@
           "expected": "Receipt reversal, reallocation and return update balances once",
           "actual": "Receipt reversal, reallocation and return update balances once",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
@@ -7414,7 +7563,7 @@
           "expected": "Count saved once after a lost response",
           "actual": "Count saved once after a lost response",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
@@ -7836,7 +7985,7 @@
           "expected": "Reviewed attendance affects payroll proposals",
           "actual": "Reviewed attendance affects payroll proposals",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
@@ -7950,7 +8099,7 @@
           "actual": "Record linked complaint and carrier loss",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r13-shipment-finance.log",
-          "artifactSha256": "c8814ee2b165af0e160f39e500096ab5948314dd6a3ed29ca53e8b0d0363beac"
+          "artifactSha256": "e9b3c9d275f7e8ae70049139d7c74b106115e489086bf2ce65543f19845592dd"
         }
       ]
     },
@@ -8482,7 +8631,7 @@
           "expected": "Review and approve a compatible active account",
           "actual": "Production form filters account types, requires review and saves an audited mapping; posting retries once",
           "artifact": "local-r14-account-mapping.log",
-          "artifactSha256": "199a1c3c7cca31ba074c269462ff9d3cdb0fab85c2a32fb6dce6f9a0675b93d0"
+          "artifactSha256": "efe748e9a216d8ef4edc4307a749c5bb6daecb0da6cd1ae22b780cea900b0662"
         },
         {
           "controlId": "CTRL-e9827a50b04baba4",
@@ -8496,7 +8645,7 @@
           "expected": "Reviewed mapping enables a single valuation or payroll posting",
           "actual": "Reviewed mapping enables a single valuation or payroll posting",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },
@@ -8731,7 +8880,7 @@
           "actual": "Submit receipt links, cost, carrier payment, compensation and reversals with persisted effect",
           "state": "EFFECT_VERIFIED",
           "artifact": "local-r13-shipment-finance.log",
-          "artifactSha256": "c8814ee2b165af0e160f39e500096ab5948314dd6a3ed29ca53e8b0d0363beac"
+          "artifactSha256": "e9b3c9d275f7e8ae70049139d7c74b106115e489086bf2ce65543f19845592dd"
         },
         {
           "controlId": "CTRL-64a06d342f08a717",
@@ -8745,7 +8894,7 @@
           "expected": "Carrier receipt, payment and compensation reconcile",
           "actual": "Carrier receipt, payment and compensation reconcile",
           "artifact": "local-r16-financial-interactions.log",
-          "artifactSha256": "1419996624d7fe05f978100b67da662409bf21dc57984fca784f780da912c657"
+          "artifactSha256": "e0e9c17e2e40de73af010ab09e2b40f96a66890ec132d4a1f5ede75f1b496429"
         }
       ]
     },

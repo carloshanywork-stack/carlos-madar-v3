@@ -1,5 +1,9 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+> Latest scoped review: [R17 field maintenance](39-R17-FIELD-MAINTENANCE-REVIEW.md).
+> Continue from the current main tree. Preserve untracked handoff files and
+> maintain local-only isolation. Physical device and visual acceptance remain open.
+
 > Latest scoped review: [R16 financial interactions](38-R16-FINANCIAL-INTERACTION-REVIEW.md).
 > Dynamic controls and visual acceptance remain partially unverified.
 

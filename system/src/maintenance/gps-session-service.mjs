@@ -67,8 +67,25 @@ async function resolveRepSessionOwner(tx, actor) {
 async function insertPoint(tx, session, actor, point) {
   strictObject(point, ['eventId', 'observedAt', 'latitude', 'longitude', 'accuracyMeters', 'source'], 'GPS_POINT_INVALID', 'نقطة GPS تحتوي على حقول غير مدعومة.');
   if (!UUID_RE.test(point.eventId ?? '')) throw new DomainError('GPS_EVENT_INVALID', 400, 'معرّف نقطة GPS غير صالح.');
-  const priorReceipt = await tx.query('SELECT state, reject_reason FROM gps_receipts WHERE device_id=$1 AND event_id=$2', [actor.deviceId, point.eventId]);
-  if (priorReceipt.rows[0]) return { eventId: point.eventId, state: priorReceipt.rows[0].state, rejectReason: priorReceipt.rows[0].reject_reason, duplicate: true };
+  const priorReceipt = await tx.query(`SELECT r.state,r.reject_reason,p.observed_at,p.latitude,p.longitude,p.accuracy_meters,p.source
+    FROM gps_receipts r LEFT JOIN gps_points p ON p.id=r.point_id WHERE r.device_id=$1 AND r.event_id=$2`, [actor.deviceId, point.eventId]);
+  if (priorReceipt.rows[0]) {
+    const prior = priorReceipt.rows[0];
+    if (prior.observed_at) {
+      const instant = validInstant(point.observedAt);
+      const numeric = Number.isFinite(point.latitude) && Number.isFinite(point.longitude)
+        && Math.abs(point.latitude) <= 90 && Math.abs(point.longitude) <= 180
+        && (point.accuracyMeters == null || (Number.isFinite(point.accuracyMeters) && point.accuracyMeters >= 0 && point.accuracyMeters <= 100000));
+      // Compare at the same precision as the stored columns.
+      const same = instant && numeric && point.source === prior.source
+        && instant.getTime() === new Date(prior.observed_at).getTime()
+        && (await tx.query(`SELECT $1::numeric(9,6)=$2::numeric(9,6) AND $3::numeric(9,6)=$4::numeric(9,6)
+          AND $5::numeric(10,2) IS NOT DISTINCT FROM $6::numeric(10,2) AS same`,
+        [point.latitude, prior.latitude, point.longitude, prior.longitude, point.accuracyMeters ?? null, prior.accuracy_meters])).rows[0].same;
+      if (!same) throw new DomainError('GPS_EVENT_REUSED', 409, 'معرّف نقطة GPS مستخدم ببيانات مختلفة.');
+    }
+    return { eventId: point.eventId, state: prior.state, rejectReason: prior.reject_reason, duplicate: true };
+  }
   const existingPoint = await tx.query('SELECT id FROM gps_points WHERE device_id=$1 AND event_id=$2', [actor.deviceId, point.eventId]);
   if (existingPoint.rows[0]) {
     await tx.query(`INSERT INTO gps_receipts (id,device_id,event_id,point_id,received_at,state,reject_reason)
@@ -197,8 +214,8 @@ export async function appendDutyGpsPoints(db, actor, request) {
     }
     const receipts = [];
     for (const point of request.points) receipts.push(await insertPoint(tx, session, actor, point));
-    return Object.freeze({ status: 'applied', entityVersion: Number(session.version) || 1, dutySessionId: session.id, receipts: Object.freeze(receipts), acceptedCount: receipts.filter((item) => item.state === 'accepted').length,
-      rejectedCount: receipts.filter((item) => item.state === 'rejected').length, duplicateCount: receipts.filter((item) => item.duplicate).length });
+    return Object.freeze({ status: 'applied', entityVersion: Number(session.version) || 1, dutySessionId: session.id, receipts: Object.freeze(receipts), acceptedCount: receipts.filter((item) => item.state === 'accepted' && !item.duplicate).length,
+      rejectedCount: receipts.filter((item) => item.state === 'rejected' && !item.duplicate).length, duplicateCount: receipts.filter((item) => item.duplicate).length });
   });
 }
 
@@ -241,7 +258,7 @@ export async function listDutyGpsPlayback(db, principal, filters = {}) {
       const after = new Date(points[index].observedAt).getTime();
       const intervalSeconds = Math.max(0, Math.round((after - before) / 1000));
       if (intervalSeconds > SIGNAL_GAP_SECONDS) gaps.push({ from: points[index - 1].observedAt, to: points[index].observedAt, intervalSeconds });
-      if ((points[index - 1].accuracy_meters ?? Infinity) <= 100 && (points[index].accuracy_meters ?? Infinity) <= 100) {
+      if (intervalSeconds <= SIGNAL_GAP_SECONDS && (points[index - 1].accuracy_meters ?? Infinity) <= 100 && (points[index].accuracy_meters ?? Infinity) <= 100) {
         estimatedDistanceMeters += haversineMeters(points[index - 1], points[index]);
       }
     }

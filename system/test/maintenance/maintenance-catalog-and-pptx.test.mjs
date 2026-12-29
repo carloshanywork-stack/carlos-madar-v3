@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { createApiHandler } from '../../apps/api/server.mjs';
+import { createV3ApiIntegrations } from '../../apps/api/integrations.mjs';
+import { exerciseMaintenancePhotoUi } from '../helpers/exercise-maintenance-photo-ui.mjs';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -149,6 +153,35 @@ test('Maintenance catalog seeds 7 categories / 5 action types, enforces countabl
 test('Image rotation persists on file_links, Sharp rotates in memory, and CIB PPTX renders Machine Index without internal notes', async () => {
   const { db, principal, ids, imgBytes } = await createFixture();
   try {
+    let actor = principal;
+    const handler = createApiHandler({ MADAR_V3_MODE: 'local-test', MADAR_V3_HOST: '127.0.0.1',
+      MADAR_V3_API_PORT: '4174', MADAR_V3_WEB_PORT: '4173', MADAR_V3_DATA_ROOT: './.local-data' },
+    { ...createV3ApiIntegrations(db), resolvePrincipal: async () => actor });
+    const apiRequest = async (url, options) => {
+      const req = Readable.from([Buffer.from(options.body)]);
+      req.method = options.method; req.url = url;
+      req.headers = { authorization: 'Bearer synthetic', 'content-type': 'application/json' };
+      const res = { writeHead(status) { this.status = status; }, end(body) { this.body = body; } };
+      await handler(req, res);
+      const body = JSON.parse(res.body);
+      if (res.status >= 400) throw Object.assign(new Error(body.error.message), { code: body.error.code });
+      return body;
+    };
+    const photoUi = await exerciseMaintenancePhotoUi({ linkId: ids.linkId, apiRequest });
+    await photoUi.click(false);
+    assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM visit_reviews WHERE visit_id=$1', [ids.visitId])).rows[0].n, 0);
+    await assert.rejects(() => createMaintenanceReportVersion(db, principal, {
+      operationId: randomUUID(), clientId: ids.clientId, month: '2026-12', reportKind: 'powerpoint',
+      selectedPhotos: [{ fileId: ids.fileId, sourceType: 'visit', sourceId: ids.visitId, displayPosition: 0 }]
+    }), (error) => error.code === 'REPORT_PHOTO_NOT_READY');
+    actor = { ...principal, role: 'rep', permissionCodes: [] };
+    await assert.rejects(() => apiRequest('/api/v3/supervisor/card-photos/' + ids.linkId + '/review',
+      { method: 'POST', body: JSON.stringify({ decision: 'approve' }) }), (error) => error.code === 'SUPERVISOR_FORBIDDEN');
+    actor = principal;
+    await photoUi.click(true);
+    await photoUi.click(true);
+    assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM audit_log WHERE action='maintenance.photo.reviewed' AND entity_id=$1",
+      [ids.linkId])).rows[0].n, 2);
     const catalog = await listMaintenanceCatalog(db, principal);
     const catId = catalog.categories[0].id;
     const actionId = catalog.actionTypes[0].id;

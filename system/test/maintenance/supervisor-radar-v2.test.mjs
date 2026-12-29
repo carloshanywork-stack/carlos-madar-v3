@@ -100,6 +100,12 @@ test('Supervisor Radar enforces admin-only access, Card 05 tenant isolation, ove
     assert.ok(overview.overdueAttendance[0].overdueHours >= 11.9);
     assert.equal(overview.maintenanceLocations.length, 1);
     assert.equal(overview.maintenanceLocations[0].machineCode, 'CIB-01');
+    const duty = (await db.query("SELECT id,device_id FROM duty_sessions WHERE employee_id=$1 AND status='open'", [ids.repEmpId])).rows[0];
+    await db.query(`INSERT INTO gps_points (id,duty_session_id,device_id,event_id,observed_at,latitude,longitude,accuracy_meters,source,created_at)
+      VALUES ($1,$2,$3,$4,NOW(),30.01,31.21,500,'network',NOW())`, [randomUUID(), duty.id, duty.device_id, randomUUID()]);
+    const weak = (await getSupervisorRadarOverview(db, admin)).reps.find((rep) => rep.repId === ids.repEmpId);
+    assert.equal(weak.signalStatus, 'low_accuracy');
+    assert.equal(weak.motionStatus, 'unknown');
 
     const today = '2026-12-15'; // Fixed GPS fixture date, independent of the current Cairo day.
     const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);

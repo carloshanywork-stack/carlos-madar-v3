@@ -1,5 +1,8 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
+> [R17 field maintenance](39-R17-FIELD-MAINTENANCE-REVIEW.md) records the
+> scoped FIX-026 and SCENARIO F evidence. Physical and visual acceptance remain open.
+
 > [R16 financial interactions](38-R16-FINANCIAL-INTERACTION-REVIEW.md) adds scoped UI-handler evidence for custody, valuation, settlements, payroll and carrier finance. Global acceptance remains partial.
 
 > [R15 multi-product journey](37-R15-MULTIPRODUCT-JOURNEY-REVIEW.md) adds scoped UI-handler and persistence evidence for pricing, delivery, collection, cost review and the workshop KPI.
@@ -180,7 +183,7 @@ Total Decisions Tracked: **128**
 | FIX-023 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Optional quality evidence bypass. |
 | FIX-024 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing independent quality-review and rework lifecycle. |
 | FIX-025 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete linked post-delivery return workflow. |
-| FIX-026 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Incomplete maintenance creation interface. |
+| FIX-026 | See V5 | PARTIAL — R17 verifies CIB cycle creation, area, machine selection, assignment and publication through synthetic UI and in-memory API/DB. Device and visual acceptance remain open. | Incomplete maintenance creation interface. |
 | FIX-027 | See V5 | PARTIAL — Needs full end-to-end DB/API/UI verification | Missing separation between workshop target performance and unrelated sales. |
 | FIX-028 | See V5 | VERIFIED LOCALLY — Migration `003` created; runtime DDL removed from maintenance services | Runtime schema modification inside business services. |
 | FIX-029 | See V5 | VERIFIED LOCALLY — 159 `CREATE TABLE` in `db/design/*.sql` + migrations `001–004` | Inconsistent schema definition sources and table inventories. |
@@ -203,7 +206,7 @@ Total Defects Tracked: **36**
 | C — Fundamental Financial Integrity | VERIFIED LOCALLY | `D001` overpayment blocked, invoice!=cash, treasury balance guard verified |
 | D — Inventory Revaluation | VERIFIED LOCALLY | `persistInventoryRevaluation` writes `inventory_revaluation_history` (500 frozen / 700 revalued / +200) |
 | E — Payroll | VERIFIED LOCALLY (DB + API + UI) | `calculator.mjs` + `attendance-service.mjs` + offline `.xlsx` (`jszip`) + `D006` salary corrections wired |
-| F — Maintenance | PARTIAL / PHYSICAL DEVICE BLOCKED | CIB cycle verified locally; physical device/GPS pending |
+| F — Maintenance | PARTIAL / PHYSICAL DEVICE BLOCKED | R17 covers CIB creation, assignment, synthetic visit sync, review, report snapshot and radar. Physical GPS/camera, device transfer and visual acceptance pending. |
 | G — Role Privacy | VERIFIED LOCALLY | `rbac-privacy-audit.test.mjs` + `recordMaterialShortage` + `createDefectReviewCase` redaction |
 | H — UI Acceptance | IN PROGRESS | 490 live control constructors discovered / 0 inline styles; static audit passed; full browser sweep pending |
 

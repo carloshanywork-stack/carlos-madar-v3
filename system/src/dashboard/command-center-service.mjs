@@ -686,6 +686,14 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
           (SELECT COUNT(*)::int FROM machines WHERE deleted_at IS NULL) AS machines,
           (SELECT COUNT(*)::int FROM maintenance_cycles WHERE status IN ('open', 'in_progress')) AS active_cycles,
           (SELECT COUNT(*)::int FROM maintenance_cards WHERE deleted_at IS NULL AND status IN ('pending', 'assigned', 'in_progress')) AS open_cards,
+          (SELECT COUNT(*)::int FROM maintenance_cards mc
+            JOIN maintenance_orders mo ON mo.id=mc.order_id AND mo.deleted_at IS NULL
+            JOIN maintenance_cycles cy ON cy.id=mo.cycle_id AND cy.status IN ('open','in_progress')
+            WHERE mc.deleted_at IS NULL AND mc.status<>'cancelled') AS execution_total,
+          (SELECT COUNT(*)::int FROM maintenance_cards mc
+            JOIN maintenance_orders mo ON mo.id=mc.order_id AND mo.deleted_at IS NULL
+            JOIN maintenance_cycles cy ON cy.id=mo.cycle_id AND cy.status IN ('open','in_progress')
+            WHERE mc.deleted_at IS NULL AND mc.status='completed') AS execution_completed,
           (SELECT COUNT(*)::int FROM visits WHERE outcome = 'completed') AS completed_visits,
           (SELECT COUNT(DISTINCT rep_employee_id)::int FROM visits WHERE started_at >= (NOW() AT TIME ZONE 'Africa/Cairo')::date) AS active_reps_today
       `);
@@ -696,6 +704,9 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
         machines: Number(r.machines ?? 0),
         activeCycles: Number(r.active_cycles ?? 0),
         openCards: Number(r.open_cards ?? 0),
+        executionTotal: Number(r.execution_total ?? 0),
+        executionCompleted: Number(r.execution_completed ?? 0),
+        executionPercent: r.execution_total ? Math.round(1000 * Number(r.execution_completed) / Number(r.execution_total)) / 10 : 0,
         completedVisits: Number(r.completed_visits ?? 0),
         activeRepsToday: Number(r.active_reps_today ?? 0)
       };

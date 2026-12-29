@@ -4050,6 +4050,11 @@ async function loadMaintenanceCycles() {
   }
 }
 
+function maintenanceMachinesForArea(references, cycle, areaId) {
+  return (references.machines ?? []).filter((machine) => machine.clientId === cycle.clientId
+    && machine.areaId === areaId && (!machine.effectiveMonth || machine.effectiveMonth <= cycle.month));
+}
+
 function renderMaintenanceCyclesConsole() {
   const title = document.querySelector('#page-title');
   const subtitle = document.querySelector('#page-subtitle');
@@ -4075,8 +4080,11 @@ function renderMaintenanceCyclesConsole() {
   const cycleRows = (state.maintenanceCycles ?? []).map((cycle) => {
     const publishedAreas = Array.isArray(cycle.publishedAreas) ? cycle.publishedAreas : [];
     const publishedAreaIds = new Set(publishedAreas.map((area) => area.areaId));
-    const areaOptions = areas.filter((area) => area.clientId === cycle.clientId && !publishedAreaIds.has(area.areaId))
+    const availableAreas = areas.filter((area) => area.clientId === cycle.clientId && !publishedAreaIds.has(area.areaId));
+    const areaOptions = availableAreas
       .map((area) => `<option value="${escapeHtmlSafe(area.areaId)}">${escapeHtmlSafe(area.areaName)}</option>`).join('');
+    const machineOptions = maintenanceMachinesForArea(references, cycle, availableAreas[0]?.areaId)
+      .map((machine) => `<option selected value="${escapeHtmlSafe(machine.machineId)}">${escapeHtmlSafe(machine.machineCode)}</option>`).join('');
     const repOptions = representatives.map((rep) => `<option value="${escapeHtmlSafe(rep.employeeId)}">${escapeHtmlSafe(rep.employeeName)}</option>`).join('');
     return `<article class="panel v3-section-gap">
       <div class="panel-head"><div><h3>${escapeHtmlSafe(cycle.clientName)} · ${escapeHtmlSafe(cycle.month)}</h3>
@@ -4088,6 +4096,7 @@ function renderMaintenanceCyclesConsole() {
       ${areaOptions && repOptions ? `<div class="form-grid">
         <label class="filter-field"><span>المنطقة</span><select class="toolbar-control" data-cycle-area="${escapeHtmlSafe(cycle.cycleId)}">${areaOptions}</select></label>
         <label class="filter-field"><span>المندوب المعتمد</span><select class="toolbar-control" data-cycle-rep="${escapeHtmlSafe(cycle.cycleId)}">${repOptions}</select></label>
+        <label class="filter-field"><span>الماكينات المطلوبة (يمكن اختيار أكثر من ماكينة)</span><select multiple class="toolbar-control" data-cycle-machines="${escapeHtmlSafe(cycle.cycleId)}">${machineOptions}</select></label>
         <label class="filter-field"><span>ملاحظة التكليف</span><input class="toolbar-control" maxlength="2000" data-cycle-note="${escapeHtmlSafe(cycle.cycleId)}" placeholder="ملاحظة اختيارية"></label>
         <div><button type="button" class="button button-primary" data-cycle-publish="${escapeHtmlSafe(cycle.cycleId)}">نشر المنطقة</button></div>
       </div>` : '<p class="muted">يلزم وجود منطقة نشطة ومندوب له وصول معتمد لتطبيق المندوب قبل النشر.</p>'}
@@ -4182,25 +4191,45 @@ function renderMaintenanceCyclesConsole() {
       button.disabled = false;
     }
   });
+  results.querySelectorAll('[data-cycle-area]').forEach((select) => {
+    select.addEventListener('change', () => {
+      const cycleId = select.getAttribute('data-cycle-area');
+      const cycle = state.maintenanceCycles.find((item) => item.cycleId === cycleId);
+      const machines = results.querySelector(`[data-cycle-machines="${cycleId}"]`);
+      if (!cycle || !machines) return;
+      machines.innerHTML = maintenanceMachinesForArea(references, cycle, select.value)
+        .map((machine) => `<option selected value="${escapeHtmlSafe(machine.machineId)}">${escapeHtmlSafe(machine.machineCode)}</option>`).join('');
+    });
+  });
   results.querySelectorAll('[data-cycle-publish]').forEach((button) => {
     button.addEventListener('click', async () => {
       const cycleId = button.getAttribute('data-cycle-publish');
       const areaId = results.querySelector(`[data-cycle-area="${cycleId}"]`)?.value;
       const repEmployeeId = results.querySelector(`[data-cycle-rep="${cycleId}"]`)?.value;
       const note = results.querySelector(`[data-cycle-note="${cycleId}"]`)?.value ?? '';
-      const key = `publish:${cycleId}:${areaId}:${repEmployeeId}`;
-      const operation = state.maintenanceCycleOperations[key] ??= { orderId: crypto.randomUUID(), operationId: crypto.randomUUID() };
+      const machineIds = Array.from(results.querySelector(`[data-cycle-machines="${cycleId}"]`)?.selectedOptions ?? [], (option) => option.value).sort();
+      const status = document.querySelector('#cycle-status');
+      if (!areaId || !repEmployeeId || !machineIds.length) {
+        if (status) status.innerHTML = '<p class="inline-error">اختار المنطقة والمندوب وماكينة واحدة على الأقل.</p>';
+        return;
+      }
+      const key = `publish:${cycleId}:${areaId}`;
+      const signature = JSON.stringify({ areaId, repEmployeeId, note, machineIds });
+      const operation = state.maintenanceCycleOperations[key] ??= { orderId: crypto.randomUUID(), operationId: crypto.randomUUID(), signature };
+      if (operation.signature !== signature) {
+        if (status) status.innerHTML = '<p class="inline-error">فيه محاولة نشر سابقة غير مؤكدة. أعد المحاولة بنفس البيانات أو أعد تحميل الصفحة.</p>';
+        return;
+      }
       button.disabled = true;
       try {
         await apiRequest(`/api/v3/admin/maintenance/cycles/${encodeURIComponent(cycleId)}/areas`, {
           method: 'POST',
-          body: JSON.stringify({ ...operation, areaId, repEmployeeId, note })
+          body: JSON.stringify({ orderId: operation.orderId, operationId: operation.operationId, areaId, repEmployeeId, note, machineIds })
         });
         delete state.maintenanceCycleOperations[key];
         await loadMaintenanceCycles();
       } catch (error) {
         button.disabled = false;
-        const status = document.querySelector('#cycle-status');
         if (status) status.innerHTML = `<p class="inline-error">${escapeHtmlSafe(error.message || 'تعذر نشر المنطقة؛ راجع الدورة والتكليف.')}</p>`;
       }
     });
@@ -5469,6 +5498,7 @@ async function renderOverviewConsole() {
               <button type="button" class="cc-kpi-link" data-cc-go="cycles"><span class="cc-kpi-label">الكروت المفتوحة</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.openCards)}</strong></button>
               <button type="button" class="cc-kpi-link" data-cc-go="reports"><span class="cc-kpi-label">الزيارات المكتملة</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.completedVisits)}</strong></button>
               <button type="button" class="cc-kpi-link" data-cc-go="supervisor"><span class="cc-kpi-label">مندوبون نشطون اليوم</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.activeRepsToday)}</strong></button>
+              <button type="button" class="cc-kpi-link" data-cc-go="cycles"><span class="cc-kpi-label">تنفيذ الدورات النشطة</span><strong class="cc-kpi-value">${escapeHtmlSafe(mnt.executionCompleted)} / ${escapeHtmlSafe(mnt.executionTotal)} · ${escapeHtmlSafe(mnt.executionPercent)}%</strong></button>
             </div>` : unavailableBlock('الصيانة', mntSrc)}
         </section>`;
       }

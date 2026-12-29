@@ -1568,7 +1568,7 @@ export function createApiHandler(env = process.env, integrations = {}) {
             throw new DomainError('NOT_FOUND', 404, 'المسار مش موجود.');
           }
           const body = await readJsonBody(request);
-          if (Object.keys(body).some((key) => !['operationId', 'orderId', 'areaId', 'repEmployeeId', 'note'].includes(key))
+          if (Object.keys(body).some((key) => !['operationId', 'orderId', 'areaId', 'repEmployeeId', 'note', 'machineIds'].includes(key))
               || !['operationId', 'areaId', 'repEmployeeId'].every((key) => Object.hasOwn(body, key))) {
             throw new DomainError('INVALID_MAINTENANCE_PUBLICATION', 400, 'بيانات نشر منطقة الصيانة غير مكتملة أو غير مدعومة.');
           }

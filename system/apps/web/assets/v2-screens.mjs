@@ -45,7 +45,7 @@ function renderSimpleTable(columns, rows, emptyText = 'لا توجد سجلات 
   return `<div class="table-wrap"><table class="data-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-const SIGNAL_LABELS = Object.freeze({ fresh: 'إشارة حية', delayed: 'متأخرة', stale: 'متوقفة', none: 'بدون إشارة' });
+const SIGNAL_LABELS = Object.freeze({ fresh: 'إشارة حية', delayed: 'متأخرة', stale: 'متوقفة', none: 'بدون إشارة', low_accuracy: 'دقة ضعيفة' });
 const MOTION_LABELS = Object.freeze({ moving: 'يتحرك', stationary: 'متوقف', unknown: 'غير معروف' });
 
 export async function renderSupervisorRadarConsole({ content, apiRequest, updateBreadcrumb }) {
@@ -330,10 +330,15 @@ export async function renderSupervisorRadarConsole({ content, apiRequest, update
         </div>
         <div class="sup-qa-photos">
           ${(v.photos || []).map((p, idx) => `
+            <div class="sup-qa-photo">
             <button type="button" class="sup-qa-thumb" data-visit="${escapeHtml(v.visitId)}" data-idx="${idx}">
               <img class="sup-qa-img" data-file-id="${escapeHtml(p.fileId)}" alt="${escapeHtml(p.role)}">
               <span>${p.role === 'before' ? 'قبل' : 'بعد'} (${Number(p.rotationAngle ?? 0)}°)</span>
             </button>
+            <small>${escapeHtml(p.reviewDecision === 'reshoot' ? 'مطلوب إعادة تصوير' : p.reviewDecision === 'approve' ? 'صورة معتمدة' : 'بانتظار المراجعة')}</small>
+            <button type="button" class="button button-quiet sup-photo-approve" data-link="${escapeHtml(p.linkId)}">اعتماد الصورة</button>
+            <button type="button" class="button button-quiet sup-photo-reshoot" data-link="${escapeHtml(p.linkId)}">إعادة تصوير</button>
+            </div>
           `).join('') || '<span class="muted">لا توجد صور مرتبطة بالزيارة.</span>'}
         </div>
         ${v.reasonNames?.length ? `<div class="card-reason-list">${v.inspectionItems.map((it) => `<div class="card-reason-item"><strong>${escapeHtml(it.reasonLabel)}</strong>${it.actionLabel ? `<span class="badge">${escapeHtml(it.actionLabel)}</span>` : ''}${it.partLabel ? `<span>${escapeHtml(it.partLabel)}</span>` : ''}${it.detailNote ? `<small class="muted">داخلي: ${escapeHtml(it.detailNote)}</small>` : ''}</div>`).join('')}</div>` : ''}
@@ -396,6 +401,20 @@ export async function renderSupervisorRadarConsole({ content, apiRequest, update
         const decision = btn.classList.contains('sup-qa-approve') ? 'approve' : 'reshoot';
         try {
           await apiRequest(`/api/v3/supervisor/visits/${btn.dataset.id}/review`, {
+            method: 'POST', body: JSON.stringify({ decision, reason })
+          });
+          await loadAll();
+        } catch (err) { msg.textContent = err.message; }
+      });
+    });
+
+    reviewsPanel.querySelectorAll('.sup-photo-approve, .sup-photo-reshoot').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        msg.textContent = '';
+        const reason = btn.closest('[data-visit-id]')?.querySelector('.sup-qa-reason')?.value || '';
+        const decision = btn.classList.contains('sup-photo-approve') ? 'approve' : 'reshoot';
+        try {
+          await apiRequest(`/api/v3/supervisor/card-photos/${btn.dataset.link}/review`, {
             method: 'POST', body: JSON.stringify({ decision, reason })
           });
           await loadAll();

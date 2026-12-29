@@ -1,5 +1,8 @@
 # MADAR V3 — Test Results (Fresh Clean UTF-8 TAP Rerun — 2026-12-27)
 
+> [R17 field maintenance](39-R17-FIELD-MAINTENANCE-REVIEW.md) — 14/14 guarded
+> tests passed. [Results](evidence/local-r17-field-maintenance.log).
+
 > [R16 offline financial interactions](evidence/local-r16-financial-interactions.log):
 > 13/13 passed. See [R16 review](38-R16-FINANCIAL-INTERACTION-REVIEW.md) for limits.
 

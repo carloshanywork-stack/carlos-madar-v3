@@ -46,6 +46,11 @@ test('duty GPS opens and closes once, accepts delayed points only inside duty, a
       startPoint: { latitude: 30.0444, longitude: 31.2357, accuracyMeters: 12, source: 'gps' }
     });
     assert.equal(opened.dutyStatus, 'open');
+    const stale = await appendDutyGpsPoints(db, actor(ids.session), { dutySessionId: ids.session, points: [{
+      eventId: randomUUID(), observedAt: at(-1), latitude: 30, longitude: 31, accuracyMeters: 12, source: 'gps'
+    }] });
+    assert.equal(stale.rejectedCount, 1);
+    assert.equal(stale.receipts[0].rejectReason, 'OUTSIDE_DUTY');
     assert.equal((await startDutySession(db, startActor, { startedAt: at(0), startedOffline: true,
       startPoint: { latitude: 30.0444, longitude: 31.2357, accuracyMeters: 12, source: 'gps' } })).duplicate, true);
 
@@ -63,6 +68,10 @@ test('duty GPS opens and closes once, accepts delayed points only inside duty, a
 
     const delayed = await appendDutyGpsPoints(db, actor(ids.session), { dutySessionId: ids.session, points: [validPoint] });
     assert.equal(delayed.duplicateCount, 1);
+    assert.equal(delayed.acceptedCount, 0);
+    await assert.rejects(() => appendDutyGpsPoints(db, actor(ids.session), {
+      dutySessionId: ids.session, points: [{ ...validPoint, latitude: 31 }]
+    }), (error) => error.code === 'GPS_EVENT_REUSED');
     const late = { eventId: randomUUID(), observedAt: at(121), latitude: 30.046, longitude: 31.237, source: 'gps' };
     const afterStop = await appendDutyGpsPoints(db, actor(ids.session), { dutySessionId: ids.session, points: [late] });
     assert.equal(afterStop.rejectedCount, 1);
@@ -93,6 +102,8 @@ test('GPS playback is admin-only, distinguishes gaps from stops, and reports str
     await startDutySession(db, actor(), { startedAt: at(0), startedOffline: false });
     const points = [
       { eventId: randomUUID(), observedAt: at(10), latitude: 30.0444, longitude: 31.2357, accuracyMeters: 10, source: 'gps' },
+      { eventId: randomUUID(), observedAt: at(20), latitude: 30.0445, longitude: 31.2358, accuracyMeters: 10, source: 'gps' },
+      { eventId: randomUUID(), observedAt: at(30), latitude: 30.08, longitude: 31.28, accuracyMeters: 500, source: 'network' },
       { eventId: randomUUID(), observedAt: at(420), latitude: 30.0544, longitude: 31.2457, accuracyMeters: 12, source: 'gps' }
     ];
     await appendDutyGpsPoints(db, actor(), { dutySessionId: ids.session, points });
@@ -100,9 +111,10 @@ test('GPS playback is admin-only, distinguishes gaps from stops, and reports str
     const date = start.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
     const playback = await listDutyGpsPlayback(db, admin, { serviceDate: date, employeeId: ids.employee });
     assert.equal(playback.sessions.length, 1);
-    assert.equal(playback.sessions[0].points.length, 2);
+    assert.equal(playback.sessions[0].points.length, 4);
     assert.equal(playback.sessions[0].trackingState, 'signal_gap');
     assert.ok(playback.sessions[0].estimatedDistanceMeters > 0);
+    assert.ok(playback.sessions[0].estimatedDistanceMeters < 30, 'do not bridge a signal gap');
     assert.equal(playback.sessions[0].distanceMethod, 'haversine_between_accurate_samples_not_road_distance');
     await assert.rejects(() => listDutyGpsPlayback(db, { ...admin, role: 'rep' }, { serviceDate: date }),
       (error) => error?.code === 'GPS_READ_FORBIDDEN');

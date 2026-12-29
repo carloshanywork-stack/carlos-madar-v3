@@ -51,7 +51,8 @@ export async function getSupervisorRadarOverview(db, principal) {
       SELECT e.id AS rep_id, e.employee_code, e.full_name AS rep_name,
              ds.id AS duty_session_id, ds.status AS duty_status, ds.started_at, ds.ended_at,
              lp.latitude, lp.longitude, lp.accuracy_meters, lp.observed_at AS last_signal,
-             pp.latitude AS prev_lat, pp.longitude AS prev_lng, pp.observed_at AS prev_signal
+             pp.latitude AS prev_lat, pp.longitude AS prev_lng, pp.observed_at AS prev_signal,
+             pp.accuracy_meters AS prev_accuracy
       FROM employees e
       LEFT JOIN LATERAL (
         SELECT id, status, started_at, ended_at
@@ -69,7 +70,7 @@ export async function getSupervisorRadarOverview(db, principal) {
         LIMIT 1
       ) lp ON ds.id IS NOT NULL
       LEFT JOIN LATERAL (
-        SELECT latitude, longitude, observed_at
+        SELECT latitude, longitude, observed_at, accuracy_meters
         FROM gps_points
         WHERE duty_session_id = ds.id AND observed_at < lp.observed_at
         ORDER BY observed_at DESC, id DESC
@@ -110,16 +111,20 @@ export async function getSupervisorRadarOverview(db, principal) {
   const reps = repsRes.rows.map((r) => {
     const onDuty = r.duty_status === 'open';
     const lastSignal = r.last_signal ? new Date(r.last_signal).toISOString() : null;
-    const signalStatus = onDuty ? classifySignal(lastSignal) : (lastSignal ? 'stale' : 'none');
+    const ageStatus = onDuty ? classifySignal(lastSignal) : (lastSignal ? 'stale' : 'none');
+    const signalStatus = ageStatus === 'fresh' && (r.accuracy_meters == null || Number(r.accuracy_meters) > 100)
+      ? 'low_accuracy' : ageStatus;
     let speedKmh = 0;
     let motionStatus = 'unknown';
-    if (r.latitude !== null && r.longitude !== null && r.prev_lat !== null && r.prev_lng !== null && r.last_signal && r.prev_signal) {
+    if (r.latitude !== null && r.longitude !== null && r.prev_lat !== null && r.prev_lng !== null && r.last_signal && r.prev_signal
+        && r.accuracy_meters != null && Number(r.accuracy_meters) <= 100
+        && r.prev_accuracy != null && Number(r.prev_accuracy) <= 100) {
       const distM = distanceMetersBetweenPoints(
         { latitude: Number(r.prev_lat), longitude: Number(r.prev_lng) },
         { latitude: Number(r.latitude), longitude: Number(r.longitude) }
       );
       const dtHours = (Date.parse(r.last_signal) - Date.parse(r.prev_signal)) / 3_600_000;
-      if (dtHours > 0 && Number.isFinite(distM)) {
+      if (dtHours > 0 && dtHours <= 300 / 3600 && Number.isFinite(distM)) {
         const rawSpeed = (distM / 1000) / dtHours;
         if (rawSpeed <= 180) {
           speedKmh = Number(rawSpeed.toFixed(1));
@@ -474,7 +479,7 @@ export async function getSupervisorQaQueue(db, principal) {
     LEFT JOIN LATERAL (
       SELECT decision, reason, reviewed_at FROM visit_reviews WHERE visit_id = v.id ORDER BY reviewed_at DESC LIMIT 1
     ) vr ON TRUE
-    WHERE vr.decision IS NULL OR vr.decision = 'needs_changes'
+    WHERE v.ended_at IS NOT NULL AND (vr.decision IS NULL OR vr.decision = 'needs_changes')
     ORDER BY v.started_at DESC
     LIMIT 60
   `);
@@ -487,9 +492,14 @@ export async function getSupervisorQaQueue(db, principal) {
         db.query(`
           SELECT fl.id AS link_id, fl.file_id, fl.entity_id AS visit_id, fl.role,
                  fl.display_position, COALESCE(fl.rotation_angle, 0) AS rotation_angle,
-                 fl.created_at, f.display_name, f.scan_state
+                 fl.created_at, f.display_name, f.scan_state, pr.decision AS photo_decision
           FROM file_links fl
           JOIN files f ON f.id = fl.file_id
+          LEFT JOIN LATERAL (
+            SELECT after_data->>'decision' AS decision FROM audit_log
+            WHERE entity_type='file_link' AND entity_id=fl.id AND action='maintenance.photo.reviewed'
+            ORDER BY occurred_at DESC,id DESC LIMIT 1
+          ) pr ON TRUE
           WHERE fl.entity_type = 'visit' AND fl.entity_id = ANY($1::uuid[])
             AND fl.role IN ('before', 'after') AND fl.deleted_at IS NULL
           ORDER BY fl.role ASC, fl.display_position ASC, fl.created_at ASC
@@ -516,6 +526,7 @@ export async function getSupervisorQaQueue(db, principal) {
       rotationAngle: Number(p.rotation_angle ?? 0),
       displayName: p.display_name,
       scanState: p.scan_state,
+      reviewDecision: p.photo_decision ?? 'pending',
       createdAt: new Date(p.created_at).toISOString()
     });
     photosByVisit.set(p.visit_id, list);
@@ -586,8 +597,22 @@ export async function reviewSupervisorVisit(db, principal, visitId, { decision, 
   }
   const dbDecision = decision === 'approve' ? 'approved' : 'needs_changes';
   return db.transaction(async (tx) => {
-    const visit = await tx.query('SELECT id FROM visits WHERE id=$1 FOR SHARE', [visitId]);
+    const visit = await tx.query('SELECT id,ended_at FROM visits WHERE id=$1 FOR UPDATE', [visitId]);
     if (!visit.rows[0]) throw new DomainError('VISIT_NOT_FOUND', 404, 'الزيارة غير موجودة.');
+    if (!visit.rows[0].ended_at) throw new DomainError('VISIT_REVIEW_IN_PROGRESS', 409, 'راجع الزيارة بعد انتهائها.');
+    if (decision === 'approve') {
+      const blocked = await tx.query(`SELECT 1 FROM file_links fl JOIN files f ON f.id=fl.file_id
+        LEFT JOIN LATERAL (SELECT after_data->>'decision' AS decision FROM audit_log
+          WHERE entity_type='file_link' AND entity_id=fl.id AND action='maintenance.photo.reviewed'
+          ORDER BY occurred_at DESC,id DESC LIMIT 1) pr ON TRUE
+        WHERE fl.entity_type='visit' AND fl.entity_id=$1 AND fl.deleted_at IS NULL
+          AND (f.scan_state<>'accepted' OR pr.decision='reshoot') LIMIT 1`, [visitId]);
+      if (blocked.rows.length) throw new DomainError('VISIT_PHOTO_REVIEW_REQUIRED', 409, 'فيه صورة غير مقبولة محتاجة مراجعة.');
+    }
+    const previous = await tx.query('SELECT id,decision,reason FROM visit_reviews WHERE visit_id=$1 ORDER BY reviewed_at DESC,id DESC LIMIT 1', [visitId]);
+    if (previous.rows[0]?.decision === dbDecision && (previous.rows[0].reason ?? '') === cleanReason) {
+      return Object.freeze({ id: previous.rows[0].id, visitId, decision: dbDecision, duplicate: true });
+    }
     const reviewId = randomUUID();
     await tx.query(`
       INSERT INTO visit_reviews (id, visit_id, reviewer_id, decision, reason, reviewed_at, operation_id)
@@ -608,15 +633,23 @@ export async function reviewCardPhoto(db, principal, linkId, { decision, reason 
     throw new DomainError('RESHOOT_REASON_REQUIRED', 400, 'طلب إعادة التصوير يتطلب ملاحظة.');
   }
   return db.transaction(async (tx) => {
-    const link = await tx.query('SELECT id, file_id, entity_type, entity_id FROM file_links WHERE id=$1 AND deleted_at IS NULL FOR UPDATE', [linkId]);
+    const link = await tx.query(`SELECT l.id,l.file_id,l.entity_type,l.entity_id,f.scan_state FROM file_links l
+      JOIN files f ON f.id=l.file_id WHERE l.id=$1 AND l.deleted_at IS NULL FOR UPDATE OF l`, [linkId]);
     if (!link.rows[0]) throw new DomainError('PHOTO_LINK_NOT_FOUND', 404, 'رابط الصورة غير موجود.');
-    if (link.rows[0].entity_type === 'visit') {
-      await tx.query(`
-        INSERT INTO visit_reviews (id, visit_id, reviewer_id, decision, reason, reviewed_at, operation_id)
-        VALUES ($1, $2, $3, $4, $5, NOW(), $6)
-      `, [randomUUID(), link.rows[0].entity_id, principal.userId, decision === 'approve' ? 'approved' : 'needs_changes', cleanReason || null, randomUUID()]);
+    if (!['visit','maintenance_card'].includes(link.rows[0].entity_type)) throw new DomainError('PHOTO_LINK_INVALID', 409, 'الصورة مش مرتبطة بصيانة.');
+    if (decision === 'approve' && link.rows[0].scan_state !== 'accepted') {
+      throw new DomainError('PHOTO_NOT_READY', 409, 'الصورة لسه غير مقبولة للفحص.');
     }
-    return Object.freeze({ linkId, fileId: link.rows[0].file_id, decision });
+    const previous = await tx.query(`SELECT after_data FROM audit_log WHERE entity_type='file_link'
+      AND entity_id=$1 AND action='maintenance.photo.reviewed' ORDER BY occurred_at DESC,id DESC LIMIT 1`, [linkId]);
+    if (previous.rows[0]?.after_data?.decision === decision && (previous.rows[0].after_data.reason ?? '') === cleanReason) {
+      return Object.freeze({ linkId, fileId: link.rows[0].file_id, decision, duplicate: true });
+    }
+    await tx.query(`INSERT INTO audit_log (id,actor_id,action,entity_type,entity_id,occurred_at,before_data,after_data)
+      VALUES ($1,$2,'maintenance.photo.reviewed','file_link',$3,clock_timestamp(),$4::jsonb,$5::jsonb)`,
+    [randomUUID(), principal.userId, linkId, JSON.stringify(previous.rows[0]?.after_data ?? {}),
+      JSON.stringify({ decision, reason: cleanReason || null, fileId: link.rows[0].file_id })]);
+    return Object.freeze({ linkId, fileId: link.rows[0].file_id, decision, duplicate: false });
   });
 }
 
@@ -629,11 +662,17 @@ export async function approveAllSupervisorVisits(db, principal, { visitIds } = {
   return db.transaction(async (tx) => {
     const uniqueIds = [...new Set(visitIds)];
     const visits = await tx.query(`
-      SELECT v.id, vr.decision AS latest_decision,
+      SELECT v.id, v.ended_at, vr.decision AS latest_decision,
              EXISTS (
                SELECT 1 FROM file_links fl JOIN files f ON f.id = fl.file_id
                WHERE fl.entity_type = 'visit' AND fl.entity_id = v.id AND fl.deleted_at IS NULL
-                 AND f.scan_state <> 'accepted'
+                 AND (f.scan_state <> 'accepted' OR EXISTS (
+                   SELECT 1 FROM LATERAL (
+                     SELECT after_data->>'decision' AS decision FROM audit_log
+                     WHERE entity_type='file_link' AND entity_id=fl.id AND action='maintenance.photo.reviewed'
+                     ORDER BY occurred_at DESC,id DESC LIMIT 1
+                   ) pr WHERE pr.decision='reshoot'
+                 ))
              ) AS has_unscanned_photo
       FROM visits v
       LEFT JOIN LATERAL (
@@ -647,7 +686,7 @@ export async function approveAllSupervisorVisits(db, principal, { visitIds } = {
       throw new DomainError('SUPERVISOR_APPROVE_ALL_CONFLICT', 409, 'توجد زيارة غير موجودة ضمن التحديد؛ تم إيقاف الاعتماد الجماعي.');
     }
     for (const row of visits.rows) {
-      if (row.latest_decision === 'needs_changes' || row.has_unscanned_photo) {
+      if (!row.ended_at || row.latest_decision === 'needs_changes' || row.has_unscanned_photo) {
         throw new DomainError('SUPERVISOR_APPROVE_ALL_CONFLICT', 409, 'توجد زيارة بها طلب إعادة تصوير أو صورة غير مفحوصة؛ تم إلغاء الاعتماد الجماعي بالكامل.');
       }
     }
