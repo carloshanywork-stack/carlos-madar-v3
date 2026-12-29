@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 
 // Runs the shipped event handlers with a small synthetic DOM. This is not a
 // browser layout or accessibility test.
-export async function exerciseClientQuoteUi({apiRequest,upload,download,submit,clientId,sourceId,quote,branchId,file}) {
+export async function exerciseClientQuoteUi({apiRequest,upload,download,submit,clientId,sourceId,quote,branchId,file,expectMergeConflict=false}) {
   const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
   const section=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+a.length);assert.ok(i>=0&&j>i,a);return source.slice(i,j);};
   class Element {
@@ -45,6 +45,10 @@ export async function exerciseClientQuoteUi({apiRequest,upload,download,submit,c
   assert.equal(card.querySelector('#cp-history').hidden,false);
   await card.querySelector('#cp-primary-phone').fire('submit',{phone:'01555550999',reason:'تغيير موثق'});
   await card.querySelector('#cp-merge').fire('submit',{source:sourceId,reason:'دمج تجريبي',confirm:'on'});
+  if(expectMergeConflict) {
+    assert.ok(card.querySelector('#cp-err').textContent.includes('الدمج متوقف'));
+    return {errorText:card.querySelector('#cp-err').textContent};
+  }
   const button=new Element('button');button.attributes={'data-qt-edit-client':quote.id};
   const content={querySelectorAll:()=>[button]};
   context.content=content;

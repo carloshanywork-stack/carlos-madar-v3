@@ -20,6 +20,7 @@ import { createWorkshopUiDriver } from '../helpers/exercise-workshop-ui.mjs';
 import { exerciseClientQuoteUi } from '../helpers/exercise-client-quote-ui.mjs';
 import { createMemoryFileStores } from '../helpers/memory-file-stores.mjs';
 import { getWorkshopCostComparison } from '../../src/workshop/cost-comparison-service.mjs';
+import { mergeClients } from '../../src/maintenance/client-master-service.mjs';
 
 const env = {
   MADAR_V3_MODE: 'local-test',
@@ -260,6 +261,127 @@ test('Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer ->
   } finally {
     await fixture.pg.close();
   }
+});
+
+test('R11 quotation actions: provisional draft, rejection, price modes and prior acceptance',async()=>{
+  const f=await setupWorkshopFixture();
+  let lastOperation;
+  const request=async(path,options={})=>{
+    if(path==='/api/v3/sync/push')lastOperation=JSON.parse(options.body).operations[0];
+    const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body?JSON.parse(options.body):null);
+    if(r.statusCode>=400)throw new Error(JSON.parse(r.body).error.message);
+    return JSON.parse(r.body);
+  };
+  const submit=async(command,type,id,payload)=>{
+    const r=(await f.dispatch(f.adminPrincipal,[op(command,type,id,JSON.parse(JSON.stringify(payload)))])).results[0];
+    if(r.response?.status!=='applied')throw new Error(r.response?.errorCode||r.error?.code||'rejected');
+    return r.response;
+  };
+  const listing=async id=>(await request('/api/v3/sales/quotations')).quotations.find(q=>q.id===id);
+  try {
+    const a=randomUUID(),b=randomUUID(),q=randomUUID();
+    await f.pg.query("INSERT INTO materials(id,code,name,unit,status,created_at,updated_at) VALUES ($1,'R11-A','Acrylic','sheet','active',NOW(),NOW()),($2,'R11-B','Wood','sheet','active',NOW(),NOW())",[a,b]);
+    const options={materialId:a,secondMaterialId:b,clientId:null,quoteId:q,apiRequest:request,submitOperation:submit};
+    assert.match(await exerciseQuotationUi({...options,estimateApproved:false,expectFailure:true}),/MATERIAL_ESTIMATE_APPROVAL_REQUIRED/);
+    assert.equal((await f.pg.query('SELECT id FROM quotations WHERE id=$1',[q])).rows.length,0);
+    await exerciseQuotationUi(options);
+    assert.equal((await f.pg.query('SELECT client_id FROM quotations WHERE id=$1',[q])).rows[0].client_id,null);
+    const ui=await createWorkshopUiDriver(request,[],null,f.adminPrincipal.userId);
+    await assert.rejects(()=>ui.quoteAction('present', {id:q}),/QUOTE_CLIENT_REQUIRED/);
+    await submit('quotation.client.change','quotation',q,{quotationId:q,clientId:f.clientId});
+    for(const id of [a,b]) for(const [kind,price] of [['reference',100000],['actual',100000]]) {
+      await f.pg.query("INSERT INTO material_prices(id,material_id,price_kind,price_piasters,unit,effective_from,approved_by,operation_id) VALUES ($1,$2,$3,$4,'sheet',NOW(),$5,$6)",
+        [randomUUID(),id,kind,price,f.adminPrincipal.userId,randomUUID()]);
+    }
+    await ui.quoteAction('present',await listing(q));
+    const first=(await listing(q)).versions[0].id;
+    await ui.quoteAction('reject',await listing(q),{reason:'العميل طلب تعديل المقاسات'});
+    assert.equal((await f.pg.query('SELECT rejection_reason FROM quotations WHERE id=$1',[q])).rows[0].rejection_reason,'العميل طلب تعديل المقاسات');
+    await ui.quoteAction('revise',await listing(q),{validUntil:''});
+    const v=Number((await f.pg.query('SELECT version FROM quotations WHERE id=$1',[q])).rows[0].version);
+    await exerciseQuotationUi({...options,clientId:f.clientId,draft:{id:q,version:v},referencePrice:'1500',actualPrice:'1200'});
+    await ui.quoteAction('present',await listing(q));
+    for(const id of [a,b]) await f.pg.query("UPDATE material_prices SET price_piasters=CASE price_kind WHEN 'reference' THEN 180000 ELSE 140000 END WHERE material_id=$1",[id]);
+    await ui.quoteAction('clone',await listing(q),{displayNumber:'R11-OLD',priceMode:'old'});
+    const cloneReplay=await callApi(f.handler,'POST','/api/v3/sync/push',f.adminToken,{operations:[lastOperation]});
+    assert.equal(JSON.parse(cloneReplay.body).results[0].response?.duplicate,true);
+    assert.equal((await f.pg.query("SELECT id FROM quotations WHERE display_number='R11-OLD'")).rows[0].id,lastOperation.envelope.entityId);
+    await ui.quoteAction('clone',await listing(q),{displayNumber:'R11-CURRENT',priceMode:'current'});
+    const snapshots=(await f.pg.query(`SELECT q.display_number,s.input_snapshot,s.total_cost_piasters::text AS cost FROM quotations q
+      JOIN quote_versions v ON v.quotation_id=q.id JOIN cost_snapshots s ON s.id=v.selected_cost_snapshot_id
+      WHERE q.display_number IN ('R11-OLD','R11-CURRENT')`)).rows;
+    assert.equal(snapshots.length,2);
+    assert.ok(BigInt(snapshots.find(s=>s.display_number==='R11-CURRENT').cost)>BigInt(snapshots.find(s=>s.display_number==='R11-OLD').cost));
+    await f.pg.query('UPDATE material_prices SET effective_to=NOW() WHERE material_id=$1',[a]);
+    await ui.quoteAction('clone',await listing(q),{displayNumber:'R11-MISSING',priceMode:'current'},true);
+    assert.equal((await f.pg.query("SELECT COUNT(*)::int AS n FROM quotations WHERE display_number='R11-MISSING'")).rows[0].n,0);
+    const quote=await listing(q);
+    await ui.quoteWithVersions(q,quote.versions,{quoteVersionId:first,depositEgp:'0',depositExemptionReason:'اعتماد اختبار'});
+    const order=(await f.pg.query('SELECT approved_quote_version_id FROM workshop_orders WHERE approved_quote_version_id IN (SELECT id FROM quote_versions WHERE quotation_id=$1)',[q])).rows;
+    assert.equal(order.length,1);assert.equal(order[0].approved_quote_version_id,first);
+    const denied=(await f.dispatch(f.workerPrincipal,[op('quotation.clone','quotation',randomUUID(),{sourceQuotationId:q,displayNumber:'DENIED',priceMode:'old'})])).results[0];
+    assert.ok(denied.error||denied.response?.status==='rejected');
+    assert.equal((await f.pg.query("SELECT COUNT(*)::int AS n FROM quotations WHERE display_number='DENIED'")).rows[0].n,0);
+  } finally {await f.pg.close();}
+});
+
+test('R11 client merge: conflict details, rollback, preserved documents and retry',async()=>{
+  const f=await setupWorkshopFixture();
+  const request=async(path,options={})=>{
+    const r=await callApi(f.handler,options.method||'GET',path,f.adminToken,options.body?JSON.parse(options.body):null);
+    const body=JSON.parse(r.body);
+    if(r.statusCode>=400){const e=new Error(body.error.message);e.details=body.error.details;e.code=body.error.code;throw e;}
+    return body;
+  };
+  const create=(name,phone,branch)=>request('/api/v3/clients/quick',{method:'POST',body:JSON.stringify({name,phone,branches:branch?[branch]:[]})});
+  try {
+    const target=await create('R11 target','01055550101',{label:'HQ',address:'Cairo'});
+    const source=await create('R11 source','01255550102',{label:'HQ',address:'Cairo'});
+    const third=await create('R11 third','01155550103');
+    const ta=target.id,so=source.id;
+    await f.pg.query("UPDATE clients SET phone='01255550102' WHERE id=$1",[third.id]);
+    await f.pg.query(`INSERT INTO areas(id,client_id,name,normalized_name,status,created_at,updated_at)
+      VALUES ($1,$2,'Area','area','active',NOW(),NOW()),($3,$4,'Area','area','active',NOW(),NOW())`,[randomUUID(),ta,randomUUID(),so]);
+    await f.pg.query("INSERT INTO maintenance_cycles(id,client_id,month,status,created_at) VALUES ($1,$2,'2026-01','open',NOW()),($3,$4,'2026-01','open',NOW())",[randomUUID(),ta,randomUUID(),so]);
+    await f.pg.query(`INSERT INTO machines(id,client_id,code,status,created_at,updated_at)
+      VALUES ($1,$2,'M1','active',NOW(),NOW()),($3,$4,'M1','active',NOW(),NOW())`,[randomUUID(),ta,randomUUID(),so]);
+    await f.pg.query(`INSERT INTO report_versions(id,client_id,month,report_kind,version,status,operation_id,request_fingerprint,created_at)
+      VALUES ($1,$2,'2026-01','pdf',1,'generated',$3,$4,NOW()),($5,$6,'2026-01','pdf',1,'generated',$7,$4,NOW())`,
+      [randomUUID(),ta,randomUUID(),'a'.repeat(64),randomUUID(),so,randomUUID()]);
+    await f.pg.query("INSERT INTO maintenance_revenues(id,client_id,month,amount_piasters,operation_id,created_at) VALUES ($1,$2,'2026-01',100,$3,NOW()),($4,$5,'2026-01',200,$6,NOW())",[randomUUID(),ta,randomUUID(),randomUUID(),so,randomUUID()]);
+    const invoice=randomUUID(),payment=randomUUID();
+    await f.pg.query("INSERT INTO invoices(id,document_number,kind,client_id,status,subtotal_piasters,total_piasters,created_at,issued_at,created_by) VALUES ($1,'R11-INV','sales',$2,'partially_paid',10000,10000,NOW(),NOW(),$3)",[invoice,so,f.adminPrincipal.userId]);
+    await f.pg.query("INSERT INTO payments(id,client_id,method,amount_piasters,received_at,operation_id,status) VALUES ($1,$2,'cash',3000,NOW(),$3,'posted')",[payment,so,randomUUID()]);
+    await f.pg.query("INSERT INTO payment_allocations(id,payment_id,invoice_id,amount_piasters,operation_id,created_at) VALUES ($1,$2,$3,3000,$4,NOW())",[randomUUID(),payment,invoice,randomUUID()]);
+    const ui=await exerciseClientQuoteUi({apiRequest:request,clientId:ta,sourceId:so,expectMergeConflict:true});
+    for(const label of ['فرع','منطقة','دورة صيانة','ماكينة','تقرير','إيراد','رقم هاتف']) assert.ok(ui.errorText.includes(label),label);
+    assert.equal((await f.pg.query('SELECT client_id FROM invoices WHERE id=$1',[invoice])).rows[0].client_id,so);
+    assert.equal((await f.pg.query('SELECT deleted_at FROM clients WHERE id=$1',[so])).rows[0].deleted_at,null);
+    // Resolve ambiguous synthetic records explicitly, preserving both histories.
+    await f.pg.query("UPDATE clients SET phone='01155550103' WHERE id=$1",[third.id]);
+    await f.pg.query("UPDATE client_branches SET label='Other',address='Giza' WHERE client_id=$1",[so]);
+    await f.pg.query("UPDATE areas SET normalized_name='other' WHERE client_id=$1",[so]);
+    await f.pg.query("UPDATE maintenance_cycles SET month='2026-02' WHERE client_id=$1",[so]);
+    await f.pg.query("UPDATE machines SET code='M2' WHERE client_id=$1",[so]);
+    await f.pg.query("UPDATE report_versions SET version=2 WHERE client_id=$1",[so]);
+    await f.pg.query("UPDATE maintenance_revenues SET month='2026-02' WHERE client_id=$1",[so]);
+    const failing={query:(...args)=>f.pg.query(...args),transaction:callback=>f.pg.transaction(tx=>callback({
+      query:(sql,args)=>{if(/^UPDATE payments SET/.test(sql))throw new Error('synthetic interruption');return tx.query(sql,args);}
+    }))};
+    await assert.rejects(()=>mergeClients(failing,f.adminPrincipal,ta,{sourceClientId:so,reason:'Reviewed',confirmed:true}),/synthetic interruption/);
+    assert.equal((await f.pg.query('SELECT client_id FROM invoices WHERE id=$1',[invoice])).rows[0].client_id,so);
+    assert.equal((await f.pg.query('SELECT deleted_at FROM clients WHERE id=$1',[so])).rows[0].deleted_at,null);
+    const merge=()=>request('/api/v3/clients/'+ta+'/merge',{method:'POST',body:JSON.stringify({sourceClientId:so,reason:'Reviewed',confirmed:true})});
+    assert.equal((await merge()).status,'merged');
+    await assert.rejects(merge,{code:'CLIENT_NOT_FOUND'});
+    for(const [table,id] of [['invoices',invoice],['payments',payment],['client_branches',source.branches[0].id]]) {
+      assert.equal((await f.pg.query('SELECT client_id FROM '+table+' WHERE id=$1',[id])).rows[0].client_id,ta);
+    }
+    const balance=(await f.pg.query('SELECT i.total_piasters-a.amount_piasters AS balance FROM invoices i JOIN payment_allocations a ON a.invoice_id=i.id WHERE i.id=$1',[invoice])).rows[0];
+    assert.equal(Number(balance.balance),7000);
+    for(const table of ['areas','maintenance_cycles','machines','report_versions','maintenance_revenues'])
+      assert.equal((await f.pg.query('SELECT COUNT(*)::int AS n FROM '+table+' WHERE client_id=$1',[so])).rows[0].n,0,table);
+  } finally {await f.pg.close();}
 });
 
 test('R10 client quote UI: phone history, merge, branch selection and version attachment isolation',async()=>{

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 // Exercise the shipped calculation and submit handlers against an injected API.
 // This is a DOM event harness, not browser rendering or visual acceptance.
-export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation,draft=null,clientBranchId=null}) {
+export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,quoteId,apiRequest,submitOperation,draft=null,clientBranchId=null,estimateApproved=true,expectFailure=false,referencePrice='1000',actualPrice='1000'}) {
   const source=await readFile(new URL('../../apps/web/assets/app.mjs',import.meta.url),'utf8');
   const clickStart=source.indexOf("form.querySelector('#qt-sheet-calculate').addEventListener");
   const clickEnd=source.indexOf('const updateTotal =',clickStart);
@@ -25,7 +25,7 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
     '#qt-sheet-overhead-pass':field('',false),'#qt-monthly-cost':field('500000'),
     '#qt-monthly-target':field('1500000'),'#qt-monthly-profit':field('500000'),
     '#qt-margin-approval':field('',false),'#qt-margin-reason':field(''),
-    '#qt-estimate-approval':field('',true),'#qt-estimate-reason':field('Synthetic owner estimate approval'),
+    '#qt-estimate-approval':field('',estimateApproved),'#qt-estimate-reason':field(estimateApproved?'Synthetic owner estimate approval':''),
     '[data-role="err"]':error
   }),addEventListener:(name,fn)=>{events[name]=fn;}};
   const products=[['a','Frame'],['b','Panel']].map(([key,description])=>({
@@ -43,7 +43,7 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
   const materials=[['a','500','500'],['b','250','500']].map(([key,w,l])=>select({
     '[data-sheet-product]':field(key),'[data-sheet-material]':field(key==='a' ? materialId : secondMaterialId),'[data-sheet-owned]':field('',false),
     ...Object.fromEntries(Object.entries({sheetWidthMm:'1000',sheetLengthMm:'1000',partWidthMm:w,partLengthMm:l,
-      partsPerProduct:'1',marginMm:'0',kerfMm:'0',reference:'1000',actual:'1000'})
+      partsPerProduct:'1',marginMm:'0',kerfMm:'0',reference:referencePrice,actual:actualPrice})
       .map(([key,value])=>['[data-sheet-field="'+key+'"]',field(value)]))
   }));
   const backdrop={removed:false,remove(){this.removed=true;}};
@@ -64,5 +64,6 @@ export async function exerciseQuotationUi({materialId,secondMaterialId,clientId,
   await events.click();
   assert.ok(context.appliedSheetPricing,context.sheetResult.textContent);
   await events.submit({preventDefault(){}});
+  if(expectFailure){assert.equal(error.hidden,false);assert.ok(error.textContent);return error.textContent;}
   assert.equal(backdrop.removed,true,error.textContent);
 }

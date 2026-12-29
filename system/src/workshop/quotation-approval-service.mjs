@@ -683,7 +683,11 @@ export async function cloneQuotation(tx, actor, request) {
     const updatedPricing = JSON.parse(JSON.stringify(basePricing));
     for (const product of updatedPricing.products) {
       for (const material of product.materials ?? []) {
-        if (!UUID_RE.test(material?.materialId ?? '') || material.customerOwned === true) continue;
+        if (material.customerOwned === true) continue;
+        if (!UUID_RE.test(material?.materialId ?? '')) {
+          missing.push({anonymous:true});
+          continue;
+        }
         const reference = prices.get(`${material.materialId}:reference`);
         const actual = prices.get(`${material.materialId}:actual`);
         if (reference === undefined || actual === undefined) {
@@ -717,7 +721,10 @@ export async function cloneQuotation(tx, actor, request) {
     };
   }
 
-  const quotationId = randomUUID();
+  const quotationId = actor.entityId;
+  if (!UUID_RE.test(quotationId ?? '') || quotationId === source.id ||
+      (await tx.query('SELECT 1 FROM quotations WHERE id=$1',[quotationId])).rows.length)
+    throw new DomainError('QUOTE_ID_CONFLICT',409,'معرّف النسخة الجديدة مستخدم بالفعل أو غير صالح.');
   const versionId = randomUUID();
   const branchId=await requireQuoteBranch(tx,clientId,request.clientBranchId===undefined&&clientId===source.client_id?source.client_branch_id:request.clientBranchId);
   await tx.query(`
@@ -795,7 +802,7 @@ export async function cloneQuotation(tx, actor, request) {
   return Object.freeze({
     status: 'applied', duplicate: false, quotationId, quoteVersionId: versionId,
     displayNumber, priceMode: policyCopy.priceMode, usesHistoricalPrices: policyCopy.usesHistoricalPrices,
-    lineTotalPiasters, itemsCount: normalizedItems.length
+    lineTotalPiasters, itemsCount: normalizedItems.length, entityVersion:1
   });
 }
 

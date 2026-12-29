@@ -420,14 +420,34 @@ export async function mergeClients(db, principal, targetClientId, input = {}) {
     const source = locked.rows.find((r) => r.id === sourceClientId);
     if (!target || target.deleted_at) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل الأساسي غير موجود أو محذوف.');
     if (!source || source.deleted_at) throw new DomainError('CLIENT_NOT_FOUND', 404, 'العميل المكرر غير موجود أو تم دمجه بالفعل.');
-    const collisions=(await tx.query(`SELECT 'area' AS kind,a.normalized_name AS value FROM areas a
-      JOIN areas b ON b.normalized_name=a.normalized_name AND b.client_id=$1 AND b.deleted_at IS NULL
+    const collisions=(await tx.query(`SELECT 'area' AS kind,a.normalized_name AS label,a.id AS "sourceId",b.id AS "targetId"
+      FROM areas a JOIN areas b ON b.normalized_name=a.normalized_name AND b.client_id=$1 AND b.deleted_at IS NULL
       WHERE a.client_id=$2 AND a.deleted_at IS NULL
-      UNION ALL SELECT 'maintenance_cycle',a.month FROM maintenance_cycles a
-      JOIN maintenance_cycles b ON b.month=a.month AND b.client_id=$1 WHERE a.client_id=$2`,
+      UNION ALL SELECT 'branch',a.label,a.id,b.id FROM client_branches a JOIN client_branches b
+        ON b.client_id=$1 AND b.active AND (lower(trim(b.label))=lower(trim(a.label)) OR lower(trim(b.address))=lower(trim(a.address)))
+        WHERE a.client_id=$2 AND a.active
+      UNION ALL SELECT 'maintenance_cycle',a.month,a.id,b.id FROM maintenance_cycles a
+        JOIN maintenance_cycles b ON b.month=a.month AND b.client_id=$1 WHERE a.client_id=$2
+      UNION ALL SELECT 'machine',a.code,a.id,b.id FROM machines a JOIN machines b ON b.code=a.code
+        AND b.client_id=$1 AND b.deleted_at IS NULL AND b.status='active'
+        WHERE a.client_id=$2 AND a.deleted_at IS NULL AND a.status='active'
+      UNION ALL SELECT 'report',a.month||' '||a.report_kind||' v'||a.version,a.id,b.id FROM report_versions a
+        JOIN report_versions b ON b.client_id=$1 AND b.month=a.month AND b.report_kind=a.report_kind AND b.version=a.version
+        WHERE a.client_id=$2
+      UNION ALL SELECT 'revenue',a.month,a.id,b.id FROM maintenance_revenues a
+        JOIN maintenance_revenues b ON b.client_id=$1 AND b.month=a.month WHERE a.client_id=$2`,
       [targetClientId,sourceClientId])).rows;
+    const phones=(await tx.query('SELECT client_id,raw_phone,normalized_phone FROM client_phones WHERE client_id=ANY($1::uuid[])',
+      [orderedIds])).rows;
+    const relevant=new Set([...phones.map(p=>p.normalized_phone),normalizeEgyptianPhone(target.phone),normalizeEgyptianPhone(source.phone)].filter(Boolean));
+    for(const phone of [...relevant].sort()) await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['client-phone:'+phone]);
+    const thirdParties=(await tx.query(`SELECT id,phone FROM clients WHERE deleted_at IS NULL AND id<>ALL($1::uuid[])
+      UNION ALL SELECT c.id,p.raw_phone AS phone FROM client_phones p JOIN clients c ON c.id=p.client_id
+        WHERE c.deleted_at IS NULL AND c.id<>ALL($1::uuid[])`,[orderedIds])).rows;
+    for(const p of thirdParties) if(relevant.has(normalizeEgyptianPhone(p.phone)))
+      collisions.push({kind:'phone',label:normalizeEgyptianPhone(p.phone),sourceId:null,targetId:p.id});
     if(collisions.length) throw new DomainError('CLIENT_MERGE_CONFLICT',409,
-      'فيه مناطق أو دورات صيانة متطابقة. راجع التعارض قبل الدمج حفاظًا على المستندات.',{conflicts:collisions});
+      'الدمج متوقف لحين مراجعة التعارضات. لم تتغير بيانات العميلين.',{mergeConflicts:collisions});
 
     // Transfer related records without deleting history
     const counts = {};
@@ -456,14 +476,23 @@ export async function mergeClients(db, principal, targetClientId, input = {}) {
     }
     await transfer('client_phones', 'client_id', ', is_primary = FALSE');
     await transfer('client_branches');
+    await transfer('client_code_aliases');
     await transfer('quotations');
     await transfer('quote_versions');
     await transfer('invoices');
     await transfer('payments');
     await transfer('maintenance_cycles');
+    await transfer('maintenance_unmatched_folders');
+    await transfer('report_versions');
+    await transfer('maintenance_revenues');
     await transfer('areas');
     await transfer('machines');
     await transfer('refund_obligations');
+    const primary=normalizeEgyptianPhone(target.phone);
+    if(primary) {
+      await tx.query('UPDATE client_phones SET is_primary=FALSE WHERE client_id=$1',[targetClientId]);
+      await tx.query('UPDATE client_phones SET is_primary=TRUE WHERE client_id=$1 AND normalized_phone=$2',[targetClientId,primary]);
+    }
 
     const mergeNote = `تم دمج العميل المكرر ${source.client_code} (${source.name}) بواسطة ${principal.login || principal.userId}: ${reason}`;
     await tx.query(

@@ -129,7 +129,30 @@ const r10Records=[
     interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,state:'EFFECT_VERIFIED',
     artifact:r10Artifact,artifactSha256:hash(r10Log.toString('utf8').replaceAll('\r\n','\n'))};
 });
-const replacement=[record,...extra,...dashboardRecords,...workshopRecords,previousApproval,...r10Records], ids=new Set(replacement.map(r=>r.controlId));
+const r11=spawnSync(process.execPath,[
+  '--require','./scripts/offline-test-guard.cjs','--test','--test-name-pattern',
+  'R11 quotation actions|R11 client merge','test/api/slice-03-zero-price-and-lifecycle.test.mjs'
+],{cwd:system,encoding:'utf8',maxBuffer:4*1024*1024});
+if(r11.error||r11.status!==0) throw new Error('R11 integration failed: '+(r11.error?.message??r11.stdout+' '+r11.stderr));
+const r11Log=Buffer.from((r11.stdout+'\n'+r11.stderr).trimEnd()+'\n');
+const r11Artifact='local-r11-client-quote.log';
+await writeFile(resolve(evidence,r11Artifact),r11Log);
+const r11Records=[
+  ['cp-merge','form','Show conflict details and preserve both clients; retry after review'],
+  ['data-qt-present="','button','Reject presentation without a client and present after assignment'],
+  ['data-qt-reject="','button','Preserve rejected quotation and reason'],
+  ['data-qt-revise="','button','Create a new draft revision'],
+  ['data-qt-clone="','button','Clone at historical or current prices and reject missing current prices'],
+  ['data-qt-approve="','button','Confirm earlier version explicitly and create one order']
+].map(([anchor,tag,actual])=>{
+  const matches=matrix.controls.filter(c=>c.file==='app.mjs'&&c.tag===tag&&sourceLines[c.line-1]?.includes(anchor));
+  if(matches.length!==1) throw new Error('Ambiguous R11 control '+anchor+': '+matches.length);
+  const c=matches[0];
+  return {controlId:c.controlId,sourceHash:matrix.sourceHashes[c.file],role:'admin',variant:'r11-'+anchor,
+    interactionMode:'synthetic-dom',theme:null,viewportWidth:null,expected:actual,actual,state:'EFFECT_VERIFIED',
+    artifact:r11Artifact,artifactSha256:hash(r11Log.toString('utf8').replaceAll('\r\n','\n'))};
+});
+const replacement=[record,...extra,...dashboardRecords,...workshopRecords,previousApproval,...r10Records,...r11Records], ids=new Set(replacement.map(r=>r.controlId));
 await writeFile(path,JSON.stringify([...records.filter(r=>!(ids.has(r.controlId) && r.interactionMode==='synthetic-dom')),...replacement],null,2)+'\n');
 const updated=await generateControlMatrix();
 console.log('Offline quotation journey passed; observed controls:',updated.effectObserved,'of',updated.totalDiscovered);

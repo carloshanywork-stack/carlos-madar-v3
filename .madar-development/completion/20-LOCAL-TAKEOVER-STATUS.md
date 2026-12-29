@@ -1,5 +1,11 @@
 # V5.4 local takeover status
 
+## Latest scoped review — R11
+
+See [33-R11-CLIENT-MERGE-QUOTE-ACTIONS-REVIEW.md](33-R11-CLIENT-MERGE-QUOTE-ACTIONS-REVIEW.md).
+Two integrated tests and three existing quotation lifecycle tests passed.
+The synthetic control inventory now records 30/741 observed effects.
+
 ## Latest scoped review — R10
 
 See [32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md](32-R10-CLIENT-QUOTE-DELIVERY-REVIEW.md)

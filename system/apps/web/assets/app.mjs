@@ -216,6 +216,7 @@ async function apiRequest(path, options = {}) {
     const error = new Error(detail);
     error.status = response.status;
     error.code = body?.error?.code || null;
+    error.details = body?.error?.details ?? null;
     const isAuthAttempt = String(path).startsWith('/api/v3/auth/sessions')
       || String(path).startsWith('/api/v3/auth/devices/approve-by-code')
       || String(path).startsWith('/api/v3/setup/');
@@ -4899,7 +4900,12 @@ async function openClientUnifiedProfileDialog(clientId) {
           await apiRequest(`/api/v3/clients/${encodeURIComponent(clientId)}/merge`,{method:'POST',
             body:JSON.stringify({sourceClientId:fd.get('source'),reason:fd.get('reason'),confirmed:true})});
           await renderProfile();await loadDirectory();
-        } catch(err){card.querySelector('#cp-err').textContent=err.message;}
+        } catch(err){
+          const labels={area:'منطقة',branch:'فرع',maintenance_cycle:'دورة صيانة',machine:'ماكينة',report:'تقرير',revenue:'إيراد',phone:'رقم هاتف',unsupported:'سجل'};
+          const conflicts=err.details?.mergeConflicts ?? [];
+          card.querySelector('#cp-err').textContent=err.message+(conflicts.length?' '+conflicts.map(c=>
+            (labels[c.kind]||c.kind)+' · '+c.label+' ('+[c.sourceId,c.targetId].filter(Boolean).join(' / ')+')').join(' | '):'');
+        }
       });
       card.querySelector('#cp-add-phone')?.addEventListener('submit', async (ev) => {
         ev.preventDefault();

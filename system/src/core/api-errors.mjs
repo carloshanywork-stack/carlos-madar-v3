@@ -1,4 +1,4 @@
-const PUBLIC_DETAIL_KEYS = new Set(['fieldNames', 'expectedVersion', 'currentVersion', 'retryable', 'conflictId']);
+const PUBLIC_DETAIL_KEYS = new Set(['fieldNames', 'expectedVersion', 'currentVersion', 'retryable', 'conflictId', 'mergeConflicts']);
 
 export class DomainError extends Error {
   constructor(code, status, message, details = {}) {
@@ -31,6 +31,12 @@ export function toApiError(error, requestId) {
       else if (key === 'retryable' && typeof value === 'boolean') safeDetails[key] = value;
       else if (['expectedVersion', 'currentVersion'].includes(key) && Number.isSafeInteger(value)) safeDetails[key] = value;
       else if (key === 'conflictId' && typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value)) safeDetails[key] = value;
+      else if (key === 'mergeConflicts' && error.code === 'CLIENT_MERGE_CONFLICT' && Array.isArray(value)) {
+        safeDetails[key] = value.slice(0, 100).filter(v => v && ['area','branch','maintenance_cycle','machine','report','revenue','phone','unsupported'].includes(v.kind))
+          .map(v => ({ kind:v.kind, label:String(v.label ?? '').slice(0,120),
+            sourceId:typeof v.sourceId==='string' && /^[0-9a-f-]{36}$/i.test(v.sourceId)?v.sourceId:null,
+            targetId:typeof v.targetId==='string' && /^[0-9a-f-]{36}$/i.test(v.targetId)?v.targetId:null }));
+      }
     }
   }
   return Object.freeze({

@@ -23,6 +23,8 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
   const actions = section(source, "content.querySelectorAll('[data-wk-action]')", "content.querySelectorAll('[data-wk-hold-decide]')");
   const stages = section(source, "content.querySelectorAll('[data-wk-stage]')", "content.querySelectorAll('[data-wk-action]')");
   const approval = section(source, "content.querySelectorAll('[data-qt-approve]')", "content.querySelectorAll('[data-qt-pdf]')");
+  const quoteActions = section(source, "content.querySelectorAll('[data-qt-reject]')", "content.querySelectorAll('[data-qt-approve]')");
+  const quotePresent = section(source, "content.querySelectorAll('[data-qt-present]')", "content.querySelectorAll('[data-qt-edit-client]')");
   const payment = section(source, 'const pendingPaymentReceipts =', 'const CC_WORKSHOP_OPEN_KEY');
   const transferAttempts = section(source, '// Retain only retry identifiers.', 'async function uploadInvoiceAttachment(');
   const upload = section(source, 'async function uploadLinkedFile(', 'async function openInvoiceFilesDialog(');
@@ -63,7 +65,7 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
   const context = {
     document, FormData, File, TextEncoder, Blob, crypto: webcrypto, apiRequest, statusFilter: '',rows:[],
     URL: { createObjectURL(blob) { downloadedBlob = blob; return 'blob:synthetic'; }, revokeObjectURL() {} },
-    window: { setTimeout() {}, confirm() { return true; } },
+    window: { setTimeout() {}, confirm() { return true; }, open() {} },
     state: { profile: { userId } },
     localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) },
     sessionStorage: { getItem: key=>session.get(key) ?? null, setItem:(key,value)=>session.set(key,value), removeItem:key=>session.delete(key) },
@@ -78,8 +80,9 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
     const button = new Element('button');
     button.attributes = attributes;
     button.dataset = {};
-    context.content = { querySelectorAll: () => [button] };
-    runInNewContext(kind === 'quote' ? approval : kind === 'stage' ? stages : actions, context);
+    context.content = { querySelectorAll: selector => ['quote-action','quote-present'].includes(kind)
+      ? (selector==='['+Object.keys(attributes)[0]+']'?[button]:[]) : [button] };
+    runInNewContext(kind === 'quote' ? approval : kind === 'quote-action' ? quoteActions : kind === 'quote-present' ? quotePresent : kind === 'stage' ? stages : actions, context);
     const before = body.children.length;
     await button.trigger('click');
     if (body.children.length === before) {
@@ -103,6 +106,10 @@ export async function createWorkshopUiDriver(apiRequest, employees = [], rawRequ
     quoteWithVersions: (id,versions,values) => {
       context.rows=[{id,versions}];
       return clickAndSubmit('quote',{'data-qt-approve':id},values);
+    },
+    quoteAction:(action,quote,values={},expectFailure=false)=>{
+      context.rows=[quote];
+      return clickAndSubmit(action==='present'?'quote-present':'quote-action',{['data-qt-'+action]:quote.id},values,expectFailure);
     },
     stage: (id, version, stageName, op) => clickAndSubmit('stage', { 'data-wk-stage': id, 'data-wk-ver': String(version) }, { stageName, op }),
     order: (action, id, version, values = {}, extra = {}) => clickAndSubmit('order', {
