@@ -1,4 +1,5 @@
 import { applyDeviceDecision } from '../auth/device-approval.mjs';
+import { archiveMasterRecord } from '../maintenance/master-archive-service.mjs';
 import { decideWorkshopFinalCost } from '../workshop/cost-approval-service.mjs';
 import { savePricingPolicy } from '../workshop/pricing-policy-service.mjs';
 import { saveFinanceReportSnapshot } from '../finance/finance-report-service.mjs';
@@ -118,6 +119,9 @@ import { createOperationDispatcher } from './operation-dispatcher.mjs';
 
 export function getV3OperationRegistry() {
   return Object.freeze({
+    'directory.client.archive': { requiredPermission: 'directory.manage', handle: (tx,a,p) => archiveMasterRecord(tx,a,{kind:'client',reason:p?.reason}) },
+    'inventory.material.archive': { requiredPermission: 'finance.manage', handle: (tx,a,p) => archiveMasterRecord(tx,a,{kind:'material',reason:p?.reason}) },
+    'payroll.employee.archive': { requiredPermission: 'payroll.manage', handle: (tx,a,p) => archiveMasterRecord(tx,a,{kind:'employee',reason:p?.reason}) },
     'device.approve': { requiredPermission: 'devices.manage', handle: applyDeviceDecision },
     'maintenance.cycle.create': { requiredPermission: 'maintenance.manage', handle: createMonthlyMaintenanceCycle },
     'maintenance.area.publish': { requiredPermission: 'maintenance.manage', handle: publishMaintenanceArea },

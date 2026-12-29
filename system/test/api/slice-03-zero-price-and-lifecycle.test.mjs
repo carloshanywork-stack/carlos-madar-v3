@@ -827,11 +827,11 @@ async function runOfflineWorkshopJourney(scenarioR15=false) {
     const document=await callApi(f.handler,'GET','/api/v3/sales/invoices/'+invoiceId+'/document',f.adminToken);
     assert.equal(document.statusCode,200,document.body);
     assert.equal(JSON.parse(document.body).totalPiasters,Number(invoice.total));
-    if(scenarioR15) for(const path of ['/api/v3/sales/quotations/'+quoteId+'/pdf','/api/v3/sales/invoices/'+invoiceId+'/pdf','/api/v3/sales/customers/'+clientId+'/statement/pdf']) {
+    if(scenarioR15 && process.env.MADAR_R22_OFFLINE !== '1') for(const path of ['/api/v3/sales/quotations/'+quoteId+'/pdf','/api/v3/sales/invoices/'+invoiceId+'/pdf','/api/v3/sales/customers/'+clientId+'/statement/pdf']) {
       const pdf=await callApi(f.handler,'GET',path,f.adminToken);
       assert.equal(pdf.statusCode,200,pdf.body.slice(0,200));assert.equal(pdf.rawBody.subarray(0,4).toString(),'%PDF');
     }
-    if(scenarioR15) observed('print-documents','admin','Quotation, invoice and customer statement PDF endpoints returned PDF');
+    if(scenarioR15 && process.env.MADAR_R22_OFFLINE !== '1') observed('print-documents','admin','Quotation, invoice and customer statement PDF endpoints returned PDF');
     const comparison=async()=>(await getWorkshopCostComparison(f.pg,f.adminPrincipal,{workshopOrderId:orderId})).orders[0];
     const provisional=await comparison();
     assert.equal(provisional.profitState,'provisional');
@@ -898,7 +898,7 @@ async function runOfflineWorkshopJourney(scenarioR15=false) {
 }
 test('Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost',()=>runOfflineWorkshopJourney());
 test('R15 multi-product UI journey: shipping, tax, deposit, collection and KPI',
-  { skip: process.env.MADAR_R21_OFFLINE === '1' && 'Native PDF rendering is outside the offline guard' }, ()=>runOfflineWorkshopJourney(true));
+  { skip: process.env.MADAR_R21_OFFLINE === '1' && process.env.MADAR_R22_OFFLINE !== '1' && 'Native PDF rendering is outside the offline guard' }, ()=>runOfflineWorkshopJourney(true));
 
 test('R12 workshop changes, carrier delivery and partial complaint persist their separate effects',async()=>{
   const f=await setupWorkshopFixture();

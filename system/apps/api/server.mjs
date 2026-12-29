@@ -21,6 +21,7 @@ const WEB_ASSETS = Object.freeze({
   '/assets/app.css': ['apps/web/assets/app.css', 'text/css; charset=utf-8'],
   '/assets/app.mjs': ['apps/web/assets/app.mjs', 'text/javascript; charset=utf-8'],
   '/assets/gps-track-presentation.mjs': ['apps/web/assets/gps-track-presentation.mjs', 'text/javascript; charset=utf-8'],
+  '/assets/command-source-status.mjs': ['apps/web/assets/command-source-status.mjs', 'text/javascript; charset=utf-8'],
   '/assets/navigation.mjs': ['apps/web/assets/navigation.mjs', 'text/javascript; charset=utf-8'],
   '/assets/supervisor-map.mjs': ['apps/web/assets/supervisor-map.mjs', 'text/javascript; charset=utf-8'],
   '/assets/v2-screens.mjs': ['apps/web/assets/v2-screens.mjs', 'text/javascript; charset=utf-8'],

@@ -1,4 +1,5 @@
 import { collapseStationaryGpsJitter, splitGpsTrackSegments } from './gps-track-presentation.mjs';
+import { createCommandSourceStatus, formatCommandSourceTime } from './command-source-status.mjs';
 import {
   renderStateCard,
   renderSupervisorRadarConsole,
@@ -1021,6 +1022,8 @@ function toggleTheme() {
   setTheme(state.theme === 'dark' ? 'light' : 'dark');
 }
 
+const commandSourceStatus = createCommandSourceStatus();
+
 async function logout() {
   try {
     const headers = new Headers();
@@ -1031,6 +1034,7 @@ async function logout() {
   }
   state.token = null;
   state.profile = null;
+  commandSourceStatus.clear();
   localStorage.removeItem(SESSION_TOKEN_KEY);
   localStorage.removeItem(ACTIVE_SECTION_KEY);
   closeSidebar(false);
@@ -5362,8 +5366,10 @@ async function renderOverviewConsole() {
   content.innerHTML = '<section class="panel"><div class="panel-head"><div><p class="eyebrow">MADAR V3</p><h2>مركز القيادة والقرارات</h2></div></div><p class="muted">جاري تحميل المؤشرات والقرارات…</p></section>';
   try {
     const deviceScope = getInstallationId();
+    const requestingUser = state.profile?.userId;
     const data = await apiRequest(`/api/v3/dashboard/command-center?deviceScope=${encodeURIComponent(deviceScope)}`);
-    const sources = data.sources ?? {};
+    if (!requestingUser || state.profile?.userId !== requestingUser) { commandSourceStatus.clear(); return; }
+    const sources = commandSourceStatus.update(state.profile.userId, data.sources);
     const finSrc = sources.finance ?? { status: 'unavailable' };
     const wkSrc = sources.workshop ?? { status: 'unavailable' };
     const mntSrc = sources.maintenance ?? { status: 'unavailable' };
@@ -5378,9 +5384,9 @@ async function renderOverviewConsole() {
     const widgets = [...(layoutDef.widgets ?? [])].sort((a, b) => a.order - b.order);
     const workshopExpanded = readCcWorkshopOpen(Boolean(layoutDef.filters?.workshopExpanded));
 
-    setTopbarDecisionCount(data.decisionBadgeCount ?? 0);
+    setTopbarDecisionCount(decSrc.status === 'ok' ? data.decisionBadgeCount : null);
 
-    const unavailableBlock = (label, src) => `<div class="cc-unavailable">بيانات غير متاحة (${escapeHtmlSafe(label)}) · آخر قراءة: <span class="font-num">${escapeHtmlSafe(ccFmtTime(src?.checkedAt))}</span></div>`;
+    const unavailableBlock = (label, src) => `<div class="cc-unavailable">بيانات غير متاحة (${escapeHtmlSafe(label)}) · آخر قراءة ناجحة بتوقيت القاهرة: <span class="font-num">${escapeHtmlSafe(formatCommandSourceTime(src?.lastSuccessAt))}</span></div>`;
 
     const widgetHtml = (w) => {
       if (w.hidden) return '';
@@ -5389,7 +5395,7 @@ async function renderOverviewConsole() {
         return `<section class="panel cc-widget${sizeClass}" data-cc-widget="summary">
           <div class="panel-head">
             <div><p class="eyebrow">ملخص الشركة</p><h2>الموقف المالي والتشغيلي</h2></div>
-            <span class="cc-meta-time">آخر قراءة: ${escapeHtmlSafe(ccFmtTime(finSrc.checkedAt || data.generatedAt))}</span>
+            <span class="cc-meta-time">آخر قراءة ناجحة بتوقيت القاهرة: ${escapeHtmlSafe(formatCommandSourceTime(finSrc.lastSuccessAt))}</span>
           </div>
           ${finSrc.status === 'ok' && fin ? `
             <div class="cc-kpi-row">
@@ -5425,7 +5431,7 @@ async function renderOverviewConsole() {
       if (w.id === 'attention') {
         return `<section class="panel cc-widget${sizeClass}" data-cc-widget="attention">
           <div class="panel-head">
-            <div><p class="eyebrow">القرارات والتنبيهات</p><h2>يحتاج تدخلي (${attention.length})</h2></div>
+            <div><p class="eyebrow">القرارات والتنبيهات</p><h2>يحتاج تدخلي (${decSrc.status === 'ok' ? attention.length : 'غير متاح'})</h2></div>
             <button type="button" class="button button-quiet" data-cc-go="admin" data-cc-admin-tab="approvals">كل الاعتمادات</button>
           </div>
           ${decSrc.status !== 'ok' ? unavailableBlock('القرارات', decSrc) : attention.length ? `

@@ -12,7 +12,7 @@ function section(start, end) {
   return source.slice(a,b);
 }
 const changes=section("    const changeForm = bodyEl.querySelector('#v5-co-form')", "    bodyEl.querySelector('#v5-reassign-form')");
-const defects=section("    const defectForm = bodyEl.querySelector('#v5-defect-form')", "\n  }\n\n  function renderMergeTab()");
+const defects=section("    const defectForm = bodyEl.querySelector('#v5-defect-form')", "\n  }\n\n  function renderArchiveTab()");
 
 export async function exerciseV5WorkshopUi({ orders, submitOp, uploadLinkedFile }) {
   const notifications=[], elements=new Map(), buttons={};

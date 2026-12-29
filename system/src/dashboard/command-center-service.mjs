@@ -409,7 +409,7 @@ async function readSafeSource(label, fn) {
     const data = await fn();
     return { status: 'ok', data, checkedAt, error: null };
   } catch (error) {
-    return { status: 'unavailable', data: null, checkedAt, error: error?.message || `تعذر قراءة ${label}` };
+    return { status: 'unavailable', data: null, checkedAt, error: `تعذر قراءة ${label}` };
   }
 }
 
@@ -876,7 +876,7 @@ export async function getCommandCenterSummary(db, principal, { deviceScope, mont
       decisions: decisionsSrc
     },
     attention,
-    decisionBadgeCount: decisionsSrc.data?.totalPending ?? 0,
+    decisionBadgeCount: decisionsSrc.status === 'ok' ? decisionsSrc.data?.totalPending ?? null : null,
     layouts: layoutsSrc.layouts,
     defaultLayout: layoutsSrc.defaults
   });

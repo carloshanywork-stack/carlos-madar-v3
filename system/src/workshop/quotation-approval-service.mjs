@@ -411,6 +411,14 @@ async function requireActiveClient(tx, clientId) {
   return row.id;
 }
 
+async function requireActiveVersionMaterials(tx, versionId) {
+  const rows = (await tx.query(`SELECT m.id,m.status FROM materials m
+    WHERE EXISTS (SELECT 1 FROM item_components c JOIN quote_items i ON i.id=c.quote_item_id
+      WHERE c.material_id=m.id AND i.quote_version_id=$1) ORDER BY m.id FOR SHARE`, [versionId])).rows;
+  if (rows.some(row => row.status !== 'active'))
+    throw new DomainError('QUOTE_MATERIAL_UNAVAILABLE', 409, 'العرض يحتوي على خامة مؤرشفة أو غير نشطة. راجع الخامات قبل إنشاء طلب جديد.');
+}
+
 async function requireQuoteBranch(tx,clientId,branchId) {
   if(branchId===undefined||branchId===null||branchId==='')return null;
   if(!UUID_RE.test(clientId??'')||!UUID_RE.test(branchId??'')) throw new DomainError('QUOTE_BRANCH_INVALID',400,'حدد العميل والفرع الصحيحين.');
@@ -648,6 +656,7 @@ export async function cloneQuotation(tx, actor, request) {
   if (taken.rows[0]) throw new DomainError('QUOTE_NUMBER_TAKEN', 409, 'رقم عرض السعر مستخدم بالفعل.');
   const source = await latestQuotationForUpdate(tx, request.sourceQuotationId);
   if (!source) throw new DomainError('QUOTE_NOT_FOUND', 404, 'عرض السعر المصدر مش موجود.');
+  await requireActiveVersionMaterials(tx, source.version_id);
   let clientId = source.client_id;
   if (request.clientId !== undefined && request.clientId !== null && request.clientId !== '') {
     if (!UUID_RE.test(request.clientId)) throw new DomainError('QUOTE_INVALID', 400, 'معرّف العميل غير صالح.');
@@ -891,6 +900,7 @@ export async function approveQuotationAndConvert(tx, actor, request) {
   // D069: Conversion requires a client selected on the quotation before presenting/converting.
   assertQuotationClientBeforePresent({ clientId: quote.client_id });
   await requireActiveClient(tx,quote.client_id);
+  await requireActiveVersionMaterials(tx, quote.version_id);
   await requireQuoteBranch(tx,quote.client_id,quote.client_branch_id);
   if((await tx.query(`SELECT 1 FROM workshop_orders w JOIN quote_versions v ON v.id=w.approved_quote_version_id
     WHERE v.quotation_id=$1 LIMIT 1`,[quotationId])).rows.length)

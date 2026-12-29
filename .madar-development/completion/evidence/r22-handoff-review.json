@@ -1,0 +1,62 @@
+{
+  "mode": "Fresh read using Git index paths only; same agent, no conversation or untracked documents",
+  "checks": [
+    {
+      "path": ".madar-development/completion/00-START-HERE.md",
+      "read": true,
+      "sha256": "ab3985760e097b600382a9ee6240e344cc90d0e0f3ce1c7b13ffd79f43270987"
+    },
+    {
+      "path": ".madar-development/completion/15-HANDOFF.md",
+      "read": true,
+      "sha256": "c4095c03ecae4a5afb60d188051f3737499c5cfd8cb74c55b1702107ebf678f8"
+    },
+    {
+      "path": ".madar-development/completion/02-OWNER-DECISIONS.md",
+      "read": true,
+      "sha256": "2f84faf323de1f67205a975282f01b5888b1e5fdb3798800a4f30bb03ea94b3d"
+    },
+    {
+      "path": ".madar-development/completion/03-REQUIREMENTS-MATRIX.md",
+      "read": true,
+      "sha256": "0ccc13c02e3ebaf6c965751470985c227a5614fd6901a8082545e71359240b12"
+    },
+    {
+      "path": ".madar-development/completion/04-SYSTEM-ARCHITECTURE.md",
+      "read": true,
+      "sha256": "ee6e04126c6192446aa78284e6931abde0dfca78f01bcc483487be86e54bd0a1"
+    },
+    {
+      "path": ".madar-development/completion/05-DATABASE-MAP.md",
+      "read": true,
+      "sha256": "c5b385cf7acf4c9f4e5d6b41567c275f46c1149c7748f434f0061adf978657aa"
+    },
+    {
+      "path": ".madar-development/completion/06-API-CONTRACTS.md",
+      "read": true,
+      "sha256": "9e7d9085db9ee130b3853439dcc0453bbde4eceda4c139cf899b5ac79a2b20c1"
+    },
+    {
+      "path": ".madar-development/completion/07-BUSINESS-RULES.md",
+      "read": true,
+      "sha256": "7c192be1155979c169c9ef2d060dcc27cd9abaf2963bf6fd6f2e6241731015bc"
+    },
+    {
+      "path": ".madar-development/completion/08-ROLE-PERMISSIONS.md",
+      "read": true,
+      "sha256": "1dde9bd878cd39a7dd56042392d38bd394c15b6868400c7629eca86352aadb2b"
+    },
+    {
+      "path": ".madar-development/completion/10-TEST-RESULTS.md",
+      "read": true,
+      "sha256": "8d3cb693cd5e34cbc25194dc62fe0529d2d651c99a8f4955517b02a2c3a9420e"
+    },
+    {
+      "path": ".madar-development/completion/44-R22-LOCAL-ACCEPTANCE.md",
+      "read": true,
+      "sha256": "be01f0145e418b9c534193fb3784dbfb6e7af0bd761607d4f45828b899802b2f"
+    }
+  ],
+  "decisionCount": 128,
+  "limitation": "This verifies document availability and current links. Independent human or agent takeover remains unverified."
+}

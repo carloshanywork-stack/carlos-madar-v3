@@ -1,5 +1,9 @@
 # MADAR V3 — Exhaustive Requirements Traceability Matrix (`D001–D128`, `FIX-001–036`, `SCENARIO A–H`)
 
+> Current scoped evidence for D056, D121 and D128 is in
+> [44-R22-LOCAL-ACCEPTANCE.md](44-R22-LOCAL-ACCEPTANCE.md). Historical rows below
+> retain their original status. Full acceptance remains subject to the recorded limits.
+
 > [R20 individual acceptance review](42-R20-INDIVIDUAL-ACCEPTANCE-REVIEW.md)
 > and its [scoped register](evidence/r20-individual-acceptance.json) supersede
 > historical readiness claims. No full acceptance is inferred from an ID match.

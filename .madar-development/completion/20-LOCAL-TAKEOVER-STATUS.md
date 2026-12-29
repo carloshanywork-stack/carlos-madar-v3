@@ -1,5 +1,12 @@
 # V5.4 local takeover status
 
+## R22 current scoped review
+
+See [44-R22-LOCAL-ACCEPTANCE.md](44-R22-LOCAL-ACCEPTANCE.md) and
+[45-R22-TAKEOVER-EXERCISE.md](45-R22-TAKEOVER-EXERCISE.md). The final guarded
+focused run passed 22 cases. D056 and D121 have scoped evidence. D128 still
+requires an independent takeover. Native PDF and visual acceptance remain open.
+
 ## Latest scoped review — R20
 
 See [R20 individual review](42-R20-INDIVIDUAL-ACCEPTANCE-REVIEW.md).

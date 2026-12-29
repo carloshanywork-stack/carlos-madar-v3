@@ -148,6 +148,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="attendance">الحضور وتصحيحات الرواتب</button>' : ''}
         ${canOps ? '<button type="button" class="button button-quiet" data-v5-tab="defects">حالات العيوب وفقد الشحن</button>' : ''}
         ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="merge">دمج العملاء وسجل الأرقام</button>' : ''}
+        ${isAdmin ? '<button type="button" class="button button-quiet" data-v5-tab="archive">أرشفة السجلات</button>' : ''}
         <button type="button" class="button button-quiet" data-v5-tab="prefs">تخصيص أعمدة الجداول</button>
       </div>
       <div id="v5-tab-body" class="v5-tab-body"></div>
@@ -1375,6 +1376,30 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
     });
   }
 
+  function renderArchiveTab() {
+    const kinds = { client:['العملاء','directory.manage','directory.client.archive'], material:['الخامات','finance.manage','inventory.material.archive'], employee:['الموظفين','payroll.manage','payroll.employee.archive'] };
+    const allowed = Object.entries(kinds).filter(([,v]) => profile.permissionCodes?.includes(v[1]));
+    bodyEl.innerHTML = `<form id="v5-archive-form" class="form-grid">
+      <h3>أرشفة سجل مع حفظ مستنداته</h3>
+      <label>نوع السجل<select name="kind" class="input" required>${allowed.map(([k,v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label>
+      <label>السجل<select name="record" class="input" required></select></label>
+      <label>سبب الأرشفة<input name="reason" class="input" minlength="3" maxlength="500" required></label>
+      <button class="button button-primary" type="submit">تأكيد الأرشفة</button></form>`;
+    const form = bodyEl.querySelector('#v5-archive-form');
+    const refresh = () => { form.record.innerHTML = '<option value="">اختر السجل</option>' +
+      (cachedOverview.archiveCatalog?.[form.kind.value] ?? []).map(r => `<option value="${esc(r.id)}">${esc(r.label)} · ${esc(r.status)}</option>`).join(''); };
+    refresh(); form.kind.addEventListener('change', refresh);
+    form.addEventListener('submit', async event => {
+      event.preventDefault(); const kind = form.kind.value;
+      const record = (cachedOverview.archiveCatalog?.[kind] ?? []).find(r => r.id === form.record.value);
+      if (!record || !kinds[kind]) return;
+      const button = form.querySelector('button[type="submit"]'); button.disabled = true;
+      try { await submitOp(kinds[kind][2], kind, record.id, { reason:form.reason.value.trim() }, Number(record.version));
+        notify('تمت الأرشفة مع حفظ التاريخ.'); await loadOverview(); renderArchiveTab();
+      } catch (error) { notify(error.message); button.disabled = false; }
+    });
+  }
+
   function renderMergeTab() {
     bodyEl.innerHTML = `
       <form id="v5-merge-form" class="form-grid">
@@ -1774,6 +1799,7 @@ export function renderV5WorkflowsPanel(container, { apiRequest, submitOp, upload
     if (tab === 'attendance' && isAdmin) return renderAttendanceTab();
     if (tab === 'defects' && canOps) return renderDefectsTab();
     if (tab === 'merge' && isAdmin) return renderMergeTab();
+    if (tab === 'archive' && isAdmin) return renderArchiveTab();
     return renderPrefsTab();
   }
 

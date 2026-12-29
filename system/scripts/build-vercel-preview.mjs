@@ -27,6 +27,7 @@ const webAssets = [
   'assets/app.mjs',
   'assets/navigation.mjs',
   'assets/gps-track-presentation.mjs',
+  'assets/command-source-status.mjs',
   'assets/supervisor-map.mjs',
   'assets/v2-screens.mjs',
   'assets/erp-panels.mjs',

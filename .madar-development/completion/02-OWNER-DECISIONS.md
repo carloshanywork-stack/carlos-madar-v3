@@ -1,6 +1,7 @@
 # MADAR V3 — Approved Owner Decisions (`D001–D128`)
 
-Source of truth: `.madar-development/MADAR-V3-STANDALONE-PROMPT-V5.md` (Section: Decision register).
+This tracked register contains the approved decisions for local takeover.
+The historical standalone prompt may be available as an optional reference.
 
 - **D001 (09):** No overpayment allowed; partial payment allowed; no automatic customer credit.
 - **D002 (06):** Optional configurable tax added on top of selling price.

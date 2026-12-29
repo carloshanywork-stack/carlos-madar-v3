@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { seedSystemAuthorization } from '../../src/auth/authorization-seed.mjs';
+import { applyPendingSqlMigrations } from '../../src/db/sql-migrations.mjs';
 import { createSession, hashPassword, resolveBearerPrincipal } from '../../src/auth/sessions.mjs';
 import { createV3OperationDispatcher } from '../../src/sync/v3-operation-dispatcher.mjs';
 import { renderSalesInvoicePdf, recordManualInvoiceResend } from '../../src/finance/invoice-document-service.mjs';
@@ -82,10 +83,11 @@ async function createApprovedQuote(target, pg) {
 }
 
 test('approved extra cost splits customer share into a linked additional invoice and exposes company profit impact',
-  { skip: process.env.MADAR_R21_OFFLINE === '1' && 'Native PDF rendering is outside the offline guard' }, async () => {
+  { skip: process.env.MADAR_R21_OFFLINE === '1' && process.env.MADAR_R22_OFFLINE !== '1' && 'Native PDF rendering is outside the offline guard' }, async () => {
   const pg = new PGlite();
   try {
     for (const file of schemaFiles) await pg.exec(await readFile(resolve('db/design', file), 'utf8'));
+    await applyPendingSqlMigrations(pg);
     await seedSystemAuthorization(pg);
     const target = await setupAdmin(pg, 'web-extra-cost-1');
     const quote = await createApprovedQuote(target, pg);
@@ -145,6 +147,7 @@ test('approved extra cost splits customer share into a linked additional invoice
     assert.equal(list.extraCosts[0].profitImpactPiasters, -12000);
     assert.equal(list.extraCosts[0].additionalInvoiceNumber, 'INV-2026-0002');
 
+    if (process.env.MADAR_R22_OFFLINE !== '1') {
     const pdf1 = await renderSalesInvoicePdf(pg, target.principal, d1.additionalInvoiceId);
     assert.equal(pdf1.documentNumber, 'INV-2026-0002');
     assert.ok(pdf1.bytes.length > 1000);
@@ -152,6 +155,7 @@ test('approved extra cost splits customer share into a linked additional invoice
     const pdf2 = await renderSalesInvoicePdf(pg, target.principal, d1.additionalInvoiceId);
     assert.equal(pdf2.documentNumber, 'INV-2026-0002');
     assert.ok(pdf2.bytes.length > 1000);
+    }
     assert.equal((await pg.query("SELECT COUNT(*)::int AS c FROM invoices WHERE kind='sales'")).rows[0].c, 2);
 
     const resend = await recordManualInvoiceResend(pg, target.principal, d1.additionalInvoiceId);

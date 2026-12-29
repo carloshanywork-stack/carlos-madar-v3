@@ -1,0 +1,132 @@
+{
+  "mode": "R19 guarded in-process synthetic tests; native PDF assertions excluded",
+  "files": [
+    "test/acceptance/r22-master-archive.test.mjs",
+    "test/acceptance/r22-command-source-recovery.test.mjs",
+    "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+    "test/payroll/payroll-admin.test.mjs",
+    "test/workshop/extra-cost-and-direct-sale.test.mjs"
+  ],
+  "counts": {
+    "PASS": 22,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "failed": false,
+  "cases": [
+    {
+      "file": "test/acceptance/r22-master-archive.test.mjs",
+      "name": "R22 archive retains referenced records and rejects new use, open stock and unsettled employees",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/acceptance/r22-command-source-recovery.test.mjs",
+      "name": "R22 command center isolates a failed source, renders last success per user and recovers",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "Slice 03: operations web role executes workshop commands, gets 403 on all financial routes, and sees zero price fields in listWorkerOrders",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "Slice 03: full lifecycle Quote Approved -> Work Order -> Stages + Timer -> Extra Cost -> Delivery -> Invoice",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R11 quotation actions: provisional draft, rejection, price modes and prior acceptance",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R11 client merge: conflict details, rollback, preserved documents and retry",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R10 client quote UI: phone history, merge, branch selection and version attachment isolation",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "Offline workshop journey: mixed materials, deposit, issue reconciliation, verified image, delivery, collection and final cost",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R15 multi-product UI journey: shipping, tax, deposit, collection and KPI",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R12 workshop changes, carrier delivery and partial complaint persist their separate effects",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R13 shipment receipt, carrier settlement and compensation preserve cash, debt and order profit",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R13 cancellation releases a reserved offcut once and rolls back on failure",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/api/slice-03-zero-price-and-lifecycle.test.mjs",
+      "name": "R14 stock valuation mapping review preserves history and posts each adjustment once",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "name": "R14 payroll mapping review blocks posting then allows one new approval",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "name": "zero net is approved once without a cash voucher, including concurrent attempts",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "name": "attendance calendar, leave, permission, missing records and approved overtime affect payroll",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "name": "excess advance blocks preparation until reviewed rescheduling, and concurrent payout cannot duplicate cash",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "name": "employee exit holds final payroll until recovery is chosen and closes after settlement",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "name": "dated salary changes, mid-month hires and reviewed day 31 amounts retain separate snapshots",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/payroll/payroll-admin.test.mjs",
+      "name": "payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/extra-cost-and-direct-sale.test.mjs",
+      "name": "approved extra cost splits customer share into a linked additional invoice and exposes company profit impact",
+      "outcome": "PASS"
+    },
+    {
+      "file": "test/workshop/extra-cost-and-direct-sale.test.mjs",
+      "name": "direct sales invoice quick-issue numbers once, supports discount and VAT, and lists clients",
+      "outcome": "PASS"
+    }
+  ],
+  "errors": [],
+  "exclusions": [
+    "Native PDF rendering and PDF bytes for R15, payroll and additional invoice. No native renderer was invoked."
+  ]
+}

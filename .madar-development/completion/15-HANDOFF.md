@@ -1,5 +1,15 @@
 # MADAR V3 — Handoff (V5.3 Local-Only Verified Checkpoint)
 
+## Current handoff — R22
+
+Start with [00-START-HERE.md](00-START-HERE.md) and
+[44-R22-LOCAL-ACCEPTANCE.md](44-R22-LOCAL-ACCEPTANCE.md). The authoritative
+local requirements are [02-OWNER-DECISIONS.md](02-OWNER-DECISIONS.md) and
+[03-REQUIREMENTS-MATRIX.md](03-REQUIREMENTS-MATRIX.md). Inspect `git status`
+and the current source before making changes. Work on `main` only. Preserve
+untracked handoffs. Use the R19 guard for synthetic in-process verification.
+Historical reports below do not authorize external access or publication.
+
 > Latest scoped review: [R20 individual acceptance](42-R20-INDIVIDUAL-ACCEPTANCE-REVIEW.md).
 > Continue on main with the scoped register and guarded R20 runner. Preserve
 > untracked handoff documents. Browser and physical acceptance remain open.

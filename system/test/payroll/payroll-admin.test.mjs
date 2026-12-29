@@ -303,7 +303,7 @@ async function setupPayroll(pg) {
 }
 
 test('payroll salary history, adjustments, run lifecycle, partial payments, final settlement, and reports',
-  { skip: process.env.MADAR_R21_OFFLINE === '1' && 'Native PDF rendering is outside the offline guard' }, async () => {
+  { skip: process.env.MADAR_R21_OFFLINE === '1' && process.env.MADAR_R22_OFFLINE !== '1' && 'Native PDF rendering is outside the offline guard' }, async () => {
   const pg = new PGlite();
   try {
     for (const file of schemaFiles) await pg.exec(await readFile(resolve('db/design', file), 'utf8'));
@@ -372,8 +372,10 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     assert.equal(preparedReport.run.status, 'prepared');
     assert.equal(preparedReport.run.totalNetPiasters, 1121667);
     assert.equal(preparedReport.lines.length, 2);
-    const reportPdf = await renderPayrollRunPdf(pg, target.principal, runId);
-    assert.equal(reportPdf.bytes.subarray(0, 5).toString('ascii'), '%PDF-');
+    if (process.env.MADAR_R22_OFFLINE !== '1') {
+      const reportPdf = await renderPayrollRunPdf(pg, target.principal, runId);
+      assert.equal(reportPdf.bytes.subarray(0, 5).toString('ascii'), '%PDF-');
+    }
     const reportXlsx = await exportPayrollRunExcel(pg, target.principal, runId);
     assert.equal(reportXlsx.bytes[0], 0x50);
     assert.equal(reportXlsx.bytes[1], 0x4b);
@@ -452,8 +454,10 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     assert.equal(payslip.breakdown.bonusPiasters, 30000);
     assert.equal(payslip.breakdown.overtimePiasters, 16667);
     assert.equal(payslip.breakdown.absenceDeductionPiasters, 25000);
-    const payslipPdf = await renderPayrollPayslipPdf(pg, target.principal, ids.workerEmp, '2026-12');
-    assert.equal(payslipPdf.bytes.subarray(0, 5).toString('ascii'), '%PDF-');
+    if (process.env.MADAR_R22_OFFLINE !== '1') {
+      const payslipPdf = await renderPayrollPayslipPdf(pg, target.principal, ids.workerEmp, '2026-12');
+      assert.equal(payslipPdf.bytes.subarray(0, 5).toString('ascii'), '%PDF-');
+    }
     const payslipXlsx = await exportPayrollPayslipExcel(pg, target.principal, ids.workerEmp, '2026-12');
     assert.equal(payslipXlsx.bytes[0], 0x50);
 
@@ -469,8 +473,10 @@ test('payroll salary history, adjustments, run lifecycle, partial payments, fina
     assert.equal(costCenters.costCenters.length, 2);
     assert.equal(costCenters.totals.netPiasters, 1121667);
     assert.equal(costCenters.totals.employeeCount, 2);
-    const ccPdf = await renderPayrollCostCenterPdf(pg, target.principal, { month: '2026-12' });
-    assert.equal(ccPdf.bytes.subarray(0, 5).toString('ascii'), '%PDF-');
+    if (process.env.MADAR_R22_OFFLINE !== '1') {
+      const ccPdf = await renderPayrollCostCenterPdf(pg, target.principal, { month: '2026-12' });
+      assert.equal(ccPdf.bytes.subarray(0, 5).toString('ascii'), '%PDF-');
+    }
     const ccXlsx = await exportPayrollCostCenterExcel(pg, target.principal, { month: '2026-12' });
     assert.equal(ccXlsx.bytes[1], 0x4b);
 

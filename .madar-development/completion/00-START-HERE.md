@@ -1,5 +1,20 @@
 # MADAR V3 — Start Here (Permanent Completion Memory)
 
+## Current local handoff
+
+Work on `main` in the V3 workspace. Read [15-HANDOFF.md](15-HANDOFF.md),
+[44-R22-LOCAL-ACCEPTANCE.md](44-R22-LOCAL-ACCEPTANCE.md),
+[02-OWNER-DECISIONS.md](02-OWNER-DECISIONS.md) and
+[03-REQUIREMENTS-MATRIX.md](03-REQUIREMENTS-MATRIX.md). Use the tracked
+architecture, API and database maps below. The standalone prompts listed in old
+records are optional historical handoffs and may be untracked. This directory
+contains the working requirements and evidence. Preserve all existing files.
+
+For verification use the R19 guard and the in-process R22 runner described in
+the latest report. No server, network, sockets, persistent database, V2 access,
+push or deployment is authorized. Older branch and readiness statements below
+describe historical checkpoints.
+
 - **Workspace:** `C:\Users\Carlos.wok\Desktop\carlos-madar-v3`
 - **Branch:** `preview/madar-v3-integrated-ui` (base commit `463b11f` preserved)
 - **Active Authorization:** `APPROVE IMPLEMENTATION — MADAR V3` (local workspace only; NO external push/deploy without `APPROVE GITHUB AND VERCEL PREVIEW`).

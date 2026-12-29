@@ -829,6 +829,12 @@ export async function getV5WorkflowsOverview(db, principal) {
   };
   const isAdmin = principal.role === 'admin';
   const canOps = isAdmin || principal.role === 'operations';
+  const permissions = new Set(principal.permissionCodes ?? []);
+  const archiveCatalog = isAdmin ? Object.fromEntries(await Promise.all([
+    ['client','directory.manage',"SELECT id,name AS label,version,status FROM clients WHERE deleted_at IS NULL AND status<>'archived' ORDER BY name LIMIT 200"],
+    ['material','finance.manage',"SELECT id,name AS label,version,status FROM materials WHERE status<>'archived' ORDER BY name LIMIT 200"],
+    ['employee','payroll.manage',"SELECT id,full_name AS label,version,status FROM employees WHERE deleted_at IS NULL AND status<>'archived' ORDER BY full_name LIMIT 200"]
+  ].map(async ([kind,permission,sql]) => [kind, permissions.has(permission) ? await safeQuery(sql) : []]))) : {};
 
   const [revaluations, shortages, refunds, attendance, conflicts, corrections, defects, changeOrders, reassignments, variances, tablePrefs, autosaves, catMaterials, catClients, catEmployees, catOrders] = await Promise.all([
     isAdmin ? safeQuery('SELECT id, material_id, offcut_id, original_cost_piasters::text AS original_cost_piasters, previous_value_piasters::text AS previous_value_piasters, revalued_value_piasters::text AS revalued_value_piasters, delta_piasters::text AS delta_piasters, last_purchase_price_piasters::text AS last_purchase_price_piasters, revalued_at FROM inventory_revaluation_history ORDER BY revalued_at DESC LIMIT 50') : Promise.resolve([]),
@@ -931,6 +937,7 @@ export async function getV5WorkflowsOverview(db, principal) {
     variances,
     tablePreferences: tablePrefs,
     quotationAutosaves: autosaves,
+    archiveCatalog,
     catalogs: Object.freeze({
       materials: catMaterials,
       clients: catClients,
