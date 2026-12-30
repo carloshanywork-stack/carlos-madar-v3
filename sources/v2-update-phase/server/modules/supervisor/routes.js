@@ -1,0 +1,238 @@
+import { verifyCompletedVisitFiles, verifyVisitPhotoFile } from '../rep/visit-upload-journal.js';
+import { db } from '../../database/connection.js';
+import { reviewVisitPhoto } from './service.js';
+import { getOfflineMapStatus, readOfflineMapPackTile } from './offline-map-packs.js';
+import { env } from '../../config/runtime-env.js';
+import { Router } from 'express';
+import { readFile, stat } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { createHash } from 'node:crypto';
+import { asyncHandler, HttpError } from '../http.js';
+import { requestActorId } from '../actor.js';
+import { reviewCardPhotos } from '../maintenance/photo-review.js';
+import { readOfflineMapTile } from './offline-tiles.js';
+import { getOperationsReplayCursor, getOperationsEventsAfter, publishOperationsEvent, subscribeOperationsEvents } from '../operations-events.js';
+import { approveRepMachineLocationCorrection, rejectRepMachineLocationCorrection, listLocationConfirmations } from '../rep/service.js';
+import {
+  buildApprovedVisitsWorkbook,
+  getPendingVisitReviews,
+  getSupervisorRadar,
+  getSupervisorRepRoute,
+  getSupervisorRepRouteRange,
+  getSupervisorVisitPhoto,
+  reviewRepVisit,
+  approveRepVisitsTogether,
+} from './service.js';
+
+const router = Router();
+
+router.use((req, res, next) => {
+  if (!['admin', 'supervisor'].includes(req.user?.role)) {
+    res.status(403).json({ error: 'Administrator or supervisor access is required for supervisor radar and visit review.' });
+    return;
+  }
+  next();
+});
+
+// Use the same verified national pack as the representative client.
+router.get('/map/overview/:z/:x/:y', (req, res, next) => {
+  try {
+    const tile = readOfflineMapPackTile('all-egypt', req.params.z, req.params.x, req.params.y);
+    if (!tile) return res.status(204).end();
+    return res.set({ 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff',
+      'Content-Type': tile.contentType }).send(tile.data);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/map/status', (_req, res) => {
+  res.set({ 'Cache-Control': 'private, no-store', Pragma: 'no-cache' });
+  res.json({ ...getOfflineMapStatus(), googleMapsConfigured: Boolean(env.googleMapsApiKey) });
+});
+
+router.get('/map/tiles/:z/:x/:y', (req, res, next) => {
+  try {
+    let tile = null;
+    for (const packId of ['all-egypt', 'greater-cairo', 'delta-canal', 'alexandria-coast', 'upper-egypt', 'sinai-red-sea', 'western-desert']) {
+      try {
+        tile = readOfflineMapPackTile(packId, req.params.z, req.params.x, req.params.y);
+        if (tile) break;
+      } catch { /* Try next regional pack */ }
+    }
+    if (!tile) {
+      tile = readOfflineMapTile(req.params.z, req.params.x, req.params.y);
+    }
+    if (!tile) {
+      res.status(204).end();
+      return;
+    }
+    res.set({
+      'Cache-Control': 'private, max-age=300',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Type': tile.contentType,
+    }).status(200).send(tile.data);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/events', (req, res) => {
+  const cursor = Number(req.get('Last-Event-ID') ?? req.query.lastEventId ?? 0);
+  const replay = getOperationsReplayCursor(cursor);
+  const safeCursor = replay.cursor;
+  res.status(200).set({
+    'Cache-Control': 'private, no-cache, no-transform',
+    Connection: 'keep-alive',
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders?.();
+  res.write('retry: 3000\n\n');
+  if (replay.reconcile) res.write('event: operations\ndata: {"type":"system.reconcile-required","cursorReset":true}\n\n');
+  let lastEventId = safeCursor;
+  const dispatch = (event) => {
+    const eventId = event.id == null ? NaN : Number(event.id);
+    if (Number.isSafeInteger(eventId) && eventId <= lastEventId) return;
+    if (Number.isSafeInteger(eventId)) lastEventId = eventId;
+    res.write(`${Number.isSafeInteger(eventId) ? `id: ${eventId}\n` : ''}event: operations\ndata: ${JSON.stringify(event)}\n\n`);
+    if (event.type === 'system.shutdown') res.end();
+  };
+  for (const event of getOperationsEventsAfter(safeCursor, { limit: 10_000 })) dispatch(event);
+
+  const unsubscribe = subscribeOperationsEvents(dispatch);
+  const heartbeat = setInterval(() => res.write(': keepalive\n\n'), 25_000);
+  heartbeat.unref?.();
+  const close = () => {
+    clearInterval(heartbeat);
+    unsubscribe();
+  };
+  res.once('close', close);
+  res.once('error', close);
+});
+
+router.get('/radar', (_req, res) => {
+  res.set({ 'Cache-Control': 'private, no-store', Pragma: 'no-cache' });
+  res.json(getSupervisorRadar());
+});
+
+router.get('/reps/:id/route', (req, res, next) => {
+  try {
+    res.set({ 'Cache-Control': 'private, no-store', Pragma: 'no-cache' });
+    const { date, from, to } = req.query;
+    if (from !== undefined || to !== undefined) {
+      res.json(getSupervisorRepRouteRange(req.params.id, { from, to }, undefined));
+      return;
+    }
+    res.json(getSupervisorRepRoute(req.params.id, date));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/location-confirmations', (req, res) => {
+  res.set({ 'Cache-Control': 'private, no-store' });
+  res.json({ success: true, requests: listLocationConfirmations({ status: req.query.status ?? 'pending' }) });
+});
+
+router.post('/corrections/:id/reject', (req, res, next) => {
+  try {
+    res.set({ 'Cache-Control': 'private, no-store' });
+    res.json(rejectRepMachineLocationCorrection(req.params.id, req.body, requestActorId(req)));
+  } catch (error) { next(error); }
+});
+
+router.post('/corrections/:id/approve', (req, res, next) => {
+  try {
+    res.set({ 'Cache-Control': 'private, no-store' });
+    res.json(approveRepMachineLocationCorrection(req.params.id, req.body, requestActorId(req)));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/qa/queue', (_req, res) => {
+  res.set({ 'Cache-Control': 'private, no-store', Pragma: 'no-cache' });
+  res.json({ success: true, visits: getPendingVisitReviews() });
+});
+
+const sendVisitPhoto = asyncHandler(async (req, res) => {
+  const absolutePath = await getSupervisorVisitPhoto(req.params.id, req.params.phase, req.params.ordinal);
+  const source = await stat(absolutePath);
+  if (!source.isFile()) throw new HttpError(404, 'Photo was not found.');
+
+  const etag = `"${createHash('sha256').update(`${absolutePath}\0${source.size}\0${source.mtimeMs}`).digest('hex')}"`;
+  if (req.headers['if-none-match'] === etag) {
+    return res.status(304).end();
+  }
+
+  const contentType = extname(absolutePath).toLowerCase() === '.webp' ? 'image/webp' : 'image/jpeg';
+  res.set({
+    'Cache-Control': 'private, no-cache, must-revalidate',
+    'ETag': etag,
+    'Last-Modified': new Date(source.mtimeMs).toUTCString(),
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Type': contentType,
+    'Vary': 'Accept',
+  });
+  res.send(await readFile(absolutePath));
+});
+router.get('/visits/:id/photos/:phase', sendVisitPhoto);
+router.get('/visits/:id/photos/:phase/:ordinal', sendVisitPhoto);
+
+router.post('/visits/:id/photos/:photoId/review', asyncHandler(async (req, res) => {
+  if (req.user?.role !== 'admin') return res.status(403).json({ error: 'Administrator access is required.' });
+  if(req.body?.action==='approve') await verifyVisitPhotoFile(db,Number(req.params.id),Number(req.params.photoId));
+  res.set({ 'Cache-Control': 'private, no-store' }).json(reviewVisitPhoto(req.params.id, req.params.photoId, req.body, requestActorId(req)));
+}));
+
+router.post('/visits/:id/review', asyncHandler(async (req, res) => {
+    if(req.body?.action==='approve') await verifyCompletedVisitFiles(db,Number(req.params.id));
+    res.set({ 'Cache-Control': 'private, no-store' });
+    const result = reviewRepVisit(req.params.id, req.body, requestActorId(req));
+    publishOperationsEvent('rep.visit.reviewed', {
+      userId: result.repUserId,
+      visitId: result.visitId,
+      status: result.status,
+    });
+    res.json(result);
+}));
+
+router.post('/card-photos/:id/review', (req, res, next) => {
+  try {
+    const result = reviewCardPhotos(req.params.id, req.body, requestActorId(req));
+    if (!result.idempotent) publishOperationsEvent('maintenance.changed', { cardId: result.cardId, status: result.status, recipientUserIds: result.recipientUserIds });
+    res.set({ 'Cache-Control': 'private, no-store' }).json(result);
+  } catch (error) { next(error); }
+});
+
+router.post('/visits/approve-all', asyncHandler(async (req, res) => {
+    if(req.user?.role!=='admin') throw new HttpError(403,'Administrator access is required.');
+    if(Array.isArray(req.body?.visitIds) && req.body.visitIds.length<=100)
+      for(const id of req.body.visitIds) await verifyCompletedVisitFiles(db,Number(id));
+    const result = approveRepVisitsTogether(req.body, requestActorId(req));
+    for (const visit of result.newlyApproved) publishOperationsEvent('rep.visit.reviewed', {
+      userId: visit.repUserId, visitId: visit.visitId, status: visit.status,
+    });
+    for (const card of result.newlyApprovedCards) publishOperationsEvent('maintenance.changed', {
+      cardId: card.cardId, status: card.status, recipientUserIds: card.recipientUserIds,
+    });
+    res.set({ 'Cache-Control': 'private, no-store' });
+    res.json(result);
+}));
+
+router.get('/reports/approved-visits.xlsx', asyncHandler(async (req, res) => {
+  const day = req.query.day;
+  if (day !== undefined && (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day))) {
+    throw new HttpError(400, 'day must be formatted YYYY-MM-DD.');
+  }
+  const buffer = buildApprovedVisitsWorkbook(day);
+  const filename = `Madar-Approved-Visits-${day || new Date().toISOString().slice(0, 10)}.xlsx`;
+  res.set({
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'Content-Disposition': `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(`زيارات-معتمدة-${day || 'اليوم'}.xlsx`)}`,
+    'Cache-Control': 'private, no-store',
+  }).send(buffer);
+}));
+
+export default router;
